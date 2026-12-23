@@ -1,6 +1,7 @@
 package io.github.alessiopalomba.ghisa.security;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -35,5 +36,10 @@ class LoginOffSecurityTests {
             r.setRemoteAddr("127.0.0.1");
             return r;
         })).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void aWriteWithoutTheAntiForgeryTokenIsRefusedEvenWithNoLogin() throws Exception {
+        mvc.perform(post("/api/sync").header("Host", "localhost")).andExpect(status().isForbidden());
     }
 }

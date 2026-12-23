@@ -9,10 +9,14 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 
 /**
  * No login: for development on this machine only ({@code GHISA_LOGIN=false}). Everything is open, so
- * {@link LocalOnlyGuardFilter} refuses whatever does not come straight from this machine (ADR 0021).
+ * {@link LocalOnlyGuardFilter} refuses whatever does not come straight from this machine (ADR 0021). The anti-forgery
+ * token stays on, as with the login, so a page on another site cannot write through the browser.
  */
 @Configuration
 @EnableWebSecurity
@@ -21,7 +25,9 @@ class LocalOnlySecurityConfig {
 
     @Bean
     SecurityFilterChain localChain(HttpSecurity http) throws Exception {
-        http.csrf(csrf -> csrf.disable())
+        http.csrf(csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                        .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
+                .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
                 .authorizeHttpRequests(requests -> requests.anyRequest().permitAll())
                 .addFilterBefore(new LocalOnlyGuardFilter(), UsernamePasswordAuthenticationFilter.class);
         return http.build();

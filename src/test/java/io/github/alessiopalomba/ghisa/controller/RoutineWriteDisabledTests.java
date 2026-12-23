@@ -94,7 +94,8 @@ class RoutineWriteDisabledTests {
     }
 
     private HttpResponse<String> send(String method, String path, String body) throws Exception {
-        HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path));
+        HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+                .header("Cookie", "XSRF-TOKEN=t").header("X-XSRF-TOKEN", "t");
         if (body != null) {
             builder.header("Content-Type", "application/json");
         }

@@ -316,6 +316,7 @@ class CoachControllerTests {
 
     private HttpResponse<String> send(String method, String path, String body, String contentType) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+                .header("Cookie", "XSRF-TOKEN=t").header("X-XSRF-TOKEN", "t")
                 .header("Content-Type", contentType).method(method, HttpRequest.BodyPublishers.ofString(body)).build();
         try (HttpClient client = HttpClient.newHttpClient()) {
             return client.send(request, HttpResponse.BodyHandlers.ofString());

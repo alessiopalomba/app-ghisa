@@ -197,7 +197,8 @@ class PlanControllerTests {
     }
 
     private HttpResponse<String> send(String method, String path, String json) throws Exception {
-        HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path));
+        HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+                .header("Cookie", "XSRF-TOKEN=t").header("X-XSRF-TOKEN", "t");
         if (json == null) {
             builder.GET();
         } else {

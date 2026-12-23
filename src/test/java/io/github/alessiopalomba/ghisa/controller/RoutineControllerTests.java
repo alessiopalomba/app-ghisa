@@ -499,7 +499,8 @@ class RoutineControllerTests {
     }
 
     private HttpResponse<String> send(String method, String path, String body, String contentType) throws Exception {
-        HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path));
+        HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+                .header("Cookie", "XSRF-TOKEN=t").header("X-XSRF-TOKEN", "t");
         if (contentType != null) {
             builder.header("Content-Type", contentType);
         }

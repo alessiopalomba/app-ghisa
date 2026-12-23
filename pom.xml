@@ -237,6 +237,10 @@
                             <timestampedReports>false</timestampedReports>
                             <!-- ADR 0011, addendum: the run fails if fewer than 90% of mutations are killed. -->
                             <mutationThreshold>90</mutationThreshold>
+                            <!-- Same as surefire: the existing tests call /api without logging in (ADR 0021). -->
+                            <jvmArgs>
+                                <value>-Dghisa.security.login=false</value>
+                            </jvmArgs>
                         </configuration>
                     </plugin>
                 </plugins>
