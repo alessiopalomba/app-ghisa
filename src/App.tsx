@@ -3,18 +3,22 @@ import { ExercisePage } from './pages/ExercisePage'
 import { ExercisesPage } from './pages/ExercisesPage'
 import { MeasurementsPage } from './pages/MeasurementsPage'
 import { MusclesPage } from './pages/MusclesPage'
+import { InjuriesPage } from './pages/InjuriesPage'
 import { OverviewPage } from './pages/OverviewPage'
 import { RoutinesPage } from './pages/RoutinesPage'
+import { SummaryPage } from './pages/SummaryPage'
 import { WorkoutPage } from './pages/WorkoutPage'
 import { WorkoutsPage } from './pages/WorkoutsPage'
 
 export const SECTIONS = [
-  { to: '/', label: 'Panoramica' },
+  { to: '/', label: 'Oggi' },
+  { to: '/panoramica', label: 'Panoramica' },
   { to: '/allenamenti', label: 'Allenamenti' },
   { to: '/esercizi', label: 'Esercizi' },
   { to: '/muscoli', label: 'Muscoli' },
   { to: '/schede', label: 'Schede' },
   { to: '/corpo', label: 'Corpo' },
+  { to: '/infortuni', label: 'Infortuni' },
 ]
 
 export function App() {
@@ -30,7 +34,8 @@ export function App() {
       </nav>
       <main className="main">
         <Routes>
-          <Route path="/" element={<OverviewPage />} />
+          <Route path="/" element={<SummaryPage />} />
+          <Route path="/panoramica" element={<OverviewPage />} />
           <Route path="/allenamenti" element={<WorkoutsPage />} />
           <Route path="/allenamenti/:id" element={<WorkoutPage />} />
           <Route path="/esercizi" element={<ExercisesPage />} />
@@ -38,6 +43,7 @@ export function App() {
           <Route path="/muscoli" element={<MusclesPage />} />
           <Route path="/schede" element={<RoutinesPage />} />
           <Route path="/corpo" element={<MeasurementsPage />} />
+          <Route path="/infortuni" element={<InjuriesPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

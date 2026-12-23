@@ -13,7 +13,7 @@ const axis = { stroke: MUTE, fontSize: 12, tickLine: false, axisLine: { stroke: 
 const tooltipStyle = { border: `1px solid ${GRID}`, borderRadius: 12, boxShadow: 'none', fontSize: 13 }
 const tooltipItemStyle = { color: INK }
 
-export interface SeriesPoint { label: string; value: number }
+export interface SeriesPoint { label: string; value: number | null }
 
 export function WeeklyBars({ data, unit }: { data: SeriesPoint[]; unit: string }) {
   return (
@@ -39,7 +39,7 @@ export function TrendLine({ data, unit }: { data: SeriesPoint[]; unit: string })
         <YAxis {...axis} width={48} domain={['auto', 'auto']} />
         <Tooltip contentStyle={tooltipStyle} formatter={(value) => [`${formatNumber(Number(value))} ${unit}`.trim(), '']}
           separator="" />
-        <Line type="monotone" dataKey="value" stroke={INK} strokeWidth={3} dot={{ r: 5, fill: INK }}
+        <Line type="monotone" dataKey="value" stroke={INK} strokeWidth={3} dot={{ r: 5, fill: INK }} connectNulls
           activeDot={{ r: 7, fill: RED, stroke: RED }} />
       </LineChart>
     </ResponsiveContainer>

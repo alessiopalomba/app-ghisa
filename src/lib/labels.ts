@@ -19,3 +19,11 @@ const MEASUREMENTS: Record<string, string> = {
 export const muscleLabel = (key: string | null): string => (key == null ? 'Non classificato' : MUSCLES[key] ?? key)
 export const setTypeLabel = (type: string): string => SET_TYPES[type] ?? type
 export const measurementLabel = (key: string): string => MEASUREMENTS[key] ?? key
+
+export const MUSCLE_KEYS = Object.keys(MUSCLES)
+
+export const INJURY_KINDS: Record<string, string> = {
+  MUSCLE: 'Muscolo', TENDON: 'Tendine', JOINT: 'Articolazione', BONE: 'Osso', OTHER: 'Altro',
+}
+export const INJURY_STATUSES: Record<string, string> = { ACTIVE: 'In corso', RECOVERING: 'In recupero', RESOLVED: 'Risolto' }
+export const ESTIMATE_SOURCES: Record<string, string> = { DOCTOR: 'Stima del medico', CLAUDE: 'Stima di Claude, non medica' }

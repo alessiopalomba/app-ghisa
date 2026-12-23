@@ -74,7 +74,7 @@ describe('App', () => {
 
   it('shows the overview numbers and navigates to another section', async () => {
     mockApi({ '/api/overview': overview, '/api/workouts': [], '/api/exercises': [] })
-    render(<MemoryRouter><App /></MemoryRouter>)
+    render(<MemoryRouter initialEntries={['/panoramica']}><App /></MemoryRouter>)
 
     expect(await screen.findByText('Allenamenti', { selector: '.kpi-label' })).toBeInTheDocument()
     expect(screen.getByText('2.345 kg')).toBeInTheDocument()

@@ -66,3 +66,29 @@ a { color: inherit; }
   .nav { padding: 0 16px; gap: 12px; } .main { padding: 24px 16px 64px; } .kpi-value { font-size: 40px; }
 }
 @media (prefers-reduced-motion: no-preference) { .chip, .nav-links a, .table tbody tr { transition: background .15s, color .15s; } }
+/* Summary signals, injuries and forms. Colour only as signal: red = look at it, green = going well. */
+.signals { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.signal { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 24px; background: var(--cloud);
+  border-left: 6px solid var(--ink); border-radius: 0 24px 24px 0; }
+.signal h3 { margin: 0; font: 600 28px/1.05 var(--display); text-transform: uppercase; }
+.signal p { margin: 0; }
+.signal-warn { border-left-color: var(--sale); }
+.signal-good { border-left-color: #007d48; }
+.signal-tag { font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); }
+.fineprint { font-size: 14px; }
+
+.btn { height: 44px; padding: 0 24px; border: 1px solid var(--ink); border-radius: 9999px; background: var(--ink); color: var(--canvas);
+  font: 500 16px var(--text); cursor: pointer; }
+.btn:hover { background: #39393b; }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn-ghost { background: var(--canvas); color: var(--ink); }
+.btn-ghost:hover { background: var(--cloud); }
+.btn:focus-visible, .input:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+
+.form { display: grid; gap: 16px; max-width: 720px; }
+.form-row { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.form-actions { display: flex; gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 6px; font-weight: 500; border: 0; padding: 0; margin: 0; }
+.field legend { padding: 0; margin-bottom: 6px; }
+.input { padding: 10px 16px; border: 1px solid transparent; border-radius: 16px; background: var(--cloud); font: 16px var(--text); color: var(--ink); }
+.input:focus { background: var(--canvas); border-color: var(--ink); }
