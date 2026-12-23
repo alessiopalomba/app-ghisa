@@ -1,4 +1,4 @@
-# app-hevy-insights
+# app-ghisa
 Analisi dei dati Hevy: carichi, volume, frequenza, recuperi, misure.
 
 Servizio personale che sincronizza i workout dall'API pubblica di Hevy (solo lettura) in un Postgres locale e ne calcola le metriche.
@@ -16,7 +16,7 @@ Copia `.env.example` in `.env` nella cartella del progetto (ignorato da Git) e r
 | Variabile | Uso |
 |---|---|
 | `HEVY_API_KEY` | Chiave API Hevy. È una password: mai nei log, nei test o in Git. |
-| `HEVY_INSIGHTS_USER_ID` | Facoltativa: UUID dell'unico utente (default in `application.yaml`). |
+| `GHISA_USER_ID` | Facoltativa: UUID dell'unico utente (default in `application.yaml`). |
 | `HEVY_INSIGHTS_DB_PASSWORD` | Password dell'utente `hevy_insights` del Postgres di `platform-infra`. |
 
 L'app parte anche senza `HEVY_API_KEY`: la chiave viene controllata solo quando si chiama Hevy.
@@ -60,12 +60,12 @@ Livelli classici di Spring (ADR 0007): `controller` → `service` → `repositor
 
 | Package | Cosa contiene | Oggi |
 |---|---|---|
-| (radice) | La classe `main` | `HevyInsightsApplication` |
+| (radice) | La classe `main` | `GhisaApplication` |
 | `controller` | Confine HTTP: espone i service (REST; scrittura su Hevy solo in locale, ADR 0015), parla con l'API Hevy, avvia la sync | `HevyApiController` (punto d'ingresso API Hevy, sola lettura; in `controller/hevy`: `HevyHttpClient`, `HevyPageWalker`, `HevyResponseMapper`), `HevySyncController` (sync all'avvio e ogni 6 ore) |
 | `service` | Logica di business: sync incrementale, metriche | `HevySyncService` |
 | `repository` | Solo accesso al database (JPA, ADR 0009) | `HevyWorkoutRawRepository`, `HevySyncStateRepository`; migrazioni V1, V2 |
 | `exception` | Tutte le eccezioni | `HevyApiException`, `HevyRateLimitExceededException` |
-| `config` | Configurazioni | `ApplicationConfiguration`, `HevyInsightsProperties`, `HevyApiConfiguration`, `HevyApiProperties`, `HevySyncSchedulingConfiguration` |
+| `config` | Configurazioni | `ApplicationConfiguration`, `GhisaProperties`, `HevyApiConfiguration`, `HevyApiProperties`, `HevySyncSchedulingConfiguration` |
 | `model`, `model/dto` | Modelli; DTO nella sottocartella | `HevyWorkoutRaw`, `HevyWorkoutRawId`, `HevySyncState` (entità JPA); `HevyWorkoutDto`, `HevyWorkoutEventDto` (DTO) |
 | `security` | Sicurezza | Vuoto |
 | `utils` | `Constants` e classi che non rientrano altrove | `Constants`, `RetrySleeper`, `RateLimitRetryPolicy` |
@@ -77,7 +77,7 @@ In `docs/adr/`, in italiano. La numerazione parte da 0003 perché 0001 e 0002 so
 
 | ADR | Titolo | Stato |
 |---|---|---|
-| [0003](docs/adr/0003-primo-progetto-hevy-insights.md) | Primo progetto: analisi dei dati Hevy | Accettata |
+| [0003](docs/adr/0003-primo-progetto-ghisa.md) | Primo progetto: analisi dei dati Hevy | Accettata |
 | [0004](docs/adr/0004-migrazioni-db-e-test-di-integrazione.md) | Migrazioni del database e test di integrazione | Accettata |
 | [0005](docs/adr/0005-prima-tabella-workout-grezzi.md) | Prima tabella: workout grezzi e tipo di `user_id` | Accettata |
 | [0006](docs/adr/0006-dimensione-delle-funzioni.md) | Dimensione delle funzioni | Accettata |

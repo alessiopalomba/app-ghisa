@@ -12,9 +12,9 @@
     </parent>
 
     <groupId>io.github.alessiopalomba</groupId>
-    <artifactId>app-hevy-insights</artifactId>
+    <artifactId>app-ghisa</artifactId>
     <version>0.1.0-SNAPSHOT</version>
-    <name>app-hevy-insights</name>
+    <name>app-ghisa</name>
     <description>Read-only analysis of Hevy workout data: loads, volume, frequency, recovery, body measurements</description>
 
     <properties>
@@ -156,10 +156,10 @@
                          machine: no scheduled sync, and the Hevy base URL is a closed local port (discard, 9),
                          so a stray call fails at once. A test may override both itself. -->
                     <systemPropertyVariables>
-                        <hevy-insights.sync.scheduled>false</hevy-insights.sync.scheduled>
+                        <ghisa.sync.scheduled>false</ghisa.sync.scheduled>
                         <hevy.api.base-url>http://127.0.0.1:9</hevy.api.base-url>
                         <!-- Never load the developer's .env (real keys) into tests. -->
-                        <HEVY_INSIGHTS_ENV_FILE>target/no-env-file-in-tests</HEVY_INSIGHTS_ENV_FILE>
+                        <GHISA_ENV_FILE>target/no-env-file-in-tests</GHISA_ENV_FILE>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>
@@ -187,17 +187,17 @@
                         </dependencies>
                         <configuration>
                             <targetClasses>
-                                <param>io.github.alessiopalomba.hevyinsights.*</param>
+                                <param>io.github.alessiopalomba.ghisa.*</param>
                             </targetClasses>
                             <targetTests>
-                                <param>io.github.alessiopalomba.hevyinsights.controller.hevy.*Tests</param>
-                                <param>io.github.alessiopalomba.hevyinsights.controller.HevyApiControllerContractTests</param>
-                                <param>io.github.alessiopalomba.hevyinsights.model.*Tests</param>
-                                <param>io.github.alessiopalomba.hevyinsights.utils.*Tests</param>
-                                <param>io.github.alessiopalomba.hevyinsights.config.*Tests</param>
-                                <param>io.github.alessiopalomba.hevyinsights.controller.HevySyncIntegrationTests</param>
-                                <param>io.github.alessiopalomba.hevyinsights.controller.MetricsControllerTests</param>
-                                <param>io.github.alessiopalomba.hevyinsights.service.*Tests</param>
+                                <param>io.github.alessiopalomba.ghisa.controller.hevy.*Tests</param>
+                                <param>io.github.alessiopalomba.ghisa.controller.HevyApiControllerContractTests</param>
+                                <param>io.github.alessiopalomba.ghisa.model.*Tests</param>
+                                <param>io.github.alessiopalomba.ghisa.utils.*Tests</param>
+                                <param>io.github.alessiopalomba.ghisa.config.*Tests</param>
+                                <param>io.github.alessiopalomba.ghisa.controller.HevySyncIntegrationTests</param>
+                                <param>io.github.alessiopalomba.ghisa.controller.MetricsControllerTests</param>
+                                <param>io.github.alessiopalomba.ghisa.service.*Tests</param>
                             </targetTests>
                             <outputFormats>
                                 <param>HTML</param>

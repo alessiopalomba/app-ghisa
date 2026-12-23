@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Build the image
-        run: docker build -t app-hevy-insights .
+        run: docker build -t app-ghisa .
 
   build:
     runs-on: ubuntu-latest

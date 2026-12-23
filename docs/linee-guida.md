@@ -1,4 +1,4 @@
-# Linee guida di codice (app-hevy-insights)
+# Linee guida di codice (app-ghisa)
 
 Regole di progettazione per Claude Code e per chi scrive codice in questo repo. Sono note mie, scritte con parole mie, tratte dai libri di Alessio in OneDrive (`PROGRAMMAZIONE\LIBRI`). Ultimo aggiornamento: 2026-11-06 (regola 18 da ADR 0006; regole 2 e 3 adeguate all'ADR 0007, struttura controller/service/repository).
 
