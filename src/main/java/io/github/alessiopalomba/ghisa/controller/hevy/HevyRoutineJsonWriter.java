@@ -26,17 +26,34 @@ public class HevyRoutineJsonWriter {
      * nullable, and its server refuses a null range there: "Expected object, received null", seen on a test routine).
      */
     public String updateBody(RoutineUpdateRequestDto request) {
-        return body(request, true);
+        return body(request, true, null);
     }
 
     /** A creation takes no range as {@code null}, which Hevy accepted on a test routine. */
     public String createBody(RoutineUpdateRequestDto request) {
-        return body(request, false);
+        return body(request, false, null);
     }
 
-    private static String body(RoutineUpdateRequestDto request, boolean update) {
+    /** A creation into a folder of the user's (its id comes from Hevy when the folder is created). */
+    public String createBody(RoutineUpdateRequestDto request, long folderId) {
+        return body(request, false, folderId);
+    }
+
+    /** The body that creates a routine folder. */
+    public String folderBody(String title) {
+        ObjectNode folder = JSON.createObjectNode();
+        folder.put("title", title);
+        ObjectNode root = JSON.createObjectNode();
+        root.set("routine_folder", folder);
+        return root.toString();
+    }
+
+    private static String body(RoutineUpdateRequestDto request, boolean update, Long folderId) {
         ObjectNode routine = JSON.createObjectNode();
         routine.put("title", request.title());
+        if (folderId != null) {
+            routine.put("folder_id", folderId);
+        }
         ArrayNode exercises = routine.putArray("exercises");
         request.exercises().forEach(exercise -> exercises.add(exercise(exercise, update)));
         ObjectNode root = JSON.createObjectNode();

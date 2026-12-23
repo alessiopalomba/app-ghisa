@@ -3,6 +3,7 @@ package io.github.alessiopalomba.ghisa.service;
 import io.github.alessiopalomba.ghisa.exception.InvalidRequestException;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineEditExerciseDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineEditSetDto;
+import io.github.alessiopalomba.ghisa.model.dto.RoutineProgramRequestDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineUpdateRequestDto;
 import java.util.List;
 import java.util.Set;
@@ -15,6 +16,7 @@ public final class RoutineRequestValidator {
 
     static final int MAX_TITLE = 120;
     static final int MAX_EXERCISES = 30;
+    static final int MAX_PROGRAM_DAYS = 7;
     static final int MAX_SETS = 30;
     static final int MAX_NOTES = 5;
     static final int MAX_NOTE_LENGTH = 10_000;
@@ -36,6 +38,21 @@ public final class RoutineRequestValidator {
     public static void checkNew(RoutineUpdateRequestDto request, Set<String> knownTemplateIds) {
         checkTitle(request);
         checkExercises(request, knownTemplateIds);
+    }
+
+    /** A program is a folder with 1 to {@value #MAX_PROGRAM_DAYS} days, each checked like a new routine. */
+    public static void checkProgram(RoutineProgramRequestDto request, Set<String> knownTemplateIds) {
+        String title = request.folderTitle();
+        if (title == null || title.isBlank()) {
+            throw new InvalidRequestException("Il programma ha bisogno di un nome.");
+        }
+        if (title.length() > MAX_TITLE) {
+            throw new InvalidRequestException("Il nome del programma è troppo lungo (massimo " + MAX_TITLE + " caratteri).");
+        }
+        if (request.routines().isEmpty() || request.routines().size() > MAX_PROGRAM_DAYS) {
+            throw new InvalidRequestException("Un programma ha da 1 a " + MAX_PROGRAM_DAYS + " giorni.");
+        }
+        request.routines().forEach(routine -> checkNew(routine, knownTemplateIds));
     }
 
     private static void checkTitle(RoutineUpdateRequestDto request) {
