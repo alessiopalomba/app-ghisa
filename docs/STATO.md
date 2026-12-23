@@ -1,6 +1,6 @@
 # Stato del progetto app-hevy-insights
 
-Ultimo aggiornamento: 2026-11-07 (PR per issue #54). Regola in `CLAUDE.md`, sezione "Status file".
+Ultimo aggiornamento: 2026-12-23 (PR per issue #58). Regola in `CLAUDE.md`, sezione "Status file".
 Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo fatti verificati; le ipotesi sono marcate.
 
 ## Fatto (su `main`)
@@ -51,14 +51,20 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo fatti
 - ADR 0001 e 0002 del workspace, citate in `CLAUDE.md`: non presenti nel repo `workspace-docs` (su `origin/main` c'è solo il README, controllato il 2026-11-06).
 - Maven wrapper (`mvnw`) assente.
 - Spring Modulith / Spring AI: versione non ancora fissata nel `pom.xml`.
-- Metrica "recovery": Alessio indica che Hevy ha il tempo di recupero. Nella spec il workout non ha campi di recupero; `rest_seconds` c'è solo nelle routine (recupero pianificato). Da verificare sul JSON reale (campi non documentati o routine collegata); si decide nell'ADR delle metriche.
+- Metrica "recovery": osservato il 2026-12-23 col connettore Hevy (non sul JSON salvato su Neon, ancora da controllare): il workout non ha recupero né RPE; `rest_seconds` c'è solo nella routine collegata (`routine_id`), ed è il valore attuale, perché Hevy aggiorna la routine a fine workout. Se ne decide nell'ADR 0014 (Proposta).
+- Rinomina dell'account GitHub: ora `alessiopalomba` (verificato con `gh api user`), il codice usa ancora `io.github.nofortunateson`. Decisione in attesa: ADR 0004 di `workspace-docs` (PR #2, Proposta). Il remote locale e i link `NoFortunateSon` funzionano solo per il redirect.
+
+- **Sync pianificata** (letta con `gh run list`, 2026-12-23): 91 run riusciti e 1 fallito su 92. Il fallimento (run 50938258020, 2026-12-22) è un 429 di Maven Central sul parent POM durante la build; il run successivo è riuscito. Dati su Neon non controllati.
+- Aggiornamento Dependabot (Spring Boot 4.1.4, `sonar-maven-plugin` 5.9.0.7382, `pitest-maven` 1.31.0): PR #57 mergiata il 2026-12-23 con `build`, `pit` e `dependency-review` verdi sulla PR. CI su `main` dopo il merge: workflow `CI` riuscito (letto il 2026-12-23).
 
 ## In corso
-- Libreria condivisa: ADR 0003 del workspace (`workspace-docs`) accettata il 2026-11-07: repository pubblico multi-modulo con BOM, pubblicato su Maven Central, versioni SemVer dal tag; il codice generico ci entra su proposta anche se lo usa solo questa app. Repository non ancora creato; per Maven Central Alessio deve creare account, token e chiave GPG.
+- Libreria condivisa: ADR 0003 del workspace (`workspace-docs`) accettata il 2026-11-07: repository pubblico multi-modulo con BOM, pubblicato su Maven Central, versioni SemVer dal tag; il codice generico ci entra su proposta anche se lo usa solo questa app. Nome previsto `spring-commons` (confermato da Alessio il 2026-12-23). Repository non ancora creato: aspetta l'ADR 0004 (`groupId`); per Maven Central Alessio non ha ancora creato account, token e chiave GPG.
 - Per i prossimi progetti (ADR 0012): repository template privato `NoFortunateSon/template-spring-app` (CI verde, run 42301699357) e script `platform-infra/scripts/configure-github-repo.sh` (PR platform-infra #6 e #8, mergiate; il template fa girare PIT a ogni PR, PR template-spring-app #2). Sui repository privati del piano Free l'auto-merge resta spento.
-- Dopo: ADR delle metriche.
+- ADR 0014 delle metriche: scritta il 2026-12-23, stato Proposta, basata su 5 workout reali letti col connettore Hevy.
 
 ## Decisioni in attesa di Alessio
+- ADR 0014 (metriche): scelte sulle opzioni 1-6 e mappa esercizio→gruppo muscolare.
+- ADR 0004 di `workspace-docs` (rinomina account e `groupId`).
 - La sync parte da `HevySyncController` (classe nuova) invece che da `HevyApiController`, per la regola 19: da confermare, oppure si accorpano (ADR 0008, sezione Implementazione).
 
 ## Per il coordinatore
