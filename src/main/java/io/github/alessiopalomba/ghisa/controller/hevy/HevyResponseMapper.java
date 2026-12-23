@@ -53,15 +53,24 @@ public class HevyResponseMapper {
         return new HevyResourceDto(requiredText(node, "id"), parseInstant(requiredText(node, "updated_at")), node.toString());
     }
 
-    /** The answer of {@code POST /v1/routine_folders}: the new folder's id, bare or under {@code routine_folder}. */
-    public long routineFolderId(String path, String body) {
+    /** A page of {@code GET /v1/routine_folders}: the id is a number there; the update time may be missing. */
+    public Page<HevyResourceDto> routineFoldersPage(String path, String body) {
+        return page(path, body, "routine_folders", node -> folder(path, node));
+    }
+
+    /** The answer of {@code POST /v1/routine_folders}: the new folder, bare or under {@code routine_folder}. */
+    public HevyResourceDto routineFolder(String path, String body) {
         JsonNode node = parse(path, body);
-        JsonNode folder = node.has("routine_folder") ? node.get("routine_folder") : node;
-        JsonNode id = folder.get("id");
-        if (id == null || !id.canConvertToLong()) {
-            throw new HevyApiException("Hevy answered " + path + " without the id of the folder");
+        return folder(path, node.has("routine_folder") ? node.get("routine_folder") : node);
+    }
+
+    private static HevyResourceDto folder(String path, JsonNode node) {
+        JsonNode id = node.path("id");
+        if (!id.canConvertToLong()) {
+            throw new HevyApiException("Hevy answered " + path + " with a folder without a numeric id");
         }
-        return id.asLong();
+        JsonNode updated = node.path("updated_at");
+        return new HevyResourceDto(String.valueOf(id.asLong()), updated.isString() ? parseInstant(updated.asString()) : null, node.toString());
     }
 
     /** A page of {@code GET /v1/body_measurements}: the date is the key (Hevy updates a day by its date). */

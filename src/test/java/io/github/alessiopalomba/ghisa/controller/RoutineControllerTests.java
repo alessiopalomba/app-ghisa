@@ -118,6 +118,25 @@ class RoutineControllerTests {
     }
 
     @Test
+    void foldersAreListedInHevyOrderAndAProgramFolderIsKnownRightAway() throws Exception {
+        resources.storeOne(HevyResourceKind.ROUTINE_FOLDER, new HevyResourceDto("12", null, "{\"id\": 12, \"index\": 1, \"title\": \"Massa\"}"));
+        resources.storeOne(HevyResourceKind.ROUTINE_FOLDER, new HevyResourceDto("11", null, "{\"id\": 11, \"index\": 0, \"title\": \"Rientro\"}"));
+        resources.storeOne(HevyResourceKind.ROUTINE_FOLDER, new HevyResourceDto("13", null, "{\"id\": 13, \"title\": \"Senza ordine\"}"));
+
+        JsonNode folders = JSON.readTree(send("GET", "/api/routine-folders", null, null).body());
+
+        assertThat(folders).extracting(f -> f.path("title").asString()).containsExactly("Rientro", "Massa", "Senza ordine");
+        assertThat(folders.get(0).path("id").asLong()).isEqualTo(11);
+
+        hevyCreatesTheFolder(42, "Nuova");
+        hevyCreatesTheDay("r-0002", "Giorno 1");
+        send("POST", "/api/routine-programs", programBody("Nuova", null, "Giorno 1"), "application/json");
+
+        assertThat(JSON.readTree(send("GET", "/api/routine-folders", null, null).body())).extracting(f -> f.path("title").asString())
+                .contains("Nuova");
+    }
+
+    @Test
     void anUnknownRoutineOrAStrangeIdIsNotFound() throws Exception {
         assertThat(send("GET", "/api/routines/r-9999", null, null).statusCode()).isEqualTo(404);
         assertThat(send("GET", "/api/routines/r.0001", null, null).statusCode()).isEqualTo(404);

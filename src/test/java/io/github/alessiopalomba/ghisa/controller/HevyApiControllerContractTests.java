@@ -213,6 +213,21 @@ class HevyApiControllerContractTests {
     }
 
     @Test
+    void fetchAllRoutineFoldersReadsEveryPageWithNumericIds() {
+        HevyApiController controller = controller(FAKE_KEY, 5);
+        server.expect(requestTo(BASE + "/v1/routine_folders?page=1&pageSize=" + HEVY_MAX_PAGE_SIZE))
+                .andExpect(method(HttpMethod.GET))
+                .andExpect(header(Constants.HEVY_API_KEY_HEADER, FAKE_KEY))
+                .andRespond(withSuccess(fixture("routine-folders-page-1.json"), MediaType.APPLICATION_JSON));
+
+        List<HevyResourceDto> folders = controller.fetchAllRoutineFolders();
+
+        server.verify();
+        assertThat(folders).extracting(HevyResourceDto::id).containsExactly("11", "12");
+        assertThat(folders.get(0).rawJson()).contains("\"title\":\"Invented block\"");
+    }
+
+    @Test
     void propertiesNeverPrintTheKey() {
         assertThat(new HevyApiProperties(URI.create(BASE), FAKE_KEY, 5).toString())
                 .doesNotContain(FAKE_KEY)

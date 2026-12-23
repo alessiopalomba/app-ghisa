@@ -4,6 +4,7 @@ import io.github.alessiopalomba.ghisa.exception.HevyApiException;
 import io.github.alessiopalomba.ghisa.model.dto.BodyMeasurementDto;
 import io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineDetailsDto;
+import io.github.alessiopalomba.ghisa.model.dto.RoutineFolderDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineExerciseDto;
 import io.github.alessiopalomba.ghisa.model.dto.SetDto;
 import io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailsDto;
@@ -55,7 +56,14 @@ public class HevyStoredJsonMapper {
                     text(exercise, "title"), integer(exercise, "rest_seconds"), text(exercise, "notes"),
                     exercise.path("sets").size()));
         }
-        return new RoutineDetailsDto(requiredText(node, "id"), text(node, "title"), exercises);
+        JsonNode folder = node.path("folder_id");
+        return new RoutineDetailsDto(requiredText(node, "id"), text(node, "title"), folder.canConvertToLong() ? folder.asLong() : null, exercises);
+    }
+
+    public RoutineFolderDto routineFolder(String json) {
+        JsonNode node = parse(json);
+        JsonNode index = node.path("index");
+        return new RoutineFolderDto(node.path("id").asLong(), text(node, "title"), index.canConvertToInt() ? index.asInt() : null);
     }
 
     public ExerciseTemplateDto exerciseTemplate(String json) {

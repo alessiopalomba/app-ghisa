@@ -216,13 +216,18 @@ class HevySyncIntegrationTests {
 
         server.verify();
         assertThat(resourceIds("ROUTINE")).containsExactly("r-0001");
+        assertThat(resourceIds("ROUTINE_FOLDER")).containsExactly("11", "12");
+        assertThat(jdbc.sql("SELECT payload ->> 'title' FROM hevy_resource_raw WHERE kind = 'ROUTINE_FOLDER' AND hevy_id = '11'")
+                .query(String.class).single()).isEqualTo("Invented block");
+        assertThat(jdbc.sql("SELECT count(*) FROM hevy_resource_raw WHERE kind = 'ROUTINE_FOLDER' AND hevy_updated_at IS NULL")
+                .query(Long.class).single()).as("Hevy gives no update time for one of them").isEqualTo(1);
         assertThat(resourceIds("BODY_MEASUREMENT")).containsExactly("2026-10-03", "2026-10-10");
         assertThat(resourceIds("EXERCISE_TEMPLATE")).containsExactly("tmpl-bench", "tmpl-squat");
         assertThat(jdbc.sql("SELECT payload -> 'exercises' -> 0 ->> 'rest_seconds' FROM hevy_resource_raw WHERE kind = 'ROUTINE'")
                 .query(String.class).single()).isEqualTo("150");
         assertThat(jdbc.sql("SELECT hevy_updated_at FROM hevy_resource_raw WHERE kind = 'ROUTINE'")
                 .query(OffsetDateTime.class).single().toInstant()).isEqualTo(Instant.parse("2026-10-05T08:00:00Z"));
-        assertThat(jdbc.sql("SELECT count(*) FROM hevy_resource_raw WHERE kind <> 'ROUTINE' AND hevy_updated_at IS NOT NULL")
+        assertThat(jdbc.sql("SELECT count(*) FROM hevy_resource_raw WHERE kind NOT IN ('ROUTINE', 'ROUTINE_FOLDER') AND hevy_updated_at IS NOT NULL")
                 .query(Long.class).single()).isZero();
     }
 
@@ -238,6 +243,8 @@ class HevySyncIntegrationTests {
                 .andRespond(withSuccess("{\"page_count\": 1, \"events\": []}", MediaType.APPLICATION_JSON));
         server.expect(requestTo(BASE + "/v1/routines?page=1&pageSize=10"))
                 .andRespond(withSuccess("{\"page_count\": 1, \"routines\": []}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(BASE + "/v1/routine_folders?page=1&pageSize=10"))
+                .andRespond(withSuccess("{\"page_count\": 1, \"routine_folders\": []}", MediaType.APPLICATION_JSON));
         server.expect(requestTo(BASE + "/v1/body_measurements?page=1&pageSize=10"))
                 .andRespond(withSuccess(fixture("body-measurements-page-1.json"), MediaType.APPLICATION_JSON));
         server.expect(requestTo(BASE + "/v1/exercise_templates?page=1&pageSize=100"))
@@ -300,6 +307,8 @@ class HevySyncIntegrationTests {
     private void expectReferenceData() {
         server.expect(requestTo(BASE + "/v1/routines?page=1&pageSize=10"))
                 .andRespond(withSuccess(fixture("routines-page-1.json"), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(BASE + "/v1/routine_folders?page=1&pageSize=10"))
+                .andRespond(withSuccess(fixture("routine-folders-page-1.json"), MediaType.APPLICATION_JSON));
         server.expect(requestTo(BASE + "/v1/body_measurements?page=1&pageSize=10"))
                 .andRespond(withSuccess(fixture("body-measurements-page-1.json"), MediaType.APPLICATION_JSON));
         server.expect(requestTo(BASE + "/v1/exercise_templates?page=1&pageSize=100"))

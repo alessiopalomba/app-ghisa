@@ -7,6 +7,7 @@ import io.github.alessiopalomba.ghisa.exception.HevyApiException;
 import io.github.alessiopalomba.ghisa.model.dto.BodyMeasurementDto;
 import io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineDetailsDto;
+import io.github.alessiopalomba.ghisa.model.dto.RoutineFolderDto;
 import io.github.alessiopalomba.ghisa.model.dto.SetDto;
 import io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailsDto;
 import java.time.Instant;
@@ -67,6 +68,21 @@ class HevyStoredJsonMapperTests {
                 .isInstanceOf(HevyApiException.class).hasMessage("Stored Hevy JSON lacks field: type");
         assertThatThrownBy(() -> mapper.workout("not json"))
                 .isInstanceOf(HevyApiException.class).hasMessage("Stored Hevy JSON is unreadable");
+    }
+
+    @Test
+    void routineKnowsItsFolderOrNone() {
+        assertThat(mapper.routine("{\"id\": \"r-1\", \"folder_id\": 42, \"exercises\": []}").folderId()).isEqualTo(42L);
+        assertThat(mapper.routine("{\"id\": \"r-1\", \"folder_id\": null, \"exercises\": []}").folderId()).isNull();
+        assertThat(mapper.routine("{\"id\": \"r-1\", \"exercises\": []}").folderId()).isNull();
+    }
+
+    @Test
+    void routineFolderKeepsIdTitleAndHevyOrder() {
+        RoutineFolderDto folder = mapper.routineFolder("{\"id\": 11, \"index\": 2, \"title\": \"Rientro\"}");
+
+        assertThat(folder).isEqualTo(new RoutineFolderDto(11, "Rientro", 2));
+        assertThat(mapper.routineFolder("{\"id\": 12, \"title\": \"Massa\"}").index()).isNull();
     }
 
     @Test

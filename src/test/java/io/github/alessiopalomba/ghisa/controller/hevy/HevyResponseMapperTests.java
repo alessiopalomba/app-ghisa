@@ -35,16 +35,35 @@ class HevyResponseMapperTests {
     }
 
     @Test
-    void aCreatedFolderGivesItsIdBareOrWrapped() {
-        assertThat(mapper.routineFolderId(PATH, "{\"routine_folder\": {\"id\": 42, \"title\": \"Push\"}}")).isEqualTo(42L);
-        assertThat(mapper.routineFolderId(PATH, "{\"id\": 7, \"title\": \"Pull\"}")).isEqualTo(7L);
+    void aCreatedFolderIsKeptWithItsNumericIdBareOrWrapped() {
+        HevyResourceDto wrapped = mapper.routineFolder(PATH, "{\"routine_folder\": {\"id\": 42, \"title\": \"Push\", \"updated_at\": \"2026-10-01T18:10:00Z\"}}");
+        assertThat(wrapped.id()).isEqualTo("42");
+        assertThat(wrapped.updatedAt()).isEqualTo(Instant.parse("2026-10-01T18:10:00Z"));
+        assertThat(wrapped.rawJson()).contains("\"title\":\"Push\"");
+        HevyResourceDto bare = mapper.routineFolder(PATH, "{\"id\": 7, \"title\": \"Pull\"}");
+        assertThat(bare.id()).isEqualTo("7");
+        assertThat(bare.updatedAt()).as("optional").isNull();
     }
 
     @Test
-    void aCreatedFolderWithoutAnIdIsRejected() {
-        assertThatThrownBy(() -> mapper.routineFolderId(PATH, "{\"routine_folder\": {\"title\": \"Push\"}}"))
-                .isInstanceOf(HevyApiException.class).hasMessageContaining("id of the folder");
-        assertThatThrownBy(() -> mapper.routineFolderId(PATH, "{\"id\": \"abc\"}")).isInstanceOf(HevyApiException.class);
+    void aCreatedFolderWithoutANumericIdIsRejected() {
+        assertThatThrownBy(() -> mapper.routineFolder(PATH, "{\"routine_folder\": {\"title\": \"Push\"}}"))
+                .isInstanceOf(HevyApiException.class).hasMessageContaining("numeric id");
+        assertThatThrownBy(() -> mapper.routineFolder(PATH, "{\"id\": \"abc\"}")).isInstanceOf(HevyApiException.class);
+    }
+
+    @Test
+    void aPageOfFoldersKeepsEachOneWithItsId() {
+        Page<HevyResourceDto> page = mapper.routineFoldersPage(PATH, """
+                {"page": 1, "page_count": 2, "routine_folders": [
+                  {"id": 11, "index": 0, "title": "Rientro", "updated_at": "2026-12-01T10:00:00Z"},
+                  {"id": 12, "index": 1, "title": "Massa"}
+                ]}
+                """);
+
+        assertThat(page.pageCount()).isEqualTo(2);
+        assertThat(page.items()).extracting(HevyResourceDto::id).containsExactly("11", "12");
+        assertThat(page.items().get(1).updatedAt()).isNull();
     }
 
     @Test
