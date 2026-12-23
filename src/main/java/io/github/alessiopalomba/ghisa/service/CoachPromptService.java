@@ -21,6 +21,7 @@ public class CoachPromptService {
     static final int MAX_MESSAGES = 20;
     static final int MAX_MESSAGE_CHARS = 4_000;
     static final int MAX_TOTAL_CHARS = 20_000;
+    static final int MAX_PROPOSAL_REQUEST = 1_000;
 
     /** The context, the conversation, and the request to answer the last message. */
     public String chatPrompt(String context, List<ChatMessageDto> messages) {
@@ -46,6 +47,23 @@ public class CoachPromptService {
                 + "riprendere ad allenare la zona adesso), returnPlan (lista di 3-6 stringhe: come riprendere a tappe, con il "
                 + "criterio per passare alla tappa dopo), avoid (lista di esercizi del contesto da evitare o fare solo con "
                 + "cautela), warnings (lista: segnali per fermarsi e andare dal medico).";
+    }
+
+    /** Asks for one draft routine as JSON, which {@link RoutineProposalParser} checks. */
+    public String proposalPrompt(String context, String request) {
+        if (request == null || request.isBlank() || request.length() > MAX_PROPOSAL_REQUEST) {
+            throw new InvalidRequestException("request: between 1 and " + MAX_PROPOSAL_REQUEST + " characters");
+        }
+        return context + "\n== COMPITO\nL'utente chiede: «" + request.strip() + "». Proponi UNA scheda di allenamento. Rispondi SOLO con un "
+                + "oggetto JSON, senza testo prima o dopo e senza blocchi di codice, con questi campi: title (stringa breve: il "
+                + "nome della scheda), rationale (stringa, 2-4 frasi: perché questa scheda per lui, tenendo conto di infortuni "
+                + "e dati), exercises (lista di 3-12 esercizi nell'ordine in cui si fanno), ciascuno con name (il nome ESATTO come "
+                + "compare nei dati del contesto; se ti serve un esercizio che non c'è usa il nome standard inglese di Hevy, per "
+                + "esempio «Bench Press (Barbell)»), restSeconds (intero da 0 a 600), notes (lista di al massimo 2 stringhe "
+                + "brevi: indicazioni di esecuzione o cautele) e sets (lista di 1-8 serie, ciascuna con type normal o warmup, "
+                + "weightKg numero oppure null se non hai un dato su cui basarlo, reps intero oppure repRangeStart e repRangeEnd "
+                + "interi per una fascia di ripetizioni). Se c'è un infortunio in corso non inserire esercizi che caricano la "
+                + "zona, a meno che sia una scelta cauta dichiarata nelle note.";
     }
 
     private static void validate(List<ChatMessageDto> messages) {

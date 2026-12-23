@@ -25,15 +25,29 @@ public final class RoutineRequestValidator {
 
     /** @param knownTemplateIds the exercise templates we have stored: the only exercises a routine may use */
     public static void check(RoutineUpdateRequestDto request, Set<String> knownTemplateIds) {
+        checkTitle(request);
+        if (request.expectedUpdatedAt() == null) {
+            throw new InvalidRequestException("Manca la data dell'ultima versione letta: ricarica la scheda.");
+        }
+        checkExercises(request, knownTemplateIds);
+    }
+
+    /** A routine that does not exist yet has no version to compare: everything else is checked the same. */
+    public static void checkNew(RoutineUpdateRequestDto request, Set<String> knownTemplateIds) {
+        checkTitle(request);
+        checkExercises(request, knownTemplateIds);
+    }
+
+    private static void checkTitle(RoutineUpdateRequestDto request) {
         if (request.title() == null || request.title().isBlank()) {
             throw new InvalidRequestException("La scheda ha bisogno di un nome.");
         }
         if (request.title().length() > MAX_TITLE) {
             throw new InvalidRequestException("Il nome della scheda è troppo lungo (massimo " + MAX_TITLE + " caratteri).");
         }
-        if (request.expectedUpdatedAt() == null) {
-            throw new InvalidRequestException("Manca la data dell'ultima versione letta: ricarica la scheda.");
-        }
+    }
+
+    private static void checkExercises(RoutineUpdateRequestDto request, Set<String> knownTemplateIds) {
         List<RoutineEditExerciseDto> exercises = request.exercises();
         if (exercises.isEmpty() || exercises.size() > MAX_EXERCISES) {
             throw new InvalidRequestException("Una scheda ha da 1 a " + MAX_EXERCISES + " esercizi.");

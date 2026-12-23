@@ -269,6 +269,110 @@ class RoutineControllerTests {
         assertThat(auditRows()).isZero();
     }
 
+    private static final String CREATE_URL = FakeHevyConfiguration.BASE + "/v1/routines";
+
+    /** The body of a new routine as the editor sends it: no version, there is none yet. */
+    private static String newRoutineBody(String title) {
+        return RoutineTestData.requestBody(title, RoutineTestData.READ_AT).replaceFirst("\"expectedUpdatedAt\": \"[^\"]*\", ", "");
+    }
+
+    private AtomicReference<String> hevyCreates(String title) {
+        AtomicReference<String> sent = new AtomicReference<>();
+        hevy.server().expect(requestTo(CREATE_URL)).andExpect(method(HttpMethod.POST))
+                .andExpect(request -> sent.set(((MockClientHttpRequest) request).getBodyAsString()))
+                .andRespond(withStatus(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"routine\": " + RoutineTestData.routine("r-0002", title, RoutineTestData.WRITTEN_AT) + "}"));
+        return sent;
+    }
+
+    @Test
+    void createSendsTheNewRoutineLogsItAndStoresWhatHevyAnswers() throws Exception {
+        AtomicReference<String> sent = hevyCreates("Rientro");
+
+        HttpResponse<String> response = send("POST", "/api/routines", newRoutineBody("Rientro"), "application/json");
+
+        assertThat(response.statusCode()).isEqualTo(201);
+        hevy.server().verify();
+        JsonNode created = JSON.readTree(response.body());
+        assertThat(created.path("id").asString()).isEqualTo("r-0002");
+        assertThat(created.path("title").asString()).isEqualTo("Rientro");
+        JsonNode body = JSON.readTree(sent.get()).path("routine");
+        assertThat(body.path("title").asString()).isEqualTo("Rientro");
+        assertThat(body.path("exercises")).hasSize(1);
+        assertThat(body.has("folder_id")).as("Hevy puts it in the default folder").isFalse();
+        assertThat(jdbc.sql("SELECT count(*) FROM hevy_resource_raw WHERE kind = 'ROUTINE'").query(Long.class).single()).isEqualTo(2);
+        assertThat(storedTitle()).as("the other routine is untouched").isEqualTo("Invented lower day");
+        assertThat(jdbc.sql("SELECT resource_id FROM hevy_write_audit").query(String.class).single()).isEqualTo("(new)");
+        assertThat(jdbc.sql("SELECT previous_payload::text FROM hevy_write_audit").query(String.class).single()).isEqualTo("{}");
+        assertThat(jdbc.sql("SELECT sent_payload -> 'routine' ->> 'title' FROM hevy_write_audit").query(String.class).single())
+                .isEqualTo("Rientro");
+        assertThat(jdbc.sql("SELECT hevy_updated_before IS NULL FROM hevy_write_audit").query(Boolean.class).single()).isTrue();
+        assertThat(jdbc.sql("SELECT hevy_updated_after FROM hevy_write_audit").query(java.sql.Timestamp.class).single().toInstant())
+                .isEqualTo(RoutineTestData.WRITTEN_AT);
+        assertThat(jdbc.sql("SELECT completed_at IS NOT NULL FROM hevy_write_audit").query(Boolean.class).single()).isTrue();
+    }
+
+    @Test
+    void theSameNewRoutineTwiceInARowIsCreatedOnlyOnce() throws Exception {
+        hevyCreates("Doppia");
+        assertThat(send("POST", "/api/routines", newRoutineBody("Doppia"), "application/json").statusCode()).isEqualTo(201);
+
+        HttpResponse<String> second = send("POST", "/api/routines", newRoutineBody("Doppia"), "application/json");
+
+        assertThat(second.statusCode()).isEqualTo(409);
+        assertThat(JSON.readTree(second.body()).path("message").asString()).contains("già creato");
+        hevy.server().verify();
+        assertThat(auditRows()).isEqualTo(1);
+    }
+
+    @Test
+    void aDifferentNewRoutineRightAfterIsAllowed() throws Exception {
+        hevyCreates("Prima");
+        hevyCreates("Prima B");
+        assertThat(send("POST", "/api/routines", newRoutineBody("Prima"), "application/json").statusCode()).isEqualTo(201);
+
+        assertThat(send("POST", "/api/routines", newRoutineBody("Prima B"), "application/json").statusCode()).isEqualTo(201);
+        assertThat(auditRows()).isEqualTo(2);
+    }
+
+    @Test
+    void ifHevyRefusesTheCreationNothingIsStoredAndTheUserMayTryAgain() throws Exception {
+        hevy.server().expect(requestTo(CREATE_URL)).andExpect(method(HttpMethod.POST))
+                .andRespond(withStatus(HttpStatus.BAD_REQUEST).body("{\"error\": \"internal detail\"}").contentType(MediaType.APPLICATION_JSON));
+        hevyCreates("Riprova");
+
+        HttpResponse<String> response = send("POST", "/api/routines", newRoutineBody("Riprova"), "application/json");
+
+        assertThat(response.statusCode()).isEqualTo(502);
+        assertThat(response.body()).doesNotContain("internal detail");
+        assertThat(jdbc.sql("SELECT count(*) FROM hevy_resource_raw WHERE kind = 'ROUTINE'").query(Long.class).single()).isEqualTo(1);
+        assertThat(auditRows()).isEqualTo(1);
+        assertThat(jdbc.sql("SELECT completed_at IS NULL FROM hevy_write_audit").query(Boolean.class).single()).isTrue();
+        assertThat(send("POST", "/api/routines", newRoutineBody("Riprova"), "application/json").statusCode())
+                .as("a failed creation does not count as a duplicate").isEqualTo(201);
+    }
+
+    @Test
+    void aRateLimitedCreationIsNotRetriedByTheApp() throws Exception {
+        hevy.server().expect(requestTo(CREATE_URL)).andExpect(method(HttpMethod.POST)).andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
+
+        HttpResponse<String> response = send("POST", "/api/routines", newRoutineBody("Limitata"), "application/json");
+
+        assertThat(response.statusCode()).isEqualTo(502);
+        hevy.server().verify();
+    }
+
+    @Test
+    void anInvalidNewRoutineNeverReachesHevy() throws Exception {
+        assertThat(send("POST", "/api/routines", newRoutineBody("  "), "application/json").statusCode()).isEqualTo(400);
+        assertThat(send("POST", "/api/routines", newRoutineBody("A").replace("tmpl-squat", "tmpl-nope"), "application/json").statusCode())
+                .isEqualTo(400);
+        assertThat(send("POST", "/api/routines", "{\"title\": \"A\", \"exercises\": []}", "application/json").statusCode()).isEqualTo(400);
+        assertThat(send("POST", "/api/routines", newRoutineBody("A"), "text/plain").statusCode()).isEqualTo(415);
+        hevy.server().verify();
+        assertThat(auditRows()).isZero();
+    }
+
     private HttpResponse<String> send(String method, String path, String body, String contentType) throws Exception {
         HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path));
         if (contentType != null) {

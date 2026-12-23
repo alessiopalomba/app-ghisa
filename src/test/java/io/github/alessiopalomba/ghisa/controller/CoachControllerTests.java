@@ -3,6 +3,9 @@ package io.github.alessiopalomba.ghisa.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.alessiopalomba.ghisa.TestcontainersConfiguration;
+import io.github.alessiopalomba.ghisa.model.HevyResourceKind;
+import io.github.alessiopalomba.ghisa.model.dto.HevyResourceDto;
+import io.github.alessiopalomba.ghisa.service.HevyResourceSyncService;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -66,11 +69,18 @@ class CoachControllerTests {
     @Autowired
     private FakeRunner runner;
 
+    @Autowired
+    private HevyResourceSyncService resources;
+
     @BeforeEach
     void reset() {
         jdbc.sql("DELETE FROM injury").update();
         jdbc.sql("DELETE FROM hevy_workout_raw").update();
         jdbc.sql("DELETE FROM hevy_resource_raw").update();
+        for (String template : RoutineTestData.TEMPLATES) {
+            resources.storeOne(HevyResourceKind.EXERCISE_TEMPLATE,
+                    new HevyResourceDto(JSON.readTree(template).path("id").asString(), null, template));
+        }
         runner.stdins.clear();
         runner.exitCode = 0;
         runner.answer = "{\"result\": \"Riposa e ricomincia piano.\", \"total_cost_usd\": 0.05}";
@@ -127,6 +137,60 @@ class CoachControllerTests {
         assertThat(advice.path("avoid").get(0).asString()).isEqualTo("Stacco rumeno");
         assertThat(advice.path("disclaimer").asString()).contains("Non è una valutazione medica");
         assertThat(runner.stdins.getFirst()).contains("«gamba destra»", "SOLO con un oggetto JSON");
+    }
+
+    private static final String PROPOSAL = "{\"title\": \"Rientro\", \"rationale\": \"Senza stacchi.\", \"exercises\": ["
+            + "{\"name\": \"squat (barbell)\", \"restSeconds\": 150, \"notes\": [\"Carico ridotto\"], \"sets\": ["
+            + "{\"type\": \"warmup\", \"weightKg\": 40, \"reps\": 8}, {\"weightKg\": 75, \"repRangeStart\": 6, \"repRangeEnd\": 8}]},"
+            + "{\"name\": \"Bench Press (Barbell)\", \"sets\": []}, {\"name\": \"Hack Squat\"}]}";
+
+    @Test
+    void aProposalIsADraftWithKnownExercisesAndTheNamesThatDidNotMatch() throws Exception {
+        runner.answer = JSON.writeValueAsString(java.util.Map.of("result", PROPOSAL, "total_cost_usd", 0.08));
+
+        HttpResponse<String> response = send("POST", "/api/routine-proposals", "{\"request\": \"scheda di rientro\"}", "application/json");
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        JsonNode proposal = JSON.readTree(response.body());
+        assertThat(proposal.path("title").asString()).isEqualTo("Rientro");
+        assertThat(proposal.path("rationale").asString()).isEqualTo("Senza stacchi.");
+        assertThat(proposal.path("costUsd").asDouble()).isEqualTo(0.08);
+        assertThat(proposal.path("exercises")).hasSize(2);
+        JsonNode squat = proposal.path("exercises").get(0);
+        assertThat(squat.path("templateId").asString()).isEqualTo("tmpl-squat");
+        assertThat(squat.path("title").asString()).isEqualTo("Squat (Barbell)");
+        assertThat(squat.path("restSeconds").asInt()).isEqualTo(150);
+        assertThat(squat.path("sets")).hasSize(2);
+        assertThat(squat.path("sets").get(1).path("repRangeEnd").asInt()).isEqualTo(8);
+        assertThat(proposal.path("exercises").get(1).path("sets")).as("default sets").hasSize(3);
+        assertThat(proposal.path("unmatched").get(0).asString()).isEqualTo("Hack Squat");
+        assertThat(runner.stdins).singleElement().satisfies(stdin -> assertThat(stdin)
+                .contains("DATA DI OGGI: " + TODAY, "L'utente chiede: «scheda di rientro»", "SOLO con un oggetto JSON"));
+        assertThat(jdbc.sql("SELECT count(*) FROM hevy_resource_raw WHERE kind = 'ROUTINE'").query(Long.class).single())
+                .as("a proposal saves nothing").isZero();
+    }
+
+    @Test
+    void aBadProposalRequestIsRefusedWithoutCallingClaude() throws Exception {
+        assertThat(send("POST", "/api/routine-proposals", "{}", "application/json").statusCode()).isEqualTo(400);
+        assertThat(send("POST", "/api/routine-proposals", "{\"request\": \"  \"}", "application/json").statusCode()).isEqualTo(400);
+        assertThat(send("POST", "/api/routine-proposals", "{\"request\": \"" + "x".repeat(1001) + "\"}", "application/json").statusCode())
+                .isEqualTo(400);
+        assertThat(send("POST", "/api/routine-proposals", "{\"request\": \"x\"}", "text/plain").statusCode()).isEqualTo(415);
+        assertThat(runner.stdins).isEmpty();
+        assertThat(send("POST", "/api/routine-proposals", "{\"request\": \"" + "x".repeat(1000) + "\"}", "application/json").statusCode())
+                .as("exactly the limit reaches Claude, whose default fake answer is not a proposal").isEqualTo(503);
+        assertThat(runner.stdins).hasSize(1);
+    }
+
+    @Test
+    void aProposalClaudeCannotMakeIs503() throws Exception {
+        runner.answer = JSON.writeValueAsString(java.util.Map.of("result", "{\"title\": \"A\", \"exercises\": [{\"name\": \"Hack Squat\"}]}"));
+
+        HttpResponse<String> response = send("POST", "/api/routine-proposals", "{\"request\": \"x\"}", "application/json");
+
+        assertThat(response.statusCode()).isEqualTo(503);
+        assertThat(JSON.readTree(response.body()).path("message").asString()).contains("esercizi che conosco");
     }
 
     @Test
