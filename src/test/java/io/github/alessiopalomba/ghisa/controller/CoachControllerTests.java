@@ -194,6 +194,55 @@ class CoachControllerTests {
     }
 
     @Test
+    void aProgramIsADraftWithOneRoutinePerDayAndAsksForExactlyThatManyDays() throws Exception {
+        runner.answer = JSON.writeValueAsString(java.util.Map.of("result", "{\"title\": \"Tre giorni\", \"rationale\": \"Divisi.\", \"days\": ["
+                + "{\"name\": \"Gambe\", \"exercises\": [{\"name\": \"Squat (Barbell)\"}, {\"name\": \"Hack Squat\"}]},"
+                + "{\"name\": \"Petto\", \"exercises\": [{\"name\": \"Bench Press (Barbell)\"}]}]}", "total_cost_usd", 0.11));
+
+        HttpResponse<String> response = send("POST", "/api/program-proposals", "{\"daysPerWeek\": 3, \"goal\": \"massa\", \"request\": \"senza stacchi\"}",
+                "application/json");
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        JsonNode program = JSON.readTree(response.body());
+        assertThat(program.path("title").asString()).isEqualTo("Tre giorni");
+        assertThat(program.path("costUsd").asDouble()).isEqualTo(0.11);
+        assertThat(program.path("days")).hasSize(2);
+        assertThat(program.path("days").get(0).path("name").asString()).isEqualTo("Gambe");
+        assertThat(program.path("days").get(0).path("exercises").get(0).path("templateId").asString()).isEqualTo("tmpl-squat");
+        assertThat(program.path("days").get(0).path("unmatched").get(0).asString()).isEqualTo("Hack Squat");
+        assertThat(runner.stdins).singleElement().satisfies(stdin -> assertThat(stdin)
+                .contains("si allena 3 giorni a settimana", "obiettivo: «massa»", "«senza stacchi»", "esattamente 3 allenamenti", "SOLO con un oggetto JSON"));
+        assertThat(jdbc.sql("SELECT count(*) FROM hevy_resource_raw WHERE kind = 'ROUTINE'").query(Long.class).single())
+                .as("a program proposal saves nothing").isZero();
+    }
+
+    @Test
+    void aBadProgramRequestIsRefusedWithoutCallingClaude() throws Exception {
+        assertThat(send("POST", "/api/program-proposals", "{}", "application/json").statusCode()).as("no days").isEqualTo(400);
+        assertThat(send("POST", "/api/program-proposals", "{\"daysPerWeek\": 0}", "application/json").statusCode()).isEqualTo(400);
+        assertThat(send("POST", "/api/program-proposals", "{\"daysPerWeek\": 7}", "application/json").statusCode()).isEqualTo(400);
+        assertThat(send("POST", "/api/program-proposals", "{\"daysPerWeek\": 3, \"goal\": \"" + "g".repeat(201) + "\"}", "application/json").statusCode())
+                .isEqualTo(400);
+        assertThat(send("POST", "/api/program-proposals", "{\"daysPerWeek\": 3, \"request\": \"" + "x".repeat(1001) + "\"}", "application/json").statusCode())
+                .isEqualTo(400);
+        assertThat(send("POST", "/api/program-proposals", "{\"daysPerWeek\": 3}", "text/plain").statusCode()).isEqualTo(415);
+        assertThat(runner.stdins).isEmpty();
+        assertThat(send("POST", "/api/program-proposals", "{\"daysPerWeek\": 6, \"goal\": \"" + "g".repeat(200) + "\", \"request\": \"" + "x".repeat(1000) + "\"}",
+                "application/json").statusCode()).as("exactly the limits reach Claude, whose default fake answer is not a program").isEqualTo(503);
+        assertThat(runner.stdins).hasSize(1);
+    }
+
+    @Test
+    void aProgramClaudeCannotMakeIs503() throws Exception {
+        runner.answer = JSON.writeValueAsString(java.util.Map.of("result", "{\"title\": \"A\", \"days\": []}"));
+
+        HttpResponse<String> response = send("POST", "/api/program-proposals", "{\"daysPerWeek\": 3}", "application/json");
+
+        assertThat(response.statusCode()).isEqualTo(503);
+        assertThat(JSON.readTree(response.body()).path("message").asString()).contains("esercizi che conosco");
+    }
+
+    @Test
     void adviceForAnUnknownInjuryIs404AndNothingIsAsked() throws Exception {
         assertThat(send("POST", "/api/injuries/00000000-0000-0000-0000-000000000009/advice", "{}", "application/json")
                 .statusCode()).isEqualTo(404);
