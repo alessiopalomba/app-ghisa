@@ -1,0 +1,14 @@
+package io.github.alessiopalomba.hevyinsights.model.dto;
+
+import java.time.LocalDate;
+import java.util.List;
+
+/**
+ * An exercise across all workouts.
+ *
+ * @param bestOneRepMaxKg highest estimated 1RM (Epley, working sets of 1 to 12 reps): an estimate, not a measure
+ */
+public record ExerciseSummaryDto(String templateId, String title, String primaryMuscleGroup,
+        List<String> secondaryMuscleGroups, int sessions, double maxWeightKg, double bestOneRepMaxKg,
+        double totalVolumeKg, LocalDate lastDone) {
+}

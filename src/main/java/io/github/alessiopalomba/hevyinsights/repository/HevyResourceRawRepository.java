@@ -11,4 +11,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface HevyResourceRawRepository extends JpaRepository<HevyResourceRaw, HevyResourceRawId> {
 
     List<HevyResourceRaw> findByIdUserIdAndIdKind(UUID userId, HevyResourceKind kind);
+
+    /** The resources of the kind that still exist on Hevy. */
+    List<HevyResourceRaw> findByIdUserIdAndIdKindAndDeletedAtIsNull(UUID userId, HevyResourceKind kind);
 }

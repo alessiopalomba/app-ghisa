@@ -40,6 +40,11 @@ Alessio vuole far girare tutto in Docker, per usare in futuro un vecchio PC come
 - In ogni caso, prima dell'accesso remoto serve un ADR con: autenticazione nel backend (anche dietro VPN, perché c'è la scrittura), cifratura (HTTPS), backup dei dati, aggiornamenti dell'immagine e del sistema del server, e il cambio di `hevy-insights.write.enabled` solo da sessione autenticata.
 - Con un server sempre acceso, la sync interna dell'app (ogni 6 ore) rende ridondante il workflow `Hevy sync` su GitHub Actions: se ne parla nell'ADR del server.
 
+## Addendum 2026-12-23 (fetta 2): metriche calcolate alla lettura
+- Il JSON di Hevy resta letto solo in `controller/hevy`, ma con **due punti d'ingresso pubblici** invece di uno: `HevyApiController` (chiama Hevy) e `HevyStoredDataReader` (legge il JSON che abbiamo salvato e lo trasforma nei nostri DTO). `LayerDependencyTests` ammette entrambi. Flusso: il controller REST prende il JSON dal `StoredDataService`, lo passa al lettore e consegna i DTO ai servizi delle metriche, che non conoscono né Hevy né il database.
+- **Scelta di Claude, da rivedere se i dati crescono:** il JSON viene interpretato a ogni richiesta, senza tabelle normalizzate. Con poche centinaia di workout costa millisecondi; con migliaia conviene normalizzare alla sync (ADR 0008) e questo addendum decade.
+- Fuso orario delle settimane (lunedì-domenica) e dei giorni: `hevy-insights.zone`, default `Europe/Rome`.
+- Definizioni (ADR 0014): volume = peso × ripetizioni delle sole serie `normal`; 1RM stimato = Epley su serie `normal` da 1 a 12 ripetizioni, arrotondato a due decimali; gli esercizi si distinguono per `exercise_template_id`; il gruppo muscolare è solo il primario del template; il recupero è solo quello pianificato nella routine.
 ## Conseguenze
 - Aggiornare `CLAUDE.md` (regola "Data rules") e il `README`; l'ADR 0003 resta com'è: questa lo supera sul punto della sola lettura.
 - Piano a fette, ognuna con test e PR: (1) salvare routine, template di esercizio e misure nella sync (migrazioni Flyway), (2) servizio delle metriche e API REST di lettura, (3) repo frontend e dashboard, (4) scrittura sulle routine, (5) misure, (6) workout.
