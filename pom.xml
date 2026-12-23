@@ -199,6 +199,7 @@
                                 <param>io.github.alessiopalomba.ghisa.controller.MetricsControllerTests</param>
                                 <param>io.github.alessiopalomba.ghisa.controller.InjuryControllerTests</param>
                                 <param>io.github.alessiopalomba.ghisa.controller.CoachControllerTests</param>
+                                <param>io.github.alessiopalomba.ghisa.controller.PlanControllerTests</param>
                                 <param>io.github.alessiopalomba.ghisa.controller.CommandRunnerTests</param>
                                 <param>io.github.alessiopalomba.ghisa.controller.ClaudeCodeApiControllerTests</param>
                                 <param>io.github.alessiopalomba.ghisa.controller.HevyRoutineWriteContractTests</param>

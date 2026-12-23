@@ -74,6 +74,8 @@ class CoachControllerTests {
 
     @BeforeEach
     void reset() {
+        jdbc.sql("DELETE FROM plan_phase").update();
+        jdbc.sql("DELETE FROM training_plan").update();
         jdbc.sql("DELETE FROM injury").update();
         jdbc.sql("DELETE FROM hevy_workout_raw").update();
         jdbc.sql("DELETE FROM hevy_resource_raw").update();
@@ -240,6 +242,56 @@ class CoachControllerTests {
 
         assertThat(response.statusCode()).isEqualTo(503);
         assertThat(JSON.readTree(response.body()).path("message").asString()).contains("esercizi che conosco");
+    }
+
+    @Test
+    void aPlanProposalIsADraftOfPhasesAndAsksForTheMonths() throws Exception {
+        runner.answer = JSON.writeValueAsString(java.util.Map.of("result", "{\"title\": \"Anno\", \"rationale\": \"Blocchi.\", \"phases\": ["
+                + "{\"kind\": \"RETURN\", \"name\": \"Rientro\", \"weeks\": 3}, {\"kind\": \"ACCUMULATION\", \"name\": \"Volume\", \"weeks\": 6}]}",
+                "total_cost_usd", 0.13));
+
+        HttpResponse<String> response = send("POST", "/api/plan-proposals", "{\"daysPerWeek\": 4, \"months\": 6, \"goal\": \"massa\"}", "application/json");
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        JsonNode plan = JSON.readTree(response.body());
+        assertThat(plan.path("title").asString()).isEqualTo("Anno");
+        assertThat(plan.path("costUsd").asDouble()).isEqualTo(0.13);
+        assertThat(plan.path("phases")).hasSize(2);
+        assertThat(plan.path("phases").get(0).path("kind").asString()).isEqualTo("RETURN");
+        assertThat(runner.stdins).singleElement().satisfies(stdin -> assertThat(stdin)
+                .contains("si allena 4 giorni a settimana", "prossimi 6 mesi", "obiettivo: «massa»", "ACCUMULATION, INTENSIFICATION, DELOAD, RETURN, OTHER"));
+        assertThat(jdbc.sql("SELECT count(*) FROM training_plan").query(Long.class).single()).as("a proposal saves nothing").isZero();
+    }
+
+    @Test
+    void aPlanProposalWithoutMonthsCoversAYearAndBadRequestsNeverReachClaude() throws Exception {
+        runner.answer = JSON.writeValueAsString(java.util.Map.of("result", "{\"title\": \"A\", \"phases\": [{\"name\": \"F\", \"weeks\": 4}]}"));
+
+        assertThat(send("POST", "/api/plan-proposals", "{\"daysPerWeek\": 3}", "application/json").statusCode()).isEqualTo(200);
+        assertThat(runner.stdins).singleElement().satisfies(stdin -> assertThat(stdin).contains("prossimi 12 mesi"));
+        runner.stdins.clear();
+
+        assertThat(send("POST", "/api/plan-proposals", "{}", "application/json").statusCode()).as("no days").isEqualTo(400);
+        assertThat(send("POST", "/api/plan-proposals", "{\"daysPerWeek\": 7}", "application/json").statusCode()).isEqualTo(400);
+        assertThat(send("POST", "/api/plan-proposals", "{\"daysPerWeek\": 3, \"months\": 0}", "application/json").statusCode()).isEqualTo(400);
+        assertThat(send("POST", "/api/plan-proposals", "{\"daysPerWeek\": 3, \"months\": 13}", "application/json").statusCode()).isEqualTo(400);
+        assertThat(send("POST", "/api/plan-proposals", "{\"daysPerWeek\": 3, \"goal\": \"" + "g".repeat(201) + "\"}", "application/json").statusCode())
+                .isEqualTo(400);
+        assertThat(send("POST", "/api/plan-proposals", "{\"daysPerWeek\": 3, \"request\": \"" + "x".repeat(1001) + "\"}", "application/json").statusCode())
+                .isEqualTo(400);
+        assertThat(runner.stdins).isEmpty();
+        assertThat(send("POST", "/api/plan-proposals", "{\"daysPerWeek\": 1, \"months\": 12, \"goal\": \"" + "g".repeat(200) + "\", \"request\": \""
+                + "x".repeat(1000) + "\"}", "application/json").statusCode()).as("exactly the limits reach Claude").isEqualTo(200);
+    }
+
+    @Test
+    void aPlanClaudeCannotMakeIs503() throws Exception {
+        runner.answer = JSON.writeValueAsString(java.util.Map.of("result", "{\"title\": \"A\", \"phases\": []}"));
+
+        HttpResponse<String> response = send("POST", "/api/plan-proposals", "{\"daysPerWeek\": 3}", "application/json");
+
+        assertThat(response.statusCode()).isEqualTo(503);
+        assertThat(JSON.readTree(response.body()).path("message").asString()).contains("fasi utilizzabili");
     }
 
     @Test

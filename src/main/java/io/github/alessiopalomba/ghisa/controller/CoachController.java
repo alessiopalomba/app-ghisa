@@ -9,6 +9,8 @@ import io.github.alessiopalomba.ghisa.model.dto.CoachDataDto;
 import io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto;
 import io.github.alessiopalomba.ghisa.model.dto.InjuryAdviceDto;
 import io.github.alessiopalomba.ghisa.model.dto.InjuryDto;
+import io.github.alessiopalomba.ghisa.model.dto.PlanProposalDto;
+import io.github.alessiopalomba.ghisa.model.dto.PlanProposalRequestDto;
 import io.github.alessiopalomba.ghisa.model.dto.ProgramProposalDto;
 import io.github.alessiopalomba.ghisa.model.dto.ProgramProposalRequestDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineProposalDto;
@@ -17,6 +19,7 @@ import io.github.alessiopalomba.ghisa.service.ChatContextService;
 import io.github.alessiopalomba.ghisa.service.CoachPromptService;
 import io.github.alessiopalomba.ghisa.service.InjuryAdviceParser;
 import io.github.alessiopalomba.ghisa.service.InjuryService;
+import io.github.alessiopalomba.ghisa.service.PlanProposalParser;
 import io.github.alessiopalomba.ghisa.service.ProgramProposalParser;
 import io.github.alessiopalomba.ghisa.service.RoutineProposalParser;
 import io.github.alessiopalomba.ghisa.service.StoredDataService;
@@ -96,6 +99,14 @@ public class CoachController {
         ClaudeAnswerDto answer = claude.ask(CoachPromptService.SYSTEM_PROMPT,
                 prompts.programPrompt(contextService.context(data), request));
         return ProgramProposalParser.parse(answer.text(), templatesByTitle(data), answer.costUsd());
+    }
+
+    /** A draft yearly plan from Claude, as phases. Nothing is saved: the user confirms it through {@code /api/plans} (ADR 0020). */
+    @PostMapping(path = "/plan-proposals", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public PlanProposalDto proposePlan(@RequestBody PlanProposalRequestDto request) {
+        ClaudeAnswerDto answer = claude.ask(CoachPromptService.SYSTEM_PROMPT,
+                prompts.planPrompt(contextService.context(data()), request));
+        return PlanProposalParser.parse(answer.text(), answer.costUsd());
     }
 
     private static Map<String, ExerciseTemplateDto> templatesByTitle(CoachDataDto data) {
