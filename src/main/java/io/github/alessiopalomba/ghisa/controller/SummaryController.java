@@ -4,6 +4,7 @@ import io.github.alessiopalomba.ghisa.config.GhisaProperties;
 import io.github.alessiopalomba.ghisa.model.HevyResourceKind;
 import io.github.alessiopalomba.ghisa.model.dto.SummaryDto;
 import io.github.alessiopalomba.ghisa.service.InjuryService;
+import io.github.alessiopalomba.ghisa.service.PlanService;
 import io.github.alessiopalomba.ghisa.service.StoredDataService;
 import io.github.alessiopalomba.ghisa.service.SummaryService;
 import java.time.Clock;
@@ -22,15 +23,17 @@ public class SummaryController {
     private final HevyStoredDataReader reader;
     private final InjuryService injuries;
     private final SummaryService summary;
+    private final PlanService plans;
     private final Clock clock;
     private final ZoneId zone;
 
     public SummaryController(StoredDataService storedData, HevyStoredDataReader reader, InjuryService injuries,
-            SummaryService summary, Clock clock, GhisaProperties properties) {
+            SummaryService summary, PlanService plans, Clock clock, GhisaProperties properties) {
         this.storedData = storedData;
         this.reader = reader;
         this.injuries = injuries;
         this.summary = summary;
+        this.plans = plans;
         this.clock = clock;
         this.zone = properties.zone();
     }
@@ -39,6 +42,6 @@ public class SummaryController {
     public SummaryDto summary() {
         return summary.summary(reader.workouts(storedData.workoutJson()),
                 reader.exerciseTemplates(storedData.resourceJson(HevyResourceKind.EXERCISE_TEMPLATE)),
-                injuries.list(), LocalDate.now(clock.withZone(zone)));
+                injuries.list(), LocalDate.now(clock.withZone(zone)), plans.active().orElse(null));
     }
 }

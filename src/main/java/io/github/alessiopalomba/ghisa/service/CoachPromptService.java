@@ -4,6 +4,7 @@ import io.github.alessiopalomba.ghisa.exception.InvalidRequestException;
 import io.github.alessiopalomba.ghisa.model.EstimateSource;
 import io.github.alessiopalomba.ghisa.model.dto.ChatMessageDto;
 import io.github.alessiopalomba.ghisa.model.dto.InjuryDto;
+import io.github.alessiopalomba.ghisa.model.dto.PlanProposalRequestDto;
 import io.github.alessiopalomba.ghisa.model.dto.ProgramProposalRequestDto;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -23,6 +24,7 @@ public class CoachPromptService {
     static final int MAX_MESSAGE_CHARS = 4_000;
     static final int MAX_TOTAL_CHARS = 20_000;
     static final int MAX_PROGRAM_DAYS = 6;
+    static final int MAX_PLAN_MONTHS = 12;
     static final int MAX_GOAL = 200;
     static final int MAX_PROPOSAL_REQUEST = 1_000;
 
@@ -93,6 +95,31 @@ public class CoachPromptService {
                 + "ciascuna con type normal o warmup, weightKg numero oppure null se non hai un dato su cui basarlo, reps intero "
                 + "oppure repRangeStart e repRangeEnd interi). Se c'è un infortunio in corso non inserire esercizi che caricano la "
                 + "zona, a meno che sia una scelta cauta dichiarata nelle note.";
+    }
+
+    /** Asks for a yearly plan as phases, which {@link PlanProposalParser} checks (ADR 0020). */
+    public String planPrompt(String context, PlanProposalRequestDto input) {
+        String request = input == null || input.request() == null ? "" : input.request().strip();
+        String goal = input == null || input.goal() == null ? "" : input.goal().strip();
+        Integer days = input == null ? null : input.daysPerWeek();
+        Integer months = input == null || input.months() == null ? Integer.valueOf(12) : input.months();
+        if (days == null || days < 1 || days > MAX_PROGRAM_DAYS || months < 1 || months > MAX_PLAN_MONTHS) {
+            throw new InvalidRequestException("daysPerWeek: between 1 and " + MAX_PROGRAM_DAYS + ", months: between 1 and " + MAX_PLAN_MONTHS);
+        }
+        if (request.length() > MAX_PROPOSAL_REQUEST || goal.length() > MAX_GOAL) {
+            throw new InvalidRequestException("request: at most " + MAX_PROPOSAL_REQUEST + " characters, goal: at most " + MAX_GOAL);
+        }
+        return context + "\n== COMPITO\nL'utente si allena " + days + " giorni a settimana e vuole un piano per i prossimi " + months
+                + " mesi" + (goal.isEmpty() ? "" : ", obiettivo: «" + goal + "»") + (request.isEmpty() ? "" : ". Altre indicazioni: «"
+                + request + "»") + ". Dividi il periodo in fasi di 2-8 settimane con la periodizzazione che di solito si usa per "
+                + "l'ipertrofia: blocchi di accumulo del volume, blocchi più pesanti con meno volume, una settimana di scarico "
+                + "tra un blocco e l'altro. Se c'è un infortunio in corso, la prima fase è di rientro. Tieni conto che i dati "
+                + "dell'utente possono essere pochi e dillo nel rationale. Rispondi SOLO con un oggetto JSON, senza testo prima o "
+                + "dopo e senza blocchi di codice, con questi campi: title (stringa breve: il nome del piano), rationale (stringa, "
+                + "3-5 frasi: come hai diviso il periodo e perché) e phases (lista di 1-12 fasi in ordine), ciascuna con kind "
+                + "(uno tra ACCUMULATION, INTENSIFICATION, DELOAD, RETURN, OTHER), name (stringa breve), weeks (intero da 1 a 12) "
+                + "e notes (stringa breve: cosa cambia in quella fase, per esempio serie, ripetizioni, carichi). La somma delle "
+                + "settimane deve coprire circa " + months + " mesi.";
     }
 
     private static void validate(List<ChatMessageDto> messages) {

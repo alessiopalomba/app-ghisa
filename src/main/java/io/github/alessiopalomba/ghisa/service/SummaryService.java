@@ -9,6 +9,7 @@ import io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto;
 import io.github.alessiopalomba.ghisa.model.dto.InjuryDto;
 import io.github.alessiopalomba.ghisa.model.dto.MuscleVolumeDto;
 import io.github.alessiopalomba.ghisa.model.dto.OverviewDto;
+import io.github.alessiopalomba.ghisa.model.dto.PlanDto;
 import io.github.alessiopalomba.ghisa.model.dto.SignalDto;
 import io.github.alessiopalomba.ghisa.model.dto.SummaryDto;
 import io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailsDto;
@@ -46,6 +47,12 @@ public class SummaryService {
     /** Problems first (WARN), then plain information, then good news. */
     public SummaryDto summary(List<WorkoutDetailsDto> workouts, List<ExerciseTemplateDto> templates,
             List<InjuryDto> injuries, LocalDate today) {
+        return summary(workouts, templates, injuries, today, null);
+    }
+
+    /** Same, with the plan the user follows ({@code null} when there is none). */
+    public SummaryDto summary(List<WorkoutDetailsDto> workouts, List<ExerciseTemplateDto> templates,
+            List<InjuryDto> injuries, LocalDate today, PlanDto plan) {
         List<InjuryDto> open = injuries.stream().filter(i -> i.status() != InjuryStatus.RESOLVED).toList();
         OverviewDto overview = workoutMetrics.overview(workouts);
         List<SignalDto> signals = new ArrayList<>(ActivitySignals.of(workouts, overview, today, zone, !open.isEmpty()));
@@ -62,6 +69,7 @@ public class SummaryService {
         } else {
             signals.addAll(InjurySignals.of(open, List.of()));
         }
+        signals.addAll(PlanSignals.of(plan, today));
         signals.sort(Comparator.comparing((SignalDto s) -> order(s.level())));
         return new SummaryDto(today, last, last == null ? null : (int) ChronoUnit.DAYS.between(last, today), signals);
     }
