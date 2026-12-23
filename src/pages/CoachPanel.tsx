@@ -1,3 +1,4 @@
+import { Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Panel } from '../components/ui'
@@ -26,7 +27,7 @@ export function CoachPanel() {
     <Panel title="Il consiglio di Claude">
       {reply == null && (
         <button className="btn" type="button" disabled={busy} onClick={ask}>
-          {busy ? 'Claude sta pensando… (10-60 secondi)' : 'Cosa devo migliorare questa settimana?'}
+          <Sparkles size={16} aria-hidden="true" />{busy ? 'Claude sta pensando… (10-60 secondi)' : 'Cosa devo migliorare questa settimana?'}
         </button>
       )}
       {error && <p className="state state-error" role="alert">{error}</p>}

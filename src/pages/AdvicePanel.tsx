@@ -1,3 +1,4 @@
+import { Sparkles, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { sendJson } from '../lib/api'
 import { formatDate } from '../lib/format'
@@ -53,13 +54,13 @@ export function AdvicePanel({ injury, onSaved }: { injury: Injury; onSaved: () =
     <div className="advice">
       {!advice && (
         <button className="btn btn-ghost" type="button" disabled={busy} onClick={ask}>
-          {busy ? 'Claude sta pensando… (10-60 secondi)' : 'Chiedi a Claude: stima e come riprendere'}
+          <Sparkles size={16} aria-hidden="true" />{busy ? 'Claude sta pensando… (10-60 secondi)' : 'Chiedi a Claude: stima e come riprendere'}
         </button>
       )}
       {error && <p className="state state-error" role="alert">{error}</p>}
       {advice && (
         <div className="advice-body">
-          <p className="advice-warning" role="note">{advice.disclaimer}</p>
+          <p className="advice-warning" role="note"><TriangleAlert size={18} aria-hidden="true" />{advice.disclaimer}</p>
           <h4>{CAN_RESUME[advice.canResume]}</h4>
           <p>{advice.rationale}</p>
           {advice.estimatedDays != null && (
