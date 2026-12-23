@@ -196,6 +196,8 @@
                                 <param>io.github.alessiopalomba.hevyinsights.utils.*Tests</param>
                                 <param>io.github.alessiopalomba.hevyinsights.config.*Tests</param>
                                 <param>io.github.alessiopalomba.hevyinsights.controller.HevySyncIntegrationTests</param>
+                                <param>io.github.alessiopalomba.hevyinsights.controller.MetricsControllerTests</param>
+                                <param>io.github.alessiopalomba.hevyinsights.service.*Tests</param>
                             </targetTests>
                             <outputFormats>
                                 <param>HTML</param>
