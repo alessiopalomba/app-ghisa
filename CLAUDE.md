@@ -49,8 +49,8 @@ Put new classes in the package of their type; do not create other top-level pack
 ## Data rules
 - Every table has a `user_id` column from day one.
 - The Hevy API key comes from the environment variable `HEVY_API_KEY`. It is equivalent to a password: never log it, never commit it, never put it in test fixtures.
-- Hevy access is read-only. Do not call create/update endpoints.
-- Metric definitions are proposals until Alessio confirms them on his real data. "Recovery" depends on whether the API exposes rest times: check on real data before promising it.
+- Hevy access is read-only everywhere except the local UI write path (ADR 0015, supersedes ADR 0003 on this point): writes only when `hevy-insights.write.enabled=true` (off by default, never in the `Hevy sync` workflow), always after a diff preview and explicit confirmation, with the previous version stored in the audit table, aborting if `updated_at` changed on Hevy, never retrying creations, never deleting. Do not call create/update endpoints from anywhere else. Real writes in tests: never; in manual checks only on a test routine Alessio created.
+- Metric definitions: ADR 0014 (accepted 2026-12-23). "Recovery" is only the planned `rest_seconds` of the routine, labelled as planned.
 
 ## Testing
 - Contract tests for `HevyApiController` against recorded responses. No call to the real Hevy API in CI.

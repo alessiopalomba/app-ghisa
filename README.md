@@ -52,7 +52,7 @@ Livelli classici di Spring (ADR 0007): `controller` → `service` → `repositor
 | Package | Cosa contiene | Oggi |
 |---|---|---|
 | (radice) | La classe `main` | `HevyInsightsApplication` |
-| `controller` | Confine HTTP: espone i service (REST in sola lettura), parla con l'API Hevy, avvia la sync | `HevyApiController` (punto d'ingresso API Hevy, sola lettura; in `controller/hevy`: `HevyHttpClient`, `HevyPageWalker`, `HevyResponseMapper`), `HevySyncController` (sync all'avvio e ogni 6 ore) |
+| `controller` | Confine HTTP: espone i service (REST; scrittura su Hevy solo in locale, ADR 0015), parla con l'API Hevy, avvia la sync | `HevyApiController` (punto d'ingresso API Hevy, sola lettura; in `controller/hevy`: `HevyHttpClient`, `HevyPageWalker`, `HevyResponseMapper`), `HevySyncController` (sync all'avvio e ogni 6 ore) |
 | `service` | Logica di business: sync incrementale, metriche | `HevySyncService` |
 | `repository` | Solo accesso al database (JPA, ADR 0009) | `HevyWorkoutRawRepository`, `HevySyncStateRepository`; migrazioni V1, V2 |
 | `exception` | Tutte le eccezioni | `HevyApiException`, `HevyRateLimitExceededException` |
