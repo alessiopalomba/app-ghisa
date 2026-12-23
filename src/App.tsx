@@ -1,5 +1,6 @@
 import { Activity, CalendarDays, CalendarRange, ClipboardList, Dumbbell, HeartPulse, LayoutDashboard, Ruler, Sparkles, Sun, type LucideIcon } from 'lucide-react'
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import { LogoutButton } from './components/AuthGate'
 import { ThemeToggle } from './components/ThemeToggle'
 import { ChatPage } from './pages/ChatPage'
 import { ExercisePage } from './pages/ExercisePage'
@@ -44,6 +45,7 @@ export function App() {
           ))}
         </div>
         <ThemeToggle />
+        <LogoutButton />
       </nav>
       <main className="main">
         <Routes>
