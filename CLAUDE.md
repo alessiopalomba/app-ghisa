@@ -1,6 +1,6 @@
 # CLAUDE.md - app-hevy-insights
 
-Read this file first in every session. Owner: Alessio Palomba (GitHub account NoFortunateSon).
+Read this file first in every session. Owner: Alessio Palomba (GitHub account alessiopalomba).
 
 ## What this project is
 A personal service that syncs workout data from the Hevy public API (read-only) into a local Postgres database and computes metrics: loads, volume, frequency, recovery, body measurements. Single user for now, but the design must not prevent multi-user later (see "Data rules").
@@ -32,7 +32,7 @@ Follow `docs/linee-guida.md` (design rules distilled from the books Alessio owns
 
 ## Stack baseline (ADR 0001 and 0002 of the workspace)
 - Java 25 (OpenJDK builds only), Spring Boot 4.1, Maven (no Gradle), Postgres.
-- Maven `groupId`: `io.github.nofortunateson`. Root package: `io.github.nofortunateson.hevyinsights`.
+- Maven `groupId`: `io.github.alessiopalomba`. Root package: `io.github.alessiopalomba.hevyinsights`.
 - Pin the exact Spring Boot 4.1.x and any Spring Modulith / Spring AI version only after checking the official project pages; the build must pass.
 - Local ports: Spring apps use 8080-8099. Local services come from the shared compose in the `platform-infra` repo (one database and one user per project).
 

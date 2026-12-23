@@ -11,7 +11,7 @@
         <relativePath/>
     </parent>
 
-    <groupId>io.github.nofortunateson</groupId>
+    <groupId>io.github.alessiopalomba</groupId>
     <artifactId>app-hevy-insights</artifactId>
     <version>0.1.0-SNAPSHOT</version>
     <name>app-hevy-insights</name>
@@ -187,15 +187,15 @@
                         </dependencies>
                         <configuration>
                             <targetClasses>
-                                <param>io.github.nofortunateson.hevyinsights.*</param>
+                                <param>io.github.alessiopalomba.hevyinsights.*</param>
                             </targetClasses>
                             <targetTests>
-                                <param>io.github.nofortunateson.hevyinsights.controller.hevy.*Tests</param>
-                                <param>io.github.nofortunateson.hevyinsights.controller.HevyApiControllerContractTests</param>
-                                <param>io.github.nofortunateson.hevyinsights.model.*Tests</param>
-                                <param>io.github.nofortunateson.hevyinsights.utils.*Tests</param>
-                                <param>io.github.nofortunateson.hevyinsights.config.*Tests</param>
-                                <param>io.github.nofortunateson.hevyinsights.controller.HevySyncIntegrationTests</param>
+                                <param>io.github.alessiopalomba.hevyinsights.controller.hevy.*Tests</param>
+                                <param>io.github.alessiopalomba.hevyinsights.controller.HevyApiControllerContractTests</param>
+                                <param>io.github.alessiopalomba.hevyinsights.model.*Tests</param>
+                                <param>io.github.alessiopalomba.hevyinsights.utils.*Tests</param>
+                                <param>io.github.alessiopalomba.hevyinsights.config.*Tests</param>
+                                <param>io.github.alessiopalomba.hevyinsights.controller.HevySyncIntegrationTests</param>
                             </targetTests>
                             <outputFormats>
                                 <param>HTML</param>

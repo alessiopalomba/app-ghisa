@@ -4,7 +4,7 @@ This is a personal project that reads the owner's Hevy data (read-only) and stor
 
 ## Reporting a vulnerability
 Please **do not open a public issue**. Use GitHub's private vulnerability reporting:
-[Report a vulnerability](https://github.com/NoFortunateSon/app-hevy-insights/security/advisories/new).
+[Report a vulnerability](https://github.com/alessiopalomba/app-hevy-insights/security/advisories/new).
 You should get an answer within a few days.
 
 ## Secrets
