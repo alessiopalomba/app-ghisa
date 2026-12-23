@@ -1,7 +1,5 @@
 package io.github.alessiopalomba.hevyinsights.controller.hevy;
 
-import static io.github.alessiopalomba.hevyinsights.utils.Constants.HEVY_PAGE_SIZE;
-
 import io.github.alessiopalomba.hevyinsights.exception.HevyApiException;
 import io.github.alessiopalomba.hevyinsights.exception.HevyRateLimitExceededException;
 import io.github.alessiopalomba.hevyinsights.utils.RateLimitRetryPolicy;
@@ -34,9 +32,9 @@ public class HevyHttpClient {
     }
 
     /** Body of the given page, as text. */
-    public String getPage(String path, Map<String, String> query, int page) {
+    public String getPage(String path, Map<String, String> query, int page, int pageSize) {
         for (int attempt = 1; ; attempt++) {
-            Response response = send(path, query, page);
+            Response response = send(path, query, page, pageSize);
             if (!response.status().isSameCodeAs(HttpStatus.TOO_MANY_REQUESTS)) {
                 return successfulBody(path, response);
             }
@@ -48,12 +46,12 @@ public class HevyHttpClient {
         }
     }
 
-    private Response send(String path, Map<String, String> query, int page) {
+    private Response send(String path, Map<String, String> query, int page, int pageSize) {
         return restClient.get()
                 .uri(builder -> {
                     builder.path(path)
                             .queryParam("page", page)
-                            .queryParam("pageSize", HEVY_PAGE_SIZE);
+                            .queryParam("pageSize", pageSize);
                     query.forEach(builder::queryParam);
                     return builder.build();
                 })

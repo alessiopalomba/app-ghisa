@@ -1,0 +1,26 @@
+{
+  "page": 1,
+  "page_count": 1,
+  "routines": [
+    {
+      "id": "r-0001",
+      "title": "Invented lower day",
+      "folder_id": null,
+      "updated_at": "2026-10-05T08:00:00Z",
+      "created_at": "2026-10-01T08:00:00Z",
+      "exercises": [
+        {
+          "index": 0,
+          "title": "Squat (Barbell)",
+          "rest_seconds": 150,
+          "notes": "RPE 7",
+          "exercise_template_id": "tmpl-squat",
+          "supersets_id": null,
+          "sets": [
+            { "index": 0, "type": "normal", "weight_kg": 90, "reps": null, "rep_range": { "start": 6, "end": 8 } }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,11 +1,17 @@
 package io.github.alessiopalomba.hevyinsights.controller;
 
+import static io.github.alessiopalomba.hevyinsights.utils.Constants.HEVY_BODY_MEASUREMENTS_PATH;
+import static io.github.alessiopalomba.hevyinsights.utils.Constants.HEVY_EXERCISE_TEMPLATES_PATH;
+import static io.github.alessiopalomba.hevyinsights.utils.Constants.HEVY_PAGE_SIZE;
+import static io.github.alessiopalomba.hevyinsights.utils.Constants.HEVY_ROUTINES_PATH;
+import static io.github.alessiopalomba.hevyinsights.utils.Constants.HEVY_TEMPLATES_PAGE_SIZE;
 import static io.github.alessiopalomba.hevyinsights.utils.Constants.HEVY_WORKOUTS_PATH;
 import static io.github.alessiopalomba.hevyinsights.utils.Constants.HEVY_WORKOUT_EVENTS_PATH;
 
 import io.github.alessiopalomba.hevyinsights.controller.hevy.HevyHttpClient;
 import io.github.alessiopalomba.hevyinsights.controller.hevy.HevyPageWalker;
 import io.github.alessiopalomba.hevyinsights.controller.hevy.HevyResponseMapper;
+import io.github.alessiopalomba.hevyinsights.model.dto.HevyResourceDto;
 import io.github.alessiopalomba.hevyinsights.model.dto.HevyWorkoutDto;
 import io.github.alessiopalomba.hevyinsights.model.dto.HevyWorkoutEventDto;
 import io.github.alessiopalomba.hevyinsights.utils.RateLimitRetryPolicy;
@@ -34,7 +40,24 @@ public class HevyApiController {
 
     /** Every workout of the user, all pages. */
     public List<HevyWorkoutDto> fetchAllWorkouts() {
-        return pageWalker.fetchAll(HEVY_WORKOUTS_PATH, Map.of(), responseMapper::workoutsPage);
+        return pageWalker.fetchAll(HEVY_WORKOUTS_PATH, Map.of(), HEVY_PAGE_SIZE, responseMapper::workoutsPage);
+    }
+
+    /** Every routine of the user, all pages. */
+    public List<HevyResourceDto> fetchAllRoutines() {
+        return pageWalker.fetchAll(HEVY_ROUTINES_PATH, Map.of(), HEVY_PAGE_SIZE, responseMapper::routinesPage);
+    }
+
+    /** Every body measurement of the user, all pages. */
+    public List<HevyResourceDto> fetchAllBodyMeasurements() {
+        return pageWalker.fetchAll(HEVY_BODY_MEASUREMENTS_PATH, Map.of(), HEVY_PAGE_SIZE,
+                responseMapper::bodyMeasurementsPage);
+    }
+
+    /** Every exercise template available to the user (Hevy's own and the custom ones), all pages. */
+    public List<HevyResourceDto> fetchAllExerciseTemplates() {
+        return pageWalker.fetchAll(HEVY_EXERCISE_TEMPLATES_PATH, Map.of(), HEVY_TEMPLATES_PAGE_SIZE,
+                responseMapper::exerciseTemplatesPage);
     }
 
     /**
@@ -42,7 +65,7 @@ public class HevyApiController {
      * them (documented as newest first).
      */
     public List<HevyWorkoutEventDto> fetchWorkoutEventsSince(Instant since) {
-        return pageWalker.fetchAll(HEVY_WORKOUT_EVENTS_PATH, Map.of("since", since.toString()),
+        return pageWalker.fetchAll(HEVY_WORKOUT_EVENTS_PATH, Map.of("since", since.toString()), HEVY_PAGE_SIZE,
                 responseMapper::workoutEventsPage);
     }
 }

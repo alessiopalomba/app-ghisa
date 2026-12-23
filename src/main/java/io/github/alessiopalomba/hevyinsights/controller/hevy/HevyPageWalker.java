@@ -21,13 +21,13 @@ public class HevyPageWalker {
         this.httpClient = httpClient;
     }
 
-    public <T> List<T> fetchAll(String path, Map<String, String> query,
+    public <T> List<T> fetchAll(String path, Map<String, String> query, int pageSize,
             BiFunction<String, String, Page<T>> pageReader) {
         List<T> items = new ArrayList<>();
         int page = 1;
         int pageCount;
         do {
-            Page<T> current = pageReader.apply(path, httpClient.getPage(path, query, page));
+            Page<T> current = pageReader.apply(path, httpClient.getPage(path, query, page, pageSize));
             items.addAll(current.items());
             pageCount = current.pageCount();
             page++;
