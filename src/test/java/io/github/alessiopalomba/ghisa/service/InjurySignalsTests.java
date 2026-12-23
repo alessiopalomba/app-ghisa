@@ -100,4 +100,13 @@ class InjurySignalsTests {
                 .containsExactlyInAnyOrder("chest", "lats");
         assertThat(InjurySignals.injuredMuscles(List.of())).isEmpty();
     }
+
+    @Test
+    void returningTodayIsNotYetOverdue() {
+        SignalDto s = InjurySignals.of(
+                List.of(injury(InjuryStatus.ACTIVE, null, 7, EstimateSource.DOCTOR, 0)), List.of()).getFirst();
+
+        assertThat(s.level()).isEqualTo(SignalLevel.INFO);
+        assertThat(s.detail()).endsWith("(tra 0 giorni).");
+    }
 }

@@ -50,6 +50,70 @@ class InjuryControllerTests {
         return days == null ? "" : ", \"estimatedRecoveryDays\": " + days + ", \"estimateSource\": \"" + source + "\"";
     }
 
+    /** A full body with every optional piece the caller wants to change. */
+    private static String raw(String area, String description, String condition, String muscles, String days) {
+        return "{\"bodyArea\": \"" + area + "\", \"kind\": \"MUSCLE\", \"status\": \"ACTIVE\", \"description\": \"" + description
+                + "\", \"currentCondition\": \"" + condition + "\", \"muscleGroups\": [" + muscles + "], \"startedOn\": \""
+                + TODAY + "\"" + (days == null ? "" : ", \"estimatedRecoveryDays\": " + days + ", \"estimateSource\": \"DOCTOR\"")
+                + "}";
+    }
+
+    private static String muscles(int count) {
+        return java.util.stream.IntStream.range(0, count).mapToObj(i -> "\"mu" + (char) ('a' + i) + "\"")
+                .collect(java.util.stream.Collectors.joining(", "));
+    }
+
+    private int post(String json) throws Exception {
+        return send("POST", "/api/injuries", json).statusCode();
+    }
+
+    @Test
+    void everyFieldIsStoredAndReturned() throws Exception {
+        JsonNode injury = JSON.readTree(send("POST", "/api/injuries",
+                raw("  polso  ", "  distorsione ", "gonfio la sera", "\"forearms\", \"biceps\"", "9")).body());
+
+        assertThat(injury.path("bodyArea").asString()).isEqualTo("polso");
+        assertThat(injury.path("kind").asString()).isEqualTo("MUSCLE");
+        assertThat(injury.path("description").asString()).isEqualTo("distorsione");
+        assertThat(injury.path("currentCondition").asString()).isEqualTo("gonfio la sera");
+        assertThat(injury.path("status").asString()).isEqualTo("ACTIVE");
+        assertThat(injury.path("muscleGroups")).hasSize(2);
+        assertThat(injury.path("startedOn").asString()).isEqualTo(TODAY.toString());
+        assertThat(injury.path("estimateSetOn").asString()).isEqualTo(TODAY.toString());
+        assertThat(injury.path("resolvedOn").isNull()).isTrue();
+        JsonNode blank = JSON.readTree(send("POST", "/api/injuries", raw("caviglia", " ", "", "", null)).body());
+        assertThat(blank.path("description").isNull()).isTrue();
+        assertThat(blank.path("currentCondition").isNull()).isTrue();
+        assertThat(blank.path("muscleGroups")).isEmpty();
+    }
+
+    @Test
+    void theLimitsThemselvesAreAcceptedAndOneBeyondIsRefused() throws Exception {
+        assertThat(post(raw("x".repeat(80), "", "", "", null))).as("area 80").isEqualTo(201);
+        assertThat(post(raw("a", "d".repeat(1000), "", "", null))).as("description 1000").isEqualTo(201);
+        assertThat(post(raw("a", "", "c".repeat(1000), "", null))).as("condition 1000").isEqualTo(201);
+        assertThat(post(raw("a", "", "", muscles(10), null))).as("10 muscles").isEqualTo(201);
+        assertThat(post(raw("a", "", "", "", "1"))).as("1 day").isEqualTo(201);
+        assertThat(post(raw("a", "", "", "", "730"))).as("730 days").isEqualTo(201);
+        assertThat(post(raw("a", "d".repeat(1001), "", "", null))).as("description 1001").isEqualTo(400);
+        assertThat(post(raw("a", "", "c".repeat(1001), "", null))).as("condition 1001").isEqualTo(400);
+        assertThat(post(raw("a", "", "", muscles(11), null))).as("11 muscles").isEqualTo(400);
+        assertThat(JSON.readTree(send("GET", "/api/injuries", null).body())).hasSize(6);
+    }
+
+    @Test
+    void aBodyWithoutARequiredFieldIsRefused() throws Exception {
+        String day = "\"startedOn\": \"" + TODAY + "\"";
+        assertThat(post("{\"kind\": \"MUSCLE\", \"status\": \"ACTIVE\", \"muscleGroups\": [], " + day + "}")).as("area").isEqualTo(400);
+        assertThat(post("{\"bodyArea\": \"a\", \"status\": \"ACTIVE\", \"muscleGroups\": [], " + day + "}")).as("kind").isEqualTo(400);
+        assertThat(post("{\"bodyArea\": \"a\", \"kind\": \"MUSCLE\", \"muscleGroups\": [], " + day + "}")).as("status").isEqualTo(400);
+        assertThat(post("{\"bodyArea\": \"a\", \"kind\": \"MUSCLE\", \"status\": \"ACTIVE\", \"muscleGroups\": []}"))
+                .as("start day").isEqualTo(400);
+        assertThat(post("{\"bodyArea\": \"a\", \"kind\": \"MUSCLE\", \"status\": \"ACTIVE\", " + day + "}"))
+                .as("muscle list").isEqualTo(400);
+        assertThat(JSON.readTree(send("GET", "/api/injuries", null).body())).isEmpty();
+    }
+
     @Test
     void anInjuryIsCreatedListedAndShowsWhenTheUserIsBack() throws Exception {
         String started = TODAY.minusDays(3).toString();

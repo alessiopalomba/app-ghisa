@@ -132,4 +132,30 @@ class ActivitySignalsTests {
         assertThat(ActivitySignals.of(workouts("2026-12-01", "2026-12-10", "2026-12-20"), overview(weeks, List.of()),
                 TODAY, ROME, false)).isEmpty();
     }
+
+    @Test
+    void aRoutineAtExactlyOneAndAHalfTimesItsGapIsNotLateYet() {
+        List<RoutineGapDto> routines = List.of(new RoutineGapDto("r1", "Upper", 3, 8.0));
+        List<WorkoutDetailsDto> atLimit = List.of(workout("2026-11-20", null), workout("2026-12-11", "r1"),
+                workout("2026-12-20", null));
+        List<WorkoutDetailsDto> beyond = List.of(workout("2026-11-20", null), workout("2026-12-10", "r1"),
+                workout("2026-12-20", null));
+
+        assertThat(ActivitySignals.of(atLimit, overview(List.of(), routines), TODAY, ROME, false)).as("12 days of 12")
+                .isEmpty();
+        assertThat(codes(ActivitySignals.of(beyond, overview(List.of(), routines), TODAY, ROME, false)))
+                .as("13 days of 12").containsExactly("ROUTINE_LATE");
+    }
+
+    @Test
+    void theLatestSessionOfARoutineCountsWhateverTheOrder() {
+        List<RoutineGapDto> routines = List.of(new RoutineGapDto("r1", "Upper", 3, 8.0));
+        List<WorkoutDetailsDto> oldFirst = List.of(workout("2026-12-05", "r1"), workout("2026-12-11", "r1"),
+                workout("2026-12-20", null));
+        List<WorkoutDetailsDto> newFirst = List.of(workout("2026-12-11", "r1"), workout("2026-12-05", "r1"),
+                workout("2026-12-20", null));
+
+        assertThat(ActivitySignals.of(oldFirst, overview(List.of(), routines), TODAY, ROME, false)).isEmpty();
+        assertThat(ActivitySignals.of(newFirst, overview(List.of(), routines), TODAY, ROME, false)).isEmpty();
+    }
 }

@@ -58,4 +58,15 @@ class BalanceSignalsTests {
         assertThat(BalanceSignals.of(List.of(sets("quadriceps", "2026-11-09", 40), sets("chest", "2026-11-09", 6),
                 sets("lats", "2026-11-09", 6)))).isEmpty();
     }
+
+    @Test
+    void exactlyTwelveSetsAreEnoughToJudge() {
+        assertThat(BalanceSignals.of(List.of(sets("chest", "2026-11-09", 10), sets("lats", "2026-11-09", 2)))).isPresent();
+    }
+
+    @Test
+    void exactlyOneAndAHalfTimesIsStillBalancedInBothDirections() {
+        assertThat(BalanceSignals.of(List.of(sets("chest", "2026-11-09", 9), sets("lats", "2026-11-09", 6)))).isEmpty();
+        assertThat(BalanceSignals.of(List.of(sets("chest", "2026-11-09", 6), sets("lats", "2026-11-09", 9)))).isEmpty();
+    }
 }
