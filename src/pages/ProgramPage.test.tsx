@@ -23,18 +23,23 @@ const program: ProgramProposal = {
 
 interface Call { method: string; url: string; body: unknown }
 
-function backend(createStatus = 201) {
+/** The fake backend. {@code failFrom}: the program answers with that day (0-based) and the next ones not created. */
+function backend(options: { failFrom?: number; status?: number } = {}) {
   const calls: Call[] = []
-  let n = 0
   vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => {
     const body = init?.body ? JSON.parse(String(init.body)) : undefined
     calls.push({ method: init?.method ?? 'GET', url, body })
     let status = 200
     let answer: unknown = templates
     if (url === '/api/program-proposals') answer = program
-    else if (url === '/api/routines') {
-      status = createStatus
-      answer = createStatus < 400 ? { id: `r-${++n}`, title: body.title, updatedAt: '', exercises: body.exercises } : { message: 'Hai già creato questa scheda poco fa.' }
+    else if (url === '/api/routine-programs') {
+      status = options.status ?? 201
+      answer = status >= 400 ? { message: 'Le modifiche a Hevy sono spente.' } : {
+        folderId: 42, folderTitle: body.folderTitle,
+        results: body.routines.map((r: { title: string; exercises: unknown[] }, k: number) => (options.failFrom !== undefined && k >= options.failFrom
+          ? { routine: null, error: k === options.failFrom ? 'Hevy non ha risposto come previsto: riprova tra poco.' : 'Non provata: una scheda precedente non è stata creata.' }
+          : { routine: { id: `r-${body.folderId ?? 0}-${k + 1}`, title: r.title, updatedAt: '', exercises: r.exercises }, error: null })),
+      }
     }
     return Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(answer) } as Response)
   }))
@@ -42,6 +47,11 @@ function backend(createStatus = 201) {
 }
 
 afterEach(() => vi.unstubAllGlobals())
+
+async function askClaude(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Chiedi a Claude' }))
+  await screen.findByText('Gambe e petto separati.')
+}
 
 describe('program page', () => {
   it('asks Claude for the chosen number of days and shows one editor per day', async () => {
@@ -59,48 +69,74 @@ describe('program page', () => {
     expect(screen.getByRole('button', { name: 'Giorno 1 · Gambe' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Giorno 2 · Petto' })).toBeInTheDocument()
     expect(screen.getByText(/Hack Squat/)).toBeInTheDocument()
-    expect(screen.getAllByLabelText('Nome della scheda')[0]).toHaveValue('Tre giorni · Gambe')
-    expect(calls.some((c) => c.url === '/api/routines')).toBe(false)
+    expect(screen.getAllByLabelText('Nome della scheda')[0]).toHaveValue('Giorno 1 – Gambe')
+    expect(screen.getByLabelText(/Nome del programma/)).toHaveValue('Tre giorni')
+    expect(calls.some((c) => c.url === '/api/routine-programs')).toBe(false)
   })
 
-  it('creates the days one at a time and marks each one done', async () => {
+  it('creates the whole program in one request: the named folder and every day, with the edits', async () => {
     const calls = backend()
     const user = userEvent.setup()
     render(<MemoryRouter><ProgramPage /></MemoryRouter>)
+    await askClaude(user)
 
-    await user.click(screen.getByRole('button', { name: 'Chiedi a Claude' }))
-    await screen.findByText('Gambe e petto separati.')
-    await user.click(screen.getAllByRole('button', { name: 'Rivedi le modifiche' })[0])
-    await user.click(screen.getByRole('button', { name: 'Crea su Hevy' }))
-
-    expect(await screen.findByText(/«Tre giorni · Gambe» creata anche su Hevy/)).toBeInTheDocument()
-    expect(calls.filter((c) => c.url === '/api/routines')).toHaveLength(1)
-    expect(calls.find((c) => c.url === '/api/routines')?.body).toMatchObject({ title: 'Tre giorni · Gambe' })
-    expect(screen.getByRole('button', { name: '✓ Giorno 1 · Gambe' })).toBeInTheDocument()
-    expect(screen.getByText(/Create finora: 1 su 2/)).toBeInTheDocument()
-
+    await user.clear(screen.getByLabelText(/Nome del programma/))
+    await user.type(screen.getByLabelText(/Nome del programma/), 'Rientro')
     await user.click(screen.getByRole('button', { name: 'Giorno 2 · Petto' }))
-    expect(screen.getByLabelText('Nome della scheda')).toHaveValue('Tre giorni · Petto')
-    await user.click(screen.getByRole('button', { name: 'Rivedi le modifiche' }))
-    await user.click(screen.getByRole('button', { name: 'Crea su Hevy' }))
+    await user.clear(screen.getAllByLabelText('Nome della scheda')[1])
+    await user.type(screen.getAllByLabelText('Nome della scheda')[1], 'Petto e spalle')
+    await user.click(screen.getByRole('button', { name: 'Crea cartella e 2 schede su Hevy' }))
 
-    expect(await screen.findByText(/«Tre giorni · Petto» creata anche su Hevy/)).toBeInTheDocument()
-    expect(screen.getByText(/Create finora: 2 su 2/)).toBeInTheDocument()
+    expect(await screen.findByText(/Programma «Rientro» creato su Hevy: 2 schede nella stessa cartella/)).toBeInTheDocument()
+    const sent = calls.filter((c) => c.url === '/api/routine-programs')
+    expect(sent).toHaveLength(1)
+    expect(sent[0].body).toMatchObject({ folderTitle: 'Rientro', folderId: null })
+    expect((sent[0].body as { routines: { title: string }[] }).routines.map((r) => r.title)).toEqual(['Giorno 1 – Gambe', 'Petto e spalle'])
+    expect(calls.some((c) => c.url === '/api/routines')).toBe(false)
   })
 
-  it('keeps the other days when one creation is refused', async () => {
-    backend(409)
+  it('refuses an empty program name', async () => {
+    backend()
     const user = userEvent.setup()
     render(<MemoryRouter><ProgramPage /></MemoryRouter>)
+    await askClaude(user)
 
-    await user.click(screen.getByRole('button', { name: 'Chiedi a Claude' }))
-    await screen.findByText('Gambe e petto separati.')
-    await user.click(screen.getAllByRole('button', { name: 'Rivedi le modifiche' })[0])
-    await user.click(screen.getByRole('button', { name: 'Crea su Hevy' }))
+    await user.clear(screen.getByLabelText(/Nome del programma/))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Hai già creato questa scheda poco fa.')
-    expect(screen.queryByText(/Create finora/)).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Giorno 1 · Gambe' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Crea cartella e 2 schede su Hevy' })).toBeDisabled()
+  })
+
+  it('keeps the created days, says why one failed and retries only the missing ones in the same folder', async () => {
+    const calls = backend({ failFrom: 1 })
+    const user = userEvent.setup()
+    render(<MemoryRouter><ProgramPage /></MemoryRouter>)
+    await askClaude(user)
+    await user.click(screen.getByRole('button', { name: 'Crea cartella e 2 schede su Hevy' }))
+
+    expect(await screen.findByRole('button', { name: 'Riprova le 1 mancanti' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '✓ Giorno 1 · Gambe' })).toBeInTheDocument()
+    expect(screen.getByLabelText(/Nome del programma/)).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Giorno 2 · Petto' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Giorno 2: Hevy non ha risposto come previsto')
+
+    await user.click(screen.getByRole('button', { name: 'Riprova le 1 mancanti' }))
+
+    expect(await screen.findByText(/Programma «Tre giorni» creato su Hevy: 2 schede/)).toBeInTheDocument()
+    const retry = calls.filter((c) => c.url === '/api/routine-programs')[1].body as { folderId: number; routines: { title: string }[] }
+    expect(retry.folderId).toBe(42)
+    expect(retry.routines.map((r) => r.title)).toEqual(['Giorno 2 – Petto'])
+  })
+
+  it('shows the refusal when the whole request is refused', async () => {
+    backend({ status: 403 })
+    const user = userEvent.setup()
+    render(<MemoryRouter><ProgramPage /></MemoryRouter>)
+    await askClaude(user)
+
+    await user.click(screen.getByRole('button', { name: 'Crea cartella e 2 schede su Hevy' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Le modifiche a Hevy sono spente.')
+    expect(screen.getByRole('button', { name: 'Crea cartella e 2 schede su Hevy' })).toBeEnabled()
   })
 
   it('says why Claude could not answer', async () => {
@@ -132,8 +168,11 @@ describe('program page for a phase of the plan', () => {
       let answer: unknown = templates
       if (url === '/api/plans/active') answer = plan
       else if (url === '/api/program-proposals') answer = program
-      else if (url === '/api/routines') { status = 201; answer = { id: 'r-77', title: body.title, updatedAt: '', exercises: body.exercises } }
-      else if (url.endsWith('/routines')) { status = linkStatus; answer = {} }
+      else if (url === '/api/routine-programs') {
+        status = 201
+        answer = { folderId: 9, folderTitle: body.folderTitle, results: body.routines.map((r: { title: string; exercises: unknown[] }, k: number) =>
+          ({ routine: { id: `r-7${k}`, title: r.title, updatedAt: '', exercises: r.exercises }, error: null })) }
+      } else if (url.endsWith('/routines')) { status = linkStatus; answer = {} }
       return Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(answer) } as Response)
     }))
     return calls
@@ -144,7 +183,7 @@ describe('program page for a phase of the plan', () => {
       <ProgramPage />
     </MemoryRouter>)
 
-  it('fills in the plan, names the routines after the phase and links each one to it', async () => {
+  it('fills in the plan, names the folder after the phase and links every routine to it', async () => {
     const calls = planBackend()
     const user = userEvent.setup()
     open()
@@ -154,27 +193,25 @@ describe('program page for a phase of the plan', () => {
     expect(calls.find((c) => c.url === '/api/program-proposals')?.body).toEqual({ daysPerWeek: 5, goal: 'massa', request: 'Schede per la fase «Volume»' })
 
     await screen.findByText('Gambe e petto separati.')
-    expect(screen.getAllByLabelText('Nome della scheda')[0]).toHaveValue('Volume · Giorno 1 – Gambe')
-    await user.click(screen.getAllByRole('button', { name: 'Rivedi le modifiche' })[0])
-    await user.click(screen.getByRole('button', { name: 'Crea su Hevy' }))
+    expect(screen.getByLabelText(/Nome del programma/)).toHaveValue('Volume')
+    await user.click(screen.getByRole('button', { name: 'Crea cartella e 2 schede su Hevy' }))
 
-    await screen.findByText(/creata anche su Hevy/)
-    const link = calls.find((c) => c.url === '/api/plans/p-1/phases/f-2/routines')
-    expect(link?.method).toBe('POST')
-    expect(link?.body).toEqual({ routineId: 'r-77' })
+    await screen.findByText(/Programma «Volume» creato su Hevy/)
+    expect(calls.find((c) => c.url === '/api/routine-programs')?.body).toMatchObject({ folderTitle: 'Volume' })
+    const links = calls.filter((c) => c.url === '/api/plans/p-1/phases/f-2/routines')
+    expect(links.map((c) => c.body)).toEqual([{ routineId: 'r-70' }, { routineId: 'r-71' }])
   })
 
-  it('says so when the routine is on Hevy but could not be linked to the phase', async () => {
+  it('says so when the routines are on Hevy but could not be linked to the phase', async () => {
     planBackend(500)
     const user = userEvent.setup()
     open()
 
     await user.click(await screen.findByRole('button', { name: 'Chiedi a Claude' }))
     await screen.findByText('Gambe e petto separati.')
-    await user.click(screen.getAllByRole('button', { name: 'Rivedi le modifiche' })[0])
-    await user.click(screen.getByRole('button', { name: 'Crea su Hevy' }))
+    await user.click(screen.getByRole('button', { name: 'Crea cartella e 2 schede su Hevy' }))
 
     expect(await screen.findByText(/non sono riuscito a collegarla alla fase/)).toBeInTheDocument()
-    expect(screen.getByText(/creata anche su Hevy/)).toBeInTheDocument()
+    expect(screen.getByText(/Programma «Volume» creato su Hevy/)).toBeInTheDocument()
   })
 })
