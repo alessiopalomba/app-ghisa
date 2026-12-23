@@ -1,4 +1,4 @@
-# Stato del progetto app-hevy-insights
+# Stato del progetto app-ghisa (già app-hevy-insights)
 
 Ultimo aggiornamento: 2026-12-23 (ADR 0016). Regola in `CLAUDE.md`, sezione "Status file".
 Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo fatti verificati; le ipotesi sono marcate.
@@ -68,7 +68,7 @@ pm run build); guardata nel browser con dati reali (panoramica, esercizi, muscol
 
 - Fetta 2: mvn verify locale riuscito (soglie JaCoCo comprese), test con dati inventati; provata il 2026-12-23 in Docker con i dati reali di Hevy (sync su un Postgres usa e getta, non su Neon): 5 workout, 114 serie, 57.664 kg di volume, squat 80 / 90 / 92,5 kg con 1RM stimato 101 / 114 / 117 kg e recupero pianificato 150 s; il numero di serie coincide con quello letto col connettore Hevy. Non confrontati con i tuoi numeri a mano: volume e 1RM Epley sono le definizioni dell'ADR 0014, da controllare con te.
 
-- ADR 0016 accettata il 2026-12-23: l'app diventa **Ghisa**, indipendente da Hevy (Hevy solo come fonte di importazione), con Claude Code locale nell'app, catalogo esercizi da ree-exercise-db (Unlicense) e scrittura su Hevy mantenuta in parallelo come ponte. Rinomina di repository e package in PR dedicate: non ancora fatta. Non verificati: termini d'uso per lanciare Claude Code da un'app, opzioni della sua riga di comando, copertura e qualità del catalogo.
+- ADR 0016 accettata il 2026-12-23: l'app diventa **Ghisa**, indipendente da Hevy (Hevy solo come fonte di importazione), con Claude Code locale nell'app, catalogo esercizi da ree-exercise-db (Unlicense) e scrittura su Hevy mantenuta in parallelo come ponte. Rinomina (PR per issue #76): package `io.github.alessiopalomba.ghisa`, classi `Ghisa*`, artifact `app-ghisa`, immagine Docker, prefisso di configurazione `ghisa.*`, variabili `GHISA_USER_ID` e `GHISA_ENV_FILE`; `mvn verify` locale riuscito il 2026-12-23. Restano i nomi dell'infrastruttura, da cambiare insieme in `platform-infra` e nei tuoi `.env`: database/utente `hevy_insights` e `HEVY_INSIGHTS_DB_PASSWORD`. Il repository GitHub si rinomina dopo il merge (`gh repo rename`); la cartella locale `C:\dev\apps\app-hevy-insights` la sposti tu a IDE chiusa. Non verificati: termini d'uso per lanciare Claude Code da un'app, opzioni della sua riga di comando, copertura e qualità del catalogo.
 
 ## Decisioni in attesa di Alessio
 - Mapping esercizio→gruppo muscolare: da template Hevy se disponibile, altrimenti tabella proposta da Claude da correggere.

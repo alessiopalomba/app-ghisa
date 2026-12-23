@@ -1,10 +1,10 @@
-# CLAUDE.md - app-hevy-insights
+# CLAUDE.md - app-ghisa
 
 Read this file first in every session. Owner: Alessio Palomba (GitHub account alessiopalomba).
 
 ## What this project is
 A personal service that syncs workout data from the Hevy public API (read-only) into a local Postgres database and computes metrics: loads, volume, frequency, recovery, body measurements. Single user for now, but the design must not prevent multi-user later (see "Data rules").
-The decision record is `docs/adr/0003-primo-progetto-hevy-insights.md` (written in Italian). Treat it as the source of truth for scope, except where ADR 0016 (2026-12-23) supersedes it: the app is becoming **Ghisa**, independent of Hevy (Hevy is only an import source), with Claude Code integrated locally. Rename to Ghisa pending, in dedicated PRs.
+The decision record is `docs/adr/0003-primo-progetto-ghisa.md` (written in Italian). Treat it as the source of truth for scope, except where ADR 0016 (2026-12-23) supersedes it: the app is becoming **Ghisa**, independent of Hevy (Hevy is only an import source), with Claude Code integrated locally. Rename to Ghisa pending, in dedicated PRs.
 
 ## Language
 - Code, identifiers, comments, commit messages, branch names, PR titles and PR descriptions: English.
@@ -32,7 +32,7 @@ Follow `docs/linee-guida.md` (design rules distilled from the books Alessio owns
 
 ## Stack baseline (ADR 0001 and 0002 of the workspace)
 - Java 25 (OpenJDK builds only), Spring Boot 4.1, Maven (no Gradle), Postgres.
-- Maven `groupId`: `io.github.alessiopalomba`. Root package: `io.github.alessiopalomba.hevyinsights`.
+- Maven `groupId`: `io.github.alessiopalomba`. Root package: `io.github.alessiopalomba.ghisa`.
 - Pin the exact Spring Boot 4.1.x and any Spring Modulith / Spring AI version only after checking the official project pages; the build must pass.
 - Local ports: Spring apps use 8080-8099. Local services come from the shared compose in the `platform-infra` repo (one database and one user per project).
 
@@ -49,7 +49,7 @@ Put new classes in the package of their type; do not create other top-level pack
 ## Data rules
 - Every table has a `user_id` column from day one.
 - The Hevy API key comes from the environment variable `HEVY_API_KEY`. It is equivalent to a password: never log it, never commit it, never put it in test fixtures.
-- Hevy access is read-only everywhere except the local UI write path (ADR 0015, supersedes ADR 0003 on this point): writes only when `hevy-insights.write.enabled=true` (off by default, never in the `Hevy sync` workflow), always after a diff preview and explicit confirmation, with the previous version stored in the audit table, aborting if `updated_at` changed on Hevy, never retrying creations, never deleting. Do not call create/update endpoints from anywhere else. Real writes in tests: never; in manual checks only on a test routine Alessio created.
+- Hevy access is read-only everywhere except the local UI write path (ADR 0015, supersedes ADR 0003 on this point): writes only when `ghisa.write.enabled=true` (off by default, never in the `Hevy sync` workflow), always after a diff preview and explicit confirmation, with the previous version stored in the audit table, aborting if `updated_at` changed on Hevy, never retrying creations, never deleting. Do not call create/update endpoints from anywhere else. Real writes in tests: never; in manual checks only on a test routine Alessio created.
 - Metric definitions: ADR 0014 (accepted 2026-12-23). "Recovery" is only the planned `rest_seconds` of the routine, labelled as planned.
 
 ## Testing

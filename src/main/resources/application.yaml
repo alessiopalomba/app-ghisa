@@ -1,11 +1,11 @@
 spring:
   application:
-    name: app-hevy-insights
+    name: app-ghisa
   config:
     # Local settings from the project's .env (KEY=VALUE, ignored by Git), read only if the file exists.
     # It is config data: real environment variables and system properties override it.
-    # HEVY_INSIGHTS_ENV_FILE changes the path; the test run points it to a missing file, so tests never read .env.
-    import: optional:file:${HEVY_INSIGHTS_ENV_FILE:.env}[.properties]
+    # GHISA_ENV_FILE changes the path; the test run points it to a missing file, so tests never read .env.
+    import: optional:file:${GHISA_ENV_FILE:.env}[.properties]
   # Local run against the shared Postgres of platform-infra (database and user hevy_insights).
   # Tests do not use this: they get a Testcontainers Postgres via @ServiceConnection.
   datasource:
@@ -19,9 +19,9 @@ spring:
     # Queries run only inside services and repositories, never while the HTTP response is written (ADR 0009).
     open-in-view: false
 
-hevy-insights:
-  # The single user's UUID (ADR 0008, D1). The default is for local use; set HEVY_INSIGHTS_USER_ID to change it.
-  user-id: ${HEVY_INSIGHTS_USER_ID:00000000-0000-0000-0000-000000000001}
+ghisa:
+  # The single user's UUID (ADR 0008, D1). The default is for local use; set GHISA_USER_ID to change it.
+  user-id: ${GHISA_USER_ID:00000000-0000-0000-0000-000000000001}
   sync:
     # First run shortly after startup, then every interval after the previous run ends (ADR 0008, E1 + E2).
     initial-delay: PT30S
