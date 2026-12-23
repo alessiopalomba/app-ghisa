@@ -1,0 +1,76 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { WeeklyBars, weekLabel } from '../components/charts'
+import { Chips, Empty, Kpi, Loaded, PageTitle, Panel } from '../components/ui'
+import { formatDate, formatDuration, formatInteger, formatNumber, formatVolume } from '../lib/format'
+import type { Overview, WeekSummary, WorkoutSummary } from '../lib/types'
+import { useApi } from '../lib/useApi'
+
+type Metric = 'volumeKg' | 'sets' | 'workouts' | 'durationMinutes'
+
+const METRICS: { value: Metric; label: string; unit: string }[] = [
+  { value: 'volumeKg', label: 'Volume', unit: 'kg' },
+  { value: 'sets', label: 'Serie', unit: 'serie' },
+  { value: 'workouts', label: 'Allenamenti', unit: '' },
+  { value: 'durationMinutes', label: 'Durata', unit: 'min' },
+]
+
+export function OverviewPage() {
+  const overview = useApi<Overview>('/api/overview')
+  const workouts = useApi<WorkoutSummary[]>('/api/workouts')
+  const [metric, setMetric] = useState<Metric>('volumeKg')
+  const current = METRICS.find((m) => m.value === metric)!
+
+  return (
+    <>
+      <PageTitle title="Panoramica" subtitle="Tutto quello che hai fatto, in un colpo d'occhio" />
+      <Loaded state={overview}>
+        {(data) => data.workouts === 0 ? (
+          <Empty>Nessun allenamento ancora: appena la sincronizzazione con Hevy ne trova, compaiono qui.</Empty>
+        ) : (
+          <>
+            <div className="kpis">
+              <Kpi label="Allenamenti" value={formatInteger(data.workouts)}
+                hint={data.lastWorkout ? `ultimo: ${formatDate(data.lastWorkout)}` : undefined} />
+              <Kpi label="Serie" value={formatInteger(data.sets)} />
+              <Kpi label="Volume totale" value={formatVolume(data.totalVolumeKg)} hint="solo serie di lavoro" />
+              <Kpi label="Media a settimana" value={formatNumber(data.averageWorkoutsPerWeek)} hint="allenamenti" />
+            </div>
+            <Panel title="Settimana per settimana"
+              actions={<Chips label="Metrica" options={METRICS} value={metric} onChange={setMetric} />}>
+              <WeeklyBars unit={current.unit}
+                data={data.weeks.map((week: WeekSummary) => ({ label: weekLabel(week.weekStart), value: week[metric] }))} />
+            </Panel>
+            <Panel title="Ogni quanto fai le tue schede">
+              <ul className="rows">
+                {data.routines.map((routine) => (
+                  <li key={routine.routineId}>
+                    <span>{routine.title ?? 'Senza nome'}</span>
+                    <span className="mute">{routine.sessions} sedute</span>
+                    <strong>{routine.averageGapDays == null ? '–' : `ogni ${formatNumber(routine.averageGapDays)} giorni`}</strong>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          </>
+        )}
+      </Loaded>
+      <Loaded state={workouts}>
+        {(list) => list.length > 0 && (
+          <Panel title="Ultimi allenamenti" actions={<Link className="link" to="/allenamenti">Vedi tutti</Link>}>
+            <ul className="rows">
+              {list.slice(0, 5).map((workout) => (
+                <li key={workout.id}>
+                  <Link className="link" to={`/allenamenti/${workout.id}`}>{workout.title ?? 'Allenamento'}</Link>
+                  <span className="mute">{formatDate(workout.startTime)}</span>
+                  <span className="mute">{formatDuration(workout.durationMinutes)}</span>
+                  <strong>{formatVolume(workout.volumeKg)}</strong>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        )}
+      </Loaded>
+    </>
+  )
+}

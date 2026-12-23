@@ -1,0 +1,67 @@
+import type { ReactNode } from 'react'
+import type { ApiState } from '../lib/useApi'
+
+export function PageTitle({ title, subtitle }: { title: string; subtitle?: string }) {
+  return (
+    <header className="page-title">
+      <h1>{title}</h1>
+      {subtitle && <p>{subtitle}</p>}
+    </header>
+  )
+}
+
+export function Kpi({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  return (
+    <div className="kpi">
+      <span className="kpi-label">{label}</span>
+      <strong className="kpi-value">{value}</strong>
+      {hint && <span className="kpi-hint">{hint}</span>}
+    </div>
+  )
+}
+
+export function Panel({ title, children, actions }: { title: string; children: ReactNode; actions?: ReactNode }) {
+  return (
+    <section className="panel">
+      <div className="panel-head">
+        <h2>{title}</h2>
+        {actions}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+export interface ChipOption<T extends string> { value: T; label: string }
+
+/** A row of pill buttons, one of them active: the filter chips of the Nike style. */
+export function Chips<T extends string>({ options, value, onChange, label }: {
+  options: ChipOption<T>[]
+  value: T
+  onChange: (value: T) => void
+  label: string
+}) {
+  return (
+    <div className="chips" role="group" aria-label={label}>
+      {options.map((option) => (
+        <button key={option.value} type="button" className="chip" aria-pressed={option.value === value}
+          onClick={() => onChange(option.value)}>
+          {option.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Shows the loading and error states of an API call, and the content once the data is there. */
+export function Loaded<T>({ state, children }: { state: ApiState<T>; children: (data: T) => ReactNode }) {
+  if (state.status === 'loading') return <p className="state" role="status">Caricamento…</p>
+  if (state.status === 'error') {
+    return <p className="state state-error" role="alert">{state.message}</p>
+  }
+  return <>{children(state.data)}</>
+}
+
+export function Empty({ children }: { children: ReactNode }) {
+  return <p className="state">{children}</p>
+}

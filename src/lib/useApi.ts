@@ -1,0 +1,29 @@
+import { useEffect, useState } from 'react'
+
+/** The backend answered, but with an error: unlike a network failure, no hint about the backend being off. */
+class HttpError extends Error {}
+
+export type ApiState<T> = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ok'; data: T }
+
+/** GET a JSON path of the backend; reloads when the path changes. */
+export function useApi<T>(path: string): ApiState<T> {
+  const [state, setState] = useState<ApiState<T>>({ status: 'loading' })
+  useEffect(() => {
+    let cancelled = false
+    setState({ status: 'loading' })
+    fetch(path)
+      .then((response) => {
+        if (!response.ok) throw new HttpError(response.status === 404 ? 'Non trovato' : `Errore del server (${response.status})`)
+        return response.json() as Promise<T>
+      })
+      .then((data) => !cancelled && setState({ status: 'ok', data }))
+      .catch((error: unknown) => !cancelled && setState({
+        status: 'error',
+        message: error instanceof HttpError ? error.message : 'Il backend non risponde: è acceso su 127.0.0.1:8080?',
+      }))
+    return () => {
+      cancelled = true
+    }
+  }, [path])
+  return state
+}

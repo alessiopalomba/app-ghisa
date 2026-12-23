@@ -1,0 +1,68 @@
+/* Nike style (design-md/nike): black and white, pill buttons, big condensed uppercase titles, hairlines.
+   Colour only for signal: red marks the active point of a chart. */
+:root {
+  --ink: #111111; --canvas: #ffffff; --cloud: #f5f5f5; --mute: #707072; --hairline: #cacacb; --soft: #e5e5e5;
+  --sale: #d30005; --info: #1151ff;
+  --display: 'Barlow Condensed', 'Arial Narrow', Impact, sans-serif;
+  --text: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--canvas); color: var(--ink); font: 16px/1.5 var(--text); }
+h1, h2 { margin: 0; font-weight: 600; }
+a { color: inherit; }
+
+.nav { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 32px; height: 56px; padding: 0 32px;
+  background: var(--canvas); border-bottom: 1px solid var(--soft); }
+.brand { font: 700 24px/1 var(--display); letter-spacing: .02em; }
+.nav-links { display: flex; gap: 4px; overflow-x: auto; }
+.nav-links a { padding: 8px 16px; border-radius: 9999px; text-decoration: none; font-weight: 500; white-space: nowrap; }
+.nav-links a:hover { background: var(--cloud); }
+.nav-links a.active { background: var(--ink); color: var(--canvas); }
+
+.main { max-width: 1200px; margin: 0 auto; padding: 48px 32px 96px; display: flex; flex-direction: column; gap: 24px; }
+.page-title h1 { font: 700 clamp(48px, 8vw, 96px)/.9 var(--display); text-transform: uppercase; }
+.page-title p { margin: 12px 0 0; color: var(--mute); }
+
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.kpi { display: flex; flex-direction: column; gap: 4px; padding: 24px; background: var(--ink); color: var(--canvas); border-radius: 0; }
+.kpi-label { font-size: 14px; font-weight: 500; opacity: .7; }
+.kpi-value { font: 700 48px/1 var(--display); text-transform: uppercase; }
+.kpi-hint { font-size: 12px; opacity: .6; }
+
+.panel { padding: 24px 0 0; border-top: 2px solid var(--ink); }
+.panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.panel-head h2 { font: 700 32px/1 var(--display); text-transform: uppercase; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { height: 36px; padding: 0 16px; border: 1px solid var(--hairline); border-radius: 9999px; background: var(--canvas);
+  color: var(--ink); font: 500 14px var(--text); cursor: pointer; }
+.chip:hover { border-color: var(--ink); }
+.chip[aria-pressed='true'] { background: var(--ink); color: var(--canvas); border-color: var(--ink); }
+.chip:focus-visible, .search:focus-visible, .link:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+
+.search { height: 40px; width: min(100%, 420px); padding: 0 16px; border: 1px solid transparent; border-radius: 24px;
+  background: var(--cloud); font: 16px var(--text); }
+.search:focus { background: var(--canvas); border-color: var(--ink); }
+
+.table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.table th { padding: 8px 12px; text-align: left; font-size: 12px; font-weight: 500; color: var(--mute); text-transform: uppercase;
+  border-bottom: 1px solid var(--hairline); }
+.table td { padding: 12px; border-bottom: 1px solid var(--soft); }
+.table tbody tr:hover { background: var(--cloud); }
+.table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.table tr.dim td { color: var(--mute); }
+.scroll { overflow-x: auto; }
+
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--soft); }
+.rows li > :first-child { flex: 1; }
+.mute { color: var(--mute); }
+.link { font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+
+.state { padding: 24px; background: var(--cloud); border-radius: 24px; color: var(--mute); }
+.state-error { background: #fff0f0; color: var(--sale); }
+
+@media (max-width: 640px) {
+  .nav { padding: 0 16px; gap: 12px; } .main { padding: 24px 16px 64px; } .kpi-value { font-size: 40px; }
+}
+@media (prefers-reduced-motion: no-preference) { .chip, .nav-links a, .table tbody tr { transition: background .15s, color .15s; } }
