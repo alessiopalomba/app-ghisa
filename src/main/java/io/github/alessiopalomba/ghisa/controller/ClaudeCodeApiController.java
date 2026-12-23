@@ -58,7 +58,8 @@ public class ClaudeCodeApiController {
     }
 
     private Path workDir() {
-        Path dir = properties.workDir().isBlank() ? Path.of(System.getProperty("java.io.tmpdir"), "ghisa-claude")
+        // The user's own home, not the shared temp dir: other local users cannot read it (CodeQL: temp-dir disclosure).
+        Path dir = properties.workDir().isBlank() ? Path.of(System.getProperty("user.home"), ".ghisa", "claude-work")
                 : Path.of(properties.workDir());
         try {
             return Files.createDirectories(dir);

@@ -72,11 +72,11 @@ class ClaudeCodeApiControllerTests {
     }
 
     @Test
-    void aBlankWorkDirMeansAFolderInTheTempDir() {
+    void aBlankWorkDirMeansAFolderInTheUsersHome() {
         new ClaudeCodeApiController(new ClaudeProperties("claude", Duration.ofSeconds(5), BigDecimal.ONE, ""), runner)
                 .ask("s", "p");
 
-        assertThat(runner.workDir).isEqualTo(Path.of(System.getProperty("java.io.tmpdir"), "ghisa-claude")).isDirectory();
+        assertThat(runner.workDir).isEqualTo(Path.of(System.getProperty("user.home"), ".ghisa", "claude-work")).isDirectory();
     }
 
     @Test
