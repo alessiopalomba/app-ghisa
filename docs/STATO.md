@@ -1,6 +1,6 @@
 # Stato del progetto app-ghisa (già app-hevy-insights)
 
-Ultimo aggiornamento: 2026-12-23 (ADR 0017). Regola in `CLAUDE.md`, sezione "Status file".
+Ultimo aggiornamento: 2026-12-23 (ADR 0017, chat con Claude). Regola in `CLAUDE.md`, sezione "Status file".
 Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo fatti verificati; le ipotesi sono marcate.
 
 ## Fatto (su `main`)
@@ -69,7 +69,9 @@ pm run build); guardata nel browser con dati reali (panoramica, esercizi, muscol
 - Fetta 2: mvn verify locale riuscito (soglie JaCoCo comprese), test con dati inventati; provata il 2026-12-23 in Docker con i dati reali di Hevy (sync su un Postgres usa e getta, non su Neon): 5 workout, 114 serie, 57.664 kg di volume, squat 80 / 90 / 92,5 kg con 1RM stimato 101 / 114 / 117 kg e recupero pianificato 150 s; il numero di serie coincide con quello letto col connettore Hevy. Non confrontati con i tuoi numeri a mano: volume e 1RM Epley sono le definizioni dell'ADR 0014, da controllare con te.
 
 - ADR 0016 accettata il 2026-12-23: l'app diventa **Ghisa**, indipendente da Hevy (Hevy solo come fonte di importazione), con Claude Code locale nell'app, catalogo esercizi da ree-exercise-db (Unlicense) e scrittura su Hevy mantenuta in parallelo come ponte. Rinomina completata il 2026-12-23: repository GitHub `app-ghisa` (PR #77) e `app-ghisa-ui` (PR #1), package `io.github.alessiopalomba.ghisa`, artifact, immagine Docker, prefisso `ghisa.*`, variabili `GHISA_USER_ID`, `GHISA_ENV_FILE` e `GHISA_SYNC_SCHEDULED`; cartelle locali spostate; progetto Sonar `alessiopalomba_app-ghisa` (ora privato; Quality Gate PASSED letto nel log del run 51323823593). Database e utente locali `ghisa` e variabile `GHISA_DB_PASSWORD`: PR di `platform-infra` #11 e questa (issue #78). Resta `nofortunateson` come chiave dell'organizzazione Sonar (funziona). Dopo la rinomina la `Hevy sync` è riuscita (run 51324415179). Non verificati: termini d'uso per lanciare Claude Code da un'app, opzioni della sua riga di comando, copertura e qualità del catalogo.
-- ADR 0017 accettata il 2026-12-23 (PR in corso, issue #80): riepilogo d'ingresso GET /api/summary con regole fisse (soglie = ipotesi di Claude, da tarare), infortuni /api/injuries (migrazione V4; stima del medico mai sostituita da quella di Claude, che è etichettata non medica), 1RM 
+- ADR 0017 accettata il 2026-12-23: riepilogo d'ingresso GET /api/summary con regole fisse (soglie = ipotesi di Claude, da tarare), infortuni /api/injuries (migrazione V4; stima del medico mai sostituita da quella di Claude), 1RM 
+ull invece di 0, controllo dell'header Host su /api/**. Mergiato con la PR #81 (pit e gli altri check verdi sulla PR; workflow CI su main riuscito dopo il merge). Frontend: pagine Oggi e Infortuni, repo UI PR #2 (build verde).
+- Chat con Claude Code (issue #82, PR in corso): POST /api/chat e POST /api/injuries/{id}/advice, processo claude -p senza strumenti, contesto su standard input, controlli e limiti nell'addendum dell'ADR 0017. Provato in locale il 2026-12-23 con il vero Claude Code e i dati reali: chat 16 s, stima infortunio 13 s, circa 0,03 USD nozionali a chiamata. Test con esecutore finto e con processi veri; CI da leggere sulla PR. Non fatti: pagina di chat e pulsanti nel frontend, salvataggio della stima di Claude dalla UI, schede nuove proposte da Claude, catalogo esercizi.
 ull invece di 0 quando non c'è stima, controllo dell'header Host su /api/** e scritture solo JSON. Test con dati inventati e Postgres vero in locale; CI da leggere sulla PR. Non fatti: chat con Claude Code, frontend di riepilogo e infortuni, catalogo esercizi.
 
 ## Decisioni in attesa di Alessio

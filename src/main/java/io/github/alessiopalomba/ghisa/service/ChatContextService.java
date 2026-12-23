@@ -1,0 +1,99 @@
+package io.github.alessiopalomba.ghisa.service;
+
+import io.github.alessiopalomba.ghisa.config.GhisaProperties;
+import io.github.alessiopalomba.ghisa.model.dto.CoachDataDto;
+import io.github.alessiopalomba.ghisa.model.dto.ExercisePointDto;
+import io.github.alessiopalomba.ghisa.model.dto.ExerciseSummaryDto;
+import io.github.alessiopalomba.ghisa.model.dto.SetDto;
+import io.github.alessiopalomba.ghisa.model.dto.SignalDto;
+import io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailsDto;
+import java.time.ZoneId;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
+import org.springframework.stereotype.Service;
+
+/**
+ * Writes what the app knows about the user as one block of text for Claude (ADR 0017): Claude has no tools, so this
+ * text is everything it sees. Compact on purpose: the last workouts, the best-known exercises, plans, measurements
+ * and injuries. Cut at {@link #MAX_CHARS}.
+ */
+@Service
+public class ChatContextService {
+
+    static final int MAX_CHARS = 14_000;
+    private static final int WORKOUTS_SHOWN = 8;
+    private static final int EXERCISES_SHOWN = 25;
+    private static final int SESSIONS_SHOWN = 4;
+
+    private final SummaryService summaryService;
+    private final ExerciseMetricsService exerciseMetrics;
+    private final ZoneId zone;
+
+    public ChatContextService(SummaryService summaryService, ExerciseMetricsService exerciseMetrics,
+            GhisaProperties properties) {
+        this.summaryService = summaryService;
+        this.exerciseMetrics = exerciseMetrics;
+        this.zone = properties.zone();
+    }
+
+    public String context(CoachDataDto data) {
+        StringBuilder text = new StringBuilder("DATA DI OGGI: ").append(data.today()).append("\n\n");
+        text.append("== SEGNALAZIONI DELL'APP (regole fisse)\n");
+        for (SignalDto s : summaryService.summary(data.workouts(), data.templates(), data.injuries(), data.today()).signals()) {
+            text.append("- [").append(s.level()).append("] ").append(s.title()).append(": ").append(s.detail()).append('\n');
+        }
+        text.append("\n== ULTIMI ALLENAMENTI (dal più recente)\n").append(workouts(data.workouts()));
+        text.append("\n== ESERCIZI (1RM stimato con Epley, ultime sedute)\n").append(exercises(data));
+        text.append("\n== SCHEDE\n").append(ContextSections.routines(data.routines()));
+        text.append("\n== MISURE CORPOREE\n").append(ContextSections.measurements(data.measurements()));
+        text.append("\n== INFORTUNI\n").append(ContextSections.injuries(data.injuries()));
+        return text.length() <= MAX_CHARS ? text.toString() : text.substring(0, MAX_CHARS) + "\n[contesto troncato]";
+    }
+
+    private String workouts(List<WorkoutDetailsDto> workouts) {
+        if (workouts.isEmpty()) {
+            return "nessun allenamento\n";
+        }
+        return workouts.stream().sorted(Comparator.comparing(WorkoutDetailsDto::startTime).reversed()).limit(WORKOUTS_SHOWN)
+                .map(w -> w.startTime().atZone(zone).toLocalDate() + " " + (w.title() == null ? "" : w.title()) + ": "
+                        + byExercise(w.sets()))
+                .collect(Collectors.joining("\n")) + "\n";
+    }
+
+    /** "Squat 4 serie (migliore 92.5 kg x 5); ..." from the working sets. */
+    private static String byExercise(List<SetDto> sets) {
+        Map<String, List<SetDto>> grouped = sets.stream().filter(s -> !"warmup".equals(s.type()))
+                .collect(Collectors.groupingBy(s -> Objects.toString(s.exerciseTitle(), "?"), java.util.LinkedHashMap::new,
+                        Collectors.toList()));
+        return grouped.entrySet().stream().map(e -> e.getKey() + " " + e.getValue().size() + " serie" + best(e.getValue()))
+                .collect(Collectors.joining("; "));
+    }
+
+    private static String best(List<SetDto> sets) {
+        return sets.stream().filter(s -> s.weightKg() != null && s.reps() != null)
+                .max(Comparator.comparingDouble(SetDto::weightKg).thenComparingInt(SetDto::reps))
+                .map(s -> " (migliore " + s.weightKg() + " kg x " + s.reps() + ")").orElse("");
+    }
+
+    private String exercises(CoachDataDto data) {
+        List<ExerciseSummaryDto> summaries = exerciseMetrics.summaries(data.workouts(), data.templates()).stream()
+                .sorted(Comparator.comparing(ExerciseSummaryDto::lastDone).reversed()).limit(EXERCISES_SHOWN).toList();
+        if (summaries.isEmpty()) {
+            return "nessun esercizio\n";
+        }
+        StringBuilder text = new StringBuilder();
+        for (ExerciseSummaryDto s : summaries) {
+            List<ExercisePointDto> history = exerciseMetrics.detail(s.templateId(), data.workouts(), data.templates(),
+                    data.routines()).history();
+            text.append(s.title()).append(s.primaryMuscleGroup() == null ? "" : " [" + s.primaryMuscleGroup() + "]")
+                    .append(": sedute ").append(s.sessions()).append(", ultima ").append(s.lastDone()).append(", 1RM ")
+                    .append(history.subList(Math.max(0, history.size() - SESSIONS_SHOWN), history.size()).stream()
+                            .map(p -> p.oneRepMaxKg() == null ? "n/d" : String.valueOf(Math.round(p.oneRepMaxKg())))
+                            .collect(Collectors.joining(" → "))).append(" kg\n");
+        }
+        return text.toString();
+    }
+}

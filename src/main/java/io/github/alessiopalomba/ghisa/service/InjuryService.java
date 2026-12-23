@@ -65,6 +65,12 @@ public class InjuryService {
         return toDto(injury, today);
     }
 
+    @Transactional(readOnly = true)
+    public InjuryDto get(UUID id) {
+        return injuries.findByIdAndUserId(id, userId).map(i -> toDto(i, today()))
+                .orElseThrow(() -> new ResourceNotFoundException("No injury " + id));
+    }
+
     private LocalDate today() {
         return LocalDate.now(clock.withZone(zone));
     }
