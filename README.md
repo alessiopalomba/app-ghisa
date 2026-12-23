@@ -41,6 +41,12 @@ Configurazione una tantum (la fa Alessio; i valori non passano mai dal repositor
 
 Finché `HEVY_API_KEY` e `NEON_JDBC_URL` mancano, il workflow si salta con un avviso invece di fallire. Le tabelle su Neon le crea Flyway al primo giro. I dati su Neon sono separati da quelli del Postgres locale.
 
+## Docker (ADR 0015)
+- Prerequisito: Docker. Copia `.env.example` in `.env` e compila `HEVY_API_KEY` e il database (`SPRING_DATASOURCE_*`: Neon, o il Postgres di `platform-infra` via `host.docker.internal`).
+- Avvio: `docker compose up -d --build`. Il backend risponde su `http://127.0.0.1:8080/actuator/health`; la porta è pubblicata solo sulla macchina locale.
+- L'immagine non contiene segreti (`.dockerignore` esclude `.env`) e gira come utente non root. La sync interna parte da sola (ogni 6 ore); si spegne con `HEVY_INSIGHTS_SYNC_SCHEDULED=false`.
+- Su un server di casa: stesso comando. **Non aprire la porta su Internet**: per l'accesso da remoto leggi l'addendum dell'ADR 0015.
+
 ## Qualità del codice (ADR 0011)
 - Copertura: `mvn verify` produce il rapporto JaCoCo in `target/site/jacoco/index.html`.
 - Mutation testing: `mvn -Pmutation test-compile org.pitest:pitest-maven:mutationCoverage` (circa 8 minuti; servono Docker e Postgres di Testcontainers), rapporto in `target/pit-reports/index.html`. Su GitHub: workflow `Mutation testing`, ogni lunedì e a mano.

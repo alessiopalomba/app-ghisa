@@ -1,0 +1,8 @@
+.git
+.github
+.idea
+target
+docs
+# Secrets never enter the image: configuration comes from the environment at run time.
+.env
+.env.*

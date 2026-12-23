@@ -1,0 +1,15 @@
+# Runs the backend in Docker (ADR 0015). Start: docker compose up -d --build
+# Settings come from the git-ignored .env next to this file (see .env.example): HEVY_API_KEY and the database.
+# The port is published on this machine only. To reach it from elsewhere, first read the security notes in
+# docs/adr/0015 (addendum): do not just open the port.
+services:
+  backend:
+    build: .
+    image: app-hevy-insights
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Inside the container the app must listen on all interfaces; the exposure is decided by the line below.
+      SERVER_ADDRESS: 0.0.0.0
+    ports:
+      - "127.0.0.1:8080:8080"
