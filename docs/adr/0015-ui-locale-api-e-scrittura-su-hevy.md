@@ -1,0 +1,41 @@
+# 0015 - UI locale, API REST e scrittura su Hevy
+
+Stato: Accettata
+Data: 2026-12-23
+
+## Contesto
+Alessio vuole una interfaccia accattivante e comprensibile che mostri tutti i parametri calcolati, con cui poter anche cambiare parametri ed esercizi, e le modifiche devono ricadere su Hevy. Questo cambia la regola attuale "accesso a Hevy in sola lettura" (`CLAUDE.md`, "Data rules"; ADR 0003, opzione A). L'ADR 0013 aveva già deciso: frontend separato che chiama le API REST, backend monolitico, tecnologia e hosting da decidere.
+
+Fatti (verificati il 2026-12-23): i dati stanno su Neon (workout grezzi e stato della sync); il connettore Hevy espone create e update di workout, routine, template di esercizio e misure corporee, e nessuna delete. Non verificato: l'elenco degli endpoint di scrittura dell'API pubblica, perché la spec che avevo letto a novembre ora risponde 404; la prima scrittura reale lo conferma.
+
+Decisioni prese da Alessio il 2026-12-23: avvio in locale (opzione A del confronto in chat), stack accettato subito, scrittura su tutto (routine, workout, misure), ADR 0014 accettata con i pareri di Claude.
+
+## Opzioni (riassunto del confronto)
+- Dove gira: **A, locale** (scelta); B pagina statica con JSON (esporrebbe dati personali da un repo pubblico); C API online gratuita (cold start, serve il login).
+- Frontend: **React + TypeScript + Vite** con una libreria di grafici; versioni da verificare online prima di fissarle.
+- Scrittura su Hevy: sola lettura / solo routine / routine e workout / **tutto** (scelta).
+
+## Decisione
+Deciso da Alessio il 2026-12-23:
+1. **Locale.** Backend Spring in ascolto solo su `127.0.0.1`, frontend Vite in locale, database Neon. Niente autenticazione in questa fase **perché niente è esposto in rete**: se in futuro si pubblica API o UI, prima serve un ADR sulla sicurezza.
+2. **Frontend** in un repository nuovo, `app-hevy-insights-ui`, React + TypeScript + Vite; un'unica libreria di grafici scelta in un PR dedicato.
+3. **API REST** nel backend: prima di sola lettura (metriche, workout, routine, esercizi, misure), poi quelle di modifica.
+4. **Scrittura su Hevy** per routine, workout e misure corporee. La regola "sola lettura" diventa: *la scrittura su Hevy è permessa solo dalla UI locale, con le salvaguardie sotto*. Le sync su GitHub Actions restano in sola lettura.
+5. **ADR 0014 accettata** con i pareri di Claude (volume, 1RM con Epley, frequenza, durata, recupero pianificato con routine salvate, misure corporee). Il mapping esercizio → gruppo muscolare viene dal template Hevy se disponibile, altrimenti una tabella proposta da Claude e corretta da Alessio.
+
+### Salvaguardie sulla scrittura (aggiunte di Claude: Alessio può cambiarle)
+- La scrittura è spenta di default (`hevy-insights.write.enabled=false`) e si attiva solo in locale; il workflow `Hevy sync` non la attiva mai.
+- Ogni modifica passa da un'**anteprima delle differenze** e da una conferma esplicita nella UI.
+- Prima di scrivere, il backend salva la versione precedente in una tabella di audit, così si può ripristinare.
+- Aggiornamenti come lettura-modifica-scrittura: se `updated_at` su Hevy è cambiato rispetto a quello letto, la scrittura si ferma (qualcuno ha modificato dall'app Hevy).
+- Le scritture di creazione non si ritentano in automatico (non idempotenti); le altre riusano `RateLimitRetryPolicy`.
+- Dopo ogni scrittura il backend rilegge l'oggetto da Hevy e aggiorna i dati locali.
+- Niente cancellazioni. L'API pubblica non le offre; la UI non le simula.
+- Si scrive prima sulle routine (basso rischio), poi sulle misure, per ultimi i workout passati, che alterano lo storico su cui si calcolano le metriche.
+
+## Conseguenze
+- Aggiornare `CLAUDE.md` (regola "Data rules") e il `README`; l'ADR 0003 resta com'è: questa lo supera sul punto della sola lettura.
+- Piano a fette, ognuna con test e PR: (1) salvare routine, template di esercizio e misure nella sync (migrazioni Flyway), (2) servizio delle metriche e API REST di lettura, (3) repo frontend e dashboard, (4) scrittura sulle routine, (5) misure, (6) workout.
+- La prima scrittura reale conferma gli endpoint e i campi; va fatta su una routine di prova creata da Alessio, non sulle sue schede.
+- Il backend ha un nuovo confine sensibile (scrittura): ogni fetta di scrittura è un PR con review di sicurezza (`security-audit`) prima del merge.
+- Tornare indietro: spegnere `hevy-insights.write.enabled`; la tabella di audit permette di ripristinare le versioni precedenti.

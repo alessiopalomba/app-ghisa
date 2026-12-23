@@ -1,6 +1,6 @@
 # 0014 - Metriche: definizioni e dati disponibili
 
-Stato: Proposta
+Stato: Accettata
 Data: 2026-12-23
 
 ## Contesto
@@ -28,7 +28,7 @@ Per ogni metrica la decisione è: la calcoliamo come proposto (A), diversamente 
 6. **Misure corporee**: serie temporale per misura e variazione fra due date. Regole: il peso è la serie principale; le misure con un solo lato non si confrontano con quelle a due lati; i buchi non si interpolano.
 
 ## Decisione
-Da prendere. Lasciata vuota per Alessio.
+Deciso da Alessio il 2026-12-23: i pareri di Claude (sotto) sono accettati. Il mapping esercizio → gruppo muscolare viene dal template Hevy se c'è, altrimenti una tabella proposta da Claude e corretta da Alessio. Vedi anche ADR 0015.
 
 ### Parere di Claude (opinione, non fatto)
 1 A, 2 A, 3, 4 e 6 come proposti; 5 A (solo pianificato, etichettato) con le routine salvate dalla sync in una tabella nuova. La stima di B sul recupero reale darebbe un numero che sembra un dato ma non lo è. Con 5 workout nessuna metrica ha ancora significato statistico: servono per il calcolo, non per trarre conclusioni.
