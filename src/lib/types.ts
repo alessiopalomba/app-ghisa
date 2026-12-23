@@ -109,3 +109,6 @@ export interface RoutineEdit { id: string; title: string | null; updatedAt: stri
 export interface RoutineProposal {
   title: string; rationale: string; exercises: RoutineEditExercise[]; unmatched: string[]; costUsd: number
 }
+
+export interface ProgramDay { name: string; exercises: RoutineEditExercise[]; unmatched: string[] }
+export interface ProgramProposal { title: string; rationale: string; days: ProgramDay[]; costUsd: number }
