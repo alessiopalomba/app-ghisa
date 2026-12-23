@@ -5,8 +5,8 @@ class HttpError extends Error {}
 
 export type ApiState<T> = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ok'; data: T }
 
-/** GET a JSON path of the backend; reloads when the path changes. */
-export function useApi<T>(path: string): ApiState<T> {
+/** GET a JSON path of the backend; reloads when the path or reloadKey changes. */
+export function useApi<T>(path: string, reloadKey = 0): ApiState<T> {
   const [state, setState] = useState<ApiState<T>>({ status: 'loading' })
   useEffect(() => {
     let cancelled = false
@@ -24,6 +24,6 @@ export function useApi<T>(path: string): ApiState<T> {
     return () => {
       cancelled = true
     }
-  }, [path])
+  }, [path, reloadKey])
   return state
 }

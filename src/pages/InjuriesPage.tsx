@@ -1,0 +1,80 @@
+import { useState } from 'react'
+import { Empty, Loaded, PageTitle, Panel } from '../components/ui'
+import { formatDate } from '../lib/format'
+import { ESTIMATE_SOURCES, INJURY_KINDS, INJURY_STATUSES, muscleLabel } from '../lib/labels'
+import type { Injury } from '../lib/types'
+import { useApi } from '../lib/useApi'
+import { InjuryForm } from './InjuryForm'
+
+/** One line about the estimate: who made it, how long, and when the user should be back. */
+export function estimateLine(injury: Injury): string {
+  if (injury.estimatedRecoveryDays == null || injury.expectedReturnOn == null || injury.daysLeft == null) {
+    return 'Nessuna stima dei tempi: chiedila al medico.'
+  }
+  const who = injury.estimateSource ? ESTIMATE_SOURCES[injury.estimateSource] : 'Stima'
+  const left = injury.daysLeft < 0 ? `data passata da ${-injury.daysLeft} giorni: fai il punto con il medico`
+    : `tra ${injury.daysLeft} giorni`
+  return `${who}: ${injury.estimatedRecoveryDays} giorni dal ${formatDate(injury.estimateSetOn!)}, rientro previsto il ${formatDate(injury.expectedReturnOn)} (${left})`
+}
+
+function InjuryCard({ injury, onEdit }: { injury: Injury; onEdit: () => void }) {
+  return (
+    <li className={`signal ${injury.status === 'RESOLVED' ? 'signal-good' : 'signal-warn'}`}>
+      <span className="signal-tag">{INJURY_STATUSES[injury.status]} · {INJURY_KINDS[injury.kind]}</span>
+      <h3>{injury.bodyArea}</h3>
+      {injury.muscleGroups.length > 0 && <p className="mute">{injury.muscleGroups.map(muscleLabel).join(' · ')}</p>}
+      {injury.description && <p>{injury.description}</p>}
+      {injury.currentCondition && <p><strong>Ora:</strong> {injury.currentCondition}</p>}
+      <p className="mute">Dal {formatDate(injury.startedOn)}{injury.resolvedOn ? `, risolto il ${formatDate(injury.resolvedOn)}` : ''}</p>
+      {injury.status !== 'RESOLVED' && <p>{estimateLine(injury)}</p>}
+      <button className="btn btn-ghost" type="button" onClick={onEdit}>Modifica</button>
+    </li>
+  )
+}
+
+export function InjuriesPage() {
+  const [reload, setReload] = useState(0)
+  const [editing, setEditing] = useState<Injury | 'new' | null>(null)
+  const injuries = useApi<Injury[]>('/api/injuries', reload)
+  const close = () => setEditing(null)
+  const saved = () => {
+    close()
+    setReload((n) => n + 1)
+  }
+  return (
+    <>
+      <PageTitle title="Infortuni" subtitle="Come stai e quando puoi tornare a spingere" />
+      <p className="mute fineprint">
+        Non è una diagnosi: il grado e i tempi li stabilisce il medico. Le segnalazioni di Ghisa servono solo a tenerne conto
+        negli allenamenti.
+      </p>
+      {editing ? (
+        <Panel title={editing === 'new' ? 'Nuovo infortunio' : `Modifica: ${editing.bodyArea}`}>
+          <InjuryForm initial={editing === 'new' ? null : editing} onSaved={saved} onCancel={close} />
+        </Panel>
+      ) : (
+        <button className="btn" type="button" onClick={() => setEditing('new')}>Aggiungi un infortunio</button>
+      )}
+      <Loaded state={injuries}>
+        {(list) => {
+          const open = list.filter((i) => i.status !== 'RESOLVED')
+          const done = list.filter((i) => i.status === 'RESOLVED')
+          return list.length === 0 ? <Empty>Nessun infortunio registrato.</Empty> : (
+            <>
+              {open.length > 0 && (
+                <Panel title="In corso">
+                  <ul className="signals">{open.map((i) => <InjuryCard key={i.id} injury={i} onEdit={() => setEditing(i)} />)}</ul>
+                </Panel>
+              )}
+              {done.length > 0 && (
+                <Panel title="Risolti">
+                  <ul className="signals">{done.map((i) => <InjuryCard key={i.id} injury={i} onEdit={() => setEditing(i)} />)}</ul>
+                </Panel>
+              )}
+            </>
+          )
+        }}
+      </Loaded>
+    </>
+  )
+}

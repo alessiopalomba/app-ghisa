@@ -46,9 +46,34 @@ export interface ExerciseSummary {
   totalVolumeKg: number
   lastDone: string
 }
-export interface ExercisePoint { date: string; workoutId: string; maxWeightKg: number; oneRepMaxKg: number; volumeKg: number; sets: number }
+export interface ExercisePoint { date: string; workoutId: string; maxWeightKg: number; oneRepMaxKg: number | null; volumeKg: number; sets: number }
 export interface ExerciseDetail { summary: ExerciseSummary; history: ExercisePoint[]; plannedRestSeconds: number | null }
 export interface MuscleVolume { muscleGroup: string; weekStart: string; sets: number; volumeKg: number }
 export interface RoutineExercise { index: number; templateId: string | null; title: string | null; restSeconds: number | null; notes: string | null; plannedSets: number }
 export interface RoutinePlan { id: string; title: string | null; exercises: RoutineExercise[] }
 export interface BodyMeasurement { date: string; values: Record<string, number> }
+export type SignalLevel = 'GOOD' | 'INFO' | 'WARN'
+export interface Signal { code: string; level: SignalLevel; title: string; detail: string; templateId: string | null }
+export interface Summary { today: string; lastWorkoutOn: string | null; daysSinceLastWorkout: number | null; signals: Signal[] }
+
+export type InjuryKind = 'MUSCLE' | 'TENDON' | 'JOINT' | 'BONE' | 'OTHER'
+export type InjuryStatus = 'ACTIVE' | 'RECOVERING' | 'RESOLVED'
+export type EstimateSource = 'DOCTOR' | 'CLAUDE'
+export interface InjuryInput {
+  bodyArea: string
+  kind: InjuryKind
+  description: string | null
+  currentCondition: string | null
+  status: InjuryStatus
+  muscleGroups: string[]
+  startedOn: string
+  estimatedRecoveryDays: number | null
+  estimateSource: EstimateSource | null
+}
+export interface Injury extends InjuryInput {
+  id: string
+  estimateSetOn: string | null
+  expectedReturnOn: string | null
+  daysLeft: number | null
+  resolvedOn: string | null
+}

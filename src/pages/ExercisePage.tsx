@@ -51,7 +51,7 @@ export function ExercisePage() {
                   <tr key={p.workoutId}>
                     <td>{formatDate(p.date)}</td>
                     <td className="num">{formatKg(p.maxWeightKg)}</td>
-                    <td className="num">{formatKg(p.oneRepMaxKg)}</td>
+                    <td className="num">{p.oneRepMaxKg == null ? "–" : formatKg(p.oneRepMaxKg)}</td>
                     <td className="num">{p.sets}</td>
                     <td className="num">{formatVolume(p.volumeKg)}</td>
                     <td><Link className="link" to={`/allenamenti/${p.workoutId}`}>Apri</Link></td>
