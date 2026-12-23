@@ -46,7 +46,7 @@ final class MetricsTestData {
                     false),
             new ExerciseTemplateDto(PLANK, "Plank", "duration", "abdominals", List.of(), "none", false));
 
-    static final List<RoutineDetailsDto> ROUTINES = List.of(new RoutineDetailsDto("r1", "Lower", List.of(
+    static final List<RoutineDetailsDto> ROUTINES = List.of(new RoutineDetailsDto("r1", "Lower", null, List.of(
             new RoutineExerciseDto(0, SQUAT, "Squat", 150, null, 4),
             new RoutineExerciseDto(1, CURL, "Leg Curl", null, null, 3))));
 

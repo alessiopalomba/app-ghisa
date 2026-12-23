@@ -71,11 +71,13 @@ public class HevySyncController {
     private void syncReferenceData() {
         var routines = hevyApi.fetchAllRoutines();
         resourceSync.replaceAll(HevyResourceKind.ROUTINE, routines);
+        var folders = hevyApi.fetchAllRoutineFolders();
+        resourceSync.replaceAll(HevyResourceKind.ROUTINE_FOLDER, folders);
         var measurements = hevyApi.fetchAllBodyMeasurements();
         resourceSync.replaceAll(HevyResourceKind.BODY_MEASUREMENT, measurements);
         var templates = hevyApi.fetchAllExerciseTemplates();
         resourceSync.replaceAll(HevyResourceKind.EXERCISE_TEMPLATE, templates);
-        LOG.info("Hevy sync: {} routines, {} body measurements, {} exercise templates", routines.size(),
-                measurements.size(), templates.size());
+        LOG.info("Hevy sync: {} routines in {} folders, {} body measurements, {} exercise templates", routines.size(),
+                folders.size(), measurements.size(), templates.size());
     }
 }

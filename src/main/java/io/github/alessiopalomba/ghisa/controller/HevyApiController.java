@@ -67,9 +67,14 @@ public class HevyApiController {
         return responseMapper.routine(HEVY_ROUTINES_PATH, httpClient.post(HEVY_ROUTINES_PATH, body));
     }
 
-    /** Creates a routine folder and returns its id. Sent once, like a routine creation. */
-    public long createRoutineFolder(String body) {
-        return responseMapper.routineFolderId(HEVY_ROUTINE_FOLDERS_PATH, httpClient.post(HEVY_ROUTINE_FOLDERS_PATH, body));
+    /** Every routine folder of the user, all pages. */
+    public List<HevyResourceDto> fetchAllRoutineFolders() {
+        return pageWalker.fetchAll(HEVY_ROUTINE_FOLDERS_PATH, Map.of(), HEVY_PAGE_SIZE, responseMapper::routineFoldersPage);
+    }
+
+    /** Creates a routine folder and returns it. Sent once, like a routine creation. */
+    public HevyResourceDto createRoutineFolder(String body) {
+        return responseMapper.routineFolder(HEVY_ROUTINE_FOLDERS_PATH, httpClient.post(HEVY_ROUTINE_FOLDERS_PATH, body));
     }
 
     public String routineFolderBody(String title) {

@@ -5,6 +5,7 @@ import io.github.alessiopalomba.ghisa.controller.hevy.HevyStoredRoutineMapper;
 import io.github.alessiopalomba.ghisa.model.dto.BodyMeasurementDto;
 import io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineDetailsDto;
+import io.github.alessiopalomba.ghisa.model.dto.RoutineFolderDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineEditDto;
 import io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailsDto;
 import java.util.List;
@@ -28,6 +29,10 @@ public class HevyStoredDataReader {
 
     public List<RoutineDetailsDto> routines(List<String> json) {
         return read(json, mapper::routine);
+    }
+
+    public List<RoutineFolderDto> routineFolders(List<String> json) {
+        return read(json, mapper::routineFolder);
     }
 
     public RoutineEditDto routineForEdit(String json) {

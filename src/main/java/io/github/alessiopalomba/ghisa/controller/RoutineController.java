@@ -9,6 +9,7 @@ import io.github.alessiopalomba.ghisa.model.HevyResourceKind;
 import io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto;
 import io.github.alessiopalomba.ghisa.model.dto.HevyResourceDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineEditDto;
+import io.github.alessiopalomba.ghisa.model.dto.RoutineFolderDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineProgramDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineProgramItemDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineProgramRequestDto;
@@ -21,6 +22,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -76,6 +78,14 @@ public class RoutineController {
         this.resourceSync = resourceSync;
         this.audit = audit;
         this.write = write;
+    }
+
+    /** Hevy's folders as last synced, in Hevy's order, for grouping the routines. */
+    @GetMapping("/routine-folders")
+    public List<RoutineFolderDto> folders() {
+        return reader.routineFolders(storedData.resourceJson(HevyResourceKind.ROUTINE_FOLDER)).stream()
+                .sorted(Comparator.comparing(RoutineFolderDto::index, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(RoutineFolderDto::title, Comparator.nullsLast(Comparator.naturalOrder()))).toList();
     }
 
     @GetMapping("/routines/" + ID)
@@ -157,10 +167,11 @@ public class RoutineController {
     private long createFolderOnHevy(String title) {
         String body = hevyApi.routineFolderBody(title);
         UUID auditId = audit.begin(HevyResourceKind.ROUTINE_FOLDER, NEW_ROUTINE, "{}", body, null);
-        long id = hevyApi.createRoutineFolder(body);
+        HevyResourceDto folder = hevyApi.createRoutineFolder(body);
         audit.complete(auditId, null);
+        resourceSync.storeOne(HevyResourceKind.ROUTINE_FOLDER, folder);
         LOG.info("Routine folder created on Hevy (audit {})", auditId);
-        return id;
+        return Long.parseLong(folder.id());
     }
 
     private RoutineEditDto createOnHevy(RoutineUpdateRequestDto request) {
