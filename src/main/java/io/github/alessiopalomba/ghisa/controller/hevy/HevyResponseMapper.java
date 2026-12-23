@@ -53,6 +53,17 @@ public class HevyResponseMapper {
         return new HevyResourceDto(requiredText(node, "id"), parseInstant(requiredText(node, "updated_at")), node.toString());
     }
 
+    /** The answer of {@code POST /v1/routine_folders}: the new folder's id, bare or under {@code routine_folder}. */
+    public long routineFolderId(String path, String body) {
+        JsonNode node = parse(path, body);
+        JsonNode folder = node.has("routine_folder") ? node.get("routine_folder") : node;
+        JsonNode id = folder.get("id");
+        if (id == null || !id.canConvertToLong()) {
+            throw new HevyApiException("Hevy answered " + path + " without the id of the folder");
+        }
+        return id.asLong();
+    }
+
     /** A page of {@code GET /v1/body_measurements}: the date is the key (Hevy updates a day by its date). */
     public Page<HevyResourceDto> bodyMeasurementsPage(String path, String body) {
         return page(path, body, "body_measurements",

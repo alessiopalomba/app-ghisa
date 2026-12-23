@@ -4,6 +4,7 @@ import static io.github.alessiopalomba.ghisa.utils.Constants.HEVY_BODY_MEASUREME
 import static io.github.alessiopalomba.ghisa.utils.Constants.HEVY_EXERCISE_TEMPLATES_PATH;
 import static io.github.alessiopalomba.ghisa.utils.Constants.HEVY_PAGE_SIZE;
 import static io.github.alessiopalomba.ghisa.utils.Constants.HEVY_ROUTINES_PATH;
+import static io.github.alessiopalomba.ghisa.utils.Constants.HEVY_ROUTINE_FOLDERS_PATH;
 import static io.github.alessiopalomba.ghisa.utils.Constants.HEVY_TEMPLATES_PAGE_SIZE;
 import static io.github.alessiopalomba.ghisa.utils.Constants.HEVY_WORKOUTS_PATH;
 import static io.github.alessiopalomba.ghisa.utils.Constants.HEVY_WORKOUT_EVENTS_PATH;
@@ -64,6 +65,20 @@ public class HevyApiController {
     /** Creates a routine (title and exercises, in Hevy's default folder). Sent once: see {@link HevyHttpClient#post}. */
     public HevyResourceDto createRoutine(String body) {
         return responseMapper.routine(HEVY_ROUTINES_PATH, httpClient.post(HEVY_ROUTINES_PATH, body));
+    }
+
+    /** Creates a routine folder and returns its id. Sent once, like a routine creation. */
+    public long createRoutineFolder(String body) {
+        return responseMapper.routineFolderId(HEVY_ROUTINE_FOLDERS_PATH, httpClient.post(HEVY_ROUTINE_FOLDERS_PATH, body));
+    }
+
+    public String routineFolderBody(String title) {
+        return routineWriter.folderBody(title);
+    }
+
+    /** The body of a routine creation inside a folder, for the caller to record before sending it. */
+    public String routineCreateBody(RoutineUpdateRequestDto request, long folderId) {
+        return routineWriter.createBody(request, folderId);
     }
 
     /** The body of a routine creation, for the caller to record before sending it. */

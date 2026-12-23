@@ -15,6 +15,7 @@ public final class Constants {
     public static final int HEVY_TEMPLATES_PAGE_SIZE = 100;
 
     public static final String HEVY_ROUTINES_PATH = "/v1/routines";
+    public static final String HEVY_ROUTINE_FOLDERS_PATH = "/v1/routine_folders";
     public static final String HEVY_BODY_MEASUREMENTS_PATH = "/v1/body_measurements";
     public static final String HEVY_EXERCISE_TEMPLATES_PATH = "/v1/exercise_templates";
     public static final String HEVY_WORKOUTS_PATH = "/v1/workouts";

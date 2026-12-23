@@ -1,6 +1,7 @@
 package io.github.alessiopalomba.ghisa.controller;
 
 import io.github.alessiopalomba.ghisa.config.WriteProperties;
+import io.github.alessiopalomba.ghisa.exception.HevyApiException;
 import io.github.alessiopalomba.ghisa.exception.HevyConflictException;
 import io.github.alessiopalomba.ghisa.exception.ResourceNotFoundException;
 import io.github.alessiopalomba.ghisa.exception.WriteDisabledException;
@@ -8,6 +9,9 @@ import io.github.alessiopalomba.ghisa.model.HevyResourceKind;
 import io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto;
 import io.github.alessiopalomba.ghisa.model.dto.HevyResourceDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineEditDto;
+import io.github.alessiopalomba.ghisa.model.dto.RoutineProgramDto;
+import io.github.alessiopalomba.ghisa.model.dto.RoutineProgramItemDto;
+import io.github.alessiopalomba.ghisa.model.dto.RoutineProgramRequestDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineUpdateRequestDto;
 import io.github.alessiopalomba.ghisa.service.HevyResourceSyncService;
 import io.github.alessiopalomba.ghisa.service.HevyWriteAuditService;
@@ -16,6 +20,7 @@ import io.github.alessiopalomba.ghisa.service.StoredDataService;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -111,8 +116,58 @@ public class RoutineController {
         }
     }
 
+    /**
+     * Creates a program: one Hevy folder named after it and a routine for each day, sent one after the other. Checks all
+     * the days first. A day that fails stops the rest ("not tried"): the answer says which days exist and the folder's id,
+     * so the retry sends only what is missing into the same folder. Nothing is ever deleted or sent twice.
+     */
+    @PostMapping(path = "/routine-programs", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public RoutineProgramDto createProgram(@RequestBody RoutineProgramRequestDto request) {
+        if (!write.enabled()) {
+            throw new WriteDisabledException(WRITE_OFF);
+        }
+        RoutineRequestValidator.checkProgram(request, knownTemplateIds());
+        synchronized (writeLock) {
+            String title = request.folderTitle().strip();
+            Long folderId = request.folderId();
+            if (folderId == null) {
+                folderId = createFolderOnHevy(title);
+            }
+            List<RoutineProgramItemDto> results = new ArrayList<>();
+            boolean stopped = false;
+            for (RoutineUpdateRequestDto day : request.routines()) {
+                if (stopped) {
+                    results.add(new RoutineProgramItemDto(null, "Non provata: una scheda precedente non è stata creata."));
+                    continue;
+                }
+                try {
+                    results.add(new RoutineProgramItemDto(createOnHevy(day, hevyApi.routineCreateBody(day, folderId)), null));
+                } catch (HevyApiException | HevyConflictException e) {
+                    stopped = true;
+                    LOG.warn("Program day not created: {}", e.getMessage());
+                    results.add(new RoutineProgramItemDto(null, e instanceof HevyConflictException ? e.getMessage()
+                            : "Hevy non ha risposto come previsto: riprova tra poco."));
+                }
+            }
+            return new RoutineProgramDto(folderId, title, results);
+        }
+    }
+
+    private long createFolderOnHevy(String title) {
+        String body = hevyApi.routineFolderBody(title);
+        UUID auditId = audit.begin(HevyResourceKind.ROUTINE_FOLDER, NEW_ROUTINE, "{}", body, null);
+        long id = hevyApi.createRoutineFolder(body);
+        audit.complete(auditId, null);
+        LOG.info("Routine folder created on Hevy (audit {})", auditId);
+        return id;
+    }
+
     private RoutineEditDto createOnHevy(RoutineUpdateRequestDto request) {
-        String body = hevyApi.routineCreateBody(request);
+        return createOnHevy(request, hevyApi.routineCreateBody(request));
+    }
+
+    private RoutineEditDto createOnHevy(RoutineUpdateRequestDto request, String body) {
         Instant now = clock.instant();
         if (body.equals(lastCreatedBody) && Duration.between(lastCreatedAt, now).compareTo(DUPLICATE_WINDOW) < 0) {
             throw new HevyConflictException("Hai già creato questa scheda poco fa: guardala nell'elenco delle schede.");

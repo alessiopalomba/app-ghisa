@@ -362,6 +362,112 @@ class RoutineControllerTests {
         hevy.server().verify();
     }
 
+    private static final String FOLDERS_URL = FakeHevyConfiguration.BASE + "/v1/routine_folders";
+
+    private static String programBody(String folderTitle, Long folderId, String... dayTitles) {
+        String days = java.util.Arrays.stream(dayTitles).map(RoutineControllerTests::newRoutineBody).collect(java.util.stream.Collectors.joining(","));
+        return "{\"folderTitle\": \"" + folderTitle + "\", " + (folderId == null ? "" : "\"folderId\": " + folderId + ", ")
+                + "\"routines\": [" + days + "]}";
+    }
+
+    private AtomicReference<String> hevyCreatesTheFolder(long id, String title) {
+        AtomicReference<String> sent = new AtomicReference<>();
+        hevy.server().expect(requestTo(FOLDERS_URL)).andExpect(method(HttpMethod.POST))
+                .andExpect(request -> sent.set(((MockClientHttpRequest) request).getBodyAsString()))
+                .andRespond(withStatus(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"routine_folder\": {\"id\": " + id + ", \"title\": \"" + title + "\"}}"));
+        return sent;
+    }
+
+    private AtomicReference<String> hevyCreatesTheDay(String id, String title) {
+        AtomicReference<String> sent = new AtomicReference<>();
+        hevy.server().expect(requestTo(CREATE_URL)).andExpect(method(HttpMethod.POST))
+                .andExpect(request -> sent.set(((MockClientHttpRequest) request).getBodyAsString()))
+                .andRespond(withStatus(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"routine\": " + RoutineTestData.routine(id, title, RoutineTestData.WRITTEN_AT) + "}"));
+        return sent;
+    }
+
+    @Test
+    void aProgramCreatesTheFolderThenEveryDayInsideIt() throws Exception {
+        AtomicReference<String> folder = hevyCreatesTheFolder(42, "Rientro");
+        AtomicReference<String> first = hevyCreatesTheDay("r-0002", "Giorno 1");
+        AtomicReference<String> second = hevyCreatesTheDay("r-0003", "Giorno 2");
+
+        HttpResponse<String> response = send("POST", "/api/routine-programs", programBody("Rientro", null, "Giorno 1", "Giorno 2"), "application/json");
+
+        assertThat(response.statusCode()).isEqualTo(201);
+        hevy.server().verify();
+        JsonNode created = JSON.readTree(response.body());
+        assertThat(created.path("folderId").asLong()).isEqualTo(42);
+        assertThat(created.path("folderTitle").asString()).isEqualTo("Rientro");
+        assertThat(created.path("results")).hasSize(2);
+        assertThat(created.path("results").get(0).path("routine").path("id").asString()).isEqualTo("r-0002");
+        assertThat(created.path("results").get(1).path("routine").path("id").asString()).isEqualTo("r-0003");
+        assertThat(created.path("results").get(1).path("error").isNull()).isTrue();
+        assertThat(JSON.readTree(folder.get()).path("routine_folder").path("title").asString()).isEqualTo("Rientro");
+        assertThat(JSON.readTree(first.get()).path("routine").path("folder_id").asLong()).isEqualTo(42);
+        assertThat(JSON.readTree(second.get()).path("routine").path("folder_id").asLong()).isEqualTo(42);
+        assertThat(jdbc.sql("SELECT count(*) FROM hevy_write_audit WHERE resource_kind = 'ROUTINE_FOLDER' AND completed_at IS NOT NULL")
+                .query(Long.class).single()).isEqualTo(1);
+        assertThat(auditRows()).as("the folder and each day").isEqualTo(3);
+        assertThat(jdbc.sql("SELECT count(*) FROM hevy_resource_raw WHERE kind = 'ROUTINE'").query(Long.class).single()).isEqualTo(3);
+    }
+
+    @Test
+    void aDayThatFailsStopsTheRestAndTheRetryReusesTheFolder() throws Exception {
+        hevyCreatesTheFolder(42, "Rientro");
+        hevyCreatesTheDay("r-0002", "Giorno 1");
+        hevy.server().expect(requestTo(CREATE_URL)).andExpect(method(HttpMethod.POST))
+                .andRespond(withStatus(HttpStatus.BAD_REQUEST).body("{\"error\": \"internal detail\"}").contentType(MediaType.APPLICATION_JSON));
+
+        HttpResponse<String> response = send("POST", "/api/routine-programs",
+                programBody("Rientro", null, "Giorno 1", "Giorno 2", "Giorno 3"), "application/json");
+
+        assertThat(response.statusCode()).isEqualTo(201);
+        assertThat(response.body()).doesNotContain("internal detail");
+        hevy.server().verify();
+        JsonNode results = JSON.readTree(response.body()).path("results");
+        assertThat(results.get(0).path("routine").path("id").asString()).isEqualTo("r-0002");
+        assertThat(results.get(1).path("routine").isNull()).isTrue();
+        assertThat(results.get(1).path("error").asString()).contains("Hevy non ha risposto");
+        assertThat(results.get(2).path("error").asString()).contains("Non provata");
+        assertThat(JSON.readTree(response.body()).path("folderId").asLong()).isEqualTo(42);
+
+        hevy.server().reset();
+        AtomicReference<String> retried = hevyCreatesTheDay("r-0004", "Giorno 2");
+        HttpResponse<String> retry = send("POST", "/api/routine-programs", programBody("Rientro", 42L, "Giorno 2"), "application/json");
+
+        assertThat(retry.statusCode()).isEqualTo(201);
+        hevy.server().verify();
+        assertThat(JSON.readTree(retried.get()).path("routine").path("folder_id").asLong()).as("no second folder: only the day is sent").isEqualTo(42);
+    }
+
+    @Test
+    void anInvalidProgramNeverReachesHevy() throws Exception {
+        assertThat(send("POST", "/api/routine-programs", programBody("  ", null, "A"), "application/json").statusCode()).isEqualTo(400);
+        assertThat(send("POST", "/api/routine-programs", programBody("X".repeat(121), null, "A"), "application/json").statusCode()).isEqualTo(400);
+        assertThat(send("POST", "/api/routine-programs", "{\"folderTitle\": \"A\", \"routines\": []}", "application/json").statusCode()).isEqualTo(400);
+        assertThat(send("POST", "/api/routine-programs", programBody("A", null, "1", "2", "3", "4", "5", "6", "7", "8"), "application/json").statusCode())
+                .isEqualTo(400);
+        assertThat(send("POST", "/api/routine-programs", programBody("A", null, "B").replace("tmpl-squat", "tmpl-nope"), "application/json").statusCode())
+                .as("the first day is not created if another one is invalid").isEqualTo(400);
+        hevy.server().verify();
+        assertThat(auditRows()).isZero();
+    }
+
+    @Test
+    void aProgramFolderNameIsTrimmedBeforeItIsSent() throws Exception {
+        AtomicReference<String> folder = hevyCreatesTheFolder(7, "Massa");
+        hevyCreatesTheDay("r-0002", "Giorno 1");
+
+        HttpResponse<String> response = send("POST", "/api/routine-programs", programBody("  Massa  ", null, "Giorno 1"), "application/json");
+
+        assertThat(response.statusCode()).isEqualTo(201);
+        assertThat(JSON.readTree(folder.get()).path("routine_folder").path("title").asString()).isEqualTo("Massa");
+        assertThat(JSON.readTree(response.body()).path("folderTitle").asString()).isEqualTo("Massa");
+    }
+
     @Test
     void anInvalidNewRoutineNeverReachesHevy() throws Exception {
         assertThat(send("POST", "/api/routines", newRoutineBody("  "), "application/json").statusCode()).isEqualTo(400);

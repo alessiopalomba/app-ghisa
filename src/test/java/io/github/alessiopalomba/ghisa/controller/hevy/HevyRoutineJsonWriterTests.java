@@ -71,6 +71,19 @@ class HevyRoutineJsonWriterTests {
     }
 
     @Test
+    void aFolderIsNamedAndARoutineIsPutInsideItByNumber() throws Exception {
+        RoutineUpdateRequestDto request = new RoutineUpdateRequestDto("Giorno 1", null, List.of(new RoutineEditExerciseDto("tmpl-bench", "x", null, 90, List.of(),
+                List.of(new RoutineEditSetDto("normal", 50.0, 8, null, null, null, null, null)))));
+
+        assertThat(JSON.readTree(writer.folderBody("Rientro")).path("routine_folder").path("title").asString()).isEqualTo("Rientro");
+        JsonNode inFolder = JSON.readTree(writer.createBody(request, 42)).path("routine");
+        assertThat(inFolder.path("folder_id").isNumber()).isTrue();
+        assertThat(inFolder.path("folder_id").asLong()).isEqualTo(42);
+        assertThat(JSON.readTree(writer.createBody(request)).path("routine").has("folder_id")).as("none: Hevy's default folder").isFalse();
+        assertThat(JSON.readTree(writer.updateBody(request)).path("routine").has("folder_id")).as("an update leaves the folder alone").isFalse();
+    }
+
+    @Test
     void emptyNotesAndMissingValuesAreSentAsEmptyAndNull() throws Exception {
         JsonNode exercise = body(new RoutineEditExerciseDto("tmpl-bench", "x", null, null, List.of(), List.of(
                 new RoutineEditSetDto("normal", null, null, null, 10, null, null, null)))).path("routine").path("exercises").get(0);

@@ -71,6 +71,16 @@ class RoutineWriteDisabledTests {
     }
 
     @Test
+    void creatingAProgramIsRefusedToo() throws Exception {
+        HttpResponse<String> response = send("POST", "/api/routine-programs", "{\"folderTitle\": \"Rientro\", \"routines\": ["
+                + RoutineTestData.requestBody("Giorno 1", RoutineTestData.READ_AT) + "]}");
+
+        assertThat(response.statusCode()).isEqualTo(403);
+        hevy.server().verify();
+        assertThat(jdbc.sql("SELECT count(*) FROM hevy_write_audit").query(Long.class).single()).isZero();
+    }
+
+    @Test
     void readingStillWorks() throws Exception {
         assertThat(send("GET", "/api/routines/r-0001", null).statusCode()).isEqualTo(200);
     }

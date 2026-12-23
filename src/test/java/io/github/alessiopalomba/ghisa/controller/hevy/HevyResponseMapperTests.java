@@ -35,6 +35,19 @@ class HevyResponseMapperTests {
     }
 
     @Test
+    void aCreatedFolderGivesItsIdBareOrWrapped() {
+        assertThat(mapper.routineFolderId(PATH, "{\"routine_folder\": {\"id\": 42, \"title\": \"Push\"}}")).isEqualTo(42L);
+        assertThat(mapper.routineFolderId(PATH, "{\"id\": 7, \"title\": \"Pull\"}")).isEqualTo(7L);
+    }
+
+    @Test
+    void aCreatedFolderWithoutAnIdIsRejected() {
+        assertThatThrownBy(() -> mapper.routineFolderId(PATH, "{\"routine_folder\": {\"title\": \"Push\"}}"))
+                .isInstanceOf(HevyApiException.class).hasMessageContaining("id of the folder");
+        assertThatThrownBy(() -> mapper.routineFolderId(PATH, "{\"id\": \"abc\"}")).isInstanceOf(HevyApiException.class);
+    }
+
+    @Test
     void missingPageCountMeansNoFurtherPages() {
         assertThat(mapper.workoutsPage(PATH, "{\"workouts\": []}").pageCount()).isZero();
     }
