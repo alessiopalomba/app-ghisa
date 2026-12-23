@@ -186,3 +186,10 @@ svg { flex-shrink: 0; }
 .exercise-editor h3 { display: flex; align-items: baseline; gap: 12px; }
 .ex-index { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 9999px; background: var(--accent-tint);
   color: var(--accent-link); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; align-self: center; }
+
+/* A Hevy folder on the Schede page: a heading, then its routines in the usual column. */
+.folder-group { gap: 16px; }
+.folder-group + .folder-group { margin-top: 16px; }
+.folder-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; font-size: 22px; letter-spacing: -.015em; padding-top: 8px; }
+.folder-title svg { align-self: center; color: var(--accent-link); }
+.folder-title .mute { font-size: 14px; font-weight: 500; }

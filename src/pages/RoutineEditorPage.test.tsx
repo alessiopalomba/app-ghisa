@@ -148,3 +148,46 @@ describe('routines page', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Manca HEVY_API_KEY.')
   })
 })
+
+describe('routines page grouped by folder', () => {
+  const routine = (id: string, title: string, folderId: number | null) => ({ id, title, folderId, exercises: [] })
+
+  function serve(routines: unknown, folders: unknown) {
+    vi.stubGlobal('fetch', vi.fn((url: string) => Promise.resolve({ ok: true, status: 200,
+      json: () => Promise.resolve(url === '/api/routine-folders' ? folders : routines) } as Response)))
+  }
+
+  it('shows a group for each Hevy folder in its order, then the routines with no folder', async () => {
+    serve(
+      [routine('c', 'Giorno 2 – Gambe', 11), routine('b', 'Vecchia scheda', null), routine('a', 'Giorno 1 – Spinta', 11), routine('d', 'Altra', 12)],
+      [{ id: 12, title: 'Massa', index: 0 }, { id: 11, title: 'Rientro', index: 1 }],
+    )
+    render(<MemoryRouter><RoutinesPage /></MemoryRouter>)
+
+    const groups = await screen.findAllByRole('region')
+    expect(groups.map((g) => g.getAttribute('aria-label'))).toEqual(['Massa', 'Rientro', 'Senza cartella'])
+    expect(groups[1]).toHaveTextContent('2 schede')
+    expect(groups[0]).toHaveTextContent('1 scheda')
+    expect(within(groups[1]).getAllByRole('heading', { level: 2 }).map((h) => h.textContent).slice(1)).toEqual(['Giorno 1 – Spinta', 'Giorno 2 – Gambe'])
+    expect(within(groups[2]).getByRole('heading', { name: 'Vecchia scheda' })).toBeInTheDocument()
+  })
+
+  it('still groups a folder created on Hevy after the last sync, and skips empty folders', async () => {
+    serve([routine('a', 'Nuova', 99)], [{ id: 5, title: 'Vuota', index: 0 }])
+    render(<MemoryRouter><RoutinesPage /></MemoryRouter>)
+
+    const groups = await screen.findAllByRole('region')
+    expect(groups).toHaveLength(1)
+    expect(groups[0].getAttribute('aria-label')).toMatch(/altra cartella/)
+  })
+
+  it('lists the routines anyway when the folders cannot be read', async () => {
+    vi.stubGlobal('fetch', vi.fn((url: string) => Promise.resolve(url === '/api/routine-folders'
+      ? { ok: false, status: 500, json: () => Promise.resolve({ message: 'no' }) } as Response
+      : { ok: true, status: 200, json: () => Promise.resolve([routine('a', 'Gambe A', 7), routine('b', 'Libera', null)]) } as Response)))
+    render(<MemoryRouter><RoutinesPage /></MemoryRouter>)
+
+    expect(await screen.findByRole('heading', { name: 'Gambe A' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Libera' })).toBeInTheDocument()
+  })
+})
