@@ -112,7 +112,7 @@ public class RoutineController {
     }
 
     private RoutineEditDto createOnHevy(RoutineUpdateRequestDto request) {
-        String body = hevyApi.routineUpdateBody(request);
+        String body = hevyApi.routineCreateBody(request);
         Instant now = clock.instant();
         if (body.equals(lastCreatedBody) && Duration.between(lastCreatedAt, now).compareTo(DUPLICATE_WINDOW) < 0) {
             throw new HevyConflictException("Hai già creato questa scheda poco fa: guardala nell'elenco delle schede.");

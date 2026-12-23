@@ -21,17 +21,30 @@ public class HevyRoutineJsonWriter {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
+    /**
+     * Without a rep range, an update sends an object with empty ends (Hevy's schema for the update makes the ends
+     * nullable, and its server refuses a null range there: "Expected object, received null", seen on a test routine).
+     */
     public String updateBody(RoutineUpdateRequestDto request) {
+        return body(request, true);
+    }
+
+    /** A creation takes no range as {@code null}, which Hevy accepted on a test routine. */
+    public String createBody(RoutineUpdateRequestDto request) {
+        return body(request, false);
+    }
+
+    private static String body(RoutineUpdateRequestDto request, boolean update) {
         ObjectNode routine = JSON.createObjectNode();
         routine.put("title", request.title());
         ArrayNode exercises = routine.putArray("exercises");
-        request.exercises().forEach(exercise -> exercises.add(exercise(exercise)));
+        request.exercises().forEach(exercise -> exercises.add(exercise(exercise, update)));
         ObjectNode root = JSON.createObjectNode();
         root.set("routine", routine);
         return root.toString();
     }
 
-    private static ObjectNode exercise(RoutineEditExerciseDto exercise) {
+    private static ObjectNode exercise(RoutineEditExerciseDto exercise, boolean update) {
         ObjectNode node = JSON.createObjectNode();
         node.put("exercise_template_id", exercise.templateId());
         node.put("superset_id", exercise.supersetId());
@@ -39,11 +52,11 @@ public class HevyRoutineJsonWriter {
         ArrayNode notes = node.putArray("pinned_notes");
         exercise.notes().forEach(text -> notes.addObject().put("content", text));
         ArrayNode sets = node.putArray("sets");
-        exercise.sets().forEach(set -> sets.add(set(set)));
+        exercise.sets().forEach(set -> sets.add(set(set, update)));
         return node;
     }
 
-    private static ObjectNode set(RoutineEditSetDto set) {
+    private static ObjectNode set(RoutineEditSetDto set, boolean update) {
         ObjectNode node = JSON.createObjectNode();
         node.put("type", set.type());
         node.put("weight_kg", set.weightKg());
@@ -51,7 +64,7 @@ public class HevyRoutineJsonWriter {
         node.put("distance_meters", set.distanceMeters());
         node.put("duration_seconds", set.durationSeconds());
         node.put("custom_metric", set.customMetric());
-        if (set.repRangeStart() == null && set.repRangeEnd() == null) {
+        if (set.repRangeStart() == null && set.repRangeEnd() == null && !update) {
             node.putNull("rep_range");
         } else {
             ObjectNode range = node.putObject("rep_range");

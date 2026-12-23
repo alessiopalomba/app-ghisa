@@ -17,6 +17,8 @@ Fatti letti dalla specifica ufficiale di Hevy (`https://developers.hevy.com/open
 
 Non verificato: se l'aggiornamento è una sostituzione completa (fonti di terzi dicono di sì: un campo omesso va perso), e cosa succede a cartella e note della routine se non si inviano. Si verificano sulla scheda di prova (sotto).
 
+Verificato il 2026-12-23 su una scheda di prova creata da Ghisa (poi da cancellare a mano su Hevy): la creazione (`POST`) e la modifica (`PUT`: titolo, peso, nota di un esercizio) funzionano e i dati si vedono su Hevy (letti col connettore). Il `PUT` rifiuta con 400 «Expected object, received null» una serie senza fascia di ripetizioni se `rep_range` è `null`: in aggiornamento si manda un oggetto con `start` e `end` vuoti, in creazione `null` (accettato). Ancora non verificati: note e cartella della scheda dopo un `PUT` (non provato), sostituzione completa, limiti di frequenza.
+
 ## Opzioni
 
 - **Hevy resta la fonte per le schede (scelta).** Ghisa modifica = scrive su Hevy, rilegge e salva. Nessuna copia che possa divergere.
