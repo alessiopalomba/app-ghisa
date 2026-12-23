@@ -35,6 +35,15 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
+        <!-- Login with Google, invited users only (ADR 0021). Versions from the Boot BOM. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-oauth2-client</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-flyway</artifactId>
@@ -58,6 +67,16 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-flyway-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc-test</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -160,6 +179,8 @@
                         <hevy.api.base-url>http://127.0.0.1:9</hevy.api.base-url>
                         <!-- Never load the developer's .env (real keys) into tests. -->
                         <GHISA_ENV_FILE>target/no-env-file-in-tests</GHISA_ENV_FILE>
+                        <!-- The existing tests call /api without logging in; the login tests turn it on themselves (ADR 0021). -->
+                        <ghisa.security.login>false</ghisa.security.login>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>
