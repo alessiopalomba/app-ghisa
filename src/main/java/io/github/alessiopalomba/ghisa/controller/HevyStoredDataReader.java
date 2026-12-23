@@ -1,9 +1,11 @@
 package io.github.alessiopalomba.ghisa.controller;
 
 import io.github.alessiopalomba.ghisa.controller.hevy.HevyStoredJsonMapper;
+import io.github.alessiopalomba.ghisa.controller.hevy.HevyStoredRoutineMapper;
 import io.github.alessiopalomba.ghisa.model.dto.BodyMeasurementDto;
 import io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineDetailsDto;
+import io.github.alessiopalomba.ghisa.model.dto.RoutineEditDto;
 import io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailsDto;
 import java.util.List;
 import java.util.function.Function;
@@ -18,6 +20,7 @@ import org.springframework.stereotype.Component;
 public class HevyStoredDataReader {
 
     private final HevyStoredJsonMapper mapper = new HevyStoredJsonMapper();
+    private final HevyStoredRoutineMapper routineMapper = new HevyStoredRoutineMapper();
 
     public List<WorkoutDetailsDto> workouts(List<String> json) {
         return read(json, mapper::workout);
@@ -25,6 +28,10 @@ public class HevyStoredDataReader {
 
     public List<RoutineDetailsDto> routines(List<String> json) {
         return read(json, mapper::routine);
+    }
+
+    public RoutineEditDto routineForEdit(String json) {
+        return routineMapper.routine(json);
     }
 
     public List<ExerciseTemplateDto> exerciseTemplates(List<String> json) {

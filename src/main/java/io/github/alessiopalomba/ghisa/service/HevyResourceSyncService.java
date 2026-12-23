@@ -37,6 +37,16 @@ public class HevyResourceSyncService {
         this.userId = properties.userId();
     }
 
+    /** Stores one resource as Hevy has it now, after a change we sent; a deletion mark is undone. */
+    @Transactional
+    public void storeOne(HevyResourceKind kind, HevyResourceDto item) {
+        Instant now = clock.instant();
+        resources.findById(new HevyResourceRawId(userId, kind, item.id()))
+                .ifPresentOrElse(existing -> existing.replaceWith(item.rawJson(), item.updatedAt(), now),
+                        () -> resources.save(new HevyResourceRaw(new HevyResourceRawId(userId, kind, item.id()),
+                                item.rawJson(), item.updatedAt(), now)));
+    }
+
     @Transactional
     public void replaceAll(HevyResourceKind kind, List<HevyResourceDto> current) {
         Instant now = clock.instant();

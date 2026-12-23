@@ -18,6 +18,9 @@ import org.springframework.stereotype.Component;
  * end of the previous run. The interval is not aligned to the clock, so calls never fall exactly on xx:00,
  * as Hevy asks.
  * <p>
+ * {@link #synchronize} is also what "Sincronizza ora" runs (ADR 0018); it is synchronized, so a manual run and a
+ * scheduled one never overlap.
+ * <p>
  * Reads from Hevy through {@link HevyApiController} and hands the data to {@link HevySyncService}, which
  * stores it (ADR 0007).
  */
@@ -43,7 +46,7 @@ public class HevySyncController {
 
     @Scheduled(initialDelayString = "${ghisa.sync.initial-delay}",
             fixedDelayString = "${ghisa.sync.interval}")
-    public void synchronize() {
+    public synchronized void synchronize() {
         if (!hevyApiProperties.hasKey()) {
             LOG.warn("Hevy sync skipped: HEVY_API_KEY is not set");
             return;
