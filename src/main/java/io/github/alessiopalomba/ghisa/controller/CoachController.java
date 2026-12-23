@@ -9,12 +9,15 @@ import io.github.alessiopalomba.ghisa.model.dto.CoachDataDto;
 import io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto;
 import io.github.alessiopalomba.ghisa.model.dto.InjuryAdviceDto;
 import io.github.alessiopalomba.ghisa.model.dto.InjuryDto;
+import io.github.alessiopalomba.ghisa.model.dto.ProgramProposalDto;
+import io.github.alessiopalomba.ghisa.model.dto.ProgramProposalRequestDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineProposalDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineProposalRequestDto;
 import io.github.alessiopalomba.ghisa.service.ChatContextService;
 import io.github.alessiopalomba.ghisa.service.CoachPromptService;
 import io.github.alessiopalomba.ghisa.service.InjuryAdviceParser;
 import io.github.alessiopalomba.ghisa.service.InjuryService;
+import io.github.alessiopalomba.ghisa.service.ProgramProposalParser;
 import io.github.alessiopalomba.ghisa.service.RoutineProposalParser;
 import io.github.alessiopalomba.ghisa.service.StoredDataService;
 import java.time.Clock;
@@ -83,9 +86,22 @@ public class CoachController {
         CoachDataDto data = data();
         ClaudeAnswerDto answer = claude.ask(CoachPromptService.SYSTEM_PROMPT,
                 prompts.proposalPrompt(contextService.context(data), request.request()));
+        return RoutineProposalParser.parse(answer.text(), templatesByTitle(data), answer.costUsd());
+    }
+
+    /** A draft program from Claude: one draft routine per training day. Nothing is saved (ADR 0020). */
+    @PostMapping(path = "/program-proposals", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ProgramProposalDto proposeProgram(@RequestBody ProgramProposalRequestDto request) {
+        CoachDataDto data = data();
+        ClaudeAnswerDto answer = claude.ask(CoachPromptService.SYSTEM_PROMPT,
+                prompts.programPrompt(contextService.context(data), request));
+        return ProgramProposalParser.parse(answer.text(), templatesByTitle(data), answer.costUsd());
+    }
+
+    private static Map<String, ExerciseTemplateDto> templatesByTitle(CoachDataDto data) {
         Map<String, ExerciseTemplateDto> byTitle = new HashMap<>();
         data.templates().forEach(t -> byTitle.putIfAbsent(t.title().toLowerCase(Locale.ROOT), t));
-        return RoutineProposalParser.parse(answer.text(), byTitle, answer.costUsd());
+        return byTitle;
     }
 
     private CoachDataDto data() {

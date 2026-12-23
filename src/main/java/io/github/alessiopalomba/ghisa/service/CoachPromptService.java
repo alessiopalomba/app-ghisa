@@ -4,6 +4,7 @@ import io.github.alessiopalomba.ghisa.exception.InvalidRequestException;
 import io.github.alessiopalomba.ghisa.model.EstimateSource;
 import io.github.alessiopalomba.ghisa.model.dto.ChatMessageDto;
 import io.github.alessiopalomba.ghisa.model.dto.InjuryDto;
+import io.github.alessiopalomba.ghisa.model.dto.ProgramProposalRequestDto;
 import java.util.List;
 import org.springframework.stereotype.Service;
 
@@ -21,6 +22,8 @@ public class CoachPromptService {
     static final int MAX_MESSAGES = 20;
     static final int MAX_MESSAGE_CHARS = 4_000;
     static final int MAX_TOTAL_CHARS = 20_000;
+    static final int MAX_PROGRAM_DAYS = 6;
+    static final int MAX_GOAL = 200;
     static final int MAX_PROPOSAL_REQUEST = 1_000;
 
     /** The context, the conversation, and the request to answer the last message. */
@@ -63,6 +66,32 @@ public class CoachPromptService {
                 + "brevi: indicazioni di esecuzione o cautele) e sets (lista di 1-8 serie, ciascuna con type normal o warmup, "
                 + "weightKg numero oppure null se non hai un dato su cui basarlo, reps intero oppure repRangeStart e repRangeEnd "
                 + "interi per una fascia di ripetizioni). Se c'è un infortunio in corso non inserire esercizi che caricano la "
+                + "zona, a meno che sia una scelta cauta dichiarata nelle note.";
+    }
+
+    /** Asks for a program with one draft routine per training day, which {@link ProgramProposalParser} checks (ADR 0020). */
+    public String programPrompt(String context, ProgramProposalRequestDto input) {
+        String request = input == null || input.request() == null ? "" : input.request().strip();
+        String goal = input == null || input.goal() == null ? "" : input.goal().strip();
+        Integer days = input == null ? null : input.daysPerWeek();
+        if (days == null || days < 1 || days > MAX_PROGRAM_DAYS) {
+            throw new InvalidRequestException("daysPerWeek: between 1 and " + MAX_PROGRAM_DAYS);
+        }
+        if (request.length() > MAX_PROPOSAL_REQUEST || goal.length() > MAX_GOAL) {
+            throw new InvalidRequestException("request: at most " + MAX_PROPOSAL_REQUEST + " characters, goal: at most " + MAX_GOAL);
+        }
+        return context + "\n== COMPITO\nL'utente si allena " + days + " giorni a settimana" + (goal.isEmpty() ? "" : ", obiettivo: «" + goal + "»")
+                + (request.isEmpty() ? "" : ". Altre indicazioni: «" + request + "»") + ". Proponi un programma di " + days
+                + " allenamenti, uno per giorno, che divida i gruppi muscolari tra i giorni come si fa in un buon programma di "
+                + "ipertrofia (nessun gruppo ripetuto senza motivo, recupero tra gli stessi muscoli). Rispondi SOLO con un oggetto "
+                + "JSON, senza testo prima o dopo e senza blocchi di codice, con questi campi: title (stringa breve: il nome del "
+                + "programma), rationale (stringa, 2-4 frasi: come hai diviso i giorni e perché, tenendo conto di infortuni e dati) e "
+                + "days (lista di esattamente " + days + " allenamenti), ciascuno con name (stringa breve, per esempio «Petto e "
+                + "tricipiti») e exercises (lista di 3-10 esercizi nell'ordine in cui si fanno), ciascuno con name (il nome ESATTO "
+                + "come compare nei dati del contesto; se ti serve un esercizio che non c'è usa il nome standard inglese di Hevy), "
+                + "restSeconds (intero da 0 a 600), notes (lista di al massimo 2 stringhe brevi) e sets (lista di 1-8 serie, "
+                + "ciascuna con type normal o warmup, weightKg numero oppure null se non hai un dato su cui basarlo, reps intero "
+                + "oppure repRangeStart e repRangeEnd interi). Se c'è un infortunio in corso non inserire esercizi che caricano la "
                 + "zona, a meno che sia una scelta cauta dichiarata nelle note.";
     }
 

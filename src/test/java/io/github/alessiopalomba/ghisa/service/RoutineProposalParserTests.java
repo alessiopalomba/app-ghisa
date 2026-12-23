@@ -65,15 +65,15 @@ class RoutineProposalParserTests {
                 + " {\"weightKg\": -2, \"reps\": 1.5, \"repRangeStart\": 9, \"repRangeEnd\": 5}, {\"repRangeStart\": 5}, {\"weightKg\": \"heavy\", \"reps\": 1001}]}]"))
                 .exercises().getFirst();
 
-        assertThat(squat.restSeconds()).isEqualTo(RoutineProposalParser.DEFAULT_REST);
+        assertThat(squat.restSeconds()).isEqualTo(ProposalExercises.DEFAULT_REST);
         assertThat(squat.sets()).hasSize(4).allSatisfy(set -> {
             assertThat(set.weightKg()).isNull();
             assertThat(set.reps()).isNull();
             assertThat(set.repRangeStart()).isNull();
             assertThat(set.repRangeEnd()).isNull();
         });
-        assertThat(parse(routine("[{\"name\": \"Plank\"}]")).exercises().getFirst().sets()).hasSize(RoutineProposalParser.DEFAULT_SETS);
-        assertThat(parse(routine("[{\"name\": \"Plank\", \"sets\": []}]")).exercises().getFirst().sets()).hasSize(RoutineProposalParser.DEFAULT_SETS);
+        assertThat(parse(routine("[{\"name\": \"Plank\"}]")).exercises().getFirst().sets()).hasSize(ProposalExercises.DEFAULT_SETS);
+        assertThat(parse(routine("[{\"name\": \"Plank\", \"sets\": []}]")).exercises().getFirst().sets()).hasSize(ProposalExercises.DEFAULT_SETS);
         assertThat(parse(routine("[{\"name\": \"Plank\", \"restSeconds\": 0}]")).exercises().getFirst().restSeconds()).isZero();
         assertThat(parse(routine("[{\"name\": \"Plank\", \"restSeconds\": 600}]")).exercises().getFirst().restSeconds()).isEqualTo(600);
         assertThat(parse(routine("[{\"name\": \"Plank\", \"sets\": [{\"weightKg\": 1000, \"reps\": 1000}]}]")).exercises().getFirst().sets().getFirst())
@@ -89,19 +89,19 @@ class RoutineProposalParserTests {
         for (int i = 0; i < 20; i++) {
             many.append(i == 0 ? "" : ",").append("{\"name\": \"Plank\"}");
         }
-        assertThat(parse(routine(many + "]")).exercises()).hasSize(RoutineProposalParser.MAX_EXERCISES);
+        assertThat(parse(routine(many + "]")).exercises()).hasSize(ProposalExercises.MAX_EXERCISES);
         StringBuilder sets = new StringBuilder("[");
         for (int i = 0; i < 20; i++) {
             sets.append(i == 0 ? "" : ",").append("{\"reps\": 5}");
         }
         assertThat(parse(routine("[{\"name\": \"Plank\", \"sets\": " + sets + "]}]")).exercises().getFirst().sets())
-                .hasSize(RoutineProposalParser.MAX_SETS);
+                .hasSize(ProposalExercises.MAX_SETS);
         StringBuilder names = new StringBuilder("[{\"name\": \"Plank\"}");
         for (int i = 0; i < 14; i++) {
             names.append(",{\"name\": \"Unknown ").append(i).append("\"}");
         }
         RoutineProposalDto crowded = parse(routine(names + "]"));
-        assertThat(crowded.exercises().size() + crowded.unmatched().size()).isEqualTo(RoutineProposalParser.MAX_EXERCISES);
+        assertThat(crowded.exercises().size() + crowded.unmatched().size()).isEqualTo(ProposalExercises.MAX_EXERCISES);
 
         String longText = "x".repeat(700);
         RoutineProposalDto proposal = parse("{\"title\": \"" + "t".repeat(200) + "\", \"rationale\": \"" + longText + "\", \"exercises\": [{\"name\": \"Plank\","
