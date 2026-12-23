@@ -1,6 +1,6 @@
 # Stato del progetto app-hevy-insights
 
-Ultimo aggiornamento: 2026-12-23 (PR per issue #58). Regola in `CLAUDE.md`, sezione "Status file".
+Ultimo aggiornamento: 2026-12-23 (ADR 0016). Regola in `CLAUDE.md`, sezione "Status file".
 Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo fatti verificati; le ipotesi sono marcate.
 
 ## Fatto (su `main`)
@@ -61,14 +61,18 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo fatti
 - Libreria condivisa: ADR 0003 del workspace (`workspace-docs`) accettata il 2026-11-07: repository pubblico multi-modulo con BOM, pubblicato su Maven Central, versioni SemVer dal tag; il codice generico ci entra su proposta anche se lo usa solo questa app. Nome previsto `spring-commons` (confermato da Alessio il 2026-12-23). Repository non ancora creato: aspetta l'ADR 0004 (`groupId`); per Maven Central Alessio non ha ancora creato account, token e chiave GPG.
 - Per i prossimi progetti (ADR 0012): repository template privato `alessiopalomba/template-spring-app` (CI verde, run 42301699357) e script `platform-infra/scripts/configure-github-repo.sh` (PR platform-infra #6 e #8, mergiate; il template fa girare PIT a ogni PR, PR template-spring-app #2). Sui repository privati del piano Free l'auto-merge resta spento.
 - ADR 0014 delle metriche: accettata da Alessio il 2026-12-23 con i pareri di Claude (basata su 5 workout reali letti col connettore Hevy).
-- ADR 0015 accettata il 2026-12-23: UI in locale (backend su 127.0.0.1, frontend React + TypeScript + Vite in un repo nuovo), API REST, e **scrittura su Hevy** (routine, workout, misure) solo dalla UI locale con salvaguardie; supera l'ADR 0003 sulla sola lettura. Piano a fette nell'ADR; fetta 1 (routine, misure corporee e template di esercizio nella sync, tabella `hevy_resource_raw`, migrazione V3) mergiata con PR #67 (CI verde letta: `build`, `pit`, Sonar). Forme delle 3 liste e dimensione di pagina verificate con GET reali il 2026-12-23 (template: 100 per pagina, 5 chiamate). Primo giro reale della `Hevy sync` dopo il merge (run 51303878259): riuscito, V3 applicata su Neon, "3 routines, 5 body measurements, 452 exercise templates". Contenuto delle righe su Neon non riletto. Fetta 2 (servizio delle metriche e API REST di lettura): in PR, vedi Non verificato. Le fette 3-6 non sono fatte.
+- ADR 0015 accettata il 2026-12-23: UI in locale (backend su 127.0.0.1, frontend React + TypeScript + Vite in un repo nuovo), API REST, e **scrittura su Hevy** (routine, workout, misure) solo dalla UI locale con salvaguardie; supera l'ADR 0003 sulla sola lettura. Piano a fette nell'ADR; fetta 1 (routine, misure corporee e template di esercizio nella sync, tabella `hevy_resource_raw`, migrazione V3) mergiata con PR #67 (CI verde letta: `build`, `pit`, Sonar). Forme delle 3 liste e dimensione di pagina verificate con GET reali il 2026-12-23 (template: 100 per pagina, 5 chiamate). Primo giro reale della `Hevy sync` dopo il merge (run 51303878259): riuscito, V3 applicata su Neon, "3 routines, 5 body measurements, 452 exercise templates". Contenuto delle righe su Neon non riletto. Fetta 2 (servizio delle metriche e API REST di lettura): mergiata con PR #71, CI verde letta (vedi sotto). Fetta 3 (frontend): repository privato lessiopalomba/app-hevy-insights-ui creato il 2026-12-23, CI verde letta (
+pm test, 
+pm run build); guardata nel browser con dati reali (panoramica, esercizi, muscoli, dettaglio squat), non verificate le altre pagine né il telefono. Le fette 4-6 non sono fatte.
 - Docker (addendum ADR 0015): `Dockerfile`, `compose.yaml`, `.dockerignore`, backend in ascolto su `127.0.0.1` di default (`SERVER_ADDRESS`), job CI `docker` che costruisce l'immagine. Verificato in locale il 2026-12-23: immagine costruita, avvio con un Postgres di prova, `/actuator/health` UP come utente non root, migrazioni V1-V3 applicate. Non provato: `docker compose up` con `.env` reale e Neon. Accesso da remoto: decisione ancora da prendere (addendum). Gli endpoint di scrittura dell'API pubblica Hevy non sono verificati (la spec risponde 404).
 
 - Fetta 2: mvn verify locale riuscito (soglie JaCoCo comprese), test con dati inventati; provata il 2026-12-23 in Docker con i dati reali di Hevy (sync su un Postgres usa e getta, non su Neon): 5 workout, 114 serie, 57.664 kg di volume, squat 80 / 90 / 92,5 kg con 1RM stimato 101 / 114 / 117 kg e recupero pianificato 150 s; il numero di serie coincide con quello letto col connettore Hevy. Non confrontati con i tuoi numeri a mano: volume e 1RM Epley sono le definizioni dell'ADR 0014, da controllare con te.
 
+- ADR 0016 accettata il 2026-12-23: l'app diventa **Ghisa**, indipendente da Hevy (Hevy solo come fonte di importazione), con Claude Code locale nell'app, catalogo esercizi da ree-exercise-db (Unlicense) e scrittura su Hevy mantenuta in parallelo come ponte. Rinomina di repository e package in PR dedicate: non ancora fatta. Non verificati: termini d'uso per lanciare Claude Code da un'app, opzioni della sua riga di comando, copertura e qualità del catalogo.
+
 ## Decisioni in attesa di Alessio
 - Mapping esercizio→gruppo muscolare: da template Hevy se disponibile, altrimenti tabella proposta da Claude da correggere.
-- Nessuna sulla rinomina (decisa).
+- Rinomina del progetto SonarQube Cloud in ghisa quando faremo la rinomina (serve il tuo accesso).
 - La sync parte da `HevySyncController` (classe nuova) invece che da `HevyApiController`, per la regola 19: da confermare, oppure si accorpano (ADR 0008, sezione Implementazione).
 
 ## Per il coordinatore
