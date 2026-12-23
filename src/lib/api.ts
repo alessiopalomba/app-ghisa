@@ -1,3 +1,13 @@
+/** What the user is told when the backend answers with an error. Messages the backend wrote for the user win. */
+const FALLBACK: Record<number, string> = {
+  400: 'Dati non validi: controlla i campi e riprova.',
+  403: 'Non permesso.',
+  404: 'Non trovato: ricarica la pagina.',
+  409: 'La scheda è cambiata nel frattempo: ricaricala e rifai le modifiche.',
+  502: 'Hevy non ha risposto come previsto: riprova tra poco.',
+  503: 'Il servizio non è disponibile in questo momento: riprova.',
+}
+
 /** Sends JSON to the backend and returns the JSON answer. Errors carry a message the user can read. */
 export async function sendJson<T>(method: 'POST' | 'PUT', path: string, body: unknown): Promise<T> {
   let response: Response
@@ -6,20 +16,16 @@ export async function sendJson<T>(method: 'POST' | 'PUT', path: string, body: un
   } catch {
     throw new Error('Il backend non risponde: è acceso su 127.0.0.1:8080?')
   }
-  if (response.status === 400) throw new Error('Dati non validi: controlla i campi e riprova.')
-  if (response.status === 404) throw new Error('Non trovato: ricarica la pagina.')
-  if (response.status === 503) throw new Error(await claudeMessage(response))
-  if (!response.ok) throw new Error(`Errore del server (${response.status})`)
+  if (!response.ok) throw new Error(await errorMessage(response))
   return response.json() as Promise<T>
 }
 
-/** The backend explains why Claude could not answer (busy, too slow, not installed...). */
-async function claudeMessage(response: Response): Promise<string> {
+async function errorMessage(response: Response): Promise<string> {
   try {
     const body = (await response.json()) as { message?: unknown }
     if (typeof body.message === 'string' && body.message) return body.message
   } catch {
-    // The answer had no readable body: fall through to the generic text.
+    // No readable body: use the generic text for the status.
   }
-  return 'Claude non è disponibile in questo momento: riprova.'
+  return FALLBACK[response.status] ?? `Errore del server (${response.status})`
 }
