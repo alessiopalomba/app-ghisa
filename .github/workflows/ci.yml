@@ -9,6 +9,14 @@ permissions:
   contents: read
 
 jobs:
+  # ADR 0015: the Dockerfile must keep building. The image is only built here, never pushed.
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the image
+        run: docker build -t app-hevy-insights .
+
   build:
     runs-on: ubuntu-latest
     steps:

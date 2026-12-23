@@ -33,6 +33,13 @@ Deciso da Alessio il 2026-12-23:
 - Niente cancellazioni. L'API pubblica non le offre; la UI non le simula.
 - Si scrive prima sulle routine (basso rischio), poi sulle misure, per ultimi i workout passati, che alterano lo storico su cui si calcolano le metriche.
 
+## Addendum 2026-12-23: Docker e server di casa
+Alessio vuole far girare tutto in Docker, per usare in futuro un vecchio PC come server sempre acceso, raggiungibile anche da remoto.
+- **Docker**: `Dockerfile` e `compose.yaml` nel repository del backend (immagine eclipse-temurin 25, utente non root, nessun segreto nell'immagine, configurazione da `.env`); il frontend avrà la sua immagine nel suo repository. La porta è pubblicata solo su `127.0.0.1`. Verificato il 2026-12-23: immagine costruita, avvio con un Postgres di prova, `/actuator/health` UP, migrazioni applicate.
+- **Accesso da remoto: decisione ancora da prendere.** Con la scrittura su Hevy, un backend raggiungibile da Internet è un rischio serio (chiunque lo raggiunga potrebbe modificare le tue schede). Regola: **nessuna porta aperta sul router**. Strade da valutare, in ordine di preferenza di Claude (opinione): (1) una VPN privata tra i tuoi dispositivi e il server (per esempio WireGuard, o un servizio di rete privata come Tailscale): dall'esterno non esiste nulla da attaccare; (2) un tunnel in uscita con autenticazione davanti (per esempio Cloudflare Tunnel con Access): comodo da browser, ma un servizio di terzi sta in mezzo. Costi e limiti dei piani gratuiti: da verificare online prima di scegliere.
+- In ogni caso, prima dell'accesso remoto serve un ADR con: autenticazione nel backend (anche dietro VPN, perché c'è la scrittura), cifratura (HTTPS), backup dei dati, aggiornamenti dell'immagine e del sistema del server, e il cambio di `hevy-insights.write.enabled` solo da sessione autenticata.
+- Con un server sempre acceso, la sync interna dell'app (ogni 6 ore) rende ridondante il workflow `Hevy sync` su GitHub Actions: se ne parla nell'ADR del server.
+
 ## Conseguenze
 - Aggiornare `CLAUDE.md` (regola "Data rules") e il `README`; l'ADR 0003 resta com'è: questa lo supera sul punto della sola lettura.
 - Piano a fette, ognuna con test e PR: (1) salvare routine, template di esercizio e misure nella sync (migrazioni Flyway), (2) servizio delle metriche e API REST di lettura, (3) repo frontend e dashboard, (4) scrittura sulle routine, (5) misure, (6) workout.

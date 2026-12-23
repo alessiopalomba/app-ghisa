@@ -34,6 +34,9 @@ hevy:
 
 server:
   port: 8080
+  # Only this machine can reach the backend (ADR 0015). Docker sets SERVER_ADDRESS=0.0.0.0 and limits the
+  # published port to 127.0.0.1 instead.
+  address: ${SERVER_ADDRESS:127.0.0.1}
 
 management:
   endpoints:
