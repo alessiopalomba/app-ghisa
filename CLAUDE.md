@@ -4,7 +4,7 @@ Read this file first in every session. Owner: Alessio Palomba (GitHub account al
 
 ## What this project is
 A personal service that syncs workout data from the Hevy public API (read-only) into a local Postgres database and computes metrics: loads, volume, frequency, recovery, body measurements. Single user for now, but the design must not prevent multi-user later (see "Data rules").
-The decision record is `docs/adr/0003-primo-progetto-hevy-insights.md` (written in Italian). Treat it as the source of truth for scope.
+The decision record is `docs/adr/0003-primo-progetto-hevy-insights.md` (written in Italian). Treat it as the source of truth for scope, except where ADR 0016 (2026-12-23) supersedes it: the app is becoming **Ghisa**, independent of Hevy (Hevy is only an import source), with Claude Code integrated locally. Rename to Ghisa pending, in dedicated PRs.
 
 ## Language
 - Code, identifiers, comments, commit messages, branch names, PR titles and PR descriptions: English.
