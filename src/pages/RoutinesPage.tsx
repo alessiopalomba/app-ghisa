@@ -1,10 +1,11 @@
-import { Pencil, RefreshCw, Sparkles } from 'lucide-react'
+import { Folder, Pencil, RefreshCw, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Empty, Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { formatRest } from '../lib/format'
-import type { RoutinePlan } from '../lib/types'
+import { groupByFolder } from '../lib/routineFolders'
+import type { RoutineFolder, RoutinePlan } from '../lib/types'
 import { useApi } from '../lib/useApi'
 import { ExerciseName } from '../components/ExerciseName'
 
@@ -36,6 +37,8 @@ function SyncNow({ onDone }: { onDone: () => void }) {
 export function RoutinesPage() {
   const [reload, setReload] = useState(0)
   const routines = useApi<RoutinePlan[]>('/api/routines', reload)
+  const folders = useApi<RoutineFolder[]>('/api/routine-folders', reload)
+  const known = folders.status === 'ok' && Array.isArray(folders.data) ? folders.data : []
   return (
     <>
       <PageTitle title="Schede" subtitle="Le tue routine come sono ora su Hevy: modificale da qui e cambiano anche lì" />
@@ -47,7 +50,11 @@ export function RoutinesPage() {
       <Loaded state={routines}>
         {(list) => list.length === 0 ? <Empty>Nessuna scheda salvata.</Empty> : (
           <>
-            {list.map((routine) => (
+            {groupByFolder(list, known).map((group) => (
+              <section key={group.key} className="stack folder-group" aria-label={group.title}>
+                <h2 className="folder-title"><Folder size={20} aria-hidden="true" />{group.title}
+                  <span className="mute">{group.routines.length === 1 ? '1 scheda' : `${group.routines.length} schede`}</span></h2>
+            {group.routines.map((routine) => (
               <Panel key={routine.id} title={routine.title ?? 'Senza nome'}
                 actions={<Link className="btn btn-ghost" to={`/schede/${routine.id}/modifica`}><Pencil size={16} aria-hidden="true" />Modifica</Link>}>
                 <table className="table">
@@ -67,6 +74,8 @@ export function RoutinesPage() {
                   </tbody>
                 </table>
               </Panel>
+            ))}
+              </section>
             ))}
           </>
         )}
