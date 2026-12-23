@@ -89,9 +89,11 @@ public class ExerciseMetricsService {
         if (sets.isEmpty()) {
             return null;
         }
+        double oneRepMax = sets.stream().mapToDouble(SetMetrics::oneRepMaxKg).max().orElse(0);
+        // No estimate (13 or more reps, bodyweight, timed sets) is null, not 0: a chart must not read it as a collapse.
         return new ExercisePointDto(workout.startTime().atZone(zone).toLocalDate(), workout.id(),
                 sets.stream().mapToDouble(SetMetrics::maxWeightKg).max().orElse(0),
-                sets.stream().mapToDouble(SetMetrics::oneRepMaxKg).max().orElse(0),
+                oneRepMax > 0 ? oneRepMax : null,
                 sets.stream().mapToDouble(SetMetrics::volumeKg).sum(),
                 (int) sets.stream().filter(SetMetrics::isWorking).count());
     }
@@ -102,7 +104,8 @@ public class ExerciseMetricsService {
         return new ExerciseSummaryDto(templateId, title, template == null ? null : template.primaryMuscleGroup(),
                 template == null ? List.of() : template.secondaryMuscleGroups(), history.size(),
                 history.stream().mapToDouble(ExercisePointDto::maxWeightKg).max().orElse(0),
-                history.stream().mapToDouble(ExercisePointDto::oneRepMaxKg).max().orElse(0),
+                history.stream().map(ExercisePointDto::oneRepMaxKg).filter(Objects::nonNull).mapToDouble(Double::doubleValue)
+                        .max().orElse(0),
                 history.stream().mapToDouble(ExercisePointDto::volumeKg).sum(), last);
     }
 }

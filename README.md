@@ -77,7 +77,7 @@ In `docs/adr/`, in italiano. La numerazione parte da 0003 perché 0001 e 0002 so
 
 | ADR | Titolo | Stato |
 |---|---|---|
-| [0003](docs/adr/0003-primo-progetto-ghisa.md) | Primo progetto: analisi dei dati Hevy | Accettata |
+| [0003](docs/adr/0003-primo-progetto-hevy-insights.md) | Primo progetto: analisi dei dati Hevy | Accettata |
 | [0004](docs/adr/0004-migrazioni-db-e-test-di-integrazione.md) | Migrazioni del database e test di integrazione | Accettata |
 | [0005](docs/adr/0005-prima-tabella-workout-grezzi.md) | Prima tabella: workout grezzi e tipo di `user_id` | Accettata |
 | [0006](docs/adr/0006-dimensione-delle-funzioni.md) | Dimensione delle funzioni | Accettata |
@@ -88,3 +88,7 @@ In `docs/adr/`, in italiano. La numerazione parte da 0003 perché 0001 e 0002 so
 | [0011](docs/adr/0011-qualita-del-codice-in-ci.md) | Qualità del codice in CI: SonarQube e strumenti di test | Accettata |
 | [0012](docs/adr/0012-repository-pubblico-e-configurazione-github.md) | Repository pubblico e configurazione di GitHub | Accettata |
 | [0013](docs/adr/0013-frontend-separato-backend-monolitico.md) | Frontend separato, backend monolitico | Accettata |
+| [0014](docs/adr/0014-metriche.md) | Metriche: definizioni | Accettata |
+| [0015](docs/adr/0015-ui-locale-api-e-scrittura-su-hevy.md) | UI locale, API REST e scrittura su Hevy | Accettata |
+| [0016](docs/adr/0016-ghisa-indipendenza-claude-e-catalogo.md) | Ghisa: indipendenza da Hevy, Claude Code, catalogo | Accettata |
+| [0017](docs/adr/0017-infortuni-e-chat-con-claude.md) | Infortuni, riepilogo d'ingresso e chat con Claude | Accettata |
