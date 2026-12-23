@@ -20,6 +20,7 @@ export function SignalCard({ signal }: { signal: Signal }) {
       <h3>{signal.title}</h3>
       <p>{signal.detail}</p>
       {signal.templateId && <Link className="link" to={`/esercizi/${signal.templateId}`}>Apri l'esercizio</Link>}
+      {(signal.code.startsWith('PHASE_') || signal.code.startsWith('PLAN_')) && <Link className="link" to="/piano">Apri il piano</Link>}
       {signal.code.startsWith('INJURY') && <Link className="link" to="/infortuni">Apri gli infortuni</Link>}
     </li>
   )

@@ -1,4 +1,4 @@
-import { Activity, CalendarDays, ClipboardList, Dumbbell, HeartPulse, LayoutDashboard, Ruler, Sparkles, Sun, type LucideIcon } from 'lucide-react'
+import { Activity, CalendarDays, CalendarRange, ClipboardList, Dumbbell, HeartPulse, LayoutDashboard, Ruler, Sparkles, Sun, type LucideIcon } from 'lucide-react'
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { ThemeToggle } from './components/ThemeToggle'
 import { ChatPage } from './pages/ChatPage'
@@ -8,6 +8,7 @@ import { MeasurementsPage } from './pages/MeasurementsPage'
 import { MusclesPage } from './pages/MusclesPage'
 import { InjuriesPage } from './pages/InjuriesPage'
 import { OverviewPage } from './pages/OverviewPage'
+import { PlanPage } from './pages/PlanPage'
 import { ProgramPage } from './pages/ProgramPage'
 import { ProposeRoutinePage } from './pages/ProposeRoutinePage'
 import { RoutineEditorPage } from './pages/RoutineEditorPage'
@@ -22,6 +23,7 @@ export const SECTIONS: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '/allenamenti', label: 'Allenamenti', icon: CalendarDays },
   { to: '/esercizi', label: 'Esercizi', icon: Dumbbell },
   { to: '/muscoli', label: 'Muscoli', icon: Activity },
+  { to: '/piano', label: 'Piano', icon: CalendarRange },
   { to: '/schede', label: 'Schede', icon: ClipboardList },
   { to: '/corpo', label: 'Corpo', icon: Ruler },
   { to: '/infortuni', label: 'Infortuni', icon: HeartPulse },
@@ -52,6 +54,7 @@ export function App() {
           <Route path="/esercizi" element={<ExercisesPage />} />
           <Route path="/esercizi/:templateId" element={<ExercisePage />} />
           <Route path="/muscoli" element={<MusclesPage />} />
+          <Route path="/piano" element={<PlanPage />} />
           <Route path="/schede" element={<RoutinesPage />} />
           <Route path="/schede/nuova" element={<ProposeRoutinePage />} />
           <Route path="/schede/programma" element={<ProgramPage />} />

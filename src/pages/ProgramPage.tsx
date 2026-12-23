@@ -1,9 +1,9 @@
 import { Check, Sparkles } from 'lucide-react'
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { Chips, Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
-import type { ExerciseTemplate, ProgramProposal, RoutineEdit } from '../lib/types'
+import type { ExerciseTemplate, Plan, ProgramProposal, RoutineEdit } from '../lib/types'
 import { useApi } from '../lib/useApi'
 import { RoutineEditor } from './RoutineEditor'
 
@@ -12,9 +12,21 @@ const DAY_OPTIONS = [1, 2, 3, 4, 5, 6]
 /** Ask Claude for a program (one routine per training day), edit each day, create them on Hevy one at a time. */
 export function ProgramPage() {
   const templates = useApi<ExerciseTemplate[]>('/api/exercise-templates')
+  const [params] = useSearchParams()
+  const brief = (useLocation().state as { brief?: string } | null)?.brief ?? ''
+  const plan = useApi<Plan>('/api/plans/active')
+  const phase = plan.status === 'ok' && params.get('plan') === plan.data.id ? plan.data.phases.find((p) => p.id === params.get('phase')) : undefined
   const [days, setDays] = useState(3)
   const [goal, setGoal] = useState('')
-  const [request, setRequest] = useState('')
+  const [request, setRequest] = useState(brief)
+  const [linkError, setLinkError] = useState<string | null>(null)
+  const planData = plan.status === 'ok' ? plan.data : null
+  useEffect(() => {
+    if (planData && params.get('plan') === planData.id) {
+      setDays(planData.daysPerWeek)
+      setGoal(planData.goal ?? '')
+    }
+  }, [planData, params])
   const [asking, setAsking] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [program, setProgram] = useState<{ id: number; data: ProgramProposal } | null>(null)
@@ -33,10 +45,21 @@ export function ProgramPage() {
 
   const dayOptions = (program?.data.days ?? []).map((day, i) => ({ value: String(i), label: `${created[i] ? '✓ ' : ''}Giorno ${i + 1} · ${day.name}` }))
   const done = Object.keys(created).length
+  const titleOf = (i: number, name: string) => (phase ? `${phase.name} · Giorno ${i + 1} – ${name}` : `${program?.data.title} · ${name}`)
+
+  const saved = (i: number, routine: RoutineEdit) => {
+    setCreated((c) => ({ ...c, [i]: routine }))
+    if (phase && planData) {
+      sendJson('POST', `/api/plans/${planData.id}/phases/${phase.id}/routines`, { routineId: routine.id })
+        .catch(() => setLinkError('La scheda è su Hevy, ma non sono riuscito a collegarla alla fase del piano.'))
+    }
+  }
 
   return (
     <>
       <PageTitle title="Nuovo programma con Claude" subtitle="Un allenamento per ogni giorno: li rivedi uno per uno e li crei su Hevy quando vuoi" />
+      {phase && <p className="state" role="status">Schede per la fase «{phase.name}» del piano «{planData?.name}»: le schede che crei vengono collegate alla fase.</p>}
+      {linkError && <p className="state state-error" role="alert">{linkError}</p>}
       <Panel title="Il tuo allenamento">
         <form className="form" onSubmit={ask}>
           <div className="field">Quanti giorni a settimana ti alleni?
@@ -82,8 +105,8 @@ export function ProgramPage() {
                     {day.unmatched.length > 0 && (
                       <p className="state" role="status">Esercizi nominati da Claude che non trovo e ho lasciato fuori: {day.unmatched.join(', ')}.</p>
                     )}
-                    <RoutineEditor mode="create" templates={list} onSaved={(saved) => setCreated((c) => ({ ...c, [i]: saved }))}
-                      original={{ id: '', title: `${program.data.title} · ${day.name}`, updatedAt: '', exercises: day.exercises }} />
+                    <RoutineEditor mode="create" templates={list} onSaved={(routine) => saved(i, routine)}
+                      original={{ id: '', title: titleOf(i, day.name), updatedAt: '', exercises: day.exercises }} />
                   </>
                 )}
               </div>

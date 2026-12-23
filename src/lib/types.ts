@@ -112,3 +112,16 @@ export interface RoutineProposal {
 
 export interface ProgramDay { name: string; exercises: RoutineEditExercise[]; unmatched: string[] }
 export interface ProgramProposal { title: string; rationale: string; days: ProgramDay[]; costUsd: number }
+
+export type PhaseKind = 'ACCUMULATION' | 'INTENSIFICATION' | 'DELOAD' | 'RETURN' | 'OTHER'
+export type PhaseState = 'UPCOMING' | 'CURRENT' | 'ENDED'
+export interface PhaseInput { kind: PhaseKind; name: string; weeks: number; notes: string | null }
+export interface PlanPhase {
+  id: string; position: number; kind: PhaseKind; name: string; weeks: number; notes: string | null
+  startsOn: string; endsOn: string; state: PhaseState; daysLeft: number; routineIds: string[]
+}
+export interface Plan {
+  id: string; name: string; goal: string | null; daysPerWeek: number; startsOn: string; endsOn: string
+  status: 'ACTIVE' | 'ENDED'; phases: PlanPhase[]
+}
+export interface PlanProposal { title: string; rationale: string; phases: PhaseInput[]; costUsd: number }

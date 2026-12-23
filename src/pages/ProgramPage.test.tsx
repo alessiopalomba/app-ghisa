@@ -115,3 +115,66 @@ describe('program page', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Claude non ha risposto: riprova.')
   })
 })
+
+describe('program page for a phase of the plan', () => {
+  const plan = {
+    id: 'p-1', name: 'Anno', goal: 'massa', daysPerWeek: 5, startsOn: '2026-12-01', endsOn: '2027-02-01', status: 'ACTIVE',
+    phases: [{ id: 'f-2', position: 0, kind: 'ACCUMULATION', name: 'Volume', weeks: 6, notes: null, startsOn: '2026-12-01', endsOn: '2027-02-01',
+      state: 'CURRENT', daysLeft: 40, routineIds: [] }],
+  }
+
+  function planBackend(linkStatus = 200) {
+    const calls: Call[] = []
+    vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => {
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined
+      calls.push({ method: init?.method ?? 'GET', url, body })
+      let status = 200
+      let answer: unknown = templates
+      if (url === '/api/plans/active') answer = plan
+      else if (url === '/api/program-proposals') answer = program
+      else if (url === '/api/routines') { status = 201; answer = { id: 'r-77', title: body.title, updatedAt: '', exercises: body.exercises } }
+      else if (url.endsWith('/routines')) { status = linkStatus; answer = {} }
+      return Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(answer) } as Response)
+    }))
+    return calls
+  }
+
+  const open = () => render(
+    <MemoryRouter initialEntries={[{ pathname: '/schede/programma', search: '?plan=p-1&phase=f-2', state: { brief: 'Schede per la fase «Volume»' } }]}>
+      <ProgramPage />
+    </MemoryRouter>)
+
+  it('fills in the plan, names the routines after the phase and links each one to it', async () => {
+    const calls = planBackend()
+    const user = userEvent.setup()
+    open()
+
+    expect(await screen.findByText(/Schede per la fase «Volume» del piano «Anno»/)).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'Chiedi a Claude' }))
+    expect(calls.find((c) => c.url === '/api/program-proposals')?.body).toEqual({ daysPerWeek: 5, goal: 'massa', request: 'Schede per la fase «Volume»' })
+
+    await screen.findByText('Gambe e petto separati.')
+    expect(screen.getAllByLabelText('Nome della scheda')[0]).toHaveValue('Volume · Giorno 1 – Gambe')
+    await user.click(screen.getAllByRole('button', { name: 'Rivedi le modifiche' })[0])
+    await user.click(screen.getByRole('button', { name: 'Crea su Hevy' }))
+
+    await screen.findByText(/creata anche su Hevy/)
+    const link = calls.find((c) => c.url === '/api/plans/p-1/phases/f-2/routines')
+    expect(link?.method).toBe('POST')
+    expect(link?.body).toEqual({ routineId: 'r-77' })
+  })
+
+  it('says so when the routine is on Hevy but could not be linked to the phase', async () => {
+    planBackend(500)
+    const user = userEvent.setup()
+    open()
+
+    await user.click(await screen.findByRole('button', { name: 'Chiedi a Claude' }))
+    await screen.findByText('Gambe e petto separati.')
+    await user.click(screen.getAllByRole('button', { name: 'Rivedi le modifiche' })[0])
+    await user.click(screen.getByRole('button', { name: 'Crea su Hevy' }))
+
+    expect(await screen.findByText(/non sono riuscito a collegarla alla fase/)).toBeInTheDocument()
+    expect(screen.getByText(/creata anche su Hevy/)).toBeInTheDocument()
+  })
+})
