@@ -42,7 +42,9 @@ class HevyRoutineJsonWriterTests {
         assertThat(warmup.path("type").asString()).isEqualTo("warmup");
         assertThat(warmup.path("weight_kg").asDouble()).isEqualTo(40.0);
         assertThat(warmup.path("reps").asInt()).isEqualTo(8);
-        assertThat(warmup.path("rep_range").isNull()).isTrue();
+        assertThat(warmup.path("rep_range").isObject()).as("an update never sends a null range: Hevy refuses it").isTrue();
+        assertThat(warmup.path("rep_range").path("start").isNull()).isTrue();
+        assertThat(warmup.path("rep_range").path("end").isNull()).isTrue();
         assertThat(warmup.path("distance_meters").isNull()).isTrue();
         JsonNode ranged = exercise.path("sets").get(1);
         assertThat(ranged.path("weight_kg").asDouble()).isEqualTo(90.5);
@@ -53,6 +55,19 @@ class HevyRoutineJsonWriterTests {
         assertThat(timed.path("distance_meters").asInt()).isEqualTo(500);
         assertThat(timed.path("duration_seconds").asInt()).isEqualTo(90);
         assertThat(timed.path("custom_metric").asDouble()).isEqualTo(12.0);
+    }
+
+    @Test
+    void aCreationSendsNoRangeAsNullAndKeepsTheRestOfTheUpdateBody() throws Exception {
+        RoutineUpdateRequestDto request = new RoutineUpdateRequestDto("Nuova", null, List.of(new RoutineEditExerciseDto("tmpl-bench", "x", null, 90, List.of("n"),
+                List.of(new RoutineEditSetDto("normal", 50.0, 8, null, null, null, null, null), new RoutineEditSetDto("normal", 50.0, null, 6, 8, null, null, null)))));
+
+        JsonNode sets = JSON.readTree(writer.createBody(request)).path("routine").path("exercises").get(0).path("sets");
+
+        assertThat(sets.get(0).path("rep_range").isNull()).as("no range is null on a creation").isTrue();
+        assertThat(sets.get(1).path("rep_range").path("start").asInt()).isEqualTo(6);
+        assertThat(sets.get(1).path("rep_range").path("end").asInt()).isEqualTo(8);
+        assertThat(JSON.readTree(writer.createBody(request)).path("routine").path("title").asString()).isEqualTo("Nuova");
     }
 
     @Test

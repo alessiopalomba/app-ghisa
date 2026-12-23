@@ -66,6 +66,11 @@ public class HevyApiController {
         return responseMapper.routine(HEVY_ROUTINES_PATH, httpClient.post(HEVY_ROUTINES_PATH, body));
     }
 
+    /** The body of a routine creation, for the caller to record before sending it. */
+    public String routineCreateBody(RoutineUpdateRequestDto request) {
+        return routineWriter.createBody(request);
+    }
+
     public String routineUpdateBody(RoutineUpdateRequestDto request) {
         return routineWriter.updateBody(request);
     }

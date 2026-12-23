@@ -1,6 +1,8 @@
 package io.github.alessiopalomba.ghisa.exception;
 
 import io.github.alessiopalomba.ghisa.model.dto.MessageDto;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -12,6 +14,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  */
 @RestControllerAdvice
 public class ApiExceptionHandler {
+
+    private static final Logger LOG = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
     @ExceptionHandler(ClaudeUnavailableException.class)
     public ResponseEntity<MessageDto> claudeUnavailable(ClaudeUnavailableException e) {
@@ -39,7 +43,9 @@ public class ApiExceptionHandler {
         if (e.statusCode().orElse(0) == HttpStatus.NOT_FOUND.value()) {
             return reply(HttpStatus.NOT_FOUND, "Hevy non trova più questa scheda: sincronizza e riprova.");
         }
-        return reply(HttpStatus.BAD_GATEWAY, "Hevy non ha risposto come previsto: riprova tra poco.");
+        LOG.warn("Hevy call failed: {}", e.getMessage());
+        String status = e.statusCode().isPresent() ? " (errore HTTP " + e.statusCode().getAsInt() + ")" : "";
+        return reply(HttpStatus.BAD_GATEWAY, "Hevy non ha risposto come previsto" + status + ": riprova tra poco.");
     }
 
     private static ResponseEntity<MessageDto> reply(HttpStatus status, String message) {
