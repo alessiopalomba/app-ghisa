@@ -105,3 +105,7 @@ export interface RoutineEditExercise {
   notes: string[]; sets: RoutineEditSet[]
 }
 export interface RoutineEdit { id: string; title: string | null; updatedAt: string; exercises: RoutineEditExercise[] }
+
+export interface RoutineProposal {
+  title: string; rationale: string; exercises: RoutineEditExercise[]; unmatched: string[]; costUsd: number
+}

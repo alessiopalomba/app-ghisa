@@ -59,6 +59,12 @@ export function normalize(draft: RoutineEdit): RoutineEdit {
   }
 }
 
+/** A new routine has no version to send: just the name and the exercises. */
+export function toCreateRequest(draft: RoutineEdit) {
+  const { title, exercises } = normalize(draft)
+  return { title, exercises }
+}
+
 /** The body the backend wants: the new version plus the update time we read, so it can tell if Hevy changed meanwhile. */
 export function toRequest(draft: RoutineEdit) {
   const { title, updatedAt, exercises } = normalize(draft)
