@@ -39,7 +39,8 @@ export function RoutinesPage() {
     <>
       <PageTitle title="Schede" subtitle="Le tue routine come sono ora su Hevy: modificale da qui e cambiano anche lì" />
       <div className="panel-actions">
-        <Link className="btn" to="/schede/nuova"><Sparkles size={16} aria-hidden="true" />Nuova scheda con Claude</Link>
+        <Link className="btn" to="/schede/programma"><Sparkles size={16} aria-hidden="true" />Nuovo programma con Claude</Link>
+        <Link className="btn btn-ghost" to="/schede/nuova"><Sparkles size={16} aria-hidden="true" />Una sola scheda</Link>
       </div>
       <SyncNow onDone={() => setReload((n) => n + 1)} />
       <Loaded state={routines}>
