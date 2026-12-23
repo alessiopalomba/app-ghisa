@@ -1,4 +1,4 @@
-// Mirrors the DTOs of the backend REST API (app-hevy-insights, ADR 0015). Read-only for now.
+// Mirrors the DTOs of the backend REST API (app-ghisa, ADR 0015). Read-only for now.
 
 export interface WeekSummary { weekStart: string; workouts: number; sets: number; volumeKg: number; durationMinutes: number }
 export interface RoutineGap { routineId: string; title: string | null; sessions: number; averageGapDays: number | null }

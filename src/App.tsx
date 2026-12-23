@@ -21,7 +21,7 @@ export function App() {
   return (
     <>
       <nav className="nav" aria-label="Sezioni">
-        <span className="brand">HEVY INSIGHTS</span>
+        <span className="brand">GHISA</span>
         <div className="nav-links">
           {SECTIONS.map((section) => (
             <NavLink key={section.to} to={section.to} end={section.to === '/'}>{section.label}</NavLink>
