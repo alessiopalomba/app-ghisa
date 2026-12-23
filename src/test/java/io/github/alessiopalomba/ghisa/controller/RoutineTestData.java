@@ -20,7 +20,11 @@ final class RoutineTestData {
     }
 
     static String routine(String title, Instant updatedAt) {
-        return "{\"id\": \"" + ID + "\", \"title\": \"" + title + "\", \"folder_id\": 7, \"updated_at\": \"" + updatedAt
+        return routine(ID, title, updatedAt);
+    }
+
+    static String routine(String id, String title, Instant updatedAt) {
+        return "{\"id\": \"" + id + "\", \"title\": \"" + title + "\", \"folder_id\": 7, \"updated_at\": \"" + updatedAt
                 + "\", \"created_at\": \"2026-10-01T08:00:00Z\", \"exercises\": [{\"index\": 0, \"title\": \"Squat (Barbell)\", "
                 + "\"rest_seconds\": 120, \"notes\": \"\", \"pinned_notes\": [{\"id\": \"n1\", \"content\": \"Pausa in buca\"}], "
                 + "\"exercise_template_id\": \"tmpl-squat\", \"superset_id\": null, \"sets\": ["

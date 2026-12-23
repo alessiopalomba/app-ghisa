@@ -156,6 +156,46 @@ class HevyRoutineWriteContractTests {
     }
 
     @Test
+    void createSendsAPostOnceAndReturnsTheNewRoutine() {
+        HevyApiController controller = controller(5);
+        server.expect(requestTo(BASE + "/v1/routines")).andExpect(method(HttpMethod.POST))
+                .andExpect(header(Constants.HEVY_API_KEY_HEADER, FAKE_KEY))
+                .andExpect(header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE))
+                .andExpect(content().string("{\"routine\":{}}"))
+                .andRespond(withStatus(HttpStatus.CREATED).body("{\"routine\": " + ROUTINE + "}").contentType(MediaType.APPLICATION_JSON));
+
+        HevyResourceDto created = controller.createRoutine("{\"routine\":{}}");
+
+        server.verify();
+        assertThat(created.id()).isEqualTo("r-0001");
+        assertThat(sleeps).isEmpty();
+    }
+
+    @Test
+    void aCreationIsNeverRetriedEvenAfterRateLimiting() {
+        HevyApiController controller = controller(5);
+        server.expect(requestTo(BASE + "/v1/routines")).andExpect(method(HttpMethod.POST))
+                .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
+
+        assertThatThrownBy(() -> controller.createRoutine("{}")).isInstanceOf(HevyRateLimitExceededException.class)
+                .hasMessageContaining("nothing was created");
+
+        server.verify();
+        assertThat(sleeps).isEmpty();
+    }
+
+    @Test
+    void aRefusedCreationCarriesTheStatusOnly() {
+        HevyApiController controller = controller(5);
+        server.expect(requestTo(BASE + "/v1/routines"))
+                .andRespond(withStatus(HttpStatus.BAD_REQUEST).body("{\"error\": \"secret details\"}").contentType(MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> controller.createRoutine("{}")).isInstanceOf(HevyApiException.class)
+                .hasMessageContaining("400").hasMessageNotContaining("secret")
+                .extracting(e -> ((HevyApiException) e).statusCode()).isEqualTo(OptionalInt.of(400));
+    }
+
+    @Test
     void aMissingRoutineIsA404() {
         HevyApiController controller = controller(5);
         server.expect(requestTo(ROUTINE_URL)).andRespond(withStatus(HttpStatus.NOT_FOUND));

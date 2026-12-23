@@ -72,6 +72,22 @@ class RoutineRequestValidatorTests {
     }
 
     @Test
+    void aNewRoutineNeedsNoVersionButIsCheckedLikeAnyOther() {
+        RoutineUpdateRequestDto noVersion = new RoutineUpdateRequestDto("Nuova", null, List.of(exercise()));
+
+        RoutineRequestValidator.checkNew(noVersion, KNOWN);
+
+        assertThatThrownBy(() -> RoutineRequestValidator.check(noVersion, KNOWN)).isInstanceOf(InvalidRequestException.class);
+        assertThatThrownBy(() -> RoutineRequestValidator.checkNew(new RoutineUpdateRequestDto(" ", null, List.of(exercise())), KNOWN))
+                .hasMessage("La scheda ha bisogno di un nome.");
+        assertThatThrownBy(() -> RoutineRequestValidator.checkNew(new RoutineUpdateRequestDto("Nuova", null, List.of()), KNOWN))
+                .hasMessageContaining("da 1 a");
+        assertThatThrownBy(() -> RoutineRequestValidator.checkNew(new RoutineUpdateRequestDto("Nuova", null,
+                List.of(new RoutineEditExerciseDto("tmpl-nope", "X", null, 90, List.of(), List.of(set())))), KNOWN))
+                .hasMessageContaining("Esercizio 1: esercizio sconosciuto");
+    }
+
+    @Test
     void aRoutineHasOneToThirtyExercises() {
         refused(new RoutineUpdateRequestDto("A", READ_AT, List.of()), "da 1 a 30 esercizi");
         refused(new RoutineUpdateRequestDto("A", READ_AT, Collections.nCopies(31, exercise())), "da 1 a 30 esercizi");

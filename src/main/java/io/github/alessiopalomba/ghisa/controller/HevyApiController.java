@@ -61,6 +61,11 @@ public class HevyApiController {
     }
 
     /** The body of a routine update, for the caller to record before sending it (ADR 0018). */
+    /** Creates a routine (title and exercises, in Hevy's default folder). Sent once: see {@link HevyHttpClient#post}. */
+    public HevyResourceDto createRoutine(String body) {
+        return responseMapper.routine(HEVY_ROUTINES_PATH, httpClient.post(HEVY_ROUTINES_PATH, body));
+    }
+
     public String routineUpdateBody(RoutineUpdateRequestDto request) {
         return routineWriter.updateBody(request);
     }

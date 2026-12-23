@@ -64,6 +64,19 @@ public class HevyHttpClient {
                 .exchange((request, res) -> response(res)));
     }
 
+    /**
+     * Sends a creation once and never again: a repeated creation could make two. A 429 means Hevy did nothing, so the
+     * caller can try again later.
+     */
+    public String post(String path, String jsonBody) {
+        Response response = restClient.post().uri(path).contentType(MediaType.APPLICATION_JSON).body(jsonBody)
+                .exchange((request, res) -> response(res));
+        if (response.status().isSameCodeAs(HttpStatus.TOO_MANY_REQUESTS)) {
+            throw new HevyRateLimitExceededException("Hevy rate limit on " + path + ": nothing was created, try again later");
+        }
+        return successfulBody(path, response);
+    }
+
     private String withRetry(String path, Supplier<Response> send) {
         for (int attempt = 1; ; attempt++) {
             Response response = send.get();

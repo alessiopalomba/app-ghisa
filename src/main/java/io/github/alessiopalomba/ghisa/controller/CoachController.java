@@ -6,16 +6,23 @@ import io.github.alessiopalomba.ghisa.model.dto.ChatReplyDto;
 import io.github.alessiopalomba.ghisa.model.dto.ChatRequestDto;
 import io.github.alessiopalomba.ghisa.model.dto.ClaudeAnswerDto;
 import io.github.alessiopalomba.ghisa.model.dto.CoachDataDto;
+import io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto;
 import io.github.alessiopalomba.ghisa.model.dto.InjuryAdviceDto;
 import io.github.alessiopalomba.ghisa.model.dto.InjuryDto;
+import io.github.alessiopalomba.ghisa.model.dto.RoutineProposalDto;
+import io.github.alessiopalomba.ghisa.model.dto.RoutineProposalRequestDto;
 import io.github.alessiopalomba.ghisa.service.ChatContextService;
 import io.github.alessiopalomba.ghisa.service.CoachPromptService;
 import io.github.alessiopalomba.ghisa.service.InjuryAdviceParser;
 import io.github.alessiopalomba.ghisa.service.InjuryService;
+import io.github.alessiopalomba.ghisa.service.RoutineProposalParser;
 import io.github.alessiopalomba.ghisa.service.StoredDataService;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -68,6 +75,17 @@ public class CoachController {
         ClaudeAnswerDto answer = claude.ask(CoachPromptService.SYSTEM_PROMPT,
                 prompts.advicePrompt(contextService.context(data()), injury));
         return InjuryAdviceParser.parse(answer.text(), answer.costUsd());
+    }
+
+    /** A draft routine from Claude. Nothing is saved: the user reads it, edits it and saves it through the routine endpoints. */
+    @PostMapping(path = "/routine-proposals", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public RoutineProposalDto propose(@RequestBody RoutineProposalRequestDto request) {
+        CoachDataDto data = data();
+        ClaudeAnswerDto answer = claude.ask(CoachPromptService.SYSTEM_PROMPT,
+                prompts.proposalPrompt(contextService.context(data), request.request()));
+        Map<String, ExerciseTemplateDto> byTitle = new HashMap<>();
+        data.templates().forEach(t -> byTitle.putIfAbsent(t.title().toLowerCase(Locale.ROOT), t));
+        return RoutineProposalParser.parse(answer.text(), byTitle, answer.costUsd());
     }
 
     private CoachDataDto data() {
