@@ -4,6 +4,7 @@ import { formatDate, formatDuration, formatSet, formatVolume } from '../lib/form
 import { setTypeLabel } from '../lib/labels'
 import type { SetItem, WorkoutDetail } from '../lib/types'
 import { useApi } from '../lib/useApi'
+import { ExerciseName } from '../components/ExerciseName'
 
 /** The sets of a workout grouped by exercise, in the order they were done. */
 export function groupByExercise(sets: SetItem[]): { index: number; title: string; templateId: string | null; sets: SetItem[] }[] {
@@ -32,7 +33,7 @@ export function WorkoutPage() {
             <Kpi label="Volume" value={formatVolume(summary.volumeKg)} hint="solo serie di lavoro" />
           </div>
           {groupByExercise(sets).map((group) => (
-            <Panel key={group.index} title={group.title}
+            <Panel key={group.index} title={<ExerciseName title={group.title} />}
               actions={group.templateId && <Link className="link" to={`/esercizi/${group.templateId}`}>Progressi</Link>}>
               <table className="table">
                 <thead><tr><th>#</th><th>Tipo</th><th>Serie</th><th className="num">RPE</th></tr></thead>

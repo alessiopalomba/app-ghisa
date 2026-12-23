@@ -87,7 +87,7 @@ svg { flex-shrink: 0; }
 .state-ok { background: var(--good-tint); color: var(--good); }
 
 /* Signals and injuries: one soft card each, an icon badge in the colour of the level. */
-.signals { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.signals { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
 .signal { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 24px; background: var(--card); border-radius: 24px; box-shadow: var(--shadow); }
 .signal h3 { font-size: 24px; line-height: 1.14; letter-spacing: -.02em; }
 .signal p { margin: 0; }
@@ -99,7 +99,7 @@ svg { flex-shrink: 0; }
 .fineprint { font-size: 14px; }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 22px; border: 1px solid var(--accent);
-  border-radius: 9999px; background: var(--accent); color: var(--on-accent); font: 500 17px var(--font); letter-spacing: -.011em; cursor: pointer; }
+  border-radius: 9999px; background: var(--accent); color: var(--on-accent); font: 500 17px var(--font); letter-spacing: -.011em; cursor: pointer; text-decoration: none; white-space: nowrap; }
 .btn:hover { filter: brightness(1.08); }
 .btn:disabled { opacity: .45; cursor: default; filter: none; }
 .btn-ghost { background: transparent; color: var(--accent-link); border-color: var(--accent-link); }
@@ -116,13 +116,15 @@ svg { flex-shrink: 0; }
 
 /* Chat and Claude's advice. */
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
-.chat { list-style: none; margin: 24px 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.chat { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.chat:empty { display: none; }
 .bubble { max-width: 760px; padding: 12px 18px; border-radius: 22px; background: var(--card); box-shadow: var(--shadow); }
 .bubble p { margin: 2px 0 0; white-space: pre-wrap; }
 .bubble-user { align-self: flex-end; background: var(--accent); color: var(--on-accent); box-shadow: none; }
 .bubble-user .signal-tag { color: rgba(255, 255, 255, .75); }
-.chat-form { display: flex; gap: 12px; align-items: flex-end; max-width: 760px; }
-.chat-form .input { flex: 1; resize: vertical; }
+.chat-form { position: sticky; bottom: 16px; display: flex; gap: 12px; align-items: flex-end; padding: 12px; border-radius: 28px; background: var(--glass);
+  backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); border: 1px solid var(--soft); box-shadow: var(--shadow); }
+.chat-form .input { flex: 1; resize: none; border-radius: 20px; }
 
 .advice { width: 100%; margin-top: 8px; }
 .advice-body { display: grid; gap: 8px; padding: 16px 0 0; border-top: 1px solid var(--hairline); }
@@ -158,11 +160,13 @@ svg { flex-shrink: 0; }
 .changes { margin: 0 0 16px; padding-left: 20px; display: grid; gap: 8px; }
 .add-exercise { display: grid; gap: 12px; max-width: 720px; }
 .panel-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.main > .panel-actions { margin-top: -8px; }
 
 /* Plan page (ADR 0020) */
 .phase-timeline, .phase-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .phase-card { border: 1px solid var(--hairline); border-radius: 16px; padding: 16px; background: var(--card); display: grid; gap: 6px; }
 .phase-card p { margin: 0; }
+.phase-card .btn { justify-self: start; margin-top: 6px; }
 .phase-current { border-color: var(--ink); }
 .phase-ended { opacity: 0.6; }
 .phase-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -171,3 +175,14 @@ svg { flex-shrink: 0; }
 .phase-row .input-small { flex: 0 0 72px; }
 .phase-notes { flex-basis: 100%; margin: 0; }
 .chip-static { height: 26px; padding: 0 12px; border-radius: 9999px; background: var(--hairline); font-size: 12px; display: inline-flex; align-items: center; }
+
+/* Exercise names: Italian first, the English title small beside it in the accent colour. */
+.ex-name { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.ex-en { font-size: .72em; font-weight: 500; color: var(--accent-link); opacity: .85; letter-spacing: 0; }
+
+/* One page-sized column of cards: the same rhythm as .main, also inside a wrapper (a hidden day, the editor). */
+.stack { display: flex; flex-direction: column; gap: 24px; }
+.stack[hidden] { display: none; }
+.exercise-editor h3 { display: flex; align-items: baseline; gap: 12px; }
+.ex-index { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 9999px; background: var(--accent-tint);
+  color: var(--accent-link); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; align-self: center; }

@@ -95,7 +95,7 @@ export function ProgramPage() {
           </Panel>
           <Loaded state={templates}>
             {(list) => program.data.days.map((day, i) => (
-              <div key={`${program.id}-${i}`} hidden={shown !== i}>
+              <div key={`${program.id}-${i}`} className="stack" hidden={shown !== i}>
                 {created[i] ? (
                   <p className="state state-ok" role="status">
                     <Check size={16} aria-hidden="true" /> «{created[i].title}» creata anche su Hevy. <Link className="link" to="/schede">Vai alle schede</Link>

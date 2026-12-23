@@ -5,6 +5,8 @@ import { formatDate, formatKg, formatVolume } from '../lib/format'
 import { muscleLabel } from '../lib/labels'
 import type { ExerciseSummary } from '../lib/types'
 import { useApi } from '../lib/useApi'
+import { ExerciseName } from '../components/ExerciseName'
+import { searchText } from '../lib/exerciseNames'
 
 const ALL = 'all'
 const NONE = 'none'
@@ -13,7 +15,7 @@ const NONE = 'none'
 export function filterExercises(list: ExerciseSummary[], text: string, muscle: string): ExerciseSummary[] {
   const needle = text.trim().toLowerCase()
   return list.filter((e) => (muscle === ALL || (e.primaryMuscleGroup ?? NONE) === muscle)
-    && (needle === '' || e.title.toLowerCase().includes(needle)))
+    && (needle === '' || searchText(e.title).includes(needle)))
 }
 
 export function ExercisesPage() {
@@ -43,7 +45,7 @@ export function ExercisesPage() {
                 <tbody>
                   {shown.map((e) => (
                     <tr key={e.templateId}>
-                      <td><Link className="link" to={`/esercizi/${e.templateId}`}>{e.title}</Link></td>
+                      <td><Link className="link" to={`/esercizi/${e.templateId}`}><ExerciseName title={e.title} /></Link></td>
                       <td>{muscleLabel(e.primaryMuscleGroup)}</td>
                       <td>{e.sessions}</td>
                       <td className="num">{e.maxWeightKg > 0 ? formatKg(e.maxWeightKg) : '–'}</td>

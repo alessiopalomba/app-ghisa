@@ -6,6 +6,7 @@ import { sendJson } from '../lib/api'
 import { formatRest } from '../lib/format'
 import type { RoutinePlan } from '../lib/types'
 import { useApi } from '../lib/useApi'
+import { ExerciseName } from '../components/ExerciseName'
 
 /** Pulls the latest from Hevy now (the schedule does it too), then reloads the list. */
 function SyncNow({ onDone }: { onDone: () => void }) {
@@ -23,12 +24,12 @@ function SyncNow({ onDone }: { onDone: () => void }) {
       .finally(() => setBusy(false))
   }
   return (
-    <div className="panel-actions">
+    <>
       <button className="btn btn-ghost" type="button" disabled={busy} onClick={run}>
         <RefreshCw size={16} aria-hidden="true" />{busy ? 'Sincronizzo…' : 'Sincronizza ora'}
       </button>
       {message && <span role={message.error ? 'alert' : 'status'} className={message.error ? 'state state-error' : 'mute'}>{message.text}</span>}
-    </div>
+    </>
   )
 }
 
@@ -41,8 +42,8 @@ export function RoutinesPage() {
       <div className="panel-actions">
         <Link className="btn" to="/schede/programma"><Sparkles size={16} aria-hidden="true" />Nuovo programma con Claude</Link>
         <Link className="btn btn-ghost" to="/schede/nuova"><Sparkles size={16} aria-hidden="true" />Una sola scheda</Link>
+        <SyncNow onDone={() => setReload((n) => n + 1)} />
       </div>
-      <SyncNow onDone={() => setReload((n) => n + 1)} />
       <Loaded state={routines}>
         {(list) => list.length === 0 ? <Empty>Nessuna scheda salvata.</Empty> : (
           <>
@@ -56,8 +57,8 @@ export function RoutinesPage() {
                       <tr key={exercise.index}>
                         <td>{exercise.index + 1}</td>
                         <td>{exercise.templateId
-                          ? <Link className="link" to={`/esercizi/${exercise.templateId}`}>{exercise.title ?? exercise.templateId}</Link>
-                          : exercise.title ?? '–'}</td>
+                          ? <Link className="link" to={`/esercizi/${exercise.templateId}`}><ExerciseName title={exercise.title ?? exercise.templateId} /></Link>
+                          : exercise.title ? <ExerciseName title={exercise.title} /> : '–'}</td>
                         <td className="num">{exercise.plannedSets}</td>
                         <td className="num">{exercise.restSeconds == null ? '–' : formatRest(exercise.restSeconds)}</td>
                         <td className="mute">{exercise.notes ?? ''}</td>

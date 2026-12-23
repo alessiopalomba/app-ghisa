@@ -6,6 +6,7 @@ import { formatDate, formatKg, formatRest, formatShortDate, formatVolume } from 
 import { muscleLabel } from '../lib/labels'
 import type { ExerciseDetail, ExercisePoint } from '../lib/types'
 import { useApi } from '../lib/useApi'
+import { ExerciseName } from '../components/ExerciseName'
 
 type Metric = 'maxWeightKg' | 'oneRepMaxKg' | 'volumeKg' | 'sets'
 
@@ -25,7 +26,7 @@ export function ExercisePage() {
     <Loaded state={detail}>
       {({ summary, history, plannedRestSeconds }) => (
         <>
-          <PageTitle title={summary.title}
+          <PageTitle title={<ExerciseName title={summary.title} />}
             subtitle={[muscleLabel(summary.primaryMuscleGroup), ...summary.secondaryMuscleGroups.map(muscleLabel)].join(' · ')} />
           <div className="kpis">
             <Kpi label="Sedute" value={String(summary.sessions)} hint={`ultima: ${formatDate(summary.lastDone)}`} />
