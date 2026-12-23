@@ -77,3 +77,17 @@ export interface Injury extends InjuryInput {
   daysLeft: number | null
   resolvedOn: string | null
 }
+
+export interface ChatMessage { role: 'user' | 'assistant'; content: string }
+export interface ChatReply { reply: string; costUsd: number }
+export type CanResume = 'NOT_YET' | 'CAREFULLY' | 'YES'
+export interface InjuryAdvice {
+  estimatedDays: number | null
+  rationale: string
+  canResume: CanResume
+  returnPlan: string[]
+  avoid: string[]
+  warnings: string[]
+  disclaimer: string
+  costUsd: number
+}

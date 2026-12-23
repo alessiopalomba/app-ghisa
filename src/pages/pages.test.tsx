@@ -32,12 +32,27 @@ describe('pure helpers of the pages', () => {
       { muscleGroup: 'quadriceps', weekStart: '2026-11-02', sets: 2, volumeKg: 1000 },
     ]
     const { data, muscles } = pivotByWeek(rows, 'sets')
-    expect(muscles).toEqual(['hamstrings', 'quadriceps'])
+    expect(muscles).toEqual(['quadriceps', 'hamstrings'])
     expect(data).toHaveLength(2)
     expect(data[0]).toMatchObject({ hamstrings: 1, quadriceps: 2 })
     expect(data[1]).toMatchObject({ quadriceps: 2 })
     expect(data[1]).not.toHaveProperty('hamstrings')
     expect(pivotByWeek(rows, 'volumeKg').data[0]).toMatchObject({ quadriceps: 1000 })
+  })
+
+  it('ranks muscles by total sets and folds everything past the seventh into one other column', () => {
+    const rows: MuscleVolume[] = []
+    for (let i = 0; i < 9; i++) {
+      rows.push({ muscleGroup: 'm' + i, weekStart: '2026-11-02', sets: 20 - i, volumeKg: 100 })
+      rows.push({ muscleGroup: 'm' + i, weekStart: '2026-11-09', sets: 1, volumeKg: 50 })
+    }
+    const { data, muscles } = pivotByWeek(rows, 'volumeKg')
+    expect(muscles).toEqual(['m0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', '__other'])
+    expect(data[0]).toMatchObject({ m0: 100, __other: 200 })
+    expect(data[1]).toMatchObject({ __other: 100 })
+    expect(data[0]).not.toHaveProperty('m7')
+    expect(pivotByWeek(rows, 'sets').muscles).toEqual(muscles)
+    expect(pivotByWeek(rows.slice(0, 14), 'sets').muscles).toEqual(['m0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6'])
   })
 
   it('groups the sets of a workout by exercise, in order', () => {
