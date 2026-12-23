@@ -6,12 +6,12 @@ spring:
     # It is config data: real environment variables and system properties override it.
     # GHISA_ENV_FILE changes the path; the test run points it to a missing file, so tests never read .env.
     import: optional:file:${GHISA_ENV_FILE:.env}[.properties]
-  # Local run against the shared Postgres of platform-infra (database and user hevy_insights).
+  # Local run against the shared Postgres of platform-infra (database and user ghisa).
   # Tests do not use this: they get a Testcontainers Postgres via @ServiceConnection.
   datasource:
-    url: jdbc:postgresql://localhost:5432/hevy_insights
-    username: hevy_insights
-    password: ${HEVY_INSIGHTS_DB_PASSWORD:}
+    url: jdbc:postgresql://localhost:5432/ghisa
+    username: ghisa
+    password: ${GHISA_DB_PASSWORD:}
   jpa:
     hibernate:
       # Flyway owns the schema (ADR 0004, 0009): Hibernate only checks that entities match it.
