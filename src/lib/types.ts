@@ -104,6 +104,8 @@ export interface RoutineEditExercise {
   templateId: string; title: string | null; supersetId: number | null; restSeconds: number | null
   notes: string[]; sets: RoutineEditSet[]
 }
+export interface RoutineProgramItem { routine: RoutineEdit | null; error: string | null }
+export interface RoutineProgram { folderId: number; folderTitle: string; results: RoutineProgramItem[] }
 export interface RoutineEdit { id: string; title: string | null; updatedAt: string; exercises: RoutineEditExercise[] }
 
 export interface RoutineProposal {

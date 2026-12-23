@@ -3,13 +3,14 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { Chips, Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
-import type { ExerciseTemplate, Plan, ProgramProposal, RoutineEdit } from '../lib/types'
+import { toCreateRequest } from '../lib/routineEdit'
+import type { ExerciseTemplate, Plan, ProgramProposal, RoutineEdit, RoutineProgram } from '../lib/types'
 import { useApi } from '../lib/useApi'
 import { RoutineEditor } from './RoutineEditor'
 
 const DAY_OPTIONS = [1, 2, 3, 4, 5, 6]
 
-/** Ask Claude for a program (one routine per training day), edit each day, create them on Hevy one at a time. */
+/** Ask Claude for a program (one routine per training day), edit each day, name it, and create the whole program on Hevy in one folder. */
 export function ProgramPage() {
   const templates = useApi<ExerciseTemplate[]>('/api/exercise-templates')
   const [params] = useSearchParams()
@@ -32,20 +33,31 @@ export function ProgramPage() {
   const [program, setProgram] = useState<{ id: number; data: ProgramProposal } | null>(null)
   const [created, setCreated] = useState<Record<number, RoutineEdit>>({})
   const [shown, setShown] = useState(0)
+  const [folderTitle, setFolderTitle] = useState('')
+  const [folderId, setFolderId] = useState<number | null>(null)
+  const [drafts, setDrafts] = useState<Record<number, RoutineEdit>>({})
+  const [dayErrors, setDayErrors] = useState<Record<number, string>>({})
+  const [creating, setCreating] = useState(false)
+  const [createError, setCreateError] = useState<string | null>(null)
 
   const ask = (event: React.FormEvent) => {
     event.preventDefault()
     setAsking(true)
     setError(null)
     sendJson<ProgramProposal>('POST', '/api/program-proposals', { daysPerWeek: days, goal, request })
-      .then((data) => { setProgram({ id: (program?.id ?? 0) + 1, data }); setCreated({}); setShown(0) })
+      .then((data) => {
+        setProgram({ id: (program?.id ?? 0) + 1, data })
+        setCreated({}); setShown(0); setDrafts({}); setDayErrors({}); setFolderId(null); setCreateError(null)
+        setFolderTitle(phase ? phase.name : data.title)
+      })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Errore sconosciuto'))
       .finally(() => setAsking(false))
   }
 
   const dayOptions = (program?.data.days ?? []).map((day, i) => ({ value: String(i), label: `${created[i] ? '✓ ' : ''}Giorno ${i + 1} · ${day.name}` }))
   const done = Object.keys(created).length
-  const titleOf = (i: number, name: string) => (phase ? `${phase.name} · Giorno ${i + 1} – ${name}` : `${program?.data.title} · ${name}`)
+  const titleOf = (i: number, name: string) => `Giorno ${i + 1} – ${name}`
+  const pending = (program?.data.days ?? []).map((_, i) => i).filter((i) => !created[i])
 
   const saved = (i: number, routine: RoutineEdit) => {
     setCreated((c) => ({ ...c, [i]: routine }))
@@ -55,9 +67,25 @@ export function ProgramPage() {
     }
   }
 
+  const createAll = () => {
+    if (!program) return
+    setCreating(true)
+    setCreateError(null)
+    const routines = pending.map((i) => toCreateRequest(drafts[i] ?? { id: '', title: titleOf(i, program.data.days[i].name), updatedAt: '', exercises: program.data.days[i].exercises }))
+    sendJson<RoutineProgram>('POST', '/api/routine-programs', { folderTitle: folderTitle.trim(), folderId, routines })
+      .then((result) => {
+        setFolderId(result.folderId)
+        const errors: Record<number, string> = {}
+        result.results.forEach((item, k) => (item.routine ? saved(pending[k], item.routine) : (errors[pending[k]] = item.error ?? 'Non creata.')))
+        setDayErrors(errors)
+      })
+      .catch((e: unknown) => setCreateError(e instanceof Error ? e.message : 'Errore sconosciuto'))
+      .finally(() => setCreating(false))
+  }
+
   return (
     <>
-      <PageTitle title="Nuovo programma con Claude" subtitle="Un allenamento per ogni giorno: li rivedi uno per uno e li crei su Hevy quando vuoi" />
+      <PageTitle title="Nuovo programma con Claude" subtitle="Un allenamento per ogni giorno: li rivedi, dai un nome al programma e li crei insieme su Hevy, in una cartella" />
       {phase && <p className="state" role="status">Schede per la fase «{phase.name}» del piano «{planData?.name}»: le schede che crei vengono collegate alla fase.</p>}
       {linkError && <p className="state state-error" role="alert">{linkError}</p>}
       <Panel title="Il tuo allenamento">
@@ -86,8 +114,11 @@ export function ProgramPage() {
             <p>{program.data.rationale}</p>
             <p className="mute fineprint">
               È una bozza di un assistente, non un consiglio medico: controllala, soprattutto se hai un infortunio. Nulla è
-              salvato finché non premi «Crea su Hevy» su ogni giorno. {done > 0 && `Create finora: ${done} su ${program.data.days.length}.`}
+              salvato su Hevy finché non premi «Crea su Hevy» in fondo.
             </p>
+            <label className="field">Nome del programma (diventa la cartella su Hevy)
+              <input className="input" maxLength={120} value={folderTitle} disabled={folderId !== null} onChange={(e) => setFolderTitle(e.target.value)} />
+            </label>
             {program.data.days.length !== days && (
               <p className="state" role="status">Claude ha proposto {program.data.days.length} giorni invece di {days}: puoi comunque creare solo quelli che ti servono.</p>
             )}
@@ -105,13 +136,32 @@ export function ProgramPage() {
                     {day.unmatched.length > 0 && (
                       <p className="state" role="status">Esercizi nominati da Claude che non trovo e ho lasciato fuori: {day.unmatched.join(', ')}.</p>
                     )}
-                    <RoutineEditor mode="create" templates={list} onSaved={(routine) => saved(i, routine)}
+                    {dayErrors[i] && <p className="state state-error" role="alert">Giorno {i + 1}: {dayErrors[i]}</p>}
+                    <RoutineEditor mode="create" templates={list} hideActions onSaved={() => undefined}
+                      onChange={(draft) => setDrafts((c) => ({ ...c, [i]: draft }))}
                       original={{ id: '', title: titleOf(i, day.name), updatedAt: '', exercises: day.exercises }} />
                   </>
                 )}
               </div>
             ))}
           </Loaded>
+          {pending.length > 0 ? (
+            <Panel title="Crea su Hevy">
+              <p>Su Hevy compare la cartella «{folderTitle.trim() || '…'}» con {pending.length === program.data.days.length ? `le ${pending.length}` : `le altre ${pending.length}`} schede,
+                una per giorno.{done > 0 && ` Già create: ${done} su ${program.data.days.length}.`}</p>
+              <p className="mute fineprint">Se sbagli, cancelli la cartella dall'app Hevy: Ghisa non cancella mai nulla su Hevy.</p>
+              {createError && <p className="state state-error" role="alert">{createError}</p>}
+              <div className="form-actions">
+                <button className="btn" type="button" disabled={creating || folderTitle.trim() === ''} onClick={createAll}>
+                  {creating ? 'Sto creando…' : done > 0 ? `Riprova le ${pending.length} mancanti` : `Crea cartella e ${pending.length} schede su Hevy`}
+                </button>
+              </div>
+            </Panel>
+          ) : (
+            <p className="state state-ok" role="status">
+              <Check size={16} aria-hidden="true" /> Programma «{folderTitle.trim()}» creato su Hevy: {done} schede nella stessa cartella. <Link className="link" to="/schede">Vai alle schede</Link>
+            </p>
+          )}
         </>
       )}
     </>

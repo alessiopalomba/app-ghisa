@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
@@ -14,15 +14,20 @@ type Step = 'edit' | 'review'
  * The routine editor: edit, review what changes, save. In "update" mode it saves over a routine Hevy has; in "create"
  * mode {@code original} is the empty starting point (or a draft from Claude's proposal) and saving makes a new routine.
  */
-export function RoutineEditor({ original, templates, mode, onSaved, onReload }: {
+export function RoutineEditor({ original, templates, mode, onSaved, onReload, onChange, hideActions }: {
   original: RoutineEdit; templates: ExerciseTemplate[]; mode: 'update' | 'create'
   onSaved: (saved: RoutineEdit) => void; onReload?: () => void
+  /** The draft after each edit, for a page that saves several routines together; {@code hideActions} then leaves saving to that page. */
+  onChange?: (draft: RoutineEdit) => void; hideActions?: boolean
 }) {
   const creating = mode === 'create'
   const [draft, setDraft] = useState<RoutineEdit>(original)
   const [step, setStep] = useState<Step>('edit')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const report = useRef(onChange)
+  report.current = onChange
+  useEffect(() => { report.current?.(draft) }, [draft])
   const byId = new Map(templates.map((t) => [t.id, t]))
   const base: RoutineEdit = creating ? { ...original, title: '', exercises: [] } : original
   const changes = describeChanges(normalize(base), normalize(draft))
@@ -79,10 +84,12 @@ export function RoutineEditor({ original, templates, mode, onSaved, onReload }: 
       <Panel title="Aggiungi">
         <AddExercise templates={templates} onAdd={(t) => setDraft({ ...draft, exercises: [...draft.exercises, newExercise(t)] })} />
       </Panel>
-      <div className="form-actions">
-        <button className="btn" type="button" onClick={() => setStep('review')}>Rivedi le modifiche</button>
-        <Link className="btn btn-ghost" to="/schede">Annulla</Link>
-      </div>
+      {!hideActions && (
+        <div className="form-actions">
+          <button className="btn" type="button" onClick={() => setStep('review')}>Rivedi le modifiche</button>
+          <Link className="btn btn-ghost" to="/schede">Annulla</Link>
+        </div>
+      )}
     </div>
   )
 }
