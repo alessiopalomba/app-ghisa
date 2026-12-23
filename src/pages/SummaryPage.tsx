@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Empty, Kpi, Loaded, PageTitle } from '../components/ui'
+import { CoachPanel } from './CoachPanel'
 import { formatDate } from '../lib/format'
 import type { Signal, SignalLevel, Summary } from '../lib/types'
 import { useApi } from '../lib/useApi'
@@ -39,6 +40,7 @@ export function SummaryPage() {
                 {data.signals.map((signal) => <SignalCard key={`${signal.code}-${signal.title}`} signal={signal} />)}
               </ul>
             )}
+            <CoachPanel />
             <p className="mute fineprint">
               Le segnalazioni seguono regole fisse sui tuoi dati, con soglie provvisorie: con pochi allenamenti vanno
               prese come spunti, non come verdetti.

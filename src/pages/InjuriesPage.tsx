@@ -4,6 +4,7 @@ import { formatDate } from '../lib/format'
 import { ESTIMATE_SOURCES, INJURY_KINDS, INJURY_STATUSES, muscleLabel } from '../lib/labels'
 import type { Injury } from '../lib/types'
 import { useApi } from '../lib/useApi'
+import { AdvicePanel } from './AdvicePanel'
 import { InjuryForm } from './InjuryForm'
 
 /** One line about the estimate: who made it, how long, and when the user should be back. */
@@ -17,7 +18,7 @@ export function estimateLine(injury: Injury): string {
   return `${who}: ${injury.estimatedRecoveryDays} giorni dal ${formatDate(injury.estimateSetOn!)}, rientro previsto il ${formatDate(injury.expectedReturnOn)} (${left})`
 }
 
-function InjuryCard({ injury, onEdit }: { injury: Injury; onEdit: () => void }) {
+function InjuryCard({ injury, onEdit, onSaved }: { injury: Injury; onEdit: () => void; onSaved: () => void }) {
   return (
     <li className={`signal ${injury.status === 'RESOLVED' ? 'signal-good' : 'signal-warn'}`}>
       <span className="signal-tag">{INJURY_STATUSES[injury.status]} · {INJURY_KINDS[injury.kind]}</span>
@@ -28,6 +29,7 @@ function InjuryCard({ injury, onEdit }: { injury: Injury; onEdit: () => void }) 
       <p className="mute">Dal {formatDate(injury.startedOn)}{injury.resolvedOn ? `, risolto il ${formatDate(injury.resolvedOn)}` : ''}</p>
       {injury.status !== 'RESOLVED' && <p>{estimateLine(injury)}</p>}
       <button className="btn btn-ghost" type="button" onClick={onEdit}>Modifica</button>
+      {injury.status !== 'RESOLVED' && <AdvicePanel injury={injury} onSaved={onSaved} />}
     </li>
   )
 }
@@ -63,12 +65,12 @@ export function InjuriesPage() {
             <>
               {open.length > 0 && (
                 <Panel title="In corso">
-                  <ul className="signals">{open.map((i) => <InjuryCard key={i.id} injury={i} onEdit={() => setEditing(i)} />)}</ul>
+                  <ul className="signals">{open.map((i) => <InjuryCard key={i.id} injury={i} onEdit={() => setEditing(i)} onSaved={saved} />)}</ul>
                 </Panel>
               )}
               {done.length > 0 && (
                 <Panel title="Risolti">
-                  <ul className="signals">{done.map((i) => <InjuryCard key={i.id} injury={i} onEdit={() => setEditing(i)} />)}</ul>
+                  <ul className="signals">{done.map((i) => <InjuryCard key={i.id} injury={i} onEdit={() => setEditing(i)} onSaved={saved} />)}</ul>
                 </Panel>
               )}
             </>

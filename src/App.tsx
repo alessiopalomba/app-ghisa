@@ -1,4 +1,5 @@
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import { ChatPage } from './pages/ChatPage'
 import { ExercisePage } from './pages/ExercisePage'
 import { ExercisesPage } from './pages/ExercisesPage'
 import { MeasurementsPage } from './pages/MeasurementsPage'
@@ -19,6 +20,7 @@ export const SECTIONS = [
   { to: '/schede', label: 'Schede' },
   { to: '/corpo', label: 'Corpo' },
   { to: '/infortuni', label: 'Infortuni' },
+  { to: '/chiedi', label: 'Chiedi a Claude' },
 ]
 
 export function App() {
@@ -44,6 +46,7 @@ export function App() {
           <Route path="/schede" element={<RoutinesPage />} />
           <Route path="/corpo" element={<MeasurementsPage />} />
           <Route path="/infortuni" element={<InjuriesPage />} />
+          <Route path="/chiedi" element={<ChatPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

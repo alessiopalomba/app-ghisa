@@ -2,12 +2,20 @@ import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContai
 import { formatNumber, formatShortDate } from '../lib/format'
 
 export const INK = '#111111'
-export const RED = '#d30005'
 const GRID = '#e5e5e5'
 const MUTE = '#707072'
+const SURFACE = '#ffffff'
 
-/** Ten tints for category series: black first, then the restrained accents of the style. */
-export const SERIES_COLORS = ['#111111', '#1151ff', '#007d48', '#ed1aa0', '#0a7281', '#d30005', '#beaffd', '#9e9ea0', '#ffb0dd', '#4b4b4d']
+/**
+ * Category series, in fixed order and never cycled: slots 1-7 of the validated reference palette of the dataviz skill
+ * (checked on a white surface: lightness band, chroma floor, colour-blind and normal-vision separation all pass).
+ * Four of the seven are under 3:1 on white, so the legend, the tooltip and the table under the chart carry the names.
+ * Red and green are left to the status of the signals: red only ever means "look at this".
+ */
+export const SERIES_COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2']
+/** Everything past the seventh series is folded into one grey "other" series, never a generated hue. */
+export const OTHER_COLOR = '#9e9ea0'
+export const OTHER_KEY = '__other'
 
 const axis = { stroke: MUTE, fontSize: 12, tickLine: false, axisLine: { stroke: GRID } } as const
 const tooltipStyle = { border: `1px solid ${GRID}`, borderRadius: 12, boxShadow: 'none', fontSize: 13 }
@@ -40,7 +48,7 @@ export function TrendLine({ data, unit }: { data: SeriesPoint[]; unit: string })
         <Tooltip contentStyle={tooltipStyle} formatter={(value) => [`${formatNumber(Number(value))} ${unit}`.trim(), '']}
           separator="" />
         <Line type="monotone" dataKey="value" stroke={INK} strokeWidth={3} dot={{ r: 5, fill: INK }} connectNulls
-          activeDot={{ r: 7, fill: RED, stroke: RED }} />
+          activeDot={{ r: 7, fill: INK, stroke: SURFACE, strokeWidth: 2 }} />
       </LineChart>
     </ResponsiveContainer>
   )
@@ -62,7 +70,7 @@ export function StackedBars({ data, keys, labelOf, unit }: {
           formatter={(value, name) => [`${formatNumber(Number(value))} ${unit}`.trim(), labelOf(String(name))]} />
         <Legend formatter={(name) => <span style={{ color: INK }}>{labelOf(String(name))}</span>} iconType="circle" wrapperStyle={{ fontSize: 12 }} />
         {keys.map((key, index) => (
-          <Bar key={key} dataKey={key} stackId="muscle" fill={SERIES_COLORS[index % SERIES_COLORS.length]} />
+          <Bar key={key} dataKey={key} stackId="muscle" fill={key === OTHER_KEY ? OTHER_COLOR : SERIES_COLORS[index]} stroke={SURFACE} strokeWidth={2} />
         ))}
       </BarChart>
     </ResponsiveContainer>

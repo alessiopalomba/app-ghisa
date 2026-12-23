@@ -27,3 +27,9 @@ export const INJURY_KINDS: Record<string, string> = {
 }
 export const INJURY_STATUSES: Record<string, string> = { ACTIVE: 'In corso', RECOVERING: 'In recupero', RESOLVED: 'Risolto' }
 export const ESTIMATE_SOURCES: Record<string, string> = { DOCTOR: 'Stima del medico', CLAUDE: 'Stima di Claude, non medica' }
+
+export const CAN_RESUME: Record<string, string> = {
+  NOT_YET: 'Per ora non riprendere la zona',
+  CAREFULLY: 'Puoi riprendere con cautela',
+  YES: 'Puoi riprendere',
+}
