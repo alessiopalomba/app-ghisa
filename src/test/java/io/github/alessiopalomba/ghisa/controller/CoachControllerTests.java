@@ -140,8 +140,10 @@ class CoachControllerTests {
     void whenClaudeFailsOrAnswersBadlyTheUserGets503WithAMessage() throws Exception {
         String id = createInjury();
         runner.exitCode = 1;
-        assertThat(send("POST", "/api/chat", "{\"messages\": [{\"role\": \"user\", \"content\": \"x\"}]}", "application/json")
-                .statusCode()).isEqualTo(503);
+        HttpResponse<String> failed = send("POST", "/api/chat", "{\"messages\": [{\"role\": \"user\", \"content\": \"x\"}]}", "application/json")
+                ;
+        assertThat(failed.statusCode()).isEqualTo(503);
+        assertThat(JSON.readTree(failed.body()).path("message").asString()).contains("codice 1");
         runner.exitCode = 0;
         runner.answer = "{\"result\": \"non è json\"}";
         assertThat(send("POST", "/api/injuries/" + id + "/advice", "{}", "application/json").statusCode()).isEqualTo(503);
