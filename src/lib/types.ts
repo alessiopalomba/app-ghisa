@@ -91,3 +91,17 @@ export interface InjuryAdvice {
   disclaimer: string
   costUsd: number
 }
+
+export interface ExerciseTemplate {
+  id: string; title: string; type: string; primaryMuscleGroup: string | null
+  secondaryMuscleGroups: string[]; equipment: string | null; custom: boolean
+}
+export interface RoutineEditSet {
+  type: string; weightKg: number | null; reps: number | null; repRangeStart: number | null; repRangeEnd: number | null
+  distanceMeters: number | null; durationSeconds: number | null; customMetric: number | null
+}
+export interface RoutineEditExercise {
+  templateId: string; title: string | null; supersetId: number | null; restSeconds: number | null
+  notes: string[]; sets: RoutineEditSet[]
+}
+export interface RoutineEdit { id: string; title: string | null; updatedAt: string; exercises: RoutineEditExercise[] }

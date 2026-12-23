@@ -1,19 +1,50 @@
+import { Pencil, RefreshCw } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Empty, Loaded, PageTitle, Panel } from '../components/ui'
+import { sendJson } from '../lib/api'
 import { formatRest } from '../lib/format'
 import type { RoutinePlan } from '../lib/types'
 import { useApi } from '../lib/useApi'
 
+/** Pulls the latest from Hevy now (the schedule does it too), then reloads the list. */
+function SyncNow({ onDone }: { onDone: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null)
+  const run = () => {
+    setBusy(true)
+    setMessage(null)
+    sendJson<{ message: string }>('POST', '/api/sync', {})
+      .then((answer) => {
+        setMessage({ text: answer.message, error: false })
+        onDone()
+      })
+      .catch((e: unknown) => setMessage({ text: e instanceof Error ? e.message : 'Errore sconosciuto', error: true }))
+      .finally(() => setBusy(false))
+  }
+  return (
+    <div className="panel-actions">
+      <button className="btn btn-ghost" type="button" disabled={busy} onClick={run}>
+        <RefreshCw size={16} aria-hidden="true" />{busy ? 'Sincronizzo…' : 'Sincronizza ora'}
+      </button>
+      {message && <span role={message.error ? 'alert' : 'status'} className={message.error ? 'state state-error' : 'mute'}>{message.text}</span>}
+    </div>
+  )
+}
+
 export function RoutinesPage() {
-  const routines = useApi<RoutinePlan[]>('/api/routines')
+  const [reload, setReload] = useState(0)
+  const routines = useApi<RoutinePlan[]>('/api/routines', reload)
   return (
     <>
-      <PageTitle title="Schede" subtitle="Le tue routine come sono ora su Hevy: serie previste e recupero pianificato" />
+      <PageTitle title="Schede" subtitle="Le tue routine come sono ora su Hevy: modificale da qui e cambiano anche lì" />
+      <SyncNow onDone={() => setReload((n) => n + 1)} />
       <Loaded state={routines}>
         {(list) => list.length === 0 ? <Empty>Nessuna scheda salvata.</Empty> : (
           <>
             {list.map((routine) => (
-              <Panel key={routine.id} title={routine.title ?? 'Senza nome'}>
+              <Panel key={routine.id} title={routine.title ?? 'Senza nome'}
+                actions={<Link className="btn btn-ghost" to={`/schede/${routine.id}/modifica`}><Pencil size={16} aria-hidden="true" />Modifica</Link>}>
                 <table className="table">
                   <thead><tr><th>#</th><th>Esercizio</th><th className="num">Serie</th><th className="num">Recupero</th><th>Note</th></tr></thead>
                   <tbody>

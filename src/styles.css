@@ -84,6 +84,7 @@ svg { flex-shrink: 0; }
 
 .state { padding: 24px; background: var(--card); border-radius: 20px; color: var(--mute); }
 .state-error { background: var(--bad-tint); color: var(--bad); }
+.state-ok { background: var(--good-tint); color: var(--good); }
 
 /* Signals and injuries: one soft card each, an icon badge in the colour of the level. */
 .signals { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
@@ -145,3 +146,15 @@ svg { flex-shrink: 0; }
 /* A card inside a panel sits one step back, so the two do not merge; a lone button does not stretch across the page. */
 .panel .signal { background: var(--canvas); box-shadow: none; }
 .main > .btn { align-self: flex-start; }
+
+/* Routine editor */
+.exercise-editor { display: grid; gap: 16px; }
+.exercise-editor h3 { margin: 0; font-size: 18px; }
+.row-actions { display: inline-flex; gap: 8px; }
+.btn-icon { width: 44px; padding: 0; }
+.table-scroll { overflow-x: auto; }
+.input-num { width: 88px; }
+.range { display: inline-flex; align-items: center; gap: 6px; }
+.changes { margin: 0 0 16px; padding-left: 20px; display: grid; gap: 8px; }
+.add-exercise { display: grid; gap: 12px; max-width: 720px; }
+.panel-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
