@@ -26,6 +26,9 @@ ghisa:
     # First run shortly after startup, then every interval after the previous run ends (ADR 0008, E1 + E2).
     initial-delay: PT30S
     interval: PT6H
+  write:
+    # Changing Hevy data from the local UI (ADR 0015, 0018). Off unless you turn it on, locally; never in the sync workflow.
+    enabled: ${GHISA_WRITE_ENABLED:false}
 
 # Hevy public API. The key is a secret: only from the environment, never in this file.
 hevy:

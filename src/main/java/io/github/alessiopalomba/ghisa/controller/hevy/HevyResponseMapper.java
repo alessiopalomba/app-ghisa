@@ -41,6 +41,18 @@ public class HevyResponseMapper {
                 parseInstant(requiredText(node, "updated_at")), node.toString()));
     }
 
+    /** The answer of {@code GET} or {@code PUT /v1/routines/{id}}: {@code {"routine": {...}}}; a one-element array is accepted too. */
+    public HevyResourceDto routine(String path, String body) {
+        JsonNode node = required(parse(path, body), "routine");
+        if (node.isArray()) {
+            if (node.size() != 1) {
+                throw new HevyApiException("Hevy returned " + node.size() + " routines on " + path + ", expected one");
+            }
+            node = node.get(0);
+        }
+        return new HevyResourceDto(requiredText(node, "id"), parseInstant(requiredText(node, "updated_at")), node.toString());
+    }
+
     /** A page of {@code GET /v1/body_measurements}: the date is the key (Hevy updates a day by its date). */
     public Page<HevyResourceDto> bodyMeasurementsPage(String path, String body) {
         return page(path, body, "body_measurements",

@@ -10,7 +10,8 @@ import org.springframework.context.annotation.Configuration;
  * Hevy-specific settings live in {@link HevyApiConfiguration}.
  */
 @Configuration(proxyBeanMethods = false)
-@EnableConfigurationProperties({GhisaProperties.class, SecurityProperties.class, ClaudeProperties.class})
+@EnableConfigurationProperties({GhisaProperties.class, SecurityProperties.class, ClaudeProperties.class,
+        WriteProperties.class})
 public class ApplicationConfiguration {
 
     @Bean

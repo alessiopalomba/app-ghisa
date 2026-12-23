@@ -11,9 +11,11 @@ import static io.github.alessiopalomba.ghisa.utils.Constants.HEVY_WORKOUT_EVENTS
 import io.github.alessiopalomba.ghisa.controller.hevy.HevyHttpClient;
 import io.github.alessiopalomba.ghisa.controller.hevy.HevyPageWalker;
 import io.github.alessiopalomba.ghisa.controller.hevy.HevyResponseMapper;
+import io.github.alessiopalomba.ghisa.controller.hevy.HevyRoutineJsonWriter;
 import io.github.alessiopalomba.ghisa.model.dto.HevyResourceDto;
 import io.github.alessiopalomba.ghisa.model.dto.HevyWorkoutDto;
 import io.github.alessiopalomba.ghisa.model.dto.HevyWorkoutEventDto;
+import io.github.alessiopalomba.ghisa.model.dto.RoutineUpdateRequestDto;
 import io.github.alessiopalomba.ghisa.utils.RateLimitRetryPolicy;
 import io.github.alessiopalomba.ghisa.utils.RetrySleeper;
 import java.time.Instant;
@@ -22,7 +24,8 @@ import java.util.Map;
 import org.springframework.web.client.RestClient;
 
 /**
- * Read-only access to the Hevy public API: the entry point of {@code controller/hevy}. Only GET requests.
+ * Access to the Hevy public API: the entry point of {@code controller/hevy}. Everything is a GET, except
+ * {@link #updateRoutine}, the one change we can send (ADR 0015, 0018).
  * <p>
  * Callers get complete lists: pages are walked and HTTP 429 is retried inside. The work is split by task
  * (ADR 0007, addendum): {@link HevyHttpClient} sends the requests, {@link HevyPageWalker} walks the pages,
@@ -32,10 +35,13 @@ public class HevyApiController {
 
     private final HevyPageWalker pageWalker;
     private final HevyResponseMapper responseMapper = new HevyResponseMapper();
+    private final HevyRoutineJsonWriter routineWriter = new HevyRoutineJsonWriter();
+    private final HevyHttpClient httpClient;
 
     public HevyApiController(RestClient restClient, RetrySleeper sleeper, int maxRateLimitAttempts) {
         RateLimitRetryPolicy retryPolicy = new RateLimitRetryPolicy(maxRateLimitAttempts);
-        this.pageWalker = new HevyPageWalker(new HevyHttpClient(restClient, sleeper, retryPolicy));
+        this.httpClient = new HevyHttpClient(restClient, sleeper, retryPolicy);
+        this.pageWalker = new HevyPageWalker(httpClient);
     }
 
     /** Every workout of the user, all pages. */
@@ -46,6 +52,26 @@ public class HevyApiController {
     /** Every routine of the user, all pages. */
     public List<HevyResourceDto> fetchAllRoutines() {
         return pageWalker.fetchAll(HEVY_ROUTINES_PATH, Map.of(), HEVY_PAGE_SIZE, responseMapper::routinesPage);
+    }
+
+    /** One routine, as Hevy has it now. */
+    public HevyResourceDto fetchRoutine(String routineId) {
+        String path = HEVY_ROUTINES_PATH + "/{id}";
+        return responseMapper.routine(path, httpClient.get(path, routineId));
+    }
+
+    /** The body of a routine update, for the caller to record before sending it (ADR 0018). */
+    public String routineUpdateBody(RoutineUpdateRequestDto request) {
+        return routineWriter.updateBody(request);
+    }
+
+    /**
+     * Replaces a routine on Hevy with the given body and returns the routine as Hevy now has it. The only change
+     * this class can send (ADR 0015); the caller checks the write flag and the user's confirmation first.
+     */
+    public HevyResourceDto updateRoutine(String routineId, String body) {
+        String path = HEVY_ROUTINES_PATH + "/{id}";
+        return responseMapper.routine(path, httpClient.put(path, body, routineId));
     }
 
     /** Every body measurement of the user, all pages. */
