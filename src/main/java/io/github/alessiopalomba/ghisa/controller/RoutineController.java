@@ -97,7 +97,7 @@ public class RoutineController {
         HevyResourceDto updated = hevyApi.updateRoutine(id, body);
         audit.complete(auditId, updated.updatedAt());
         resourceSync.storeOne(HevyResourceKind.ROUTINE, updated);
-        LOG.info("Routine {} updated on Hevy (audit {})", id, auditId);
+        LOG.info("Routine updated on Hevy (audit {})", auditId);
         return reader.routineForEdit(updated.rawJson());
     }
 
