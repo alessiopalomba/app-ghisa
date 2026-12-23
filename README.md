@@ -41,6 +41,9 @@ Configurazione una tantum (la fa Alessio; i valori non passano mai dal repositor
 
 Finché `HEVY_API_KEY` e `NEON_JDBC_URL` mancano, il workflow si salta con un avviso invece di fallire. Le tabelle su Neon le crea Flyway al primo giro. I dati su Neon sono separati da quelli del Postgres locale.
 
+## API REST di lettura (ADR 0015)
+In ascolto solo su 127.0.0.1:8080: GET /api/overview (totali, settimane, frequenza per routine), /api/workouts e /api/workouts/{id}, /api/exercises e /api/exercises/{templateId} (progressi, 1RM stimato, recupero pianificato), /api/muscles (serie e volume settimanali per muscolo), /api/routines, /api/measurements. Nessuna chiamata a Hevy: legge solo i dati salvati.
+
 ## Docker (ADR 0015)
 - Prerequisito: Docker. Copia `.env.example` in `.env` e compila `HEVY_API_KEY` e il database (`SPRING_DATASOURCE_*`: Neon, o il Postgres di `platform-infra` via `host.docker.internal`).
 - Avvio: `docker compose up -d --build`. Il backend risponde su `http://127.0.0.1:8080/actuator/health`; la porta è pubblicata solo sulla macchina locale.

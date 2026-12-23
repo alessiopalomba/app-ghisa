@@ -27,7 +27,8 @@ class LayerDependencyTests {
             Pattern.compile(Pattern.quote(ROOT_PACKAGE) + "\\.([a-z]+(?:\\.[a-z]+)?)");
 
     private static final String HEVY_HELPERS_PACKAGE = "controller.hevy";
-    private static final Path HEVY_ENTRY_POINT = Path.of("controller", "HevyApiController.java");
+    private static final List<Path> HEVY_ENTRY_POINTS = List.of(Path.of("controller", "HevyApiController.java"),
+            Path.of("controller", "HevyStoredDataReader.java"));
 
     /** Which package may not reference which: {from, forbidden}. Prefix match on the sub-package. */
     private static final List<Rule> FORBIDDEN = List.of(
@@ -54,13 +55,13 @@ class LayerDependencyTests {
 
     /**
      * The helpers in {@code controller/hevy} are public only because Java has no sub-package visibility
-     * (ADR 0007, addendum): outside their package, only {@code HevyApiController} may use them.
+     * (ADR 0007, addendum): outside their package, only {@code HevyApiController} and {@code HevyStoredDataReader} may use them.
      */
     @Test
     void hevyHelpersAreUsedOnlyByHevyApiController() {
         List<String> outsiders = sourceFiles()
                 .filter(file -> !isWithin(packageOf(file), HEVY_HELPERS_PACKAGE))
-                .filter(file -> !MAIN_SOURCES.relativize(file).equals(HEVY_ENTRY_POINT))
+                .filter(file -> !HEVY_ENTRY_POINTS.contains(MAIN_SOURCES.relativize(file)))
                 .filter(file -> referencedPackages(read(file)).stream()
                         .anyMatch(pkg -> isWithin(pkg, HEVY_HELPERS_PACKAGE)))
                 .map(file -> MAIN_SOURCES.relativize(file).toString())
