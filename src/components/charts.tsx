@@ -1,10 +1,10 @@
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { formatNumber, formatShortDate } from '../lib/format'
 
-export const INK = '#111111'
-const GRID = '#e5e5e5'
-const MUTE = '#707072'
-const SURFACE = '#ffffff'
+export const INK = 'var(--ink)'
+const GRID = 'var(--soft)'
+const MUTE = 'var(--mute)'
+const SURFACE = 'var(--card)'
 
 /**
  * Category series, in fixed order and never cycled: slots 1-7 of the validated reference palette of the dataviz skill
@@ -12,13 +12,13 @@ const SURFACE = '#ffffff'
  * Four of the seven are under 3:1 on white, so the legend, the tooltip and the table under the chart carry the names.
  * Red and green are left to the status of the signals: red only ever means "look at this".
  */
-export const SERIES_COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2']
+export const SERIES_COLORS = ['var(--series-1)', 'var(--series-2)', 'var(--series-3)', 'var(--series-4)', 'var(--series-5)', 'var(--series-6)', 'var(--series-7)']
 /** Everything past the seventh series is folded into one grey "other" series, never a generated hue. */
-export const OTHER_COLOR = '#9e9ea0'
+export const OTHER_COLOR = 'var(--other)'
 export const OTHER_KEY = '__other'
 
 const axis = { stroke: MUTE, fontSize: 12, tickLine: false, axisLine: { stroke: GRID } } as const
-const tooltipStyle = { border: `1px solid ${GRID}`, borderRadius: 12, boxShadow: 'none', fontSize: 13 }
+const tooltipStyle = { border: `1px solid ${GRID}`, borderRadius: 12, boxShadow: 'none', fontSize: 13, background: 'var(--card)', color: INK }
 const tooltipItemStyle = { color: INK }
 
 export interface SeriesPoint { label: string; value: number | null }
@@ -30,9 +30,9 @@ export function WeeklyBars({ data, unit }: { data: SeriesPoint[]; unit: string }
         <CartesianGrid vertical={false} stroke={GRID} />
         <XAxis dataKey="label" {...axis} />
         <YAxis {...axis} width={48} />
-        <Tooltip cursor={{ fill: '#f5f5f5' }} contentStyle={tooltipStyle}
+        <Tooltip cursor={{ fill: 'var(--hover)' }} contentStyle={tooltipStyle}
           formatter={(value) => [`${formatNumber(Number(value))} ${unit}`.trim(), '']} separator="" />
-        <Bar dataKey="value" fill={INK} radius={[4, 4, 0, 0]} />
+        <Bar dataKey="value" fill={SERIES_COLORS[0]} radius={[4, 4, 0, 0]} />
       </BarChart>
     </ResponsiveContainer>
   )
@@ -47,8 +47,8 @@ export function TrendLine({ data, unit }: { data: SeriesPoint[]; unit: string })
         <YAxis {...axis} width={48} domain={['auto', 'auto']} />
         <Tooltip contentStyle={tooltipStyle} formatter={(value) => [`${formatNumber(Number(value))} ${unit}`.trim(), '']}
           separator="" />
-        <Line type="monotone" dataKey="value" stroke={INK} strokeWidth={3} dot={{ r: 5, fill: INK }} connectNulls
-          activeDot={{ r: 7, fill: INK, stroke: SURFACE, strokeWidth: 2 }} />
+        <Line type="monotone" dataKey="value" stroke={SERIES_COLORS[0]} strokeWidth={3} dot={{ r: 5, fill: SERIES_COLORS[0], stroke: SURFACE, strokeWidth: 2 }} connectNulls
+          activeDot={{ r: 7, fill: SERIES_COLORS[0], stroke: SURFACE, strokeWidth: 2 }} />
       </LineChart>
     </ResponsiveContainer>
   )
@@ -66,7 +66,7 @@ export function StackedBars({ data, keys, labelOf, unit }: {
         <CartesianGrid vertical={false} stroke={GRID} />
         <XAxis dataKey="label" {...axis} />
         <YAxis {...axis} width={48} />
-        <Tooltip cursor={{ fill: '#f5f5f5' }} contentStyle={tooltipStyle} itemStyle={tooltipItemStyle}
+        <Tooltip cursor={{ fill: 'var(--hover)' }} contentStyle={tooltipStyle} itemStyle={tooltipItemStyle}
           formatter={(value, name) => [`${formatNumber(Number(value))} ${unit}`.trim(), labelOf(String(name))]} />
         <Legend formatter={(name) => <span style={{ color: INK }}>{labelOf(String(name))}</span>} iconType="circle" wrapperStyle={{ fontSize: 12 }} />
         {keys.map((key, index) => (

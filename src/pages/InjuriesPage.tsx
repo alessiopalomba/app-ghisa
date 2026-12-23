@@ -1,3 +1,4 @@
+import { CircleCheck, HeartPulse, Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { Empty, Loaded, PageTitle, Panel } from '../components/ui'
 import { formatDate } from '../lib/format'
@@ -21,14 +22,17 @@ export function estimateLine(injury: Injury): string {
 function InjuryCard({ injury, onEdit, onSaved }: { injury: Injury; onEdit: () => void; onSaved: () => void }) {
   return (
     <li className={`signal ${injury.status === 'RESOLVED' ? 'signal-good' : 'signal-warn'}`}>
-      <span className="signal-tag">{INJURY_STATUSES[injury.status]} · {INJURY_KINDS[injury.kind]}</span>
+      <div className="signal-head">
+        <span className="badge">{injury.status === 'RESOLVED' ? <CircleCheck size={18} aria-hidden="true" /> : <HeartPulse size={18} aria-hidden="true" />}</span>
+        <span className="signal-tag">{INJURY_STATUSES[injury.status]} · {INJURY_KINDS[injury.kind]}</span>
+      </div>
       <h3>{injury.bodyArea}</h3>
       {injury.muscleGroups.length > 0 && <p className="mute">{injury.muscleGroups.map(muscleLabel).join(' · ')}</p>}
       {injury.description && <p>{injury.description}</p>}
       {injury.currentCondition && <p><strong>Ora:</strong> {injury.currentCondition}</p>}
       <p className="mute">Dal {formatDate(injury.startedOn)}{injury.resolvedOn ? `, risolto il ${formatDate(injury.resolvedOn)}` : ''}</p>
       {injury.status !== 'RESOLVED' && <p>{estimateLine(injury)}</p>}
-      <button className="btn btn-ghost" type="button" onClick={onEdit}>Modifica</button>
+      <button className="btn btn-ghost" type="button" onClick={onEdit}><Pencil size={16} aria-hidden="true" />Modifica</button>
       {injury.status !== 'RESOLVED' && <AdvicePanel injury={injury} onSaved={onSaved} />}
     </li>
   )

@@ -1,4 +1,6 @@
+import { Activity, CalendarDays, ClipboardList, Dumbbell, HeartPulse, LayoutDashboard, Ruler, Sparkles, Sun, type LucideIcon } from 'lucide-react'
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import { ThemeToggle } from './components/ThemeToggle'
 import { ChatPage } from './pages/ChatPage'
 import { ExercisePage } from './pages/ExercisePage'
 import { ExercisesPage } from './pages/ExercisesPage'
@@ -11,16 +13,16 @@ import { SummaryPage } from './pages/SummaryPage'
 import { WorkoutPage } from './pages/WorkoutPage'
 import { WorkoutsPage } from './pages/WorkoutsPage'
 
-export const SECTIONS = [
-  { to: '/', label: 'Oggi' },
-  { to: '/panoramica', label: 'Panoramica' },
-  { to: '/allenamenti', label: 'Allenamenti' },
-  { to: '/esercizi', label: 'Esercizi' },
-  { to: '/muscoli', label: 'Muscoli' },
-  { to: '/schede', label: 'Schede' },
-  { to: '/corpo', label: 'Corpo' },
-  { to: '/infortuni', label: 'Infortuni' },
-  { to: '/chiedi', label: 'Chiedi a Claude' },
+export const SECTIONS: { to: string; label: string; icon: LucideIcon }[] = [
+  { to: '/', label: 'Oggi', icon: Sun },
+  { to: '/panoramica', label: 'Panoramica', icon: LayoutDashboard },
+  { to: '/allenamenti', label: 'Allenamenti', icon: CalendarDays },
+  { to: '/esercizi', label: 'Esercizi', icon: Dumbbell },
+  { to: '/muscoli', label: 'Muscoli', icon: Activity },
+  { to: '/schede', label: 'Schede', icon: ClipboardList },
+  { to: '/corpo', label: 'Corpo', icon: Ruler },
+  { to: '/infortuni', label: 'Infortuni', icon: HeartPulse },
+  { to: '/chiedi', label: 'Chiedi a Claude', icon: Sparkles },
 ]
 
 export function App() {
@@ -30,9 +32,13 @@ export function App() {
         <span className="brand">GHISA</span>
         <div className="nav-links">
           {SECTIONS.map((section) => (
-            <NavLink key={section.to} to={section.to} end={section.to === '/'}>{section.label}</NavLink>
+            <NavLink key={section.to} to={section.to} end={section.to === '/'}>
+              <section.icon size={16} aria-hidden="true" />
+              <span>{section.label}</span>
+            </NavLink>
           ))}
         </div>
+        <ThemeToggle />
       </nav>
       <main className="main">
         <Routes>

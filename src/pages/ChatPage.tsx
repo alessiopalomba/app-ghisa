@@ -1,3 +1,4 @@
+import { Send } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { PageTitle } from '../components/ui'
 import { sendJson } from '../lib/api'
@@ -68,7 +69,7 @@ export function ChatPage() {
         <textarea id="chat-text" className="input" rows={2} maxLength={4000} value={text} placeholder="Scrivi a Claude…"
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(text) } }} />
-        <button className="btn" type="submit" disabled={busy || !text.trim()}>Invia</button>
+        <button className="btn" type="submit" disabled={busy || !text.trim()}><Send size={16} aria-hidden="true" />Invia</button>
       </form>
       <div ref={end} />
     </>
