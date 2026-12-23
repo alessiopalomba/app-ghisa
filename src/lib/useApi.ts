@@ -3,6 +3,9 @@ import { useEffect, useState } from 'react'
 /** The backend answered, but with an error: unlike a network failure, no hint about the backend being off. */
 class HttpError extends Error {}
 
+/** The message of a 404: lets a page treat "nothing there yet" as an answer, not a failure. */
+export const NOT_FOUND = 'Non trovato'
+
 export type ApiState<T> = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ok'; data: T }
 
 /** GET a JSON path of the backend; reloads when the path or reloadKey changes. */
@@ -13,7 +16,7 @@ export function useApi<T>(path: string, reloadKey = 0): ApiState<T> {
     setState({ status: 'loading' })
     fetch(path)
       .then((response) => {
-        if (!response.ok) throw new HttpError(response.status === 404 ? 'Non trovato' : `Errore del server (${response.status})`)
+        if (!response.ok) throw new HttpError(response.status === 404 ? NOT_FOUND : `Errore del server (${response.status})`)
         return response.json() as Promise<T>
       })
       .then((data) => !cancelled && setState({ status: 'ok', data }))
