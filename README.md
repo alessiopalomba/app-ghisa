@@ -17,7 +17,7 @@ Copia `.env.example` in `.env` nella cartella del progetto (ignorato da Git) e r
 |---|---|
 | `HEVY_API_KEY` | Chiave API Hevy. È una password: mai nei log, nei test o in Git. |
 | `GHISA_USER_ID` | Facoltativa: UUID dell'unico utente (default in `application.yaml`). |
-| `HEVY_INSIGHTS_DB_PASSWORD` | Password dell'utente `hevy_insights` del Postgres di `platform-infra`. |
+| `GHISA_DB_PASSWORD` | Password dell'utente `ghisa` del Postgres di `platform-infra`. |
 
 L'app parte anche senza `HEVY_API_KEY`: la chiave viene controllata solo quando si chiama Hevy.
 
@@ -47,7 +47,7 @@ In ascolto solo su 127.0.0.1:8080: GET /api/overview (totali, settimane, frequen
 ## Docker (ADR 0015)
 - Prerequisito: Docker. Copia `.env.example` in `.env` e compila `HEVY_API_KEY` e il database (`SPRING_DATASOURCE_*`: Neon, o il Postgres di `platform-infra` via `host.docker.internal`).
 - Avvio: `docker compose up -d --build`. Il backend risponde su `http://127.0.0.1:8080/actuator/health`; la porta è pubblicata solo sulla macchina locale.
-- L'immagine non contiene segreti (`.dockerignore` esclude `.env`) e gira come utente non root. La sync interna parte da sola (ogni 6 ore); si spegne con `HEVY_INSIGHTS_SYNC_SCHEDULED=false`.
+- L'immagine non contiene segreti (`.dockerignore` esclude `.env`) e gira come utente non root. La sync interna parte da sola (ogni 6 ore); si spegne con `GHISA_SYNC_SCHEDULED=false`.
 - Su un server di casa: stesso comando. **Non aprire la porta su Internet**: per l'accesso da remoto leggi l'addendum dell'ADR 0015.
 
 ## Qualità del codice (ADR 0011)
