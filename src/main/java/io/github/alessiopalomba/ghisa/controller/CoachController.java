@@ -1,0 +1,80 @@
+package io.github.alessiopalomba.ghisa.controller;
+
+import io.github.alessiopalomba.ghisa.config.GhisaProperties;
+import io.github.alessiopalomba.ghisa.model.HevyResourceKind;
+import io.github.alessiopalomba.ghisa.model.dto.ChatReplyDto;
+import io.github.alessiopalomba.ghisa.model.dto.ChatRequestDto;
+import io.github.alessiopalomba.ghisa.model.dto.ClaudeAnswerDto;
+import io.github.alessiopalomba.ghisa.model.dto.CoachDataDto;
+import io.github.alessiopalomba.ghisa.model.dto.InjuryAdviceDto;
+import io.github.alessiopalomba.ghisa.model.dto.InjuryDto;
+import io.github.alessiopalomba.ghisa.service.ChatContextService;
+import io.github.alessiopalomba.ghisa.service.CoachPromptService;
+import io.github.alessiopalomba.ghisa.service.InjuryAdviceParser;
+import io.github.alessiopalomba.ghisa.service.InjuryService;
+import io.github.alessiopalomba.ghisa.service.StoredDataService;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.UUID;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * The coach (ADR 0017): chat and injury advice, answered by Claude Code on this machine from a text that this app
+ * writes. Claude never reads the database or any file, and an answer is only shown, never acted on.
+ */
+@RestController
+@RequestMapping("/api")
+public class CoachController {
+
+    private final StoredDataService storedData;
+    private final HevyStoredDataReader reader;
+    private final InjuryService injuries;
+    private final ChatContextService contextService;
+    private final CoachPromptService prompts;
+    private final ClaudeCodeApiController claude;
+    private final Clock clock;
+    private final ZoneId zone;
+
+    public CoachController(StoredDataService storedData, HevyStoredDataReader reader, InjuryService injuries,
+            ChatContextService contextService, CoachPromptService prompts, ClaudeCodeApiController claude, Clock clock,
+            GhisaProperties properties) {
+        this.storedData = storedData;
+        this.reader = reader;
+        this.injuries = injuries;
+        this.contextService = contextService;
+        this.prompts = prompts;
+        this.claude = claude;
+        this.clock = clock;
+        this.zone = properties.zone();
+    }
+
+    @PostMapping(path = "/chat", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ChatReplyDto chat(@RequestBody ChatRequestDto request) {
+        String prompt = prompts.chatPrompt(contextService.context(data()), request.messages());
+        ClaudeAnswerDto answer = claude.ask(CoachPromptService.SYSTEM_PROMPT, prompt);
+        return new ChatReplyDto(answer.text().strip(), answer.costUsd());
+    }
+
+    /** The body is ignored but must be JSON ({@code {}}), like every write. */
+    @PostMapping(path = "/injuries/{id}/advice", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public InjuryAdviceDto advice(@PathVariable UUID id) {
+        InjuryDto injury = injuries.get(id);
+        ClaudeAnswerDto answer = claude.ask(CoachPromptService.SYSTEM_PROMPT,
+                prompts.advicePrompt(contextService.context(data()), injury));
+        return InjuryAdviceParser.parse(answer.text(), answer.costUsd());
+    }
+
+    private CoachDataDto data() {
+        return new CoachDataDto(reader.workouts(storedData.workoutJson()),
+                reader.exerciseTemplates(storedData.resourceJson(HevyResourceKind.EXERCISE_TEMPLATE)),
+                reader.routines(storedData.resourceJson(HevyResourceKind.ROUTINE)),
+                reader.bodyMeasurements(storedData.resourceJson(HevyResourceKind.BODY_MEASUREMENT)), injuries.list(),
+                LocalDate.now(clock.withZone(zone)));
+    }
+}

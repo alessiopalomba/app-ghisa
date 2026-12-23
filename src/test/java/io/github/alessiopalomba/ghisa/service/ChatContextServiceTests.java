@@ -1,0 +1,114 @@
+package io.github.alessiopalomba.ghisa.service;
+
+import static io.github.alessiopalomba.ghisa.service.MetricsTestData.PROPERTIES;
+import static io.github.alessiopalomba.ghisa.service.MetricsTestData.ROUTINES;
+import static io.github.alessiopalomba.ghisa.service.MetricsTestData.TEMPLATES;
+import static io.github.alessiopalomba.ghisa.service.MetricsTestData.WORKOUTS;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.github.alessiopalomba.ghisa.model.EstimateSource;
+import io.github.alessiopalomba.ghisa.model.InjuryKind;
+import io.github.alessiopalomba.ghisa.model.InjuryStatus;
+import io.github.alessiopalomba.ghisa.model.dto.BodyMeasurementDto;
+import io.github.alessiopalomba.ghisa.model.dto.CoachDataDto;
+import io.github.alessiopalomba.ghisa.model.dto.InjuryDto;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+class ChatContextServiceTests {
+
+    private static final LocalDate TODAY = LocalDate.of(2026, 12, 23);
+
+    private final ChatContextService service = new ChatContextService(
+            new SummaryService(new WorkoutMetricsService(PROPERTIES), new ExerciseMetricsService(PROPERTIES),
+                    new MuscleMetricsService(PROPERTIES), PROPERTIES),
+            new ExerciseMetricsService(PROPERTIES), PROPERTIES);
+
+    private static InjuryDto injury(String description, EstimateSource source, Integer days) {
+        return new InjuryDto(UUID.randomUUID(), "spalla destra", InjuryKind.TENDON, description, "va meglio",
+                InjuryStatus.ACTIVE, List.of("shoulders", "triceps"), LocalDate.of(2026, 12, 1), days, source,
+                days == null ? null : LocalDate.of(2026, 12, 2), days == null ? null : LocalDate.of(2026, 12, 23),
+                days == null ? null : 0, null);
+    }
+
+    private CoachDataDto data(List<InjuryDto> injuries) {
+        return new CoachDataDto(WORKOUTS, TEMPLATES, ROUTINES, List.of(new BodyMeasurementDto(LocalDate.of(2026, 11, 3),
+                Map.of("weight_kg", 80.5, "waist", 85.0))), injuries, TODAY);
+    }
+
+    @Test
+    void writesEverySectionFromTheDataItWasGiven() {
+        String text = service.context(data(List.of(injury("tendinite", EstimateSource.DOCTOR, 21))));
+
+        assertThat(text).startsWith("DATA DI OGGI: 2026-12-23");
+        assertThat(text).contains("== SEGNALAZIONI DELL'APP", "== ULTIMI ALLENAMENTI", "== ESERCIZI", "== SCHEDE",
+                "== MISURE CORPOREE", "== INFORTUNI");
+        assertThat(text).contains("- [WARN] Volume in calo", "- [INFO] Infortunio in corso: spalla destra").doesNotContain("Fermo da");
+        assertThat(text).contains("2026-11-23 Core: Plank 1 serie");
+        assertThat(text).as("warm-up is not a working set, the best set is the heaviest").contains(
+                "2026-11-09 Lower: Squat 2 serie (migliore 105.0 kg x 5)");
+        assertThat(text).contains("Squat (Barbell) [quadriceps]: sedute 2, ultima 2026-11-09, 1RM 117 → 123 kg");
+        assertThat(text).contains("Lower: Squat 4 serie, recupero pianificato 150 s; Leg Curl 3 serie");
+        assertThat(text).contains("2026-11-03: waist 85.0, weight_kg 80.5");
+        assertThat(text).contains("- spalla destra (TENDON, ACTIVE), dal 2026-12-01, muscoli: shoulders/triceps. "
+                + "Cos'è successo: tendinite. Come sta ora: va meglio. Stima del medico: 21 giorni dal 2026-12-02");
+    }
+
+    @Test
+    void sortsWorkoutsNewestFirstAndCountsAnExerciseWithoutAnEstimateAsNotAvailable() {
+        String text = service.context(data(List.of()));
+
+        assertThat(text.indexOf("2026-11-23 Core")).isLessThan(text.indexOf("2026-11-09 Lower"));
+        assertThat(text.indexOf("2026-11-09 Lower")).isLessThan(text.indexOf("2026-11-02 Lower"));
+        assertThat(text).contains("Plank [abdominals]: sedute 1, ultima 2026-11-23, 1RM n/d kg");
+    }
+
+    @Test
+    void labelsClaudesEstimateAsNotMedicalAndSaysWhenThereIsNone() {
+        assertThat(service.context(data(List.of(injury(null, EstimateSource.CLAUDE, 10)))))
+                .contains("Stima di Claude (non medica): 10 giorni").doesNotContain("Cos'è successo");
+        assertThat(service.context(data(List.of(injury(null, null, null))))).contains("Nessuna stima dei tempi.");
+    }
+
+    @Test
+    void saysSoWhenThereIsNothing() {
+        String text = service.context(new CoachDataDto(List.of(), List.of(), List.of(), List.of(), List.of(), TODAY));
+
+        assertThat(text).contains("nessun allenamento", "nessun esercizio", "nessuna scheda salvata", "nessuna misura",
+                "nessun infortunio registrato");
+    }
+
+    @Test
+    void cutsAContextThatIsTooLong() {
+        List<InjuryDto> many = java.util.stream.IntStream.range(0, 200)
+                .mapToObj(i -> injury("x".repeat(500), EstimateSource.DOCTOR, 5)).toList();
+
+        String text = service.context(data(many));
+
+        assertThat(text).hasSize(ChatContextService.MAX_CHARS + "\n[contesto troncato]".length()).endsWith("[contesto troncato]");
+    }
+
+    @Test
+    void keepsOnlyTheLastEightWorkoutsAndTwentyFiveExercises() {
+        List<io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailsDto> workouts = new java.util.ArrayList<>();
+        List<io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto> templates = new java.util.ArrayList<>();
+        for (int i = 0; i < 30; i++) {
+            templates.add(new io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto("t" + i, "Ex" + i, "weight_reps",
+                    "chest", List.of(), "none", false));
+            workouts.add(new io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailsDto("w" + i, "W" + i, null,
+                    java.time.Instant.parse("2026-10-01T10:00:00Z").plus(java.time.Duration.ofDays(i)), null,
+                    List.of(MetricsTestData.set(0, "t" + i, "Ex" + i, 0, "normal", 50.0, 5))));
+        }
+
+        String text = service.context(new CoachDataDto(workouts, templates, List.of(), List.of(), List.of(), TODAY));
+        String workoutSection = text.substring(text.indexOf("== ULTIMI ALLENAMENTI"), text.indexOf("== ESERCIZI"));
+        String exerciseSection = text.substring(text.indexOf("== ESERCIZI"), text.indexOf("== SCHEDE"));
+
+        assertThat(workoutSection.lines().filter(l -> l.startsWith("2026-")).count()).isEqualTo(8);
+        assertThat(exerciseSection.lines().filter(l -> l.startsWith("Ex")).count()).isEqualTo(25);
+        assertThat(workoutSection).contains("W29:").doesNotContain("W21:");
+    }
+}

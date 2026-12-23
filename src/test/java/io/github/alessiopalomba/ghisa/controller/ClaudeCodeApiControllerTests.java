@@ -1,0 +1,135 @@
+package io.github.alessiopalomba.ghisa.controller;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import io.github.alessiopalomba.ghisa.config.ClaudeProperties;
+import io.github.alessiopalomba.ghisa.exception.ClaudeUnavailableException;
+import io.github.alessiopalomba.ghisa.model.dto.ClaudeAnswerDto;
+import java.math.BigDecimal;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class ClaudeCodeApiControllerTests {
+
+    @TempDir
+    Path work;
+
+    /** Records what it was asked and answers with what the test says. */
+    private static final class FakeRunner extends CommandRunner {
+        List<String> command;
+        String stdin;
+        Path workDir;
+        Duration timeout;
+        Set<String> removedEnv;
+        Supplier<Result> answer = () -> new Result(0, "{\"result\": \"ok\", \"total_cost_usd\": 0.25}");
+
+        @Override
+        Result run(List<String> command, String stdin, Path workDir, Duration timeout, Set<String> removedEnv) {
+            this.command = command;
+            this.stdin = stdin;
+            this.workDir = workDir;
+            this.timeout = timeout;
+            this.removedEnv = removedEnv;
+            return answer.get();
+        }
+    }
+
+    private final FakeRunner runner = new FakeRunner();
+
+    private ClaudeCodeApiController controller() {
+        return new ClaudeCodeApiController(new ClaudeProperties("claude", Duration.ofSeconds(90), new BigDecimal("0.50"),
+                work.resolve("w").toString()), runner);
+    }
+
+    @Test
+    void runsClaudeWithNoToolsNoSessionAndTheSystemPrompt() {
+        ClaudeAnswerDto answer = controller().ask("SYSTEM", "the question");
+
+        assertThat(answer).isEqualTo(new ClaudeAnswerDto("ok", 0.25));
+        assertThat(runner.command).containsExactly("claude", "-p", "--output-format", "json", "--tools", "", "--permission-mode",
+                "dontAsk", "--no-session-persistence", "--strict-mcp-config", "--max-budget-usd", "0.50",
+                "--append-system-prompt", "SYSTEM");
+        assertThat(runner.stdin).as("the question travels on standard input, not in the arguments").isEqualTo("the question");
+        assertThat(runner.command).doesNotContain("the question");
+        assertThat(runner.timeout).isEqualTo(Duration.ofSeconds(90));
+        assertThat(runner.removedEnv).containsExactlyInAnyOrder("HEVY_API_KEY", "GHISA_DB_PASSWORD", "SONAR_TOKEN");
+    }
+
+    @Test
+    void startsInAnEmptyFolderItCreates() {
+        controller().ask("s", "p");
+
+        assertThat(runner.workDir).isEqualTo(work.resolve("w")).isDirectory();
+    }
+
+    @Test
+    void aBlankWorkDirMeansAFolderInTheUsersHome() {
+        new ClaudeCodeApiController(new ClaudeProperties("claude", Duration.ofSeconds(5), BigDecimal.ONE, ""), runner)
+                .ask("s", "p");
+
+        assertThat(runner.workDir).isEqualTo(Path.of(System.getProperty("user.home"), ".ghisa", "claude-work")).isDirectory();
+    }
+
+    @Test
+    void aMissingCostCountsAsZero() {
+        runner.answer = () -> new CommandRunner.Result(0, "{\"result\": \"hi\"}");
+
+        assertThat(controller().ask("s", "p")).isEqualTo(new ClaudeAnswerDto("hi", 0));
+    }
+
+    @Test
+    void refusesAnErrorAnswerAnAnswerWithoutTextAndTextThatIsNotJson() {
+        runner.answer = () -> new CommandRunner.Result(0, "{\"is_error\": true, \"result\": \"boom\"}");
+        assertThatThrownBy(() -> controller().ask("s", "p")).isInstanceOf(ClaudeUnavailableException.class)
+                .hasMessageContaining("risposta valida");
+        runner.answer = () -> new CommandRunner.Result(0, "{\"total_cost_usd\": 1}");
+        assertThatThrownBy(() -> controller().ask("s", "p")).isInstanceOf(ClaudeUnavailableException.class);
+        runner.answer = () -> new CommandRunner.Result(0, "not json");
+        assertThatThrownBy(() -> controller().ask("s", "p")).isInstanceOf(ClaudeUnavailableException.class)
+                .hasMessageContaining("Non capisco");
+    }
+
+    @Test
+    void aFailingExitCodeIsReportedWithoutLeakingTheOutput() {
+        runner.answer = () -> new CommandRunner.Result(1, "secret stuff");
+
+        assertThatThrownBy(() -> controller().ask("s", "p")).isInstanceOf(ClaudeUnavailableException.class)
+                .hasMessageContaining("codice 1").hasMessageNotContaining("secret");
+    }
+
+    @Test
+    void onlyOneCallRunsAtATimeAndTheNextOneWorksAfterwards() throws Exception {
+        CountDownLatch inside = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        runner.answer = () -> {
+            inside.countDown();
+            try {
+                release.await(30, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return new CommandRunner.Result(0, "{\"result\": \"first\"}");
+        };
+        ClaudeCodeApiController controller = controller();
+        CompletableFuture<ClaudeAnswerDto> first = CompletableFuture.supplyAsync(() -> controller.ask("s", "p"));
+        assertThat(inside.await(30, TimeUnit.SECONDS)).isTrue();
+
+        assertThatThrownBy(() -> controller.ask("s", "p")).isInstanceOf(ClaudeUnavailableException.class)
+                .hasMessageContaining("già rispondendo");
+        release.countDown();
+        assertThat(first.get(30, TimeUnit.SECONDS).text()).isEqualTo("first");
+        runner.answer = () -> new CommandRunner.Result(7, "");
+        assertThatThrownBy(() -> controller.ask("s", "p")).hasMessageContaining("codice 7");
+        runner.answer = () -> new CommandRunner.Result(0, "{\"result\": \"again\"}");
+        assertThat(controller.ask("s", "p").text()).as("released even after a failure").isEqualTo("again");
+    }
+}
