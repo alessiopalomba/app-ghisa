@@ -40,7 +40,7 @@ class HevyWorkoutRawSchemaTests {
                 WHERE success ORDER BY installed_rank DESC LIMIT 1
                 """).query(String.class).single();
 
-        assertThat(version).isEqualTo("2");
+        assertThat(version).isEqualTo("3");
     }
 
     @Test

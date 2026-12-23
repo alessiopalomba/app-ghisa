@@ -8,6 +8,7 @@ import io.github.alessiopalomba.hevyinsights.exception.HevyApiException;
 import io.github.alessiopalomba.hevyinsights.model.dto.HevyWorkoutDto;
 import io.github.alessiopalomba.hevyinsights.model.dto.HevyWorkoutEventDto;
 import java.time.Instant;
+import io.github.alessiopalomba.hevyinsights.model.dto.HevyResourceDto;
 import org.junit.jupiter.api.Test;
 
 /** JSON to DTO, with invented data shaped like the Hevy spec. */
@@ -98,5 +99,46 @@ class HevyResponseMapperTests {
         assertThatThrownBy(() -> mapper.workoutEventsPage(PATH, "{\"events\": [{\"type\": \"merged\"}]}"))
                 .isInstanceOf(HevyApiException.class)
                 .hasMessage("Unknown Hevy workout event type: merged");
+    }
+
+    @Test
+    void routinesPageNeedsIdAndUpdateTime() {
+        Page<HevyResourceDto> page = mapper.routinesPage(PATH, """
+                {"page_count": 1, "routines": [{"id": "r-1", "updated_at": "2026-10-05T08:00:00Z", "title": "Lower"}]}
+                """);
+
+        assertThat(page.items()).singleElement().satisfies(routine -> {
+            assertThat(routine.id()).isEqualTo("r-1");
+            assertThat(routine.updatedAt()).isEqualTo(Instant.parse("2026-10-05T08:00:00Z"));
+            assertThat(routine.rawJson()).contains("\"title\":\"Lower\"");
+        });
+        assertThatThrownBy(() -> mapper.routinesPage(PATH, "{\"routines\": [{\"id\": \"r-1\"}]}"))
+                .isInstanceOf(HevyApiException.class).hasMessage("Hevy response lacks field: updated_at");
+    }
+
+    @Test
+    void bodyMeasurementsAreKeyedByDateAndHaveNoUpdateTime() {
+        Page<HevyResourceDto> page = mapper.bodyMeasurementsPage(PATH, """
+                {"page_count": 1, "body_measurements": [{"date": "2026-10-03", "weight_kg": 80.5}]}
+                """);
+
+        assertThat(page.items()).singleElement().satisfies(measurement -> {
+            assertThat(measurement.id()).isEqualTo("2026-10-03");
+            assertThat(measurement.updatedAt()).isNull();
+        });
+        assertThatThrownBy(() -> mapper.bodyMeasurementsPage(PATH, "{\"body_measurements\": [{}]}"))
+                .isInstanceOf(HevyApiException.class).hasMessage("Hevy response lacks field: date");
+    }
+
+    @Test
+    void exerciseTemplatesAreKeyedById() {
+        Page<HevyResourceDto> page = mapper.exerciseTemplatesPage(PATH, """
+                {"page_count": 5, "exercise_templates": [{"id": "t-1", "title": "Squat"}]}
+                """);
+
+        assertThat(page.pageCount()).isEqualTo(5);
+        assertThat(page.items()).singleElement().satisfies(template -> assertThat(template.id()).isEqualTo("t-1"));
+        assertThatThrownBy(() -> mapper.exerciseTemplatesPage(PATH, "{\"exercise_templates\": [{}]}"))
+                .isInstanceOf(HevyApiException.class).hasMessage("Hevy response lacks field: id");
     }
 }

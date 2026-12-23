@@ -1,6 +1,8 @@
 package io.github.alessiopalomba.hevyinsights.controller;
 
 import io.github.alessiopalomba.hevyinsights.config.HevyApiProperties;
+import io.github.alessiopalomba.hevyinsights.model.HevyResourceKind;
+import io.github.alessiopalomba.hevyinsights.service.HevyResourceSyncService;
 import io.github.alessiopalomba.hevyinsights.service.HevySyncService;
 import java.time.Clock;
 import java.time.Instant;
@@ -26,13 +28,15 @@ public class HevySyncController {
 
     private final HevyApiController hevyApi;
     private final HevySyncService syncService;
+    private final HevyResourceSyncService resourceSync;
     private final HevyApiProperties hevyApiProperties;
     private final Clock clock;
 
     public HevySyncController(HevyApiController hevyApi, HevySyncService syncService,
-            HevyApiProperties hevyApiProperties, Clock clock) {
+            HevyResourceSyncService resourceSync, HevyApiProperties hevyApiProperties, Clock clock) {
         this.hevyApi = hevyApi;
         this.syncService = syncService;
+        this.resourceSync = resourceSync;
         this.hevyApiProperties = hevyApiProperties;
         this.clock = clock;
     }
@@ -57,5 +61,18 @@ public class HevySyncController {
             syncService.applyEvents(events, startedAt);
             LOG.info("Hevy sync: {} events since {}", events.size(), since.get());
         }
+        syncReferenceData();
+    }
+
+    /** Routines, body measurements and exercise templates have no change events: always the complete set. */
+    private void syncReferenceData() {
+        var routines = hevyApi.fetchAllRoutines();
+        resourceSync.replaceAll(HevyResourceKind.ROUTINE, routines);
+        var measurements = hevyApi.fetchAllBodyMeasurements();
+        resourceSync.replaceAll(HevyResourceKind.BODY_MEASUREMENT, measurements);
+        var templates = hevyApi.fetchAllExerciseTemplates();
+        resourceSync.replaceAll(HevyResourceKind.EXERCISE_TEMPLATE, templates);
+        LOG.info("Hevy sync: {} routines, {} body measurements, {} exercise templates", routines.size(),
+                measurements.size(), templates.size());
     }
 }

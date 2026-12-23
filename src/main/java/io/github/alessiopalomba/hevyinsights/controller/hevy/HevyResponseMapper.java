@@ -2,6 +2,7 @@ package io.github.alessiopalomba.hevyinsights.controller.hevy;
 
 import io.github.alessiopalomba.hevyinsights.controller.hevy.HevyPageWalker.Page;
 import io.github.alessiopalomba.hevyinsights.exception.HevyApiException;
+import io.github.alessiopalomba.hevyinsights.model.dto.HevyResourceDto;
 import io.github.alessiopalomba.hevyinsights.model.dto.HevyWorkoutDto;
 import io.github.alessiopalomba.hevyinsights.model.dto.HevyWorkoutEventDto;
 import java.time.Instant;
@@ -32,6 +33,24 @@ public class HevyResponseMapper {
     /** A page of {@code GET /v1/workouts/events}; {@code path} only goes into error messages. */
     public Page<HevyWorkoutEventDto> workoutEventsPage(String path, String body) {
         return page(path, body, "events", HevyResponseMapper::toEvent);
+    }
+
+    /** A page of {@code GET /v1/routines}: id and update time are kept next to the original JSON. */
+    public Page<HevyResourceDto> routinesPage(String path, String body) {
+        return page(path, body, "routines", node -> new HevyResourceDto(requiredText(node, "id"),
+                parseInstant(requiredText(node, "updated_at")), node.toString()));
+    }
+
+    /** A page of {@code GET /v1/body_measurements}: the date is the key (Hevy updates a day by its date). */
+    public Page<HevyResourceDto> bodyMeasurementsPage(String path, String body) {
+        return page(path, body, "body_measurements",
+                node -> new HevyResourceDto(requiredText(node, "date"), null, node.toString()));
+    }
+
+    /** A page of {@code GET /v1/exercise_templates}. */
+    public Page<HevyResourceDto> exerciseTemplatesPage(String path, String body) {
+        return page(path, body, "exercise_templates",
+                node -> new HevyResourceDto(requiredText(node, "id"), null, node.toString()));
     }
 
     private static <T> Page<T> page(String path, String body, String itemsField, Function<JsonNode, T> toDto) {

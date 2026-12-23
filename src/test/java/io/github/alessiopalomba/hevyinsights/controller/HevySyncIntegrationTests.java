@@ -13,12 +13,16 @@ import io.github.alessiopalomba.hevyinsights.config.HevyApiConfiguration;
 import io.github.alessiopalomba.hevyinsights.config.HevyApiProperties;
 import io.github.alessiopalomba.hevyinsights.config.HevyInsightsProperties;
 import io.github.alessiopalomba.hevyinsights.exception.HevyApiException;
+import io.github.alessiopalomba.hevyinsights.model.HevyResourceKind;
+import io.github.alessiopalomba.hevyinsights.model.dto.HevyResourceDto;
+import io.github.alessiopalomba.hevyinsights.service.HevyResourceSyncService;
 import io.github.alessiopalomba.hevyinsights.service.HevySyncService;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -51,6 +55,9 @@ class HevySyncIntegrationTests {
     private HevySyncService syncService;
 
     @Autowired
+    private HevyResourceSyncService resourceSync;
+
+    @Autowired
     private HevyInsightsProperties properties;
 
     @Autowired
@@ -62,12 +69,14 @@ class HevySyncIntegrationTests {
     void emptyTables() {
         jdbc.sql("DELETE FROM hevy_workout_raw").update();
         jdbc.sql("DELETE FROM hevy_sync_state").update();
+        jdbc.sql("DELETE FROM hevy_resource_raw").update();
     }
 
     @Test
     void firstSyncLoadsEveryWorkoutAndRecordsItsStart() {
         HevySyncController sync = syncAt(FIRST_SYNC, FAKE_KEY);
         expectWorkoutPages();
+        expectReferenceData();
 
         sync.synchronize();
 
@@ -83,11 +92,13 @@ class HevySyncIntegrationTests {
     void laterSyncAppliesTheEventsSinceTheLastStart() {
         HevySyncController first = syncAt(FIRST_SYNC, FAKE_KEY);
         expectWorkoutPages();
+        expectReferenceData();
         first.synchronize();
 
         HevySyncController second = syncAt(SECOND_SYNC, FAKE_KEY);
         server.expect(requestTo(eventsUrl(FIRST_SYNC)))
                 .andRespond(withSuccess(fixture("workout-events-page-1.json"), MediaType.APPLICATION_JSON));
+        expectReferenceData();
         second.synchronize();
 
         server.verify();
@@ -103,6 +114,7 @@ class HevySyncIntegrationTests {
     void restartPointIsKeptInWholeSeconds() {
         HevySyncController first = syncAt(Instant.parse("2026-11-01T10:00:00.987654Z"), FAKE_KEY);
         expectWorkoutPages();
+        expectReferenceData();
         first.synchronize();
 
         assertThat(lastSyncStart()).contains(FIRST_SYNC);
@@ -122,6 +134,7 @@ class HevySyncIntegrationTests {
                   {"type": "updated", "workout": {"id": "w-2", "updated_at": "2026-11-01T10:15:00Z"}}
                 ]}
                 """, MediaType.APPLICATION_JSON));
+        expectReferenceData();
 
         sync.synchronize();
 
@@ -140,6 +153,7 @@ class HevySyncIntegrationTests {
                   {"type": "updated", "workout": {"id": "w-1", "updated_at": "2026-11-01T09:00:00Z", "title": "old"}}
                 ]}
                 """, MediaType.APPLICATION_JSON));
+        expectReferenceData();
 
         sync.synchronize();
 
@@ -172,6 +186,7 @@ class HevySyncIntegrationTests {
     void runOnceModeSyncsWhenTheKeyIsSet() {
         HevySyncController sync = syncAt(FIRST_SYNC, FAKE_KEY);
         expectWorkoutPages();
+        expectReferenceData();
 
         new HevySyncOnceRunner(sync, hevyProperties(FAKE_KEY)).run(null);
 
@@ -191,6 +206,77 @@ class HevySyncIntegrationTests {
         assertThat(lastSyncStart()).isEmpty();
     }
 
+    @Test
+    void referenceDataIsStoredWithTheOriginalJson() {
+        HevySyncController sync = syncAt(FIRST_SYNC, FAKE_KEY);
+        expectWorkoutPages();
+        expectReferenceData();
+
+        sync.synchronize();
+
+        server.verify();
+        assertThat(resourceIds("ROUTINE")).containsExactly("r-0001");
+        assertThat(resourceIds("BODY_MEASUREMENT")).containsExactly("2026-10-03", "2026-10-10");
+        assertThat(resourceIds("EXERCISE_TEMPLATE")).containsExactly("tmpl-bench", "tmpl-squat");
+        assertThat(jdbc.sql("SELECT payload -> 'exercises' -> 0 ->> 'rest_seconds' FROM hevy_resource_raw WHERE kind = 'ROUTINE'")
+                .query(String.class).single()).isEqualTo("150");
+        assertThat(jdbc.sql("SELECT hevy_updated_at FROM hevy_resource_raw WHERE kind = 'ROUTINE'")
+                .query(OffsetDateTime.class).single().toInstant()).isEqualTo(Instant.parse("2026-10-05T08:00:00Z"));
+        assertThat(jdbc.sql("SELECT count(*) FROM hevy_resource_raw WHERE kind <> 'ROUTINE' AND hevy_updated_at IS NOT NULL")
+                .query(Long.class).single()).isZero();
+    }
+
+    @Test
+    void referenceDataFollowsHevyAndMarksWhatDisappeared() {
+        HevySyncController first = syncAt(FIRST_SYNC, FAKE_KEY);
+        expectWorkoutPages();
+        expectReferenceData();
+        first.synchronize();
+
+        HevySyncController second = syncAt(SECOND_SYNC, FAKE_KEY);
+        server.expect(requestTo(eventsUrl(FIRST_SYNC)))
+                .andRespond(withSuccess("{\"page_count\": 1, \"events\": []}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(BASE + "/v1/routines?page=1&pageSize=10"))
+                .andRespond(withSuccess("{\"page_count\": 1, \"routines\": []}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(BASE + "/v1/body_measurements?page=1&pageSize=10"))
+                .andRespond(withSuccess(fixture("body-measurements-page-1.json"), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(BASE + "/v1/exercise_templates?page=1&pageSize=100"))
+                .andRespond(withSuccess("{\"page_count\": 1, \"exercise_templates\": []}", MediaType.APPLICATION_JSON));
+        second.synchronize();
+
+        server.verify();
+        // The service stamps with the application clock (the real one here), not with the controller's test clock.
+        assertThat(jdbc.sql("SELECT count(*) FROM hevy_resource_raw WHERE kind = 'ROUTINE' AND deleted_at IS NOT NULL")
+                .query(Long.class).single()).isEqualTo(1);
+        assertThat(jdbc.sql("SELECT count(*) FROM hevy_resource_raw WHERE kind = 'BODY_MEASUREMENT' AND deleted_at IS NOT NULL")
+                .query(Long.class).single()).isZero();
+        assertThat(jdbc.sql("SELECT count(*) FROM hevy_resource_raw WHERE kind = 'EXERCISE_TEMPLATE' AND deleted_at IS NOT NULL")
+                .query(Long.class).single()).isEqualTo(2);
+    }
+
+    @Test
+    void anItemThatComesBackIsNoLongerMarkedDeleted() {
+        HevySyncController first = syncAt(FIRST_SYNC, FAKE_KEY);
+        expectWorkoutPages();
+        expectReferenceData();
+        first.synchronize();
+        resourceSync.replaceAll(HevyResourceKind.ROUTINE, List.of());
+        assertThat(jdbc.sql("SELECT count(*) FROM hevy_resource_raw WHERE kind = 'ROUTINE' AND deleted_at IS NOT NULL")
+                .query(Long.class).single()).isEqualTo(1);
+
+        resourceSync.replaceAll(HevyResourceKind.ROUTINE,
+                List.of(new HevyResourceDto("r-0001", FIRST_SYNC, "{\"title\": \"back\"}")));
+
+        assertThat(jdbc.sql("SELECT deleted_at FROM hevy_resource_raw WHERE kind = 'ROUTINE'")
+                .query(OffsetDateTime.class).optional()).isEmpty();
+        assertThat(jdbc.sql("SELECT payload ->> 'title' FROM hevy_resource_raw WHERE kind = 'ROUTINE'")
+                .query(String.class).single()).isEqualTo("back");
+    }
+
+    private List<String> resourceIds(String kind) {
+        return jdbc.sql("SELECT hevy_id FROM hevy_resource_raw WHERE kind = ? ORDER BY 1")
+                .param(kind).query(String.class).list();
+    }
     private static HevyApiProperties hevyProperties(String apiKey) {
         return new HevyApiProperties(URI.create(BASE), apiKey, ATTEMPTS);
     }
@@ -201,7 +287,7 @@ class HevySyncIntegrationTests {
         RestClient.Builder builder = HevyApiConfiguration.restClientBuilder(hevyProperties);
         server = MockRestServiceServer.bindTo(builder).build();
         HevyApiController hevyApi = new HevyApiController(builder.build(), delay -> { }, ATTEMPTS);
-        return new HevySyncController(hevyApi, syncService, hevyProperties, Clock.fixed(now, ZoneOffset.UTC));
+        return new HevySyncController(hevyApi, syncService, resourceSync, hevyProperties, Clock.fixed(now, ZoneOffset.UTC));
     }
 
     private void expectWorkoutPages() {
@@ -211,6 +297,16 @@ class HevySyncIntegrationTests {
                 .andRespond(withSuccess(fixture("workouts-page-2.json"), MediaType.APPLICATION_JSON));
     }
 
+    private void expectReferenceData() {
+        server.expect(requestTo(BASE + "/v1/routines?page=1&pageSize=10"))
+                .andRespond(withSuccess(fixture("routines-page-1.json"), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(BASE + "/v1/body_measurements?page=1&pageSize=10"))
+                .andRespond(withSuccess(fixture("body-measurements-page-1.json"), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(BASE + "/v1/exercise_templates?page=1&pageSize=100"))
+                .andRespond(withSuccess(fixture("exercise-templates-page-1.json"), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(BASE + "/v1/exercise_templates?page=2&pageSize=100"))
+                .andRespond(withSuccess(fixture("exercise-templates-page-2.json"), MediaType.APPLICATION_JSON));
+    }
     private static String eventsUrl(Instant since) {
         return BASE + "/v1/workouts/events?page=1&pageSize=10&since=" + since;
     }

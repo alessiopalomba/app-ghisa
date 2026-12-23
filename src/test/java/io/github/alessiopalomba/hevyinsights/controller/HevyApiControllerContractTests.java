@@ -24,6 +24,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalInt;
+import io.github.alessiopalomba.hevyinsights.model.dto.HevyResourceDto;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpHeaders;
@@ -216,5 +217,45 @@ class HevyApiControllerContractTests {
         assertThat(new HevyApiProperties(URI.create(BASE), FAKE_KEY, 5).toString())
                 .doesNotContain(FAKE_KEY)
                 .contains("key=***");
+    }
+
+    @Test
+    void fetchAllRoutinesAndBodyMeasurementsUseTheMaxPageSizeAndKeepIdAndUpdateTime() {
+        HevyApiController controller = controller(FAKE_KEY, 5);
+        server.expect(requestTo(BASE + "/v1/routines?page=1&pageSize=" + HEVY_MAX_PAGE_SIZE))
+                .andExpect(method(HttpMethod.GET))
+                .andExpect(header(Constants.HEVY_API_KEY_HEADER, FAKE_KEY))
+                .andRespond(withSuccess(fixture("routines-page-1.json"), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(BASE + "/v1/body_measurements?page=1&pageSize=" + HEVY_MAX_PAGE_SIZE))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess(fixture("body-measurements-page-1.json"), MediaType.APPLICATION_JSON));
+
+        List<HevyResourceDto> routines = controller.fetchAllRoutines();
+        List<HevyResourceDto> measurements = controller.fetchAllBodyMeasurements();
+
+        server.verify();
+        assertThat(routines).singleElement().satisfies(routine -> {
+            assertThat(routine.id()).isEqualTo("r-0001");
+            assertThat(routine.updatedAt()).isEqualTo(Instant.parse("2026-10-05T08:00:00Z"));
+            assertThat(routine.rawJson()).contains("\"rest_seconds\":150");
+        });
+        assertThat(measurements).extracting(HevyResourceDto::id).containsExactly("2026-10-03", "2026-10-10");
+        assertThat(measurements).extracting(HevyResourceDto::updatedAt).containsOnlyNulls();
+    }
+
+    @Test
+    void fetchAllExerciseTemplatesWalksEveryPageWithHevyTemplatePageSize() {
+        // 100 is the maximum Hevy accepts for exercise templates (checked on the real API on 2026-12-23).
+        HevyApiController controller = controller(FAKE_KEY, 5);
+        server.expect(requestTo(BASE + "/v1/exercise_templates?page=1&pageSize=100"))
+                .andRespond(withSuccess(fixture("exercise-templates-page-1.json"), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(BASE + "/v1/exercise_templates?page=2&pageSize=100"))
+                .andRespond(withSuccess(fixture("exercise-templates-page-2.json"), MediaType.APPLICATION_JSON));
+
+        List<HevyResourceDto> templates = controller.fetchAllExerciseTemplates();
+
+        server.verify();
+        assertThat(templates).extracting(HevyResourceDto::id).containsExactly("tmpl-squat", "tmpl-bench");
+        assertThat(templates.getFirst().rawJson()).contains("\"primary_muscle_group\":\"quadriceps\"");
     }
 }

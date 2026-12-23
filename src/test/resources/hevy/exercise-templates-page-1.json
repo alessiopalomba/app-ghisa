@@ -1,0 +1,15 @@
+{
+  "page": 1,
+  "page_count": 2,
+  "exercise_templates": [
+    {
+      "id": "tmpl-squat",
+      "title": "Squat (Barbell)",
+      "type": "weight_reps",
+      "primary_muscle_group": "quadriceps",
+      "secondary_muscle_groups": ["glutes", "hamstrings"],
+      "equipment": "barbell",
+      "is_custom": false
+    }
+  ]
+}

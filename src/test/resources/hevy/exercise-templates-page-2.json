@@ -1,0 +1,15 @@
+{
+  "page": 2,
+  "page_count": 2,
+  "exercise_templates": [
+    {
+      "id": "tmpl-bench",
+      "title": "Bench Press (Barbell)",
+      "type": "weight_reps",
+      "primary_muscle_group": "chest",
+      "secondary_muscle_groups": ["triceps", "shoulders"],
+      "equipment": "barbell",
+      "is_custom": false
+    }
+  ]
+}
