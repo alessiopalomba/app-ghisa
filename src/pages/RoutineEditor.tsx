@@ -41,7 +41,7 @@ export function RoutineEditor({ original, templates, mode, onSaved, onReload }: 
 
   if (step === 'review') {
     return (
-      <Panel title="Rivedi le modifiche">
+      <div className="stack"><Panel title="Rivedi le modifiche">
         {changes.length === 0 ? <p className="state">Nessuna modifica rispetto a Hevy.</p> : (
           <ul className="changes">{changes.map((line) => <li key={line}>{line}</li>)}</ul>
         )}
@@ -58,19 +58,19 @@ export function RoutineEditor({ original, templates, mode, onSaved, onReload }: 
           <button className="btn btn-ghost" type="button" disabled={saving} onClick={() => setStep('edit')}>Torna alle modifiche</button>
           {error && onReload && <button className="btn btn-ghost" type="button" onClick={onReload}>Ricarica la scheda da Hevy</button>}
         </div>
-      </Panel>
+      </Panel></div>
     )
   }
   return (
-    <>
+    <div className="stack">
       <Panel title="Nome">
         <label className="field">Nome della scheda
           <input className="input" value={draft.title ?? ''} maxLength={120} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
         </label>
       </Panel>
       {draft.exercises.map((exercise, i) => (
-        <Panel key={`${exercise.templateId}-${i}`} title={`Esercizio ${i + 1}`}>
-          <ExerciseEditor exercise={exercise} template={byId.get(exercise.templateId)} first={i === 0} last={i === draft.exercises.length - 1}
+        <Panel key={`${exercise.templateId}-${i}`}>
+          <ExerciseEditor exercise={exercise} position={i + 1} template={byId.get(exercise.templateId)} first={i === 0} last={i === draft.exercises.length - 1}
             onChange={(next) => setDraft({ ...draft, exercises: replaceAt(draft.exercises, i, next) })}
             onMove={(by) => setDraft({ ...draft, exercises: move(draft.exercises, i, i + by) })}
             onRemove={() => setDraft({ ...draft, exercises: removeAt(draft.exercises, i) })} />
@@ -83,6 +83,6 @@ export function RoutineEditor({ original, templates, mode, onSaved, onReload }: 
         <button className="btn" type="button" onClick={() => setStep('review')}>Rivedi le modifiche</button>
         <Link className="btn btn-ghost" to="/schede">Annulla</Link>
       </div>
-    </>
+    </div>
   )
 }

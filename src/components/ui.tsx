@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { ApiState } from '../lib/useApi'
 
-export function PageTitle({ title, subtitle }: { title: string; subtitle?: string }) {
+export function PageTitle({ title, subtitle }: { title: ReactNode; subtitle?: string }) {
   return (
     <header className="page-title">
       <h1>{title}</h1>
@@ -20,13 +20,15 @@ export function Kpi({ label, value, hint }: { label: string; value: string; hint
   )
 }
 
-export function Panel({ title, children, actions }: { title: string; children: ReactNode; actions?: ReactNode }) {
+export function Panel({ title, children, actions }: { title?: ReactNode; children: ReactNode; actions?: ReactNode }) {
   return (
     <section className="panel">
-      <div className="panel-head">
-        <h2>{title}</h2>
-        {actions}
-      </div>
+      {(title || actions) && (
+        <div className="panel-head">
+          {title && <h2>{title}</h2>}
+          {actions}
+        </div>
+      )}
       {children}
     </section>
   )

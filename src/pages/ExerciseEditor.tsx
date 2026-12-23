@@ -2,17 +2,18 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
 import { addSet, parseNumber, removeAt, replaceAt } from '../lib/routineEdit'
 import type { ExerciseTemplate, RoutineEditExercise } from '../lib/types'
 import { SetRow } from './SetRow'
+import { ExerciseName } from '../components/ExerciseName'
 
 /** One exercise of the routine: rest, superset, notes (one per line) and its sets. */
-export function ExerciseEditor({ exercise, template, first, last, onChange, onMove, onRemove }: {
-  exercise: RoutineEditExercise; template: ExerciseTemplate | undefined; first: boolean; last: boolean
+export function ExerciseEditor({ exercise, position, template, first, last, onChange, onMove, onRemove }: {
+  exercise: RoutineEditExercise; position: number; template: ExerciseTemplate | undefined; first: boolean; last: boolean
   onChange: (exercise: RoutineEditExercise) => void; onMove: (by: -1 | 1) => void; onRemove: () => void
 }) {
   const name = exercise.title ?? exercise.templateId
   return (
     <section className="exercise-editor" aria-label={name}>
       <div className="panel-head">
-        <h3>{name}</h3>
+        <h3><span className="ex-index" aria-hidden="true">{position}</span><ExerciseName title={name} /></h3>
         <span className="row-actions">
           <button className="btn btn-ghost btn-icon" type="button" aria-label={`Sposta su ${name}`} disabled={first} onClick={() => onMove(-1)}>
             <ArrowUp size={16} aria-hidden="true" />
