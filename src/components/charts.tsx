@@ -11,6 +11,7 @@ export const SERIES_COLORS = ['#111111', '#1151ff', '#007d48', '#ed1aa0', '#0a72
 
 const axis = { stroke: MUTE, fontSize: 12, tickLine: false, axisLine: { stroke: GRID } } as const
 const tooltipStyle = { border: `1px solid ${GRID}`, borderRadius: 12, boxShadow: 'none', fontSize: 13 }
+const tooltipItemStyle = { color: INK }
 
 export interface SeriesPoint { label: string; value: number }
 
@@ -57,9 +58,9 @@ export function StackedBars({ data, keys, labelOf, unit }: {
         <CartesianGrid vertical={false} stroke={GRID} />
         <XAxis dataKey="label" {...axis} />
         <YAxis {...axis} width={48} />
-        <Tooltip cursor={{ fill: '#f5f5f5' }} contentStyle={tooltipStyle}
+        <Tooltip cursor={{ fill: '#f5f5f5' }} contentStyle={tooltipStyle} itemStyle={tooltipItemStyle}
           formatter={(value, name) => [`${formatNumber(Number(value))} ${unit}`.trim(), labelOf(String(name))]} />
-        <Legend formatter={(name) => labelOf(String(name))} iconType="circle" wrapperStyle={{ fontSize: 12 }} />
+        <Legend formatter={(name) => <span style={{ color: INK }}>{labelOf(String(name))}</span>} iconType="circle" wrapperStyle={{ fontSize: 12 }} />
         {keys.map((key, index) => (
           <Bar key={key} dataKey={key} stackId="muscle" fill={SERIES_COLORS[index % SERIES_COLORS.length]} />
         ))}

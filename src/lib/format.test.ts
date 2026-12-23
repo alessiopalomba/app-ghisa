@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { formatDuration, formatRest, formatSet, formatVolume } from './format'
+import { formatDate, formatDuration, formatRest, formatSet, formatVolume } from './format'
 
 describe('format', () => {
   it('shows large volumes in tonnes and small ones in kilos', () => {
     expect(formatVolume(57664)).toBe('57,7 t')
     expect(formatVolume(945)).toBe('945 kg')
+  })
+  it('shows a calendar day as that day whatever the time zone', () => {
+    expect(formatDate('2026-11-16')).toContain('16')
+  })
+  it('groups thousands also on four digits', () => {
+    expect(formatVolume(8764)).toBe('8.764 kg')
   })
   it('formats durations and timers', () => {
     expect(formatDuration(0)).toBe('–')

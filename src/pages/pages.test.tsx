@@ -77,7 +77,7 @@ describe('App', () => {
     render(<MemoryRouter><App /></MemoryRouter>)
 
     expect(await screen.findByText('Allenamenti', { selector: '.kpi-label' })).toBeInTheDocument()
-    expect(screen.getByText('2345 kg')).toBeInTheDocument()
+    expect(screen.getByText('2.345 kg')).toBeInTheDocument()
     expect(screen.getByText('ogni 7 giorni')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('link', { name: 'Esercizi' }))
