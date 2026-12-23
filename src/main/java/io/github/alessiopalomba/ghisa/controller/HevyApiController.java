@@ -56,8 +56,8 @@ public class HevyApiController {
 
     /** One routine, as Hevy has it now. */
     public HevyResourceDto fetchRoutine(String routineId) {
-        String path = HEVY_ROUTINES_PATH + "/" + routineId;
-        return responseMapper.routine(path, httpClient.get(path));
+        String path = HEVY_ROUTINES_PATH + "/{id}";
+        return responseMapper.routine(path, httpClient.get(path, routineId));
     }
 
     /** The body of a routine update, for the caller to record before sending it (ADR 0018). */
@@ -70,8 +70,8 @@ public class HevyApiController {
      * this class can send (ADR 0015); the caller checks the write flag and the user's confirmation first.
      */
     public HevyResourceDto updateRoutine(String routineId, String body) {
-        String path = HEVY_ROUTINES_PATH + "/" + routineId;
-        return responseMapper.routine(path, httpClient.put(path, body));
+        String path = HEVY_ROUTINES_PATH + "/{id}";
+        return responseMapper.routine(path, httpClient.put(path, body, routineId));
     }
 
     /** Every body measurement of the user, all pages. */

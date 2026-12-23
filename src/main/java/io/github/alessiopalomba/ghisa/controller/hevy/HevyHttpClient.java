@@ -48,14 +48,17 @@ public class HevyHttpClient {
                 .exchange((request, res) -> response(res)));
     }
 
-    /** Body of one object, e.g. {@code /v1/routines/{id}}, as text. */
-    public String get(String path) {
-        return withRetry(path, () -> restClient.get().uri(path).exchange((request, res) -> response(res)));
+    /**
+     * Body of one object, as text. The path is a template such as {@code /v1/routines/{id}}: the variables are encoded
+     * into one path segment each, so a value can never add or climb path segments.
+     */
+    public String get(String path, String... uriVariables) {
+        return withRetry(path, () -> restClient.get().uri(path, (Object[]) uriVariables).exchange((request, res) -> response(res)));
     }
 
     /** Replaces an object with the given JSON and returns Hevy's answer as text. Not for creations: they are not repeatable. */
-    public String put(String path, String jsonBody) {
-        return withRetry(path, () -> restClient.method(HttpMethod.PUT).uri(path)
+    public String put(String path, String jsonBody, String... uriVariables) {
+        return withRetry(path, () -> restClient.method(HttpMethod.PUT).uri(path, (Object[]) uriVariables)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(jsonBody)
                 .exchange((request, res) -> response(res)));

@@ -142,6 +142,20 @@ class HevyRoutineWriteContractTests {
     }
 
     @Test
+    void anIdWithPathCharactersStaysOneSegmentOfTheUrl() {
+        HevyApiController controller = controller(5);
+        server.expect(requestTo(BASE + "/v1/routines/..%2Fadmin")).andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess("{\"routine\": " + ROUTINE + "}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(BASE + "/v1/routines/a%3Fb%23c")).andExpect(method(HttpMethod.PUT))
+                .andRespond(withSuccess("{\"routine\": " + ROUTINE + "}", MediaType.APPLICATION_JSON));
+
+        controller.fetchRoutine("../admin");
+        controller.updateRoutine("a?b#c", "{}");
+
+        server.verify();
+    }
+
+    @Test
     void aMissingRoutineIsA404() {
         HevyApiController controller = controller(5);
         server.expect(requestTo(ROUTINE_URL)).andRespond(withStatus(HttpStatus.NOT_FOUND));
