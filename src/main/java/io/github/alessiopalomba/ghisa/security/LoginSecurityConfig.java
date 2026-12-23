@@ -53,7 +53,10 @@ class LoginSecurityConfig {
     /** Behind a proxy the app may not know its own public address: when it is configured, use that one. */
     static String returnAddress(String publicUrl) {
         String path = "/api/auth/callback/{registrationId}";
-        String base = publicUrl == null ? "" : publicUrl.strip().replaceAll("/+$", "");
+        String base = publicUrl == null ? "" : publicUrl.strip();
+        while (base.endsWith("/")) {
+            base = base.substring(0, base.length() - 1);
+        }
         return (base.isEmpty() ? "{baseUrl}" : base) + path;
     }
 
