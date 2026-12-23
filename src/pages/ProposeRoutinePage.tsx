@@ -1,0 +1,79 @@
+import { Sparkles } from 'lucide-react'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Loaded, PageTitle, Panel } from '../components/ui'
+import { sendJson } from '../lib/api'
+import type { ExerciseTemplate, RoutineEdit, RoutineProposal } from '../lib/types'
+import { useApi } from '../lib/useApi'
+import { RoutineEditor } from './RoutineEditor'
+
+const DEFAULT_REQUEST = 'Proponi una scheda adatta a come sto andando, tenendo conto dei miei infortuni.'
+
+/** Ask Claude for a routine, read the draft, edit it, review the changes and create it on Hevy. */
+export function ProposeRoutinePage() {
+  const templates = useApi<ExerciseTemplate[]>('/api/exercise-templates')
+  const [request, setRequest] = useState(DEFAULT_REQUEST)
+  const [asking, setAsking] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [proposal, setProposal] = useState<{ id: number; data: RoutineProposal } | null>(null)
+  const [created, setCreated] = useState<RoutineEdit | null>(null)
+
+  const ask = (event: React.FormEvent) => {
+    event.preventDefault()
+    setAsking(true)
+    setError(null)
+    setCreated(null)
+    sendJson<RoutineProposal>('POST', '/api/routine-proposals', { request })
+      .then((data) => setProposal({ id: (proposal?.id ?? 0) + 1, data }))
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Errore sconosciuto'))
+      .finally(() => setAsking(false))
+  }
+
+  return (
+    <>
+      <PageTitle title="Nuova scheda con Claude" subtitle="Claude propone una bozza, tu la rivedi e decidi se crearla su Hevy" />
+      <Panel title="Cosa ti serve?">
+        <form className="form" onSubmit={ask}>
+          <label className="field">La tua richiesta
+            <textarea className="input" rows={3} maxLength={1000} required value={request} onChange={(e) => setRequest(e.target.value)} />
+          </label>
+          {error && <p className="state state-error" role="alert">{error}</p>}
+          <div className="form-actions">
+            <button className="btn" type="submit" disabled={asking || request.trim() === ''}>
+              <Sparkles size={16} aria-hidden="true" />{asking ? 'Claude sta pensando…' : proposal ? 'Chiedi un\'altra proposta' : 'Chiedi a Claude'}
+            </button>
+            <Link className="btn btn-ghost" to="/schede">Torna alle schede</Link>
+          </div>
+        </form>
+      </Panel>
+      {created && (
+        <p className="state state-ok" role="status">
+          Scheda «{created.title}» creata anche su Hevy. <Link className="link" to="/schede">Vai alle schede</Link>
+        </p>
+      )}
+      {proposal && !created && (
+        <>
+          <Panel title="La proposta di Claude">
+            <p>{proposal.data.rationale}</p>
+            {proposal.data.unmatched.length > 0 && (
+              <p className="state" role="status">
+                Claude ha nominato esercizi che non trovo nell'elenco e che ho lasciato fuori: {proposal.data.unmatched.join(', ')}.
+                Cercali e aggiungili a mano qui sotto.
+              </p>
+            )}
+            <p className="mute fineprint">
+              È una bozza di un assistente, non un consiglio medico: controllala, soprattutto se hai un infortunio. Nulla è
+              salvato finché non premi «Crea su Hevy».
+            </p>
+          </Panel>
+          <Loaded state={templates}>
+            {(list) => (
+              <RoutineEditor key={proposal.id} mode="create" templates={list} onSaved={setCreated}
+                original={{ id: '', title: proposal.data.title, updatedAt: '', exercises: proposal.data.exercises }} />
+            )}
+          </Loaded>
+        </>
+      )}
+    </>
+  )
+}

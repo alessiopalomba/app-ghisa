@@ -1,4 +1,4 @@
-import { Pencil, RefreshCw } from 'lucide-react'
+import { Pencil, RefreshCw, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Empty, Loaded, PageTitle, Panel } from '../components/ui'
@@ -38,6 +38,9 @@ export function RoutinesPage() {
   return (
     <>
       <PageTitle title="Schede" subtitle="Le tue routine come sono ora su Hevy: modificale da qui e cambiano anche lì" />
+      <div className="panel-actions">
+        <Link className="btn" to="/schede/nuova"><Sparkles size={16} aria-hidden="true" />Nuova scheda con Claude</Link>
+      </div>
       <SyncNow onDone={() => setReload((n) => n + 1)} />
       <Loaded state={routines}>
         {(list) => list.length === 0 ? <Empty>Nessuna scheda salvata.</Empty> : (
