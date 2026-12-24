@@ -1,5 +1,6 @@
-import { ArrowLeft, CloudCheck, Folder, HardDrive } from 'lucide-react'
+import { ArrowLeft, CloudCheck, Eye, EyeOff, Folder, HardDrive, Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { ConfirmAction } from '../components/ConfirmAction'
 import { ExerciseName } from '../components/ExerciseName'
 import { Empty, Loaded, PageTitle, Panel } from '../components/ui'
 import { formatDate, formatRest } from '../lib/format'
@@ -33,7 +34,9 @@ export function ArchivePage() {
               <Panel key={entry.id} title={entry.title}
                 actions={entry.movedOnHevy
                   ? <span className="chip-static"><CloudCheck size={14} aria-hidden="true" />&nbsp;Anche su Hevy, in «Archivio»</span>
-                  : <span className="chip-static"><HardDrive size={14} aria-hidden="true" />&nbsp;Solo la copia in Ghisa</span>}>
+                  : entry.hiddenInGhisa
+                    ? <span className="chip-static"><EyeOff size={14} aria-hidden="true" />&nbsp;Nascosta in Ghisa, su Hevy è dov'era</span>
+                    : <span className="chip-static"><HardDrive size={14} aria-hidden="true" />&nbsp;Solo la copia in Ghisa</span>}>
                 <p className="mute">Archiviata il {formatDate(entry.archivedAt)}</p>
                 <table className="table">
                   <thead><tr><th>#</th><th>Esercizio</th><th className="num">Serie</th><th className="num">Recupero</th></tr></thead>
@@ -48,6 +51,15 @@ export function ArchivePage() {
                     ))}
                   </tbody>
                 </table>
+                {entry.hiddenInGhisa && !entry.movedOnHevy ? (
+                  <ConfirmAction method="DELETE" path={`/api/routine-archive/${entry.id}`} icon={Eye} label="Mostra di nuovo tra le schede"
+                    question="Tolgo la copia dall'archivio e la scheda ricompare tra le schede di Ghisa. Su Hevy non cambia niente."
+                    confirm="Sì, mostrala" />
+                ) : (
+                  <ConfirmAction method="DELETE" path={`/api/routine-archive/${entry.id}`} icon={Trash2} label="Cancella la copia"
+                    question={`Cancello per sempre la copia di «${entry.title}» dall'archivio di Ghisa. Non si può recuperare. Su Hevy non cambia niente${entry.movedOnHevy ? ': la scheda resta nella cartella «Archivio»' : ''}.`}
+                    confirm="Sì, cancella per sempre" />
+                )}
               </Panel>
             ))}
               </section>

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { RoutinesPage } from './RoutinesPage'
 
 const routine = (id: string, title: string, folderId: number | null) => ({ id, title, folderId, exercises: [] })
-const routines = [routine('r-1', 'Gambe A', 7), routine('r-2', 'Spinta', 7), routine('r-3', 'Vecchia', 42), routine('r-4', 'Libera', null)]
+const routines = [routine('r-1', 'Gambe A', 7), routine('r-2', 'Spinta', 7), routine('r-3', 'Vecchia', 42), routine('r-4', 'Libera', null), routine('r-5', 'Nascosta', null), routine('r-6', 'Persa', 42)]
 const folders = [{ id: 7, title: 'Rientro', index: 0 }, { id: 42, title: 'Archivio', index: 1 }]
 const plan = {
   id: 'p-1', name: 'Anno', goal: null, daysPerWeek: 4, startsOn: '2026-12-01', endsOn: '2027-01-01', status: 'ACTIVE',
@@ -15,7 +15,8 @@ const plan = {
   ],
 }
 let withPlan = false
-const archived = [{ id: 'a-1', routineId: 'r-3', title: 'Vecchia', folderTitle: 'Vecchio', archivedAt: '2026-12-24T10:00:00Z', movedOnHevy: true, exercises: [] }]
+const archived = [{ id: 'a-1', routineId: 'r-3', title: 'Vecchia', folderTitle: 'Vecchio', archivedAt: '2026-12-24T10:00:00Z', movedOnHevy: true, hiddenInGhisa: false, exercises: [] },
+  { id: 'a-2', routineId: 'r-5', title: 'Nascosta', folderTitle: null, archivedAt: '2026-12-24T10:00:00Z', movedOnHevy: false, hiddenInGhisa: true, exercises: [] }]
 
 function backend() {
   withPlan = false
@@ -66,5 +67,29 @@ describe('routines page', () => {
     expect(screen.getByRole('heading', { name: 'Libera' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Spinta' })).not.toBeInTheDocument()
     expect(screen.getByText(/ti mostro le schede della fase «Volume»/)).toBeInTheDocument()
+  })
+})
+
+describe('routines page: hide', () => {
+  it('does not list a routine hidden in Ghisa nor one left in the Archivio folder of Hevy', async () => {
+    backend()
+    render(<MemoryRouter><RoutinesPage /></MemoryRouter>)
+
+    expect(await screen.findByRole('heading', { name: 'Gambe A' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Nascosta' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Persa' })).not.toBeInTheDocument()
+  })
+
+  it('hides a routine only after the user confirms, and says Hevy is not touched', async () => {
+    const calls = backend()
+    const user = userEvent.setup()
+    render(<MemoryRouter><RoutinesPage /></MemoryRouter>)
+
+    await user.click((await screen.findAllByRole('button', { name: 'Nascondi' }))[0])
+    expect(screen.getByText(/Su Hevy la scheda resta dov'è/)).toBeInTheDocument()
+    expect(calls.some((c) => c.url.endsWith('/hide'))).toBe(false)
+    await user.click(screen.getByRole('button', { name: 'Sì, nascondila' }))
+
+    await vi.waitFor(() => expect(calls.filter((c) => c.method === 'POST' && c.url === '/api/routines/r-1/hide')).toHaveLength(1))
   })
 })

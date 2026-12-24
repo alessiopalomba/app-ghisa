@@ -112,7 +112,7 @@ export interface RoutineArchiveItem { routineId: string; title: string; movedOnH
 export interface RoutineArchiveResult { folderId: number | null; routines: RoutineArchiveItem[] }
 /** A copy kept in Ghisa when a phase was archived. */
 export interface RoutineArchiveEntry {
-  id: string; routineId: string; title: string; folderTitle: string | null; archivedAt: string; movedOnHevy: boolean; exercises: RoutineEditExercise[]
+  id: string; routineId: string; title: string; folderTitle: string | null; archivedAt: string; movedOnHevy: boolean; hiddenInGhisa: boolean; exercises: RoutineEditExercise[]
 }
 export interface RoutineEdit { id: string; title: string | null; updatedAt: string; exercises: RoutineEditExercise[] }
 
