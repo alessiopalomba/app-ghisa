@@ -1,10 +1,17 @@
-import { ArrowLeft, CloudCheck, HardDrive } from 'lucide-react'
+import { ArrowLeft, CloudCheck, Folder, HardDrive } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { ExerciseName } from '../components/ExerciseName'
 import { Empty, Loaded, PageTitle, Panel } from '../components/ui'
 import { formatDate, formatRest } from '../lib/format'
 import type { RoutineArchiveEntry } from '../lib/types'
 import { useApi } from '../lib/useApi'
+
+/** The copies grouped by the Hevy folder they came from, the newest folder first. */
+function groupByFolderTitle(list: RoutineArchiveEntry[]): [string, RoutineArchiveEntry[]][] {
+  const groups = new Map<string, RoutineArchiveEntry[]>()
+  for (const entry of list) groups.set(entry.folderTitle ?? 'Senza cartella', [...(groups.get(entry.folderTitle ?? 'Senza cartella') ?? []), entry])
+  return [...groups.entries()]
+}
 
 /** The routines of finished phases: the copy Ghisa kept, whether or not Hevy has moved them to its Archivio folder. */
 export function ArchivePage() {
@@ -18,7 +25,11 @@ export function ArchivePage() {
       <Loaded state={archive}>
         {(list) => list.length === 0 ? <Empty>Nessuna scheda in archivio. Si archivia dalla pagina Piano, quando una fase è finita.</Empty> : (
           <div className="stack">
-            {list.map((entry) => (
+            {groupByFolderTitle(list).map(([folder, entries]) => (
+              <section key={folder} className="stack folder-group" aria-label={folder}>
+                <h2 className="folder-title"><Folder size={20} aria-hidden="true" />{folder}
+                  <span className="mute">{entries.length === 1 ? '1 scheda' : `${entries.length} schede`}</span></h2>
+            {entries.map((entry) => (
               <Panel key={entry.id} title={entry.title}
                 actions={entry.movedOnHevy
                   ? <span className="chip-static"><CloudCheck size={14} aria-hidden="true" />&nbsp;Anche su Hevy, in «Archivio»</span>
@@ -38,6 +49,8 @@ export function ArchivePage() {
                   </tbody>
                 </table>
               </Panel>
+            ))}
+              </section>
             ))}
           </div>
         )}
