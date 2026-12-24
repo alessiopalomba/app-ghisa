@@ -198,6 +198,39 @@ class RoutineArchiveControllerTests {
         hevy.server().verify();
     }
 
+    private void storeFolder(long id, String title) {
+        resources.storeOne(HevyResourceKind.ROUTINE_FOLDER, new HevyResourceDto(String.valueOf(id), null,
+                "{\"id\": " + id + ", \"title\": \"" + title + "\", \"index\": 0}"));
+    }
+
+    @Test
+    void aWholeFolderIsArchivedAndTheCopiesRememberItsName() throws Exception {
+        storeFolder(7, "Rientro");
+        hevyCreatesTheArchiveFolder(42);
+        hevyHasTheRoutineInFolder(7);
+        hevyMovesTheRoutine(42);
+
+        HttpResponse<String> response = send("POST", "/api/routine-folders/7/archive", null);
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        hevy.server().verify();
+        assertThat(JSON.readTree(response.body()).path("routines").get(0).path("movedOnHevy").asBoolean()).isTrue();
+        assertThat(jdbc.sql("SELECT folder_title FROM routine_archive").query(String.class).single()).isEqualTo("Rientro");
+        assertThat(JSON.readTree(send("GET", "/api/routine-archive", null).body()).get(0).path("folderTitle").asString()).isEqualTo("Rientro");
+    }
+
+    @Test
+    void anUnknownEmptyOrArchiveFolderIsRefusedAndNothingIsSent() throws Exception {
+        storeFolder(8, "Vuota");
+        storeFolder(42, "Archivio");
+
+        assertThat(send("POST", "/api/routine-folders/99/archive", null).statusCode()).as("unknown").isEqualTo(404);
+        assertThat(send("POST", "/api/routine-folders/8/archive", null).statusCode()).as("no routines").isEqualTo(404);
+        assertThat(send("POST", "/api/routine-folders/42/archive", null).statusCode()).as("the archive itself").isEqualTo(400);
+        assertThat(copies()).isZero();
+        hevy.server().verify();
+    }
+
     private HttpResponse<String> send(String method, String path, String body) throws Exception {
         HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
                 .header("Cookie", "XSRF-TOKEN=t").header("X-XSRF-TOKEN", "t");
