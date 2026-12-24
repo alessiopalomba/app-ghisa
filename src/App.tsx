@@ -1,4 +1,3 @@
-import { Activity, CalendarDays, CalendarRange, ClipboardList, Dumbbell, HeartPulse, LayoutDashboard, Ruler, Sparkles, Sun, type LucideIcon } from 'lucide-react'
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { LogoutButton } from './components/AuthGate'
 import { ThemeToggle } from './components/ThemeToggle'
@@ -17,21 +16,14 @@ import { RoutinesPage } from './pages/RoutinesPage'
 import { SummaryPage } from './pages/SummaryPage'
 import { WorkoutPage } from './pages/WorkoutPage'
 import { WorkoutsPage } from './pages/WorkoutsPage'
-
-export const SECTIONS: { to: string; label: string; icon: LucideIcon }[] = [
-  { to: '/', label: 'Oggi', icon: Sun },
-  { to: '/panoramica', label: 'Panoramica', icon: LayoutDashboard },
-  { to: '/allenamenti', label: 'Allenamenti', icon: CalendarDays },
-  { to: '/esercizi', label: 'Esercizi', icon: Dumbbell },
-  { to: '/muscoli', label: 'Muscoli', icon: Activity },
-  { to: '/piano', label: 'Piano', icon: CalendarRange },
-  { to: '/schede', label: 'Schede', icon: ClipboardList },
-  { to: '/corpo', label: 'Corpo', icon: Ruler },
-  { to: '/infortuni', label: 'Infortuni', icon: HeartPulse },
-  { to: '/chiedi', label: 'Chiedi a Claude', icon: Sparkles },
-]
+import { TabBar } from './components/TabBar'
+import { SECTIONS } from './lib/sections'
+import { useSwipeTabs } from './lib/swipe'
+import { useTableLabels } from './lib/tableLabels'
 
 export function App() {
+  useSwipeTabs()
+  useTableLabels()
   return (
     <>
       <nav className="nav" aria-label="Sezioni">
@@ -67,6 +59,7 @@ export function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
+      <TabBar />
     </>
   )
 }
