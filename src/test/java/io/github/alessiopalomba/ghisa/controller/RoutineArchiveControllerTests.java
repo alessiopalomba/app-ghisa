@@ -231,6 +231,90 @@ class RoutineArchiveControllerTests {
         hevy.server().verify();
     }
 
+    /** A plan of two phases with the routine linked to the first one; returns the plan. */
+    private JsonNode twoPhasePlan() throws Exception {
+        JsonNode plan = JSON.readTree(send("POST", "/api/plans", "{\"name\": \"Due\", \"goal\": \"massa\", \"daysPerWeek\": 4, \"phases\": ["
+                + "{\"kind\": \"ACCUMULATION\", \"name\": \"A\", \"weeks\": 4, \"notes\": \"n\"}, "
+                + "{\"kind\": \"DELOAD\", \"name\": \"B\", \"weeks\": 1, \"notes\": \"n\"}]}").body());
+        send("POST", "/api/plans/" + plan.path("id").asString() + "/phases/" + plan.path("phases").get(0).path("id").asString() + "/routines",
+                "{\"routineId\": \"" + RoutineTestData.ID + "\"}");
+        return plan;
+    }
+
+    private JsonNode activePlan() throws Exception {
+        return JSON.readTree(send("GET", "/api/plans/active", null).body());
+    }
+
+    @Test
+    void passingOnArchivesThePhaseThenClosesItAndTheNextOneStartsTomorrow() throws Exception {
+        JsonNode plan = twoPhasePlan();
+        hevyCreatesTheArchiveFolder(42);
+        hevyHasTheRoutineInFolder(7);
+        hevyMovesTheRoutine(42);
+
+        HttpResponse<String> response = send("POST", "/api/plans/" + plan.path("id").asString() + "/advance", null);
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        hevy.server().verify();
+        JsonNode answer = JSON.readTree(response.body());
+        assertThat(answer.path("advanced").asBoolean()).isTrue();
+        assertThat(answer.path("archive").path("routines").get(0).path("movedOnHevy").asBoolean()).isTrue();
+        JsonNode phases = activePlan().path("phases");
+        assertThat(phases.get(0).path("state").asString()).isEqualTo("ENDED");
+        assertThat(phases.get(0).path("endsOn").asString()).isEqualTo(java.time.LocalDate.now(java.time.ZoneId.of("Europe/Rome")).toString());
+        assertThat(phases.get(1).path("state").asString()).isEqualTo("UPCOMING");
+        assertThat(phases.get(1).path("startsOn").asString()).isEqualTo(java.time.LocalDate.now(java.time.ZoneId.of("Europe/Rome")).plusDays(1).toString());
+        assertThat(copies()).isEqualTo(1);
+        java.util.List<String> codes = new java.util.ArrayList<>();
+        JSON.readTree(send("GET", "/api/summary", null).body()).path("signals").forEach(sig -> codes.add(sig.path("code").asString()));
+        assertThat(codes).as("the next phase is announced").contains("PHASE_STARTING");
+    }
+
+    @Test
+    void ifTheMoveFailsThePhaseStaysTheOneFollowed() throws Exception {
+        JsonNode plan = twoPhasePlan();
+        hevyCreatesTheArchiveFolder(42);
+        hevyHasTheRoutineInFolder(7);
+        hevy.server().expect(requestTo(ROUTINE_URL)).andExpect(method(HttpMethod.PUT)).andRespond(withStatus(HttpStatus.BAD_REQUEST));
+
+        JsonNode answer = JSON.readTree(send("POST", "/api/plans/" + plan.path("id").asString() + "/advance", null).body());
+
+        assertThat(answer.path("advanced").asBoolean()).isFalse();
+        assertThat(activePlan().path("phases").get(0).path("state").asString()).isEqualTo("CURRENT");
+        assertThat(copies()).as("the copy is kept").isEqualTo(1);
+    }
+
+    @Test
+    void aRoutineGoneFromHevyDoesNotBlockPassingOn() throws Exception {
+        JsonNode plan = twoPhasePlan();
+        jdbc.sql("DELETE FROM hevy_resource_raw").update();
+
+        JsonNode answer = JSON.readTree(send("POST", "/api/plans/" + plan.path("id").asString() + "/advance", null).body());
+
+        assertThat(answer.path("advanced").asBoolean()).isTrue();
+        assertThat(answer.path("archive").path("routines").get(0).path("gone").asBoolean()).isTrue();
+        assertThat(activePlan().path("phases").get(0).path("state").asString()).isEqualTo("ENDED");
+        hevy.server().verify();
+    }
+
+    @Test
+    void passingOnFromTheLastPhaseEndsThePlan() throws Exception {
+        JsonNode plan = JSON.readTree(send("GET", "/api/plans/active", null).body());
+        jdbc.sql("DELETE FROM hevy_resource_raw").update();
+
+        JsonNode answer = JSON.readTree(send("POST", "/api/plans/" + plan.path("id").asString() + "/advance", null).body());
+
+        assertThat(answer.path("advanced").asBoolean()).isTrue();
+        assertThat(send("GET", "/api/plans/active", null).statusCode()).as("no active plan: the next one is made").isEqualTo(404);
+        assertThat(jdbc.sql("SELECT count(*) FROM training_plan WHERE status = 'ENDED'").query(Long.class).single()).isEqualTo(1);
+    }
+
+    @Test
+    void anUnknownPlanIsNotFoundAndNothingIsSent() throws Exception {
+        assertThat(send("POST", "/api/plans/00000000-0000-0000-0000-000000000009/advance", null).statusCode()).isEqualTo(404);
+        hevy.server().verify();
+    }
+
     private HttpResponse<String> send(String method, String path, String body) throws Exception {
         HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
                 .header("Cookie", "XSRF-TOKEN=t").header("X-XSRF-TOKEN", "t");

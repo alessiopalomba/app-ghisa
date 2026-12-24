@@ -96,12 +96,14 @@ class PlanControllerTests {
     }
 
     @Test
-    void aPlanThatStartedInThePastHasEndedPhases() throws Exception {
+    void aPhaseWhoseWeeksAreOverStaysTheFollowedOneUntilTheUserPassesOn() throws Exception {
         JsonNode created = create(plan("Anno", TODAY.minusWeeks(5), phase("ACCUMULATION", "A", 4), phase("DELOAD", "B", 2)));
 
-        assertThat(created.path("phases").get(0).path("state").asString()).isEqualTo("ENDED");
+        assertThat(created.path("phases").get(0).path("state").asString()).as("planned weeks over, not confirmed").isEqualTo("DUE");
         assertThat(created.path("phases").get(0).path("daysLeft").asInt()).isEqualTo(-8);
-        assertThat(created.path("phases").get(1).path("state").asString()).isEqualTo("CURRENT");
+        assertThat(created.path("phases").get(1).path("state").asString()).isEqualTo("UPCOMING");
+        assertThat(created.path("phases").get(1).path("startsOn").asString()).as("an overdue phase pushes the next one after today")
+                .isEqualTo(TODAY.plusDays(1).toString());
     }
 
     @Test
@@ -193,7 +195,14 @@ class PlanControllerTests {
     void theEntrySummarySaysWhenThePlanIsOver() throws Exception {
         create(plan("Anno", TODAY.minusWeeks(9), phase("ACCUMULATION", "Volume", 4)));
 
-        assertThat(signalCodes()).contains("PLAN_ENDED");
+        assertThat(signalCodes()).contains("PLAN_DUE");
+    }
+
+    @Test
+    void theEntrySummaryAsksToPassOnWhenAPhaseIsDueAndAnnouncesTheNextOne() throws Exception {
+        create(plan("Anno", TODAY.minusWeeks(5), phase("ACCUMULATION", "Volume", 4), phase("DELOAD", "Scarico", 1)));
+
+        assertThat(signalCodes()).contains("PHASE_DUE").doesNotContain("PHASE_ENDING", "PLAN_ENDED");
     }
 
     private HttpResponse<String> send(String method, String path, String json) throws Exception {

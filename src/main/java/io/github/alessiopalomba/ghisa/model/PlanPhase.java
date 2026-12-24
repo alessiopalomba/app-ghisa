@@ -7,6 +7,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -42,6 +43,10 @@ public class PlanPhase {
 
     private String notes;
 
+    /** The day the user passed on from this phase (null: still the one followed, or not started). */
+    @Column(name = "closed_on")
+    private LocalDate closedOn;
+
     /** Comma-separated Hevy routine ids; see the migration. */
     @Column(name = "routine_ids", nullable = false)
     private String routineIds = "";
@@ -59,6 +64,15 @@ public class PlanPhase {
         this.name = input.name().strip();
         this.weeks = input.weeks();
         this.notes = input.notes() == null || input.notes().isBlank() ? null : input.notes().strip();
+    }
+
+    /** The user confirmed passing on: the phase ends that day and the next one starts the day after. */
+    public void close(LocalDate day) {
+        this.closedOn = day;
+    }
+
+    public LocalDate closedOn() {
+        return closedOn;
     }
 
     /** Remembers a routine made for this phase; the same id twice is kept once. */
