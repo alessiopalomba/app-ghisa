@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 
 /** The backend answered, but with an error: unlike a network failure, no hint about the backend being off. */
 class HttpError extends Error {}
@@ -17,6 +17,20 @@ export type ApiState<T> = { status: 'loading' } | { status: 'error'; message: st
  */
 const cache = new Map<string, unknown>()
 
+/** Counts the writes made through the app: every page on screen reloads its data when it changes. */
+let writes = 0
+const listeners = new Set<() => void>()
+const subscribe = (listener: () => void) => {
+  listeners.add(listener)
+  return () => { listeners.delete(listener) }
+}
+
+/** Tells every page on screen that something was written: they reload in the background and keep showing the old data until the new arrives. */
+export function invalidateApi(): void {
+  writes += 1
+  listeners.forEach((listener) => listener())
+}
+
 /** Forgets every answer: after a logout, and between tests. */
 export function clearApiCache(): void {
   cache.clear()
@@ -24,6 +38,7 @@ export function clearApiCache(): void {
 
 /** GET a JSON path of the backend; shows the last answer for it (if any) while it reloads, and reloads when the path or reloadKey changes. */
 export function useApi<T>(path: string, reloadKey = 0): ApiState<T> {
+  const written = useSyncExternalStore(subscribe, () => writes)
   const [state, setState] = useState<ApiState<T>>(() => (cache.has(path) ? { status: 'ok', data: cache.get(path) as T } : { status: 'loading' }))
   useEffect(() => {
     let cancelled = false
@@ -52,6 +67,6 @@ export function useApi<T>(path: string, reloadKey = 0): ApiState<T> {
     return () => {
       cancelled = true
     }
-  }, [path, reloadKey])
+  }, [path, reloadKey, written])
   return state
 }

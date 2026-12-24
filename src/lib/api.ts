@@ -1,4 +1,5 @@
 import { csrfHeaders } from './csrf'
+import { invalidateApi } from './useApi'
 
 /** What the user is told when the backend answers with an error. Messages the backend wrote for the user win. */
 const FALLBACK: Record<number, string> = {
@@ -11,10 +12,10 @@ const FALLBACK: Record<number, string> = {
 }
 
 /** Sends JSON to the backend and returns the JSON answer. Errors carry a message the user can read. */
-export async function sendJson<T>(method: 'POST' | 'PUT', path: string, body: unknown): Promise<T> {
+export async function sendJson<T>(method: 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
   let response: Response
   try {
-    response = await fetch(path, { method, headers: { 'Content-Type': 'application/json', ...csrfHeaders() }, body: JSON.stringify(body) })
+    response = await fetch(path, { method, headers: { 'Content-Type': 'application/json', ...csrfHeaders() }, body: body === undefined ? undefined : JSON.stringify(body) })
   } catch {
     throw new Error('Il backend non risponde: è acceso su 127.0.0.1:8080?')
   }
@@ -23,7 +24,9 @@ export async function sendJson<T>(method: 'POST' | 'PUT', path: string, body: un
     throw new Error('Sessione scaduta: accedi di nuovo.')
   }
   if (!response.ok) throw new Error(await errorMessage(response))
-  return response.json() as Promise<T>
+  // A write changes what the pages show; asking Claude or computing a proposal does not.
+  if (!/\/(chat|advice)$|proposals$/.test(path)) invalidateApi()
+  return (response.status === 204 ? undefined : await response.json()) as T
 }
 
 async function errorMessage(response: Response): Promise<string> {

@@ -125,7 +125,7 @@ describe('Oggi and Infortuni pages', () => {
     expect(JSON.parse(post.body!)).toMatchObject({
       bodyArea: 'ginocchio sinistro', muscleGroups: ['shoulders'], estimatedRecoveryDays: 10, estimateSource: 'DOCTOR',
     })
-    await waitFor(() => expect(calls.filter((c) => c.method === 'GET' && c.path === '/api/injuries')).toHaveLength(2))
+    await waitFor(() => expect(calls.filter((c) => c.method === 'GET' && c.path === '/api/injuries').length).toBeGreaterThanOrEqual(2))
   })
 
   it('shows why the backend refused and keeps the form open', async () => {
