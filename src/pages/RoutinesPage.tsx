@@ -85,7 +85,7 @@ export function RoutinesPage() {
                       confirm="Sì, nascondila" />
                   </>
                 )}>
-                <table className="table">
+                <table className="table table-compact">
                   <thead><tr><th>#</th><th>Esercizio</th><th className="num">Serie</th><th className="num">Recupero</th><th>Note</th></tr></thead>
                   <tbody>
                     {routine.exercises.map((exercise) => (

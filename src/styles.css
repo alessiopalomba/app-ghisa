@@ -249,6 +249,13 @@ svg { flex-shrink: 0; }
   .table td:first-child { justify-content: flex-start; text-align: left; font-weight: 600; padding-bottom: 6px; }
   .table td:empty { display: none; }
   .table-scroll, .scroll { overflow: visible; }
+  /* A routine's exercises: the name on its own line, then sets and rest side by side, instead of three lines per exercise. */
+  .table-compact tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; }
+  .table-compact td:first-child { display: none; }
+  .table-compact td:nth-child(2) { flex: 1 1 100%; justify-content: flex-start; text-align: left; font-weight: 600; padding-bottom: 0; }
+  .table-compact td:nth-child(2)::before { display: none; }
+  .table-compact td.num { flex: 0 0 auto; gap: 6px; }
+  .table-compact td:nth-child(5) { flex: 1 1 100%; justify-content: flex-start; text-align: left; }
   .input-num { width: 100%; max-width: 132px; }
   .range { flex-wrap: nowrap; }
 
