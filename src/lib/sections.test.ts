@@ -5,7 +5,12 @@ describe('swipeTarget', () => {
     expect(swipeTarget('/', 1)).toBe('/piano')
     expect(swipeTarget('/piano', 1)).toBe('/schede')
     expect(swipeTarget('/chiedi', 1)).toBe('/panoramica')
-    expect(swipeTarget('/muscoli', -1)).toBe('/esercizi')
+    expect(swipeTarget('/esercizi', -1)).toBe('/panoramica')
+  })
+
+  it('treats the sub-views of Progressi as the section itself', () => {
+    expect(swipeTarget('/allenamenti', 1)).toBe('/esercizi')
+    expect(swipeTarget('/muscoli', -1)).toBe('/chiedi')
   })
 
   it('stops at the two ends, like iOS tabs', () => {
@@ -21,7 +26,7 @@ describe('swipeTarget', () => {
 
   it('reaches every section exactly once', () => {
     const seen = [...TABS, ...MORE].map((s) => s.to)
-    expect(new Set(seen).size).toBe(10)
+    expect(new Set(seen).size).toBe(8)
   })
 })
 
@@ -32,5 +37,7 @@ describe('isInMore', () => {
     expect(isInMore('/schede')).toBe(false)
     expect(isInMore('/')).toBe(false)
     expect(isInMore('/esercizi-extra')).toBe(false)
+    expect(isInMore('/muscoli')).toBe(true)
+    expect(isInMore('/allenamenti')).toBe(true)
   })
 })

@@ -1,3 +1,4 @@
+import { ProgressSwitch } from '../components/ProgressSwitch'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Chips, Empty, Loaded, PageTitle } from '../components/ui'
@@ -14,6 +15,7 @@ export function WorkoutsPage() {
   return (
     <>
       <PageTitle title="Allenamenti" subtitle="Tutte le sedute, dalla più recente" />
+      <ProgressSwitch />
       <Loaded state={workouts}>
         {(list) => <WorkoutList list={list} title={title} onTitle={setTitle} />}
       </Loaded>
