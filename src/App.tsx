@@ -1,5 +1,7 @@
-import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { LogoutButton } from './components/AuthGate'
+import { ErrorBoundary } from './components/ErrorBoundary'
+import { OfflineBanner } from './components/OfflineBanner'
 import { ThemeToggle } from './components/ThemeToggle'
 import { ArchivePage } from './pages/ArchivePage'
 import { ChatPage } from './pages/ChatPage'
@@ -7,6 +9,7 @@ import { ExercisePage } from './pages/ExercisePage'
 import { ExercisesPage } from './pages/ExercisesPage'
 import { MeasurementsPage } from './pages/MeasurementsPage'
 import { MusclesPage } from './pages/MusclesPage'
+import { NotFoundPage } from './pages/NotFoundPage'
 import { InjuriesPage } from './pages/InjuriesPage'
 import { OverviewPage } from './pages/OverviewPage'
 import { PlanPage } from './pages/PlanPage'
@@ -41,7 +44,9 @@ export function App() {
         <ThemeToggle />
         <LogoutButton />
       </nav>
+      <OfflineBanner />
       <main className="main">
+        <ErrorBoundary key={pathname}>
         <Routes>
           <Route path="/" element={<SummaryPage />} />
           <Route path="/panoramica" element={<OverviewPage />} />
@@ -59,8 +64,9 @@ export function App() {
           <Route path="/corpo" element={<MeasurementsPage />} />
           <Route path="/infortuni" element={<InjuriesPage />} />
           <Route path="/chiedi" element={<ChatPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
+        </ErrorBoundary>
       </main>
       <TabBar />
     </>

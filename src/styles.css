@@ -338,3 +338,10 @@ svg { flex-shrink: 0; }
 .plan-actions { display: grid; gap: 12px; margin-top: 24px; }
 .plan-actions .form-actions { margin: 0; }
 .signal .link { padding: 10px 0; }
+
+/* Not found, crash and offline notices. */
+.notice h2 { margin: 0 0 8px; }
+.notice .form-actions { margin-top: 16px; }
+.offline-banner { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: var(--bad-tint); color: var(--bad); font-size: 14px; }
+.offline-banner span { flex: 1; }
+.offline-banner button { min-height: 32px; padding: 0 12px; border: 1px solid currentColor; border-radius: 9999px; background: none; color: inherit; font: inherit; cursor: pointer; }

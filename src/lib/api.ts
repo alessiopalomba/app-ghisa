@@ -17,7 +17,7 @@ export async function sendJson<T>(method: 'POST' | 'PUT' | 'DELETE', path: strin
   try {
     response = await fetch(path, { method, headers: { 'Content-Type': 'application/json', ...csrfHeaders() }, body: body === undefined ? undefined : JSON.stringify(body) })
   } catch {
-    throw new Error('Il backend non risponde: è acceso su 127.0.0.1:8080?')
+    throw new Error('Il backend non risponde: controlla la connessione e riprova.')
   }
   if (response.status === 401) {
     window.location.reload() // the session is over: the login page takes over (ADR 0021)

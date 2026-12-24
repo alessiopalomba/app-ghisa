@@ -60,7 +60,7 @@ export function useApi<T>(path: string, reloadKey = 0): ApiState<T> {
         if (!cancelled && !stale) {
           setState({
             status: 'error',
-            message: error instanceof HttpError ? error.message : 'Il backend non risponde: è acceso su 127.0.0.1:8080?',
+            message: error instanceof HttpError ? error.message : 'Il backend non risponde: controlla la connessione e riprova.',
           })
         }
       })
