@@ -30,6 +30,9 @@ public class RoutineArchive {
     @Column(nullable = false)
     private String payload;
 
+    @Column(name = "folder_title")
+    private String folderTitle;
+
     @Column(name = "plan_phase_id")
     private UUID planPhaseId;
 
@@ -42,13 +45,15 @@ public class RoutineArchive {
     protected RoutineArchive() {
     }
 
-    public RoutineArchive(UUID id, UUID userId, String routineId, String title, String payload, UUID planPhaseId, Instant archivedAt) {
+    public RoutineArchive(UUID id, UUID userId, String routineId, String title, String payload, UUID planPhaseId, String folderTitle,
+            Instant archivedAt) {
         this.id = id;
         this.userId = userId;
         this.routineId = routineId;
         this.title = title;
         this.payload = payload;
         this.planPhaseId = planPhaseId;
+        this.folderTitle = folderTitle;
         this.archivedAt = archivedAt;
     }
 
@@ -66,6 +71,11 @@ public class RoutineArchive {
 
     public String payload() {
         return payload;
+    }
+
+    /** The Hevy folder the routine was in when it was archived (null if it was in none). */
+    public String folderTitle() {
+        return folderTitle;
     }
 
     public Instant archivedAt() {

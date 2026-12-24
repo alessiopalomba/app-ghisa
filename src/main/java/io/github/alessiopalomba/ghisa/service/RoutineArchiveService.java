@@ -25,10 +25,10 @@ public class RoutineArchiveService {
 
     /** Keeps a full copy of the routine; if there already is one it is returned as it is (the first copy is the one that counts). */
     @Transactional
-    public RoutineArchive keepCopy(String routineId, String title, String payload, UUID phaseId) {
+    public RoutineArchive keepCopy(String routineId, String title, String payload, UUID phaseId, String folderTitle) {
         UUID user = currentUser.id();
         return archive.findByUserIdAndRoutineId(user, routineId).orElseGet(
-                () -> archive.save(new RoutineArchive(UUID.randomUUID(), user, routineId, title, payload, phaseId, clock.instant())));
+                () -> archive.save(new RoutineArchive(UUID.randomUUID(), user, routineId, title, payload, phaseId, folderTitle, clock.instant())));
     }
 
     /** Hevy has confirmed the move: the routine now shows as archived. */

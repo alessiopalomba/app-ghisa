@@ -40,7 +40,7 @@ class LoginSecurityConfig {
     /** Everything that calls Hevy (sync, writes) or Claude (chat, advice, proposals). */
     static final String[] ADMIN_ONLY_POST = {"/api/sync", "/api/routines", "/api/routine-programs", "/api/chat",
         "/api/injuries/*/advice", "/api/routine-proposals", "/api/program-proposals", "/api/plan-proposals",
-        "/api/plans/*/phases/*/archive"};
+        "/api/plans/*/phases/*/archive", "/api/routine-folders/*/archive"};
 
     @Bean
     ClientRegistrationRepository googleRegistration(@Value("${ghisa.security.google-client-id:}") String clientId,
