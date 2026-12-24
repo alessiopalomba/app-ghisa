@@ -96,7 +96,7 @@ public class RoutineArchiveController {
         for (String routineId : phase.routineIds()) {
             String json = storedData.resourceJson(HevyResourceKind.ROUTINE, routineId).orElse(null);
             if (json == null) {
-                items.add(new RoutineArchiveItemDto(routineId, routineId, false, "Scheda non trovata: sincronizza e riprova."));
+                items.add(new RoutineArchiveItemDto(routineId, routineId, false, "Non la trovo tra le schede salvate: se l'hai cancellata su Hevy non c'è niente da archiviare, altrimenti sincronizza e riprova."));
                 continue;
             }
             RoutineEditDto edit = reader.routineForEdit(json);
