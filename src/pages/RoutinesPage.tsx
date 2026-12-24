@@ -1,4 +1,4 @@
-import { Archive, Folder, Pencil, RefreshCw, Sparkles } from 'lucide-react'
+import { Archive, EyeOff, Folder, Pencil, RefreshCw, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Empty, Loaded, PageTitle, Panel } from '../components/ui'
@@ -8,6 +8,7 @@ import { groupByFolder } from '../lib/routineFolders'
 import type { Plan, RoutineArchiveEntry, RoutineFolder, RoutinePlan } from '../lib/types'
 import { useApi } from '../lib/useApi'
 import { ArchiveAction } from '../components/ArchiveAction'
+import { ConfirmAction } from '../components/ConfirmAction'
 import { ExerciseName } from '../components/ExerciseName'
 
 /** Pulls the latest from Hevy now (the schedule does it too), then reloads the list. */
@@ -50,8 +51,10 @@ export function RoutinesPage() {
   const inAPhase = new Set(plan.status === 'ok' ? plan.data.phases.flatMap((p) => p.routineIds) : [])
   const followed = new Set(open?.routineIds ?? [])
   const visibleNow = (r: RoutinePlan) => plan.status !== 'ok' || followed.has(r.id) || !inAPhase.has(r.id)
-  const archived = new Set(archive.status === 'ok' && Array.isArray(archive.data) ? archive.data.filter((a) => a.movedOnHevy).map((a) => a.routineId) : [])
-  const visible = (r: RoutinePlan) => !archived.has(r.id) && visibleNow(r)
+  const archived = new Set(archive.status === 'ok' && Array.isArray(archive.data) ? archive.data.filter((a) => a.movedOnHevy || a.hiddenInGhisa).map((a) => a.routineId) : [])
+  // A routine in Hevy's Archivio folder stays out of the active list even if its copy in Ghisa was deleted.
+  const archiveFolders = new Set(known.filter((f) => f.title?.toLowerCase() === 'archivio').map((f) => f.id))
+  const visible = (r: RoutinePlan) => !archived.has(r.id) && !(r.folderId != null && archiveFolders.has(r.folderId)) && visibleNow(r)
   return (
     <>
       <PageTitle title="Schede" subtitle="Le tue routine come sono ora su Hevy: modificale da qui e cambiano anche lì" />
@@ -74,7 +77,14 @@ export function RoutinesPage() {
                 )}
             {group.routines.map((routine) => (
               <Panel key={routine.id} title={routine.title ?? 'Senza nome'}
-                actions={<Link className="btn btn-ghost" to={`/schede/${routine.id}/modifica`}><Pencil size={16} aria-hidden="true" />Modifica</Link>}>
+                actions={(
+                  <>
+                    <Link className="btn btn-ghost" to={`/schede/${routine.id}/modifica`}><Pencil size={16} aria-hidden="true" />Modifica</Link>
+                    <ConfirmAction method="POST" path={`/api/routines/${routine.id}/hide`} icon={EyeOff} label="Nascondi" onDone={() => setReload((n) => n + 1)}
+                      question={`Nascondo «${routine.title ?? 'Senza nome'}» da Ghisa e ne tengo una copia nell'archivio. Su Hevy la scheda resta dov'è; dall'archivio la fai riapparire.`}
+                      confirm="Sì, nascondila" />
+                  </>
+                )}>
                 <table className="table">
                   <thead><tr><th>#</th><th>Esercizio</th><th className="num">Serie</th><th className="num">Recupero</th><th>Note</th></tr></thead>
                   <tbody>

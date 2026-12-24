@@ -1,6 +1,8 @@
+import { Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArchiveAction } from '../components/ArchiveAction'
+import { ConfirmAction } from '../components/ConfirmAction'
 import { Loaded, PageTitle, Panel } from '../components/ui'
 import { formatDay, KIND_LABEL, phaseBrief, STATE_LABEL } from '../lib/plan'
 import type { Plan, PlanPhase } from '../lib/types'
@@ -65,6 +67,9 @@ export function PlanPage() {
                     <button className="btn btn-ghost" type="button" onClick={() => setCreating(true)}>Un piano nuovo</button>
                   </div>
                 )}
+                <ConfirmAction method="DELETE" path={`/api/plans/${current.id}`} icon={Trash2} label="Cancella il piano" onDone={() => setReload((n) => n + 1)}
+                  question={`Cancello il piano «${current.name}» e le sue fasi da Ghisa. Le schede su Hevy e le copie dell'archivio restano.`}
+                  confirm="Sì, cancella il piano" />
               </Panel>
               {creating && (
                 <>
