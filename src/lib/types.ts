@@ -108,7 +108,7 @@ export interface RoutineEditExercise {
 export interface RoutineProgramItem { routine: RoutineEdit | null; error: string | null }
 export interface RoutineProgram { folderId: number; folderTitle: string; results: RoutineProgramItem[] }
 /** One routine of an archived phase: its copy is always kept; `movedOnHevy` says whether Hevy has it in the Archivio folder. */
-export interface RoutineArchiveItem { routineId: string; title: string; movedOnHevy: boolean; message: string | null }
+export interface RoutineArchiveItem { routineId: string; title: string; movedOnHevy: boolean; gone: boolean; message: string | null }
 export interface RoutineArchiveResult { folderId: number | null; routines: RoutineArchiveItem[] }
 /** A copy kept in Ghisa when a phase was archived. */
 export interface RoutineArchiveEntry {
@@ -124,7 +124,8 @@ export interface ProgramDay { name: string; exercises: RoutineEditExercise[]; un
 export interface ProgramProposal { title: string; rationale: string; days: ProgramDay[]; costUsd: number }
 
 export type PhaseKind = 'ACCUMULATION' | 'INTENSIFICATION' | 'DELOAD' | 'RETURN' | 'OTHER'
-export type PhaseState = 'UPCOMING' | 'CURRENT' | 'ENDED'
+/** DUE: the planned weeks are over but the user has not passed on yet, so it is still the phase followed (ADR 0023). */
+export type PhaseState = 'UPCOMING' | 'CURRENT' | 'DUE' | 'ENDED'
 export interface PhaseInput { kind: PhaseKind; name: string; weeks: number; notes: string | null }
 export interface PlanPhase {
   id: string; position: number; kind: PhaseKind; name: string; weeks: number; notes: string | null
@@ -134,4 +135,6 @@ export interface Plan {
   id: string; name: string; goal: string | null; daysPerWeek: number; startsOn: string; endsOn: string
   status: 'ACTIVE' | 'ENDED'; phases: PlanPhase[]
 }
+/** What passing on from a phase did: `advanced` is true only when the phase was closed. */
+export interface PlanAdvance { advanced: boolean; archive: RoutineArchiveResult; plan: Plan }
 export interface PlanProposal { title: string; rationale: string; phases: PhaseInput[]; costUsd: number }

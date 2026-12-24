@@ -7,7 +7,8 @@ import type { Plan, PlanPhase } from '../lib/types'
 import { NOT_FOUND, useApi } from '../lib/useApi'
 import { NewPlan } from './NewPlan'
 
-function PhaseCard({ plan, phase }: { plan: Plan; phase: PlanPhase }) {
+function PhaseCard({ plan, phase, onAdvanced }: { plan: Plan; phase: PlanPhase; onAdvanced: () => void }) {
+  const last = phase.position === plan.phases.length - 1
   const brief = phaseBrief(phase.name, phase.kind, phase.weeks, phase.notes)
   const to = `/schede/programma?plan=${plan.id}&phase=${phase.id}`
   return (
@@ -21,6 +22,7 @@ function PhaseCard({ plan, phase }: { plan: Plan; phase: PlanPhase }) {
         {formatDay(phase.startsOn)} – {formatDay(phase.endsOn)} · {phase.weeks} settimane
         {phase.state === 'CURRENT' && ` · ${phase.daysLeft === 0 ? "l'ultimo giorno è oggi" : `restano ${phase.daysLeft} giorni`}`}
       </p>
+      {phase.state === 'DUE' && <p className="state" role="status">Le settimane previste sono finite: {last ? 'concludi il piano quando sei pronto' : 'passi alla prossima fase quando sei pronto'}. Finché non lo dici, questa resta la fase che segui.</p>}
       {phase.notes && <p>{phase.notes}</p>}
       <p className="mute">
         {phase.routineIds.length === 0 ? 'Nessuna scheda ancora.' : `${phase.routineIds.length} ${phase.routineIds.length === 1 ? 'scheda creata' : 'schede create'}.`}
@@ -30,7 +32,10 @@ function PhaseCard({ plan, phase }: { plan: Plan; phase: PlanPhase }) {
           {phase.routineIds.length === 0 ? 'Crea le schede di questa fase' : 'Aggiungi altre schede'}
         </Link>
       )}
-      {phase.routineIds.length > 0 && <ArchiveAction path={`/api/plans/${plan.id}/phases/${phase.id}/archive`} count={phase.routineIds.length} label="Archivia la fase" />}
+      {(phase.state === 'CURRENT' || phase.state === 'DUE') && (
+        <ArchiveAction advance path={`/api/plans/${plan.id}/advance`} count={phase.routineIds.length} onDone={onAdvanced}
+          label={last ? 'Concludi il piano' : 'Passa alla fase successiva'} />
+      )}
     </li>
   )
 }
@@ -54,7 +59,7 @@ export function PlanPage() {
                   {current.daysPerWeek} giorni a settimana · {formatDay(current.startsOn)} – {formatDay(current.endsOn)}
                   {current.goal && ` · ${current.goal}`}
                 </p>
-                <ol className="phase-timeline">{current.phases.map((phase) => <PhaseCard key={phase.id} plan={current} phase={phase} />)}</ol>
+                <ol className="phase-timeline">{current.phases.map((phase) => <PhaseCard key={phase.id} plan={current} phase={phase} onAdvanced={() => setReload((n) => n + 1)} />)}</ol>
                 {!creating && (
                   <div className="form-actions">
                     <button className="btn btn-ghost" type="button" onClick={() => setCreating(true)}>Un piano nuovo</button>
