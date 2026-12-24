@@ -166,6 +166,8 @@ svg { flex-shrink: 0; }
 .phase-card { border: 1px solid var(--hairline); border-radius: 16px; padding: 16px; background: var(--card); display: grid; gap: 6px; }
 .phase-card p { margin: 0; }
 .phase-card .btn { justify-self: start; margin-top: 6px; }
+.plain-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.phase-card .link { justify-self: start; }
 .phase-current { border-color: var(--ink); }
 .phase-ended { opacity: 0.6; }
 .phase-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }

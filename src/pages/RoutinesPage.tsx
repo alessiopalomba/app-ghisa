@@ -1,4 +1,4 @@
-import { Folder, Pencil, RefreshCw, Sparkles } from 'lucide-react'
+import { Archive, Folder, Pencil, RefreshCw, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Empty, Loaded, PageTitle, Panel } from '../components/ui'
@@ -45,6 +45,7 @@ export function RoutinesPage() {
       <div className="panel-actions">
         <Link className="btn" to="/schede/programma"><Sparkles size={16} aria-hidden="true" />Nuovo programma con Claude</Link>
         <Link className="btn btn-ghost" to="/schede/nuova"><Sparkles size={16} aria-hidden="true" />Una sola scheda</Link>
+        <Link className="btn btn-ghost" to="/schede/archivio"><Archive size={16} aria-hidden="true" />Archivio</Link>
         <SyncNow onDone={() => setReload((n) => n + 1)} />
       </div>
       <Loaded state={routines}>

@@ -22,6 +22,11 @@ const plan: Plan = {
   ],
 }
 
+let archiveAnswer: unknown = { folderId: 42, routines: [
+  { routineId: 'r-1', title: 'Gambe A', movedOnHevy: true, message: null },
+  { routineId: 'r-2', title: 'Spinta', movedOnHevy: false, message: 'Copia salvata, ma Hevy non ha risposto come previsto: riprova tra poco.' },
+] }
+
 interface Call { method: string; url: string; body: unknown }
 
 function backend(first: Plan | null) {
@@ -35,6 +40,7 @@ function backend(first: Plan | null) {
     if (url === '/api/plans/active') { status = active ? 200 : 404; answer = active ?? { message: 'No active plan' } }
     else if (url === '/api/plan-proposals') answer = proposal
     else if (url === '/api/plans') { status = 201; answer = plan; active = plan }
+    else if (url === '/api/plans/p-1/phases/f-1/archive') answer = archiveAnswer
     return Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(answer) } as Response)
   }))
   return calls
@@ -113,5 +119,53 @@ describe('plan page', () => {
     expect(screen.getByText(/finisce nello storico/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Chiedi a Claude' })).toBeInTheDocument()
     expect(calls.some((c) => c.url === '/api/plans' && c.method === 'POST')).toBe(false)
+  })
+
+  it('archives a phase only after the user confirms, and says which routines Hevy moved and which not', async () => {
+    const calls = backend(plan)
+    const user = userEvent.setup()
+    render(<MemoryRouter><PlanPage /></MemoryRouter>)
+
+    await user.click(await screen.findByRole('button', { name: 'Archivia la fase' }))
+
+    expect(screen.getByText(/Salvo la copia di 2 schede e le sposto su Hevy nella cartella «Archivio»/)).toBeInTheDocument()
+    expect(calls.some((c) => c.url.endsWith('/archive'))).toBe(false)
+
+    await user.click(screen.getByRole('button', { name: 'Sì, archivia' }))
+
+    expect(await screen.findByText('✓ Gambe A: copia salvata e spostata su Hevy')).toBeInTheDocument()
+    expect(screen.getByText(/✗ Spinta: Copia salvata, ma Hevy non ha risposto/)).toBeInTheDocument()
+    expect(calls.filter((c) => c.url === '/api/plans/p-1/phases/f-1/archive' && c.method === 'POST')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: "Vai all'archivio" })).toHaveAttribute('href', '/schede/archivio')
+    expect(screen.getByRole('button', { name: 'Riprova ad archiviare' })).toBeInTheDocument()
+  })
+
+  it('lets the user cancel, and offers the button only on phases that have routines', async () => {
+    const calls = backend(plan)
+    const user = userEvent.setup()
+    render(<MemoryRouter><PlanPage /></MemoryRouter>)
+
+    expect(await screen.findAllByRole('button', { name: 'Archivia la fase' })).toHaveLength(1)
+    await user.click(screen.getByRole('button', { name: 'Archivia la fase' }))
+    await user.click(screen.getByRole('button', { name: 'Annulla' }))
+
+    expect(screen.getByRole('button', { name: 'Archivia la fase' })).toBeInTheDocument()
+    expect(calls.some((c) => c.url.endsWith('/archive'))).toBe(false)
+  })
+
+  it('shows the error when the archive call fails', async () => {
+    backend(plan)
+    archiveAnswer = { message: 'Le modifiche a Hevy sono spente: attivale in locale con ghisa.write.enabled.' }
+    vi.stubGlobal('fetch', vi.fn((url: string) => {
+      const archive = url.endsWith('/archive')
+      return Promise.resolve({ ok: !archive, status: archive ? 403 : 200, json: () => Promise.resolve(archive ? archiveAnswer : plan) } as Response)
+    }))
+    const user = userEvent.setup()
+    render(<MemoryRouter><PlanPage /></MemoryRouter>)
+
+    await user.click(await screen.findByRole('button', { name: 'Archivia la fase' }))
+    await user.click(screen.getByRole('button', { name: 'Sì, archivia' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Le modifiche a Hevy sono spente')
   })
 })
