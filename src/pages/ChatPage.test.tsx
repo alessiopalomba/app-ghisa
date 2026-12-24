@@ -1,0 +1,57 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { loadChat, saveChat } from '../lib/chatMemory'
+import { ChatPage } from './ChatPage'
+
+beforeEach(() => sessionStorage.clear())
+afterEach(() => vi.unstubAllGlobals())
+
+describe('chat memory', () => {
+  it('keeps the last 20 messages, drops malformed ones, and forgets on an empty save', () => {
+    saveChat(Array.from({ length: 25 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: `m${i}` }) as const))
+    expect(loadChat()).toHaveLength(20)
+    expect(loadChat()[0].content).toBe('m5')
+
+    sessionStorage.setItem('ghisa.chat', JSON.stringify([{ role: 'user', content: 'ok' }, { role: 'x', content: 'no' }, { content: 3 }, null]))
+    expect(loadChat()).toEqual([{ role: 'user', content: 'ok' }])
+    sessionStorage.setItem('ghisa.chat', 'not json')
+    expect(loadChat()).toEqual([])
+
+    saveChat([])
+    expect(sessionStorage.getItem('ghisa.chat')).toBeNull()
+  })
+})
+
+describe('chat page', () => {
+  it('restores the conversation after leaving the page, and starts a new one on request', async () => {
+    saveChat([{ role: 'user', content: 'Come sto andando?' }, { role: 'assistant', content: 'Bene, continua così.' }])
+    const user = userEvent.setup()
+    render(<MemoryRouter><ChatPage /></MemoryRouter>)
+
+    expect(screen.getByText('Come sto andando?')).toBeInTheDocument()
+    expect(screen.getByText('Bene, continua così.')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Nuova conversazione' }))
+
+    expect(screen.queryByText('Bene, continua così.')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Come sto andando e cosa dovrei migliorare\?/ })).toBeInTheDocument()
+    expect(loadChat()).toEqual([])
+  })
+
+  it('keeps the answer even if the user leaves the page before it arrives', async () => {
+    let answer: (r: Response) => void = () => {}
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => { answer = resolve })))
+    const user = userEvent.setup()
+    const { unmount } = render(<MemoryRouter><ChatPage /></MemoryRouter>)
+
+    await user.type(screen.getByLabelText('Il tuo messaggio'), 'Ciao')
+    await user.click(screen.getByRole('button', { name: 'Invia' }))
+    unmount()
+    answer({ ok: true, status: 200, json: () => Promise.resolve({ reply: 'Ciao a te' }) } as Response)
+    await new Promise((r) => setTimeout(r, 20))
+
+    expect(loadChat()).toEqual([{ role: 'user', content: 'Ciao' }, { role: 'assistant', content: 'Ciao a te' }])
+  })
+})
