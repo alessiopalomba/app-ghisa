@@ -6,6 +6,7 @@ import java.util.UUID;
 
 /** An archived routine as the Archivio page shows it: the copy we kept, and whether Hevy has it in the Archivio folder too. */
 public record RoutineArchiveDto(UUID id, String routineId, String title, String folderTitle, Instant archivedAt, boolean movedOnHevy,
+        boolean hiddenInGhisa,
         List<RoutineEditExerciseDto> exercises) {
 
     public RoutineArchiveDto {

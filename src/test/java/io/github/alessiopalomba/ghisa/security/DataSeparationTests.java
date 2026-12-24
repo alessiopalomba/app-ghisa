@@ -3,6 +3,7 @@ package io.github.alessiopalomba.ghisa.security;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -81,6 +82,21 @@ class DataSeparationTests {
 
         mvc.perform(put("/api/injuries/" + id).header("Host", "localhost").with(as(BOB, "USER")).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content(INJURY)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void anotherPersonCannotDeleteSomeoneElsesInjury() throws Exception {
+        mvc.perform(post("/api/injuries").header("Host", "localhost").with(as(ALICE, "ADMIN")).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(INJURY)).andExpect(status().is2xxSuccessful());
+        UUID id = jdbc.sql("SELECT id FROM injury").query(UUID.class).single();
+
+        mvc.perform(delete("/api/injuries/" + id).header("Host", "localhost").with(as(BOB, "USER")).with(csrf()))
+                .andExpect(status().isNotFound());
+        assertThat(jdbc.sql("SELECT count(*) FROM injury").query(Long.class).single()).isEqualTo(1);
+
+        mvc.perform(delete("/api/injuries/" + id).header("Host", "localhost").with(as(ALICE, "ADMIN")).with(csrf()))
+                .andExpect(status().isNoContent());
+        assertThat(jdbc.sql("SELECT count(*) FROM injury").query(Long.class).single()).isZero();
     }
 
     @Test

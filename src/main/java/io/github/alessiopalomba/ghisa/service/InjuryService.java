@@ -66,6 +66,13 @@ public class InjuryService {
         return toDto(injury, today);
     }
 
+    @Transactional
+    public void delete(UUID id) {
+        Injury injury = injuries.findByIdAndUserId(id, currentUser.id())
+                .orElseThrow(() -> new ResourceNotFoundException("No injury " + id));
+        injuries.delete(injury);
+    }
+
     @Transactional(readOnly = true)
     public InjuryDto get(UUID id) {
         return injuries.findByIdAndUserId(id, currentUser.id()).map(i -> toDto(i, today()))
