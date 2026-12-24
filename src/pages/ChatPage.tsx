@@ -1,7 +1,8 @@
-import { Send } from 'lucide-react'
+import { Send, SquarePen } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { PageTitle } from '../components/ui'
 import { sendJson } from '../lib/api'
+import { loadChat, saveChat } from '../lib/chatMemory'
 import type { ChatMessage, ChatReply } from '../lib/types'
 
 export const STARTERS = [
@@ -17,7 +18,7 @@ export function messagesToSend(history: ChatMessage[]): ChatMessage[] {
 }
 
 export function ChatPage() {
-  const [history, setHistory] = useState<ChatMessage[]>([])
+  const [history, setHistory] = useState<ChatMessage[]>(loadChat)
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -28,11 +29,17 @@ export function ChatPage() {
     if (!question || busy) return
     const next: ChatMessage[] = [...history, { role: 'user', content: question }]
     setHistory(next)
+    saveChat(next)
     setText('')
     setBusy(true)
     setError(null)
     sendJson<ChatReply>('POST', '/api/chat', { messages: messagesToSend(next) })
-      .then((r) => setHistory([...next, { role: 'assistant', content: r.reply }]))
+      .then((r) => {
+        // Saved here, not only in the state: the answer must not be lost if the user went to another page meanwhile.
+        const full: ChatMessage[] = [...next, { role: 'assistant', content: r.reply }]
+        saveChat(full)
+        setHistory(full)
+      })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Errore sconosciuto'))
       .finally(() => {
         setBusy(false)
@@ -53,6 +60,11 @@ export function ChatPage() {
             <button key={starter} type="button" className="chip" onClick={() => send(starter)}>{starter}</button>
           ))}
         </div>
+      )}
+      {history.length > 0 && !busy && (
+        <button className="btn btn-ghost" type="button" onClick={() => { setHistory([]); saveChat([]); setError(null) }}>
+          <SquarePen size={16} aria-hidden="true" />Nuova conversazione
+        </button>
       )}
       <ol className="chat" aria-live="polite">
         {history.map((m, i) => (
