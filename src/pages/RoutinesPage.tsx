@@ -5,7 +5,7 @@ import { Empty, Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { formatRest } from '../lib/format'
 import { groupByFolder } from '../lib/routineFolders'
-import type { RoutineArchiveEntry, RoutineFolder, RoutinePlan } from '../lib/types'
+import type { Plan, RoutineArchiveEntry, RoutineFolder, RoutinePlan } from '../lib/types'
 import { useApi } from '../lib/useApi'
 import { ArchiveAction } from '../components/ArchiveAction'
 import { ExerciseName } from '../components/ExerciseName'
@@ -40,9 +40,18 @@ export function RoutinesPage() {
   const routines = useApi<RoutinePlan[]>('/api/routines', reload)
   const folders = useApi<RoutineFolder[]>('/api/routine-folders', reload)
   const archive = useApi<RoutineArchiveEntry[]>('/api/routine-archive', reload)
+  const planState = useApi<Plan>('/api/plans/active', reload)
+  // No plan (404), an error or an unreadable answer: every active routine shows.
+  const plan = planState.status === 'ok' && Array.isArray(planState.data.phases) ? planState : { status: 'none' as const }
   const known = folders.status === 'ok' && Array.isArray(folders.data) ? folders.data : []
   // A routine that Hevy has moved to its Archivio folder is not active any more: it lives on the Archivio page.
+  // With a plan, only the routines of the phase being followed show, plus those that belong to no phase: the rest wait for their phase.
+  const open = plan.status === 'ok' ? plan.data.phases.find((p) => p.state !== 'ENDED') : undefined
+  const inAPhase = new Set(plan.status === 'ok' ? plan.data.phases.flatMap((p) => p.routineIds) : [])
+  const followed = new Set(open?.routineIds ?? [])
+  const visibleNow = (r: RoutinePlan) => plan.status !== 'ok' || followed.has(r.id) || !inAPhase.has(r.id)
   const archived = new Set(archive.status === 'ok' && Array.isArray(archive.data) ? archive.data.filter((a) => a.movedOnHevy).map((a) => a.routineId) : [])
+  const visible = (r: RoutinePlan) => !archived.has(r.id) && visibleNow(r)
   return (
     <>
       <PageTitle title="Schede" subtitle="Le tue routine come sono ora su Hevy: modificale da qui e cambiano anche lì" />
@@ -52,10 +61,11 @@ export function RoutinesPage() {
         <Link className="btn btn-ghost" to="/schede/archivio"><Archive size={16} aria-hidden="true" />Archivio</Link>
         <SyncNow onDone={() => setReload((n) => n + 1)} />
       </div>
+      {open && <p className="mute">Piano «{plan.status === 'ok' ? plan.data.name : ''}»: ti mostro le schede della fase «{open.name}». Le altre fasi sono in Piano.</p>}
       <Loaded state={routines}>
-        {(all) => all.filter((r) => !archived.has(r.id)).length === 0 ? <Empty>Nessuna scheda attiva. Quelle archiviate sono nell&apos;Archivio.</Empty> : (
+        {(all) => all.filter(visible).length === 0 ? <Empty>Nessuna scheda attiva. Quelle archiviate sono nell&apos;Archivio.</Empty> : (
           <>
-            {groupByFolder(all.filter((r) => !archived.has(r.id)), known).map((group) => (
+            {groupByFolder(all.filter(visible), known).map((group) => (
               <section key={group.key} className="stack folder-group" aria-label={group.title}>
                 <h2 className="folder-title"><Folder size={20} aria-hidden="true" />{group.title}
                   <span className="mute">{group.routines.length === 1 ? '1 scheda' : `${group.routines.length} schede`}</span></h2>
