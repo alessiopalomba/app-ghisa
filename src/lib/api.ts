@@ -1,3 +1,5 @@
+import { csrfHeaders } from './csrf'
+
 /** What the user is told when the backend answers with an error. Messages the backend wrote for the user win. */
 const FALLBACK: Record<number, string> = {
   400: 'Dati non validi: controlla i campi e riprova.',
@@ -12,9 +14,13 @@ const FALLBACK: Record<number, string> = {
 export async function sendJson<T>(method: 'POST' | 'PUT', path: string, body: unknown): Promise<T> {
   let response: Response
   try {
-    response = await fetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    response = await fetch(path, { method, headers: { 'Content-Type': 'application/json', ...csrfHeaders() }, body: JSON.stringify(body) })
   } catch {
     throw new Error('Il backend non risponde: è acceso su 127.0.0.1:8080?')
+  }
+  if (response.status === 401) {
+    window.location.reload() // the session is over: the login page takes over (ADR 0021)
+    throw new Error('Sessione scaduta: accedi di nuovo.')
   }
   if (!response.ok) throw new Error(await errorMessage(response))
   return response.json() as Promise<T>
