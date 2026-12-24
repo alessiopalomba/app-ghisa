@@ -1,0 +1,83 @@
+package io.github.alessiopalomba.ghisa.model;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.time.Instant;
+import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+/** A routine of a finished phase, kept in full (table {@code routine_archive}, ADR 0020). */
+@Entity
+@Table(name = "routine_archive")
+public class RoutineArchive {
+
+    @Id
+    private UUID id;
+
+    @Column(name = "user_id", nullable = false)
+    private UUID userId;
+
+    @Column(name = "routine_id", nullable = false)
+    private String routineId;
+
+    @Column(nullable = false)
+    private String title;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(nullable = false)
+    private String payload;
+
+    @Column(name = "plan_phase_id")
+    private UUID planPhaseId;
+
+    @Column(name = "archived_at", nullable = false)
+    private Instant archivedAt;
+
+    @Column(name = "moved_on_hevy_at")
+    private Instant movedOnHevyAt;
+
+    protected RoutineArchive() {
+    }
+
+    public RoutineArchive(UUID id, UUID userId, String routineId, String title, String payload, UUID planPhaseId, Instant archivedAt) {
+        this.id = id;
+        this.userId = userId;
+        this.routineId = routineId;
+        this.title = title;
+        this.payload = payload;
+        this.planPhaseId = planPhaseId;
+        this.archivedAt = archivedAt;
+    }
+
+    public UUID id() {
+        return id;
+    }
+
+    public String routineId() {
+        return routineId;
+    }
+
+    public String title() {
+        return title;
+    }
+
+    public String payload() {
+        return payload;
+    }
+
+    public Instant archivedAt() {
+        return archivedAt;
+    }
+
+    public Instant movedOnHevyAt() {
+        return movedOnHevyAt;
+    }
+
+    /** Hevy has answered that the routine is now in the Archivio folder. */
+    public void movedOnHevy(Instant when) {
+        this.movedOnHevyAt = when;
+    }
+}

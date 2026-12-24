@@ -8,6 +8,7 @@ import io.github.alessiopalomba.ghisa.exception.WriteDisabledException;
 import io.github.alessiopalomba.ghisa.model.HevyResourceKind;
 import io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto;
 import io.github.alessiopalomba.ghisa.model.dto.HevyResourceDto;
+import io.github.alessiopalomba.ghisa.model.dto.RoutineDetailsDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineEditDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineFolderDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineProgramDto;
@@ -64,7 +65,8 @@ public class RoutineController {
     private final HevyResourceSyncService resourceSync;
     private final HevyWriteAuditService audit;
     private final WriteProperties write;
-    private final Object writeLock = new Object();
+    /** One Hevy write at a time across the controllers that write (edits, programs, archiving). */
+    static final Object WRITE_LOCK = new Object();
     private final Clock clock;
     private String lastCreatedBody;
     private Instant lastCreatedAt;
@@ -108,7 +110,7 @@ public class RoutineController {
         RoutineRequestValidator.check(request, knownTemplateIds());
         // One update at a time: a double click must not pass the check twice. The second one then finds Hevy's new
         // update time and stops with a conflict.
-        synchronized (writeLock) {
+        synchronized (WRITE_LOCK) {
             return replaceOnHevy(id, request);
         }
     }
@@ -121,7 +123,7 @@ public class RoutineController {
             throw new WriteDisabledException(WRITE_OFF);
         }
         RoutineRequestValidator.checkNew(request, knownTemplateIds());
-        synchronized (writeLock) {
+        synchronized (WRITE_LOCK) {
             return createOnHevy(request);
         }
     }
@@ -138,7 +140,7 @@ public class RoutineController {
             throw new WriteDisabledException(WRITE_OFF);
         }
         RoutineRequestValidator.checkProgram(request, knownTemplateIds());
-        synchronized (writeLock) {
+        synchronized (WRITE_LOCK) {
             String title = request.folderTitle().strip();
             Long folderId = request.folderId();
             if (folderId == null) {
@@ -200,7 +202,9 @@ public class RoutineController {
             throw new HevyConflictException("La scheda è stata modificata su Hevy mentre la modificavi: ho caricato la "
                     + "versione di Hevy, rifai le tue modifiche su quella.");
         }
-        String body = hevyApi.routineUpdateBody(request);
+        // The edit does not move the routine: it is sent back into the folder it is in on Hevy now.
+        Long folderId = reader.routines(List.of(live.rawJson())).stream().findFirst().map(RoutineDetailsDto::folderId).orElse(null);
+        String body = hevyApi.routineUpdateBody(request, folderId);
         UUID auditId = audit.begin(HevyResourceKind.ROUTINE, id, live.rawJson(), body, live.updatedAt());
         HevyResourceDto updated = hevyApi.updateRoutine(id, body);
         audit.complete(auditId, updated.updatedAt());

@@ -86,7 +86,8 @@ class DataSeparationTests {
     @Test
     void anOrdinaryUserCannotStartHevyOrClaude() throws Exception {
         for (String path : new String[] {"/api/sync", "/api/chat", "/api/routines", "/api/routine-programs", "/api/routine-proposals",
-                "/api/program-proposals", "/api/plan-proposals", "/api/injuries/" + UUID.randomUUID() + "/advice"}) {
+                "/api/program-proposals", "/api/plan-proposals", "/api/injuries/" + UUID.randomUUID() + "/advice",
+                "/api/plans/" + UUID.randomUUID() + "/phases/" + UUID.randomUUID() + "/archive"}) {
             mvc.perform(post(path).header("Host", "localhost").with(as(BOB, "USER")).with(csrf())
                     .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isForbidden());
         }

@@ -175,7 +175,7 @@ class RoutineControllerTests {
         assertThat(answer.path("updatedAt").asString()).isEqualTo("2026-12-23T12:00:00Z");
         JsonNode body = JSON.readTree(sent.get()).path("routine");
         assertThat(body.path("title").asString()).isEqualTo("Gambe A");
-        assertThat(body.has("folder_id")).isFalse();
+        assertThat(body.path("folder_id").asLong()).as("the routine stays in its folder (7 on Hevy)").isEqualTo(7);
         JsonNode exercise = body.path("exercises").get(0);
         assertThat(exercise.path("rest_seconds").asInt()).isEqualTo(150);
         assertThat(exercise.path("sets")).hasSize(3);
