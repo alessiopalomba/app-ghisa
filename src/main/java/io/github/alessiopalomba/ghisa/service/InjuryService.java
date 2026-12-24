@@ -1,6 +1,7 @@
 package io.github.alessiopalomba.ghisa.service;
 
 import io.github.alessiopalomba.ghisa.config.GhisaProperties;
+import io.github.alessiopalomba.ghisa.security.CurrentUser;
 import io.github.alessiopalomba.ghisa.exception.InvalidRequestException;
 import io.github.alessiopalomba.ghisa.exception.ResourceNotFoundException;
 import io.github.alessiopalomba.ghisa.model.EstimateSource;
@@ -26,13 +27,13 @@ public class InjuryService {
     private static final int MAX_TEXT = 1000;
 
     private final InjuryRepository injuries;
-    private final UUID userId;
+    private final CurrentUser currentUser;
     private final ZoneId zone;
     private final Clock clock;
 
-    public InjuryService(InjuryRepository injuries, GhisaProperties properties, Clock clock) {
+    public InjuryService(InjuryRepository injuries, GhisaProperties properties, CurrentUser currentUser, Clock clock) {
         this.injuries = injuries;
-        this.userId = properties.userId();
+        this.currentUser = currentUser;
         this.zone = properties.zone();
         this.clock = clock;
     }
@@ -41,14 +42,14 @@ public class InjuryService {
     @Transactional(readOnly = true)
     public List<InjuryDto> list() {
         LocalDate today = today();
-        return injuries.findByUserIdOrderByStartedOnDescIdAsc(userId).stream().map(i -> toDto(i, today)).toList();
+        return injuries.findByUserIdOrderByStartedOnDescIdAsc(currentUser.id()).stream().map(i -> toDto(i, today)).toList();
     }
 
     @Transactional
     public InjuryDto create(InjuryInputDto input) {
         LocalDate today = today();
         validate(input, today);
-        Injury injury = new Injury(UUID.randomUUID(), userId, input, today, clock.instant());
+        Injury injury = new Injury(UUID.randomUUID(), currentUser.id(), input, today, clock.instant());
         return toDto(injuries.save(injury), today);
     }
 
@@ -56,7 +57,7 @@ public class InjuryService {
     public InjuryDto update(UUID id, InjuryInputDto input) {
         LocalDate today = today();
         validate(input, today);
-        Injury injury = injuries.findByIdAndUserId(id, userId)
+        Injury injury = injuries.findByIdAndUserId(id, currentUser.id())
                 .orElseThrow(() -> new ResourceNotFoundException("No injury " + id));
         if (injury.estimateSource() == EstimateSource.DOCTOR && input.estimateSource() == EstimateSource.CLAUDE) {
             throw new InvalidRequestException("A doctor's estimate is not replaced by Claude's: change it by hand");
@@ -67,7 +68,7 @@ public class InjuryService {
 
     @Transactional(readOnly = true)
     public InjuryDto get(UUID id) {
-        return injuries.findByIdAndUserId(id, userId).map(i -> toDto(i, today()))
+        return injuries.findByIdAndUserId(id, currentUser.id()).map(i -> toDto(i, today()))
                 .orElseThrow(() -> new ResourceNotFoundException("No injury " + id));
     }
 

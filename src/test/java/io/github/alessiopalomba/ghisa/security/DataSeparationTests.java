@@ -1,0 +1,109 @@
+package io.github.alessiopalomba.ghisa.security;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import io.github.alessiopalomba.ghisa.TestcontainersConfiguration;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.core.oidc.OidcIdToken;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+/** Two people, one database: each sees only their own data, and only the administrator reaches Hevy and Claude (ADR 0021). */
+@SpringBootTest(properties = {
+        "ghisa.security.login=true",
+        "ghisa.security.google-client-id=test-id",
+        "ghisa.security.google-client-secret=test-secret"})
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+class DataSeparationTests {
+
+    private static final UUID ALICE = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
+    private static final UUID BOB = UUID.fromString("00000000-0000-0000-0000-0000000000b2");
+    private static final String INJURY = "{\"bodyArea\":\"polso\",\"kind\":\"MUSCLE\",\"status\":\"ACTIVE\",\"description\":\"prova\","
+            + "\"currentCondition\":\"ok\",\"muscleGroups\":[\"forearms\"],\"startedOn\":\"" + java.time.LocalDate.now().minusDays(3) + "\"}";
+
+    @Autowired
+    private MockMvc mvc;
+
+    @Autowired
+    private JdbcClient jdbc;
+
+    @BeforeEach
+    void cleanTables() {
+        jdbc.sql("DELETE FROM injury").update();
+    }
+
+    private static RequestPostProcessor as(UUID id, String role) {
+        OidcIdToken token = OidcIdToken.withTokenValue("t").subject("s-" + id).issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(60))
+                .claim("email", id + "@example.com").build();
+        GhisaOidcUser user = new GhisaOidcUser(List.of(new SimpleGrantedAuthority("ROLE_" + role)), token, null, "email", id);
+        Authentication auth = new TestingAuthenticationToken(user, "n", "ROLE_" + role);
+        return authentication(auth);
+    }
+
+    @Test
+    void eachPersonSeesOnlyTheirOwnInjuries() throws Exception {
+        mvc.perform(post("/api/injuries").header("Host", "localhost").with(as(ALICE, "ADMIN")).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(INJURY)).andExpect(status().is2xxSuccessful());
+
+        mvc.perform(get("/api/injuries").header("Host", "localhost").with(as(ALICE, "ADMIN")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(get("/api/injuries").header("Host", "localhost").with(as(BOB, "USER")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        assertThat(jdbc.sql("SELECT user_id FROM injury").query(UUID.class).single()).isEqualTo(ALICE);
+    }
+
+    @Test
+    void anotherPersonCannotChangeSomeoneElsesInjury() throws Exception {
+        mvc.perform(post("/api/injuries").header("Host", "localhost").with(as(ALICE, "ADMIN")).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(INJURY)).andExpect(status().is2xxSuccessful());
+        UUID id = jdbc.sql("SELECT id FROM injury").query(UUID.class).single();
+
+        mvc.perform(put("/api/injuries/" + id).header("Host", "localhost").with(as(BOB, "USER")).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(INJURY)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void anOrdinaryUserCannotStartHevyOrClaude() throws Exception {
+        for (String path : new String[] {"/api/sync", "/api/chat", "/api/routines", "/api/routine-programs", "/api/routine-proposals",
+                "/api/program-proposals", "/api/plan-proposals", "/api/injuries/" + UUID.randomUUID() + "/advice"}) {
+            mvc.perform(post(path).header("Host", "localhost").with(as(BOB, "USER")).with(csrf())
+                    .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isForbidden());
+        }
+        mvc.perform(put("/api/routines/abc").header("Host", "localhost").with(as(BOB, "USER")).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void anOrdinaryUserStillReadsTheirOwnPages() throws Exception {
+        mvc.perform(get("/api/summary").header("Host", "localhost").with(as(BOB, "USER"))).andExpect(status().isOk());
+        mvc.perform(get("/api/plans/active").header("Host", "localhost").with(as(BOB, "USER"))).andExpect(status().is(org.hamcrest.Matchers.not(403)));
+    }
+
+    @Test
+    void theAdministratorIsNotBlockedByTheRoleRule() throws Exception {
+        int status = mvc.perform(post("/api/sync").header("Host", "localhost").with(as(ALICE, "ADMIN")).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{}")).andReturn().getResponse().getStatus();
+        assertThat(status).isNotEqualTo(403);
+    }
+}

@@ -26,3 +26,11 @@ Oggi l'app non ha login: il backend accetta solo richieste con `Host` locale (`L
 - Alessio deve creare un client OAuth in Google Cloud (tipo «Applicazione web», schermata di consenso «Esterno» in modalità test con la propria email come utente di prova) e installare Tailscale su PC e cellulare. Le istruzioni sono in `docs/accesso-dal-cellulare.md`.
 - Non verificato oggi: il login con un vero account Google (servono le credenziali di Alessio), il comportamento di Tailscale Serve con questo server, i limiti del piano gratuito di Tailscale e dello stato «test» di Google. I test automatici simulano l'accesso con OpenID Connect.
 - Possibile fastidio, non verificato: con l'app Google in stato «test» Google potrebbe chiedere di rientrare dopo qualche giorno. Il login qui dura quanto la sessione del server (14 giorni).
+
+## Addendum - fetta 2 (2026-12-24): dati per utente
+
+- `CurrentUser` (pacchetto `security`) dice di chi sono i dati di una chiamata. In una richiesta con il login acceso è la persona entrata (il suo id sta nel principal, `GhisaOidcUser`); senza una persona nota la richiesta è **rifiutata**, mai servita con i dati di un altro. Fuori da una richiesta (la sync pianificata) e con il login spento (sviluppo) è il proprietario, `ghisa.user-id`.
+- Passano a `CurrentUser` i servizi dei dati dell'utente: infortuni, piano, dati salvati letti dalle metriche e il registro delle scritture su Hevy.
+- La sync (`HevySyncService`, `HevyResourceSyncService`) resta sul proprietario: la chiave Hevy è sua.
+- Solo l'amministratore può avviare ciò che usa la chiave Hevy o Claude: `POST /api/sync`, `/api/routines`, `/api/routine-programs`, `/api/chat`, `/api/injuries/*/advice`, `/api/routine-proposals`, `/api/program-proposals`, `/api/plan-proposals` e `PUT /api/routines/*`. Gli altri ricevono 403. Con il login spento queste regole non si applicano (solo sviluppo locale).
+- Non fatto: l'interfaccia non nasconde ancora i pulsanti riservati all'amministratore a un utente ordinario (riceverebbe 403); le tabelle `hevy_*` di un secondo utente restano vuote finché non c'è un modo per dargli i suoi dati.

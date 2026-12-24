@@ -1,6 +1,7 @@
 package io.github.alessiopalomba.ghisa.service;
 
 import io.github.alessiopalomba.ghisa.config.GhisaProperties;
+import io.github.alessiopalomba.ghisa.security.CurrentUser;
 import io.github.alessiopalomba.ghisa.exception.InvalidRequestException;
 import io.github.alessiopalomba.ghisa.exception.ResourceNotFoundException;
 import io.github.alessiopalomba.ghisa.model.PlanPhase;
@@ -41,14 +42,15 @@ public class PlanService {
 
     private final TrainingPlanRepository plans;
     private final PlanPhaseRepository phases;
-    private final UUID userId;
+    private final CurrentUser currentUser;
     private final ZoneId zone;
     private final Clock clock;
 
-    public PlanService(TrainingPlanRepository plans, PlanPhaseRepository phases, GhisaProperties properties, Clock clock) {
+    public PlanService(TrainingPlanRepository plans, PlanPhaseRepository phases, GhisaProperties properties, CurrentUser currentUser,
+            Clock clock) {
         this.plans = plans;
         this.phases = phases;
-        this.userId = properties.userId();
+        this.currentUser = currentUser;
         this.zone = properties.zone();
         this.clock = clock;
     }
@@ -57,7 +59,7 @@ public class PlanService {
     @Transactional(readOnly = true)
     public Optional<PlanDto> active() {
         LocalDate today = today();
-        return plans.findByUserIdAndStatus(userId, PlanStatus.ACTIVE).stream().findFirst().map(plan -> toDto(plan, today));
+        return plans.findByUserIdAndStatus(currentUser.id(), PlanStatus.ACTIVE).stream().findFirst().map(plan -> toDto(plan, today));
     }
 
     /** Makes a new plan and ends the one that was active: it stays as history. */
@@ -65,12 +67,12 @@ public class PlanService {
     public PlanDto create(PlanInputDto input) {
         LocalDate today = today();
         validate(input);
-        plans.findByUserIdAndStatus(userId, PlanStatus.ACTIVE).forEach(old -> old.end(clock.instant()));
-        TrainingPlan plan = plans.save(new TrainingPlan(UUID.randomUUID(), userId, input,
+        plans.findByUserIdAndStatus(currentUser.id(), PlanStatus.ACTIVE).forEach(old -> old.end(clock.instant()));
+        TrainingPlan plan = plans.save(new TrainingPlan(UUID.randomUUID(), currentUser.id(), input,
                 input.startsOn() == null ? today : input.startsOn(), clock.instant()));
         int position = 0;
         for (PhaseInputDto phase : input.phases()) {
-            phases.save(new PlanPhase(UUID.randomUUID(), plan.id(), userId, position++, phase));
+            phases.save(new PlanPhase(UUID.randomUUID(), plan.id(), currentUser.id(), position++, phase));
         }
         return toDto(plan, today);
     }
@@ -81,8 +83,8 @@ public class PlanService {
         if (routineId == null || !ROUTINE_ID.matcher(routineId).matches()) {
             throw new InvalidRequestException("routineId: 1-64 letters, digits or dashes");
         }
-        TrainingPlan plan = plans.findByIdAndUserId(planId, userId).orElseThrow(() -> new ResourceNotFoundException("No plan " + planId));
-        PlanPhase phase = phases.findByIdAndPlanIdAndUserId(phaseId, planId, userId)
+        TrainingPlan plan = plans.findByIdAndUserId(planId, currentUser.id()).orElseThrow(() -> new ResourceNotFoundException("No plan " + planId));
+        PlanPhase phase = phases.findByIdAndPlanIdAndUserId(phaseId, planId, currentUser.id())
                 .orElseThrow(() -> new ResourceNotFoundException("No phase " + phaseId));
         if (phase.routineIds().size() >= MAX_ROUTINES_PER_PHASE && !phase.routineIds().contains(routineId)) {
             throw new InvalidRequestException("A phase holds at most " + MAX_ROUTINES_PER_PHASE + " routines");
@@ -94,7 +96,7 @@ public class PlanService {
     private PlanDto toDto(TrainingPlan plan, LocalDate today) {
         List<PlanPhaseDto> list = new ArrayList<>();
         LocalDate start = plan.startsOn();
-        for (PlanPhase phase : phases.findByPlanIdAndUserIdOrderByPositionAsc(plan.id(), userId)) {
+        for (PlanPhase phase : phases.findByPlanIdAndUserIdOrderByPositionAsc(plan.id(), currentUser.id())) {
             LocalDate end = start.plusWeeks(phase.weeks()).minusDays(1);
             PhaseState state = today.isBefore(start) ? PhaseState.UPCOMING : today.isAfter(end) ? PhaseState.ENDED : PhaseState.CURRENT;
             list.add(new PlanPhaseDto(phase.id(), phase.position(), phase.kind(), phase.name(), phase.weeks(), phase.notes(), start, end,

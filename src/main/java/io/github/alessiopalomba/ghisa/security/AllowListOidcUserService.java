@@ -9,7 +9,6 @@ import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserService;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
-import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 
 /**
@@ -37,7 +36,7 @@ public class AllowListOidcUserService implements OAuth2UserService<OidcUserReque
         OidcUser person = google.loadUser(request);
         AppUser user = users.signIn(person.getEmail(), person.getSubject(), Boolean.TRUE.equals(person.getEmailVerified()))
                 .orElseThrow(() -> new OAuth2AuthenticationException(new OAuth2Error(DENIED)));
-        return new DefaultOidcUser(List.of(new SimpleGrantedAuthority("ROLE_" + user.role().name())), person.getIdToken(),
-                person.getUserInfo(), "email");
+        return new GhisaOidcUser(List.of(new SimpleGrantedAuthority("ROLE_" + user.role().name())), person.getIdToken(),
+                person.getUserInfo(), "email", user.id());
     }
 }
