@@ -186,7 +186,7 @@ class RoutineArchiveControllerTests {
         JsonNode item = JSON.readTree(send("POST", archivePath, null).body()).path("routines").get(0);
 
         assertThat(item.path("movedOnHevy").asBoolean()).isFalse();
-        assertThat(item.path("message").asString()).contains("sincronizza");
+        assertThat(item.path("message").asString()).contains("cancellata su Hevy", "sincronizza");
         assertThat(copies()).isZero();
         hevy.server().verify();
     }
