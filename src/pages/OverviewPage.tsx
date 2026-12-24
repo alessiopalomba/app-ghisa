@@ -1,3 +1,4 @@
+import { ProgressSwitch } from '../components/ProgressSwitch'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { WeeklyBars, weekLabel } from '../components/charts'
@@ -24,6 +25,7 @@ export function OverviewPage() {
   return (
     <>
       <PageTitle title="Panoramica" subtitle="Tutto quello che hai fatto, in un colpo d'occhio" />
+      <ProgressSwitch />
       <Loaded state={overview}>
         {(data) => data.workouts === 0 ? (
           <Empty>Nessun allenamento ancora: appena la sincronizzazione con Hevy ne trova, compaiono qui.</Empty>

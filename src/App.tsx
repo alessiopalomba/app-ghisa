@@ -1,4 +1,4 @@
-import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { LogoutButton } from './components/AuthGate'
 import { ThemeToggle } from './components/ThemeToggle'
 import { ArchivePage } from './pages/ArchivePage'
@@ -18,12 +18,13 @@ import { SummaryPage } from './pages/SummaryPage'
 import { WorkoutPage } from './pages/WorkoutPage'
 import { WorkoutsPage } from './pages/WorkoutsPage'
 import { TabBar } from './components/TabBar'
-import { SECTIONS } from './lib/sections'
+import { SECTIONS, isInSection } from './lib/sections'
 import { useSwipeTabs } from './lib/swipe'
 import { useTableLabels } from './lib/tableLabels'
 
 export function App() {
   useSwipeTabs()
+  const { pathname } = useLocation()
   useTableLabels()
   return (
     <>
@@ -31,7 +32,7 @@ export function App() {
         <span className="brand">GHISA</span>
         <div className="nav-links">
           {SECTIONS.map((section) => (
-            <NavLink key={section.to} to={section.to} end={section.to === '/'}>
+            <NavLink key={section.to} to={section.to} className={isInSection(section, pathname) ? 'active' : ''}>
               <section.icon size={16} aria-hidden="true" />
               <span>{section.label}</span>
             </NavLink>

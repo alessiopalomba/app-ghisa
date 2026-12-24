@@ -22,7 +22,8 @@ describe('TabBar', () => {
     renderAt('/')
     await userEvent.click(screen.getByRole('button', { name: 'Altro' }))
     const sheet = screen.getByRole('dialog', { name: 'Altre sezioni' })
-    expect(sheet).toHaveTextContent('Panoramica')
+    expect(sheet).toHaveTextContent('Progressi')
+    expect(sheet).not.toHaveTextContent('Muscoli')
     expect(sheet).toHaveTextContent('Infortuni')
     await userEvent.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -31,7 +32,14 @@ describe('TabBar', () => {
   it('closes the sheet after choosing a section', async () => {
     renderAt('/')
     await userEvent.click(screen.getByRole('button', { name: 'Altro' }))
-    await userEvent.click(screen.getByRole('link', { name: 'Muscoli' }))
+    await userEvent.click(screen.getByRole('link', { name: 'Esercizi' }))
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('marks Altro on a sub-view of Progressi, and lights Progressi in the sheet', async () => {
+    renderAt('/muscoli')
+    expect(screen.getByRole('button', { name: 'Altro' })).toHaveClass('active')
+    await userEvent.click(screen.getByRole('button', { name: 'Altro' }))
+    expect(screen.getByRole('link', { name: 'Progressi' })).toHaveClass('active')
   })
 })

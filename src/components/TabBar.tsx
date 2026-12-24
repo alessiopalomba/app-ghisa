@@ -1,7 +1,7 @@
 import { Ellipsis } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { MORE, TABS, isInMore } from '../lib/sections'
+import { MORE, TABS, isInMore, isInSection } from '../lib/sections'
 
 /** The bottom bar of the phone, like an iPhone app: four tabs and "Altro", which opens a sheet with the other sections. Hidden on wide screens. */
 export function TabBar() {
@@ -34,7 +34,7 @@ export function TabBar() {
           <div className="sheet" role="dialog" aria-label="Altre sezioni" onClick={(e) => e.stopPropagation()}>
             <div className="sheet-handle" aria-hidden="true" />
             {MORE.map((item) => (
-              <NavLink key={item.to} to={item.to}>
+              <NavLink key={item.to} to={item.to} className={isInSection(item, pathname) ? 'active' : ''}>
                 <item.icon size={22} aria-hidden="true" />
                 {item.label}
               </NavLink>

@@ -1,3 +1,4 @@
+import { ProgressSwitch } from '../components/ProgressSwitch'
 import { useState } from 'react'
 import { OTHER_KEY, SERIES_COLORS, StackedBars, weekLabel } from '../components/charts'
 import { Chips, Empty, Loaded, PageTitle, Panel } from '../components/ui'
@@ -42,6 +43,7 @@ export function MusclesPage() {
   return (
     <>
       <PageTitle title="Muscoli" subtitle="Quanto alleni ogni gruppo muscolare, settimana per settimana (solo il muscolo primario)" />
+      <ProgressSwitch />
       <Loaded state={muscles}>
         {(rows) => {
           if (rows.length === 0) return <Empty>Nessun dato: servono allenamenti con esercizi di cui Hevy conosce il muscolo.</Empty>
