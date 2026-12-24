@@ -286,3 +286,7 @@ svg { flex-shrink: 0; }
 .skeleton-short { width: 35%; }
 @keyframes skeleton-pulse { 50% { opacity: 0.45; } }
 @media (prefers-reduced-motion: reduce) { .skeleton-line { animation: none; } }
+
+/* Progress of a phase on "Oggi". */
+.progress { height: 8px; border-radius: 9999px; background: var(--hairline); overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 9999px; background: var(--ink); }
