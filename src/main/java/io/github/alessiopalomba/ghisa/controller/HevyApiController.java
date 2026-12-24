@@ -91,8 +91,9 @@ public class HevyApiController {
         return routineWriter.createBody(request);
     }
 
-    public String routineUpdateBody(RoutineUpdateRequestDto request) {
-        return routineWriter.updateBody(request);
+    /** The body of a routine update; {@code folderId} is the folder the routine is in now (null: none), sent back so it stays there. */
+    public String routineUpdateBody(RoutineUpdateRequestDto request, Long folderId) {
+        return routineWriter.updateBody(request, folderId);
     }
 
     /**

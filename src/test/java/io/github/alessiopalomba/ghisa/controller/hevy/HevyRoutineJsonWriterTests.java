@@ -17,7 +17,7 @@ class HevyRoutineJsonWriterTests {
     private final HevyRoutineJsonWriter writer = new HevyRoutineJsonWriter();
 
     private JsonNode body(RoutineEditExerciseDto... exercises) throws Exception {
-        return JSON.readTree(writer.updateBody(new RoutineUpdateRequestDto("Giorno gambe", Instant.EPOCH, List.of(exercises))));
+        return JSON.readTree(writer.updateBody(new RoutineUpdateRequestDto("Giorno gambe", Instant.EPOCH, List.of(exercises)), null));
     }
 
     @Test
@@ -80,7 +80,9 @@ class HevyRoutineJsonWriterTests {
         assertThat(inFolder.path("folder_id").isNumber()).isTrue();
         assertThat(inFolder.path("folder_id").asLong()).isEqualTo(42);
         assertThat(JSON.readTree(writer.createBody(request)).path("routine").has("folder_id")).as("none: Hevy's default folder").isFalse();
-        assertThat(JSON.readTree(writer.updateBody(request)).path("routine").has("folder_id")).as("an update leaves the folder alone").isFalse();
+        assertThat(JSON.readTree(writer.updateBody(request, null)).path("routine").has("folder_id")).as("no folder: none is sent").isFalse();
+        assertThat(JSON.readTree(writer.updateBody(request, 7L)).path("routine").path("folder_id").asLong())
+                .as("an update keeps the routine in its folder").isEqualTo(7);
     }
 
     @Test
