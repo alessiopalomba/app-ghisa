@@ -21,6 +21,16 @@ export function formatShortDate(iso: string): string {
   return toDate(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })
 }
 
+/** "oggi", "ieri", "5 giorni fa": never "1 giorni fa". */
+export function formatDaysAgo(days: number): string {
+  return days <= 0 ? 'oggi' : days === 1 ? 'ieri' : `${days} giorni fa`
+}
+
+/** A date without the year when it is this year ("23 dic"), so it fits a small tile; with the year otherwise. */
+export function formatDateCompact(iso: string, now: Date = new Date()): string {
+  return toDate(iso).getFullYear() === now.getFullYear() ? formatShortDate(iso) : formatDate(iso)
+}
+
 export function formatDuration(minutes: number): string {
   if (minutes <= 0) return '–'
   const hours = Math.floor(minutes / 60)

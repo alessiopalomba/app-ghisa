@@ -1,9 +1,11 @@
-import { Trash2 } from 'lucide-react'
+import { CalendarArrowDown, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArchiveAction } from '../components/ArchiveAction'
 import { ConfirmAction } from '../components/ConfirmAction'
+import { MonthCalendar } from '../components/MonthCalendar'
 import { Loaded, PageTitle, Panel } from '../components/ui'
+import { downloadPlanIcs } from '../lib/ics'
 import { formatDay, KIND_LABEL, phaseBrief, STATE_LABEL } from '../lib/plan'
 import type { Plan, PlanPhase } from '../lib/types'
 import { NOT_FOUND, useApi } from '../lib/useApi'
@@ -56,6 +58,7 @@ export function PlanPage() {
         <Loaded state={plan}>
           {(current) => (
             <>
+              <MonthCalendar />
               <Panel title={current.name}>
                 <p className="mute">
                   {current.daysPerWeek} giorni a settimana · {formatDay(current.startsOn)} – {formatDay(current.endsOn)}
@@ -67,9 +70,15 @@ export function PlanPage() {
                     <button className="btn btn-ghost" type="button" onClick={() => setCreating(true)}>Un piano nuovo</button>
                   </div>
                 )}
+                <div className="plan-actions">
+                <div className="form-actions">
+                  <button className="btn btn-ghost" type="button" onClick={() => downloadPlanIcs(current)}><CalendarArrowDown size={16} aria-hidden="true" />Scarica il piano (.ics)</button>
+                </div>
+                <p className="mute fineprint">Il file si importa in Google Calendar da «Impostazioni › Importa ed esporta». Contiene solo i nomi e le date delle fasi.</p>
                 <ConfirmAction method="DELETE" path={`/api/plans/${current.id}`} icon={Trash2} label="Cancella il piano" onDone={() => setReload((n) => n + 1)}
                   question={`Cancello il piano «${current.name}» e le sue fasi da Ghisa. Le schede su Hevy e le copie dell'archivio restano.`}
                   confirm="Sì, cancella il piano" />
+                </div>
               </Panel>
               {creating && (
                 <>

@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom'
 import { Empty, Kpi, Loaded, PageTitle } from '../components/ui'
 import { PhaseDueBanner } from '../components/PhaseDueBanner'
 import { TodayCard } from '../components/TodayCard'
+import { WeekStrip } from '../components/WeekStrip'
 import { CoachPanel } from './CoachPanel'
-import { formatDate } from '../lib/format'
+import { formatDaysAgo, formatDateCompact } from '../lib/format'
 import type { Signal, SignalLevel, Summary } from '../lib/types'
 import { useApi } from '../lib/useApi'
 
@@ -35,12 +36,13 @@ export function SummaryPage() {
       <PageTitle title="Oggi" subtitle="A che punto sei e cosa guardare" />
       <PhaseDueBanner />
       <TodayCard />
+      <WeekStrip />
       <Loaded state={summary}>
         {(data) => (
           <>
             <div className="kpis">
-              <Kpi label="Ultimo allenamento" value={data.lastWorkoutOn ? formatDate(data.lastWorkoutOn) : '–'}
-                hint={data.daysSinceLastWorkout == null ? undefined : `${data.daysSinceLastWorkout} giorni fa`} />
+              <Kpi label="Ultimo allenamento" value={data.lastWorkoutOn ? formatDateCompact(data.lastWorkoutOn) : '–'}
+                hint={data.daysSinceLastWorkout == null ? undefined : formatDaysAgo(data.daysSinceLastWorkout)} />
               <Kpi label="Da guardare" value={String(data.signals.filter((s) => s.level === 'WARN').length)}
                 hint={`su ${data.signals.length} segnalazioni`} />
             </div>
