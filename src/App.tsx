@@ -1,6 +1,7 @@
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { LogoutButton } from './components/AuthGate'
 import { ThemeToggle } from './components/ThemeToggle'
+import { ArchivePage } from './pages/ArchivePage'
 import { ChatPage } from './pages/ChatPage'
 import { ExercisePage } from './pages/ExercisePage'
 import { ExercisesPage } from './pages/ExercisesPage'
@@ -50,6 +51,7 @@ export function App() {
           <Route path="/muscoli" element={<MusclesPage />} />
           <Route path="/piano" element={<PlanPage />} />
           <Route path="/schede" element={<RoutinesPage />} />
+          <Route path="/schede/archivio" element={<ArchivePage />} />
           <Route path="/schede/nuova" element={<ProposeRoutinePage />} />
           <Route path="/schede/programma" element={<ProgramPage />} />
           <Route path="/schede/:id/modifica" element={<RoutineEditorPage />} />

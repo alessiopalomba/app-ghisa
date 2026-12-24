@@ -107,6 +107,13 @@ export interface RoutineEditExercise {
 }
 export interface RoutineProgramItem { routine: RoutineEdit | null; error: string | null }
 export interface RoutineProgram { folderId: number; folderTitle: string; results: RoutineProgramItem[] }
+/** One routine of an archived phase: its copy is always kept; `movedOnHevy` says whether Hevy has it in the Archivio folder. */
+export interface RoutineArchiveItem { routineId: string; title: string; movedOnHevy: boolean; message: string | null }
+export interface RoutineArchiveResult { folderId: number | null; routines: RoutineArchiveItem[] }
+/** A copy kept in Ghisa when a phase was archived. */
+export interface RoutineArchiveEntry {
+  id: string; routineId: string; title: string; archivedAt: string; movedOnHevy: boolean; exercises: RoutineEditExercise[]
+}
 export interface RoutineEdit { id: string; title: string | null; updatedAt: string; exercises: RoutineEditExercise[] }
 
 export interface RoutineProposal {
