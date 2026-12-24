@@ -4,6 +4,7 @@ import io.github.alessiopalomba.ghisa.config.SecurityProperties;
 import io.github.alessiopalomba.ghisa.service.AppUserService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -29,6 +30,7 @@ import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
  */
 @Configuration
 @EnableWebSecurity
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET) // the scheduled sync runs with no web server
 @ConditionalOnProperty(name = "ghisa.security.login", havingValue = "true", matchIfMissing = true)
 class LoginSecurityConfig {
 
