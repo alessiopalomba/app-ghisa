@@ -26,6 +26,19 @@ ghisa:
     # First run shortly after startup, then every interval after the previous run ends (ADR 0008, E1 + E2).
     initial-delay: PT30S
     interval: PT6H
+  security:
+    # Login with Google, invited people only (ADR 0021). true = every request needs a login and the app does not start
+    # without the Google credentials. false = development on this machine only, nothing may come through a proxy.
+    login: ${GHISA_LOGIN:true}
+    # Host names accepted on /api (without port). Add the .ts.net name of this machine to use Tailscale.
+    allowed-hosts: ${GHISA_ALLOWED_HOSTS:127.0.0.1,localhost,[::1]}
+    # The Google address of the administrator; the row is created at startup (owner of the stored data).
+    admin-email: ${GHISA_ADMIN_EMAIL:}
+    # The address typed in the browser (https://<machine>.<net>.ts.net behind Tailscale): the return address of the login.
+    public-url: ${GHISA_PUBLIC_URL:}
+    # Secrets: only from the environment or the git-ignored .env, never in this file.
+    google-client-id: ${GOOGLE_CLIENT_ID:}
+    google-client-secret: ${GOOGLE_CLIENT_SECRET:}
   write:
     # Changing Hevy data from the local UI (ADR 0015, 0018). Off unless you turn it on, locally; never in the sync workflow.
     enabled: ${GHISA_WRITE_ENABLED:false}
@@ -37,6 +50,15 @@ hevy:
 
 server:
   port: 8080
+  # Behind Tailscale Serve (a proxy on this machine) the app must build https addresses for the login (ADR 0021).
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      timeout: 14d
+      cookie:
+        http-only: true
+        secure: true
+        same-site: lax
   # Only this machine can reach the backend (ADR 0015). Docker sets SERVER_ADDRESS=0.0.0.0 and limits the
   # published port to 127.0.0.1 instead.
   address: ${SERVER_ADDRESS:127.0.0.1}

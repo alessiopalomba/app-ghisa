@@ -1,0 +1,87 @@
+package io.github.alessiopalomba.ghisa.security;
+
+import io.github.alessiopalomba.ghisa.config.SecurityProperties;
+import io.github.alessiopalomba.ghisa.service.AppUserService;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.oauth2.client.OAuth2LoginConfigurer;
+import org.springframework.security.oauth2.client.registration.ClientRegistration;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
+import org.springframework.security.config.oauth2.client.CommonOAuth2Provider;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+
+/**
+ * Login with Google, invited people only (ADR 0021). Everything under {@code /api} needs a session, except the start
+ * and the return of the Google login and the health check. No session answers 401 (the UI shows its own login page).
+ * The session is a server-side cookie (HttpOnly, Secure, SameSite=Lax, see application.yaml); every POST and PUT must
+ * carry the CSRF token the UI reads from the {@code XSRF-TOKEN} cookie.
+ */
+@Configuration
+@EnableWebSecurity
+@ConditionalOnProperty(name = "ghisa.security.login", havingValue = "true", matchIfMissing = true)
+class LoginSecurityConfig {
+
+    static final String LOGIN_START = "/api/auth";
+    static final String LOGIN_RETURN = "/api/auth/callback/*";
+
+    @Bean
+    ClientRegistrationRepository googleRegistration(@Value("${ghisa.security.google-client-id:}") String clientId,
+            @Value("${ghisa.security.google-client-secret:}") String clientSecret, SecurityProperties security) {
+        if (clientId.isBlank() || clientSecret.isBlank()) {
+            throw new IllegalStateException("The login is on but GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET is not set. "
+                    + "Set them (docs/accesso-dal-cellulare.md), or for development on this machine only set GHISA_LOGIN=false.");
+        }
+        ClientRegistration google = CommonOAuth2Provider.GOOGLE.getBuilder("google")
+                .clientId(clientId).clientSecret(clientSecret)
+                .redirectUri(returnAddress(security.publicUrl()))
+                .scope("openid", "email")
+                .build();
+        return new InMemoryClientRegistrationRepository(google);
+    }
+
+    /** Behind a proxy the app may not know its own public address: when it is configured, use that one. */
+    static String returnAddress(String publicUrl) {
+        String path = "/api/auth/callback/{registrationId}";
+        String base = publicUrl == null ? "" : publicUrl.strip();
+        while (base.endsWith("/")) {
+            base = base.substring(0, base.length() - 1);
+        }
+        return (base.isEmpty() ? "{baseUrl}" : base) + path;
+    }
+
+    @Bean
+    SecurityFilterChain loginChain(HttpSecurity http, AppUserService users) throws Exception {
+        http
+                .authorizeHttpRequests(requests -> requests
+                        .requestMatchers("/actuator/health", "/api/auth/**").permitAll()
+                        .anyRequest().authenticated())
+                .exceptionHandling(errors -> errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                .csrf(csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()) // NOSONAR S3330: the page must read the token to send it back (double-submit cookie)
+                        .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
+                .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
+                .oauth2Login(login -> configureGoogle(login, users))
+                .logout(logout -> logout.logoutUrl("/api/logout")
+                        .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler())
+                        .deleteCookies("JSESSIONID"));
+        return http.build();
+    }
+
+    private static void configureGoogle(OAuth2LoginConfigurer<HttpSecurity> login, AppUserService users) {
+        login.authorizationEndpoint(endpoint -> endpoint.baseUri(LOGIN_START))
+                .redirectionEndpoint(endpoint -> endpoint.baseUri(LOGIN_RETURN))
+                .userInfoEndpoint(info -> info.oidcUserService(new AllowListOidcUserService(users)))
+                .defaultSuccessUrl("/", true)
+                .failureHandler((request, response, error) -> response.sendRedirect("/?accesso=negato"));
+    }
+}

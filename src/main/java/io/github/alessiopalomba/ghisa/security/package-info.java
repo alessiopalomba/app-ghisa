@@ -1,2 +1,4 @@
-/** Everything about security. Empty for now: the app is single-user and local only (ADR 0003). */
+/**
+ * Everything about security: the Host check (ADR 0015) and the login with Google for invited people only (ADR 0021).
+ */
 package io.github.alessiopalomba.ghisa.security;

@@ -12,7 +12,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 class LocalHostFilterTests {
 
     private final LocalHostFilter filter = new LocalHostFilter(
-            new SecurityProperties(List.of("127.0.0.1", "localhost", "[::1]", "Ghisa.Home")));
+            new SecurityProperties(List.of("127.0.0.1", "localhost", "[::1]", "Ghisa.Home"), false, "", ""));
 
     private int statusFor(String uri, String host) throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", uri);
