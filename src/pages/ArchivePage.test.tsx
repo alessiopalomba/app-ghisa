@@ -5,7 +5,7 @@ import type { RoutineArchiveEntry } from '../lib/types'
 import { ArchivePage } from './ArchivePage'
 
 const entry = (over: Partial<RoutineArchiveEntry>): RoutineArchiveEntry => ({
-  id: 'a-1', routineId: 'r-1', title: 'Gambe A', archivedAt: '2026-12-24T10:00:00Z', movedOnHevy: true,
+  id: 'a-1', routineId: 'r-1', title: 'Gambe A', folderTitle: 'Rientro', archivedAt: '2026-12-24T10:00:00Z', movedOnHevy: true,
   exercises: [{ templateId: 't-1', title: 'Squat (Barbell)', supersetId: null, restSeconds: 120, notes: [],
     sets: [{ type: 'normal', weightKg: 90, reps: 6, repRangeStart: null, repRangeEnd: null, distanceMeters: null, durationSeconds: null, customMetric: null }] }],
   ...over,
@@ -27,6 +27,14 @@ describe('archive page', () => {
     expect(screen.getByText('Solo la copia in Ghisa', { exact: false })).toBeInTheDocument()
     expect(screen.getAllByText('Squat (Barbell)', { exact: false }).length).toBeGreaterThan(0)
     expect(screen.getAllByText('2:00').length).toBeGreaterThan(0)
+  })
+
+  it('groups the copies by the Hevy folder they came from', async () => {
+    backend([entry({}), entry({ id: 'a-2', routineId: 'r-2', title: 'Spinta', folderTitle: null })])
+    render(<MemoryRouter><ArchivePage /></MemoryRouter>)
+
+    expect(await screen.findByRole('heading', { name: /Rientro/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Senza cartella/ })).toBeInTheDocument()
   })
 
   it('says how to archive when there is nothing yet', async () => {

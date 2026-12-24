@@ -5,8 +5,9 @@ import { Empty, Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { formatRest } from '../lib/format'
 import { groupByFolder } from '../lib/routineFolders'
-import type { RoutineFolder, RoutinePlan } from '../lib/types'
+import type { RoutineArchiveEntry, RoutineFolder, RoutinePlan } from '../lib/types'
 import { useApi } from '../lib/useApi'
+import { ArchiveAction } from '../components/ArchiveAction'
 import { ExerciseName } from '../components/ExerciseName'
 
 /** Pulls the latest from Hevy now (the schedule does it too), then reloads the list. */
@@ -38,7 +39,10 @@ export function RoutinesPage() {
   const [reload, setReload] = useState(0)
   const routines = useApi<RoutinePlan[]>('/api/routines', reload)
   const folders = useApi<RoutineFolder[]>('/api/routine-folders', reload)
+  const archive = useApi<RoutineArchiveEntry[]>('/api/routine-archive', reload)
   const known = folders.status === 'ok' && Array.isArray(folders.data) ? folders.data : []
+  // A routine that Hevy has moved to its Archivio folder is not active any more: it lives on the Archivio page.
+  const archived = new Set(archive.status === 'ok' && Array.isArray(archive.data) ? archive.data.filter((a) => a.movedOnHevy).map((a) => a.routineId) : [])
   return (
     <>
       <PageTitle title="Schede" subtitle="Le tue routine come sono ora su Hevy: modificale da qui e cambiano anche lì" />
@@ -49,12 +53,15 @@ export function RoutinesPage() {
         <SyncNow onDone={() => setReload((n) => n + 1)} />
       </div>
       <Loaded state={routines}>
-        {(list) => list.length === 0 ? <Empty>Nessuna scheda salvata.</Empty> : (
+        {(all) => all.filter((r) => !archived.has(r.id)).length === 0 ? <Empty>Nessuna scheda attiva. Quelle archiviate sono nell&apos;Archivio.</Empty> : (
           <>
-            {groupByFolder(list, known).map((group) => (
+            {groupByFolder(all.filter((r) => !archived.has(r.id)), known).map((group) => (
               <section key={group.key} className="stack folder-group" aria-label={group.title}>
                 <h2 className="folder-title"><Folder size={20} aria-hidden="true" />{group.title}
                   <span className="mute">{group.routines.length === 1 ? '1 scheda' : `${group.routines.length} schede`}</span></h2>
+                {/^\d+$/.test(group.key) && group.title.toLowerCase() !== 'archivio' && (
+                  <ArchiveAction path={`/api/routine-folders/${group.key}/archive`} count={group.routines.length} label="Archivia la cartella" />
+                )}
             {group.routines.map((routine) => (
               <Panel key={routine.id} title={routine.title ?? 'Senza nome'}
                 actions={<Link className="btn btn-ghost" to={`/schede/${routine.id}/modifica`}><Pencil size={16} aria-hidden="true" />Modifica</Link>}>
