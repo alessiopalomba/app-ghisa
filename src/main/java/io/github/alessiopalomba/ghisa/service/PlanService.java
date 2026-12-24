@@ -93,6 +93,14 @@ public class PlanService {
         return toDto(plan, today());
     }
 
+    /** Deletes the plan and its phases from Ghisa. The routines made for it stay on Hevy and the archived copies are kept. */
+    @Transactional
+    public void delete(UUID planId) {
+        TrainingPlan plan = plans.findByIdAndUserId(planId, currentUser.id()).orElseThrow(() -> new ResourceNotFoundException("No plan " + planId));
+        phases.deleteAll(phases.findByPlanIdAndUserIdOrderByPositionAsc(planId, currentUser.id()));
+        plans.delete(plan);
+    }
+
     /**
      * Confirms passing on from the phase being followed (ADR 0023): it ends today, the next one starts tomorrow. Only a phase in
      * progress or due can be closed; closing the last one ends the plan.

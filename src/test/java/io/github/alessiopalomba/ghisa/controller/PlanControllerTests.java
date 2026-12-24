@@ -205,11 +205,23 @@ class PlanControllerTests {
         assertThat(signalCodes()).contains("PHASE_DUE").doesNotContain("PHASE_ENDING", "PLAN_ENDED");
     }
 
+    @Test
+    void deletingAPlanRemovesItAndItsPhases() throws Exception {
+        String id = create(plan("Anno", null, phase("ACCUMULATION", "Volume", 3), phase("DELOAD", "Scarico", 1))).path("id").asString();
+
+        assertThat(send("DELETE", "/api/plans/" + id, null).statusCode()).isEqualTo(204);
+
+        assertThat(send("GET", "/api/plans/active", null).statusCode()).isEqualTo(404);
+        assertThat(jdbc.sql("SELECT count(*) FROM plan_phase").query(Long.class).single()).isZero();
+        assertThat(jdbc.sql("SELECT count(*) FROM training_plan").query(Long.class).single()).isZero();
+        assertThat(send("DELETE", "/api/plans/" + id, null).statusCode()).isEqualTo(404);
+    }
+
     private HttpResponse<String> send(String method, String path, String json) throws Exception {
         HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
                 .header("Cookie", "XSRF-TOKEN=t").header("X-XSRF-TOKEN", "t");
         if (json == null) {
-            builder.GET();
+            builder.method(method, HttpRequest.BodyPublishers.noBody());
         } else {
             builder.header("Content-Type", "application/json").method(method, HttpRequest.BodyPublishers.ofString(json));
         }

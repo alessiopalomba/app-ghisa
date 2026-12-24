@@ -220,6 +220,16 @@ class InjuryControllerTests {
         assertThat(signals.get(1).path("detail").asString()).startsWith("Stima di Claude, non medica: 14 giorni");
     }
 
+    @Test
+    void deletingAnInjuryRemovesItAndAnUnknownOneIsRefused() throws Exception {
+        String id = JSON.readTree(send("POST", "/api/injuries", body("polso", "ACTIVE", null, null, TODAY.toString())).body()).path("id").asString();
+
+        assertThat(send("DELETE", "/api/injuries/" + id, null).statusCode()).isEqualTo(204);
+
+        assertThat(JSON.readTree(send("GET", "/api/injuries", null).body()).size()).isZero();
+        assertThat(send("DELETE", "/api/injuries/" + id, null).statusCode()).isEqualTo(404);
+    }
+
     private HttpResponse<String> send(String method, String path, String json) throws Exception {
         return send(method, path, json, "application/json");
     }
@@ -228,7 +238,7 @@ class InjuryControllerTests {
         HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
                 .header("Cookie", "XSRF-TOKEN=t").header("X-XSRF-TOKEN", "t");
         if (json == null) {
-            builder.GET();
+            builder.method(method, HttpRequest.BodyPublishers.noBody());
         } else {
             builder.header("Content-Type", contentType).method(method, HttpRequest.BodyPublishers.ofString(json));
         }

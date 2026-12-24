@@ -1,5 +1,6 @@
 package io.github.alessiopalomba.ghisa.service;
 
+import io.github.alessiopalomba.ghisa.exception.ResourceNotFoundException;
 import io.github.alessiopalomba.ghisa.model.RoutineArchive;
 import io.github.alessiopalomba.ghisa.repository.RoutineArchiveRepository;
 import io.github.alessiopalomba.ghisa.security.CurrentUser;
@@ -35,6 +36,23 @@ public class RoutineArchiveService {
     @Transactional
     public void markMoved(UUID id) {
         archive.findById(id).filter(a -> a.movedOnHevyAt() == null).ifPresent(a -> a.movedOnHevy(clock.instant()));
+    }
+
+    /** Hides the routine from Ghisa: a copy is kept (made now if there is none) and nothing changes on Hevy. */
+    @Transactional
+    public void hide(String routineId, String title, String payload, String folderTitle) {
+        RoutineArchive copy = keepCopy(routineId, title, payload, null, folderTitle);
+        if (copy.hiddenAt() == null) {
+            copy.hide(clock.instant());
+        }
+    }
+
+    /** Deletes a copy for good. If the routine was only hidden it shows again in Ghisa; Hevy is not touched. */
+    @Transactional
+    public void delete(UUID id) {
+        RoutineArchive copy = archive.findById(id).filter(a -> a.userId().equals(currentUser.id()))
+                .orElseThrow(() -> new ResourceNotFoundException("No archived routine " + id));
+        archive.delete(copy);
     }
 
     @Transactional(readOnly = true)

@@ -31,10 +31,13 @@ import java.util.Objects;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -77,7 +80,23 @@ public class RoutineArchiveController {
     @GetMapping("/routine-archive")
     public List<RoutineArchiveDto> list() {
         return archive.list().stream().map(a -> new RoutineArchiveDto(a.id(), a.routineId(), a.title(), a.folderTitle(), a.archivedAt(),
-                a.movedOnHevyAt() != null, reader.routineForEdit(a.payload()).exercises())).toList();
+                a.movedOnHevyAt() != null, a.hiddenAt() != null, reader.routineForEdit(a.payload()).exercises())).toList();
+    }
+
+    /** Deletes an archive copy for good. Hevy is not touched. */
+    @DeleteMapping("/routine-archive/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteCopy(@PathVariable UUID id) {
+        archive.delete(id);
+    }
+
+    /** Hides a routine from Ghisa: a copy is kept and Hevy is not touched (the routine stays where it is on Hevy). */
+    @PostMapping("/routines/{routineId}/hide")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void hide(@PathVariable String routineId) {
+        String json = storedData.resourceJson(HevyResourceKind.ROUTINE, routineId)
+                .orElseThrow(() -> new ResourceNotFoundException("No routine " + routineId));
+        archive.hide(routineId, reader.routineForEdit(json).title(), json, folderTitleOf(json));
     }
 
     @PostMapping("/plans/{planId}/phases/{phaseId}/archive")

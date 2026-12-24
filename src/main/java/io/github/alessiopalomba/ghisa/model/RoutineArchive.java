@@ -42,6 +42,9 @@ public class RoutineArchive {
     @Column(name = "moved_on_hevy_at")
     private Instant movedOnHevyAt;
 
+    @Column(name = "hidden_at")
+    private Instant hiddenAt;
+
     protected RoutineArchive() {
     }
 
@@ -59,6 +62,19 @@ public class RoutineArchive {
 
     public UUID id() {
         return id;
+    }
+
+    /** When the user hid the routine from Ghisa (null if not hidden): Hevy still has it where it was. */
+    public Instant hiddenAt() {
+        return hiddenAt;
+    }
+
+    public void hide(Instant when) {
+        this.hiddenAt = when;
+    }
+
+    public UUID userId() {
+        return userId;
     }
 
     public String routineId() {

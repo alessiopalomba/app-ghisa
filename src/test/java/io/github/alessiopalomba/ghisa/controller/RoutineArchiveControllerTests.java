@@ -315,6 +315,40 @@ class RoutineArchiveControllerTests {
         hevy.server().verify();
     }
 
+    @Test
+    void hidingARoutineKeepsACopyAndNeverCallsHevy() throws Exception {
+        String hide = "/api/routines/" + RoutineTestData.ID + "/hide";
+
+        assertThat(send("POST", hide, null).statusCode()).isEqualTo(204);
+        assertThat(send("POST", hide, null).statusCode()).isEqualTo(204);
+
+        hevy.server().verify();
+        assertThat(copies()).isEqualTo(1);
+        JsonNode entry = JSON.readTree(send("GET", "/api/routine-archive", null).body()).get(0);
+        assertThat(entry.path("hiddenInGhisa").asBoolean()).isTrue();
+        assertThat(entry.path("movedOnHevy").asBoolean()).isFalse();
+        assertThat(entry.path("exercises").size()).isPositive();
+    }
+
+    @Test
+    void hidingARoutineWeDoNotHaveIsRefused() throws Exception {
+        assertThat(send("POST", "/api/routines/nope/hide", null).statusCode()).isEqualTo(404);
+        assertThat(copies()).isZero();
+    }
+
+    @Test
+    void deletingACopyRemovesItForGoodAndTheRoutineShowsAgain() throws Exception {
+        send("POST", "/api/routines/" + RoutineTestData.ID + "/hide", null);
+        String id = JSON.readTree(send("GET", "/api/routine-archive", null).body()).get(0).path("id").asString();
+
+        assertThat(send("DELETE", "/api/routine-archive/" + id, null).statusCode()).isEqualTo(204);
+
+        assertThat(copies()).isZero();
+        assertThat(JSON.readTree(send("GET", "/api/routine-archive", null).body()).size()).isZero();
+        assertThat(send("DELETE", "/api/routine-archive/" + id, null).statusCode()).isEqualTo(404);
+        hevy.server().verify();
+    }
+
     private HttpResponse<String> send(String method, String path, String body) throws Exception {
         HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
                 .header("Cookie", "XSRF-TOKEN=t").header("X-XSRF-TOKEN", "t");

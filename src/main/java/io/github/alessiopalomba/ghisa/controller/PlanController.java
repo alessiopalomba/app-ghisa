@@ -8,6 +8,7 @@ import io.github.alessiopalomba.ghisa.service.PlanService;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -41,6 +42,12 @@ public class PlanController {
     }
 
     /** Remembers a routine just made on Hevy for a phase. */
+    @DeleteMapping("/{planId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable UUID planId) {
+        service.delete(planId);
+    }
+
     @PostMapping(path = "/{planId}/phases/{phaseId}/routines", consumes = MediaType.APPLICATION_JSON_VALUE)
     public PlanDto addRoutine(@PathVariable UUID planId, @PathVariable UUID phaseId, @RequestBody PhaseRoutineRequestDto request) {
         return service.addRoutine(planId, phaseId, request.routineId());
