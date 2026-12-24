@@ -7,6 +7,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -36,6 +37,9 @@ class LoginSecurityConfig {
 
     static final String LOGIN_START = "/api/auth";
     static final String LOGIN_RETURN = "/api/auth/callback/*";
+    /** Everything that calls Hevy (sync, writes) or Claude (chat, advice, proposals). */
+    static final String[] ADMIN_ONLY_POST = {"/api/sync", "/api/routines", "/api/routine-programs", "/api/chat",
+        "/api/injuries/*/advice", "/api/routine-proposals", "/api/program-proposals", "/api/plan-proposals"};
 
     @Bean
     ClientRegistrationRepository googleRegistration(@Value("${ghisa.security.google-client-id:}") String clientId,
@@ -67,6 +71,9 @@ class LoginSecurityConfig {
         http
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers("/actuator/health", "/api/auth/**").permitAll()
+                        // The Hevy key and Claude belong to the administrator (ADR 0021): the others cannot start them.
+                        .requestMatchers(HttpMethod.POST, ADMIN_ONLY_POST).hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/routines/*").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .exceptionHandling(errors -> errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .csrf(csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()) // NOSONAR S3330: the page must read the token to send it back (double-submit cookie)
