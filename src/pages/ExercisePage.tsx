@@ -42,7 +42,7 @@ export function ExercisePage() {
               data={history.map((p: ExercisePoint) => ({ label: formatShortDate(p.date), value: p[metric] }))} />
           </Panel>
           <Panel title="Storico">
-            <table className="table">
+            <table className="table table-stats">
               <thead>
                 <tr><th>Data</th><th className="num">Max</th><th className="num">1RM</th><th className="num">Serie</th>
                   <th className="num">Volume</th><th /></tr>

@@ -60,7 +60,7 @@ export function MusclesPage() {
                 <StackedBars data={data} keys={keys} labelOf={(key) => (key === OTHER_KEY ? "Altri" : muscleLabel(key))} unit={current.unit} />
               </Panel>
               <Panel title="Totale per muscolo">
-                <table className="table">
+                <table className="table table-stats">
                   <thead><tr><th>Muscolo</th><th className="num">Serie</th><th className="num">Volume</th></tr></thead>
                   <tbody>
                     {totals.map((t) => (

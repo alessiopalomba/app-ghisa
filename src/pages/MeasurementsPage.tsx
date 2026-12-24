@@ -37,7 +37,7 @@ function Body({ list }: { list: BodyMeasurement[] }) {
       </Panel>
       <Panel title="Tutte le misure">
         <div className="scroll">
-          <table className="table">
+          <table className="table table-stats">
             <thead><tr><th>Data</th>{keys.map((k) => <th key={k} className="num">{measurementLabel(k)}</th>)}</tr></thead>
             <tbody>
               {[...list].reverse().map((m) => (

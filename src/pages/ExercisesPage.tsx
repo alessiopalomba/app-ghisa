@@ -37,7 +37,7 @@ export function ExercisesPage() {
               <Chips label="Filtra per muscolo" value={muscle} onChange={setMuscle}
                 options={[{ value: ALL, label: 'Tutti' },
                   ...muscles.map((m) => ({ value: m, label: muscleLabel(m === NONE ? null : m) }))]} />
-              <table className="table">
+              <table className="table table-stats">
                 <thead>
                   <tr><th>Esercizio</th><th>Muscolo</th><th>Sedute</th><th className="num">Max</th><th className="num">1RM stimato</th>
                     <th className="num">Volume</th><th>Ultima volta</th></tr>

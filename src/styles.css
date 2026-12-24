@@ -256,6 +256,12 @@ svg { flex-shrink: 0; }
   .table-compact td:nth-child(2)::before { display: none; }
   .table-compact td.num { flex: 0 0 auto; gap: 6px; }
   .table-compact td:nth-child(5) { flex: 1 1 100%; justify-content: flex-start; text-align: left; }
+  /* Rows of figures (workouts, exercises, measurements): the first cell is the title, the others sit two by two with the label above the value. */
+  .table-stats tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
+  .table-stats td:first-child { grid-column: 1 / -1; padding-bottom: 0; }
+  .table-stats td { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 0; padding: 0; text-align: left; font-variant-numeric: tabular-nums; }
+  .table-stats td:first-child { flex-direction: row; }
+  .table-stats td::before { font-size: 12px; }
   .input-num { width: 100%; max-width: 132px; }
   .range { flex-wrap: nowrap; }
 

@@ -31,7 +31,7 @@ function WorkoutList({ list, title, onTitle }: { list: WorkoutSummary[]; title: 
     <>
       <Chips label="Filtra per scheda" value={title} onChange={onTitle}
         options={[{ value: ALL, label: 'Tutti' }, ...titles.map((t) => ({ value: t, label: t }))]} />
-      <table className="table">
+      <table className="table table-stats">
         <thead>
           <tr><th>Data</th><th>Scheda</th><th>Durata</th><th>Esercizi</th><th>Serie</th><th className="num">Volume</th></tr>
         </thead>
