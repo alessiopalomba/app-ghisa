@@ -93,15 +93,47 @@ public class PlanService {
         return toDto(plan, today());
     }
 
+    /**
+     * Confirms passing on from the phase being followed (ADR 0023): it ends today, the next one starts tomorrow. Only a phase in
+     * progress or due can be closed; closing the last one ends the plan.
+     */
+    @Transactional
+    public PlanDto closeOpenPhase(UUID planId, UUID phaseId) {
+        TrainingPlan plan = plans.findByIdAndUserId(planId, currentUser.id()).orElseThrow(() -> new ResourceNotFoundException("No plan " + planId));
+        LocalDate today = today();
+        PlanPhaseDto open = toDto(plan, today).phases().stream().filter(p -> p.state() != PhaseState.ENDED).findFirst().orElse(null);
+        if (plan.status() != PlanStatus.ACTIVE || open == null || !open.id().equals(phaseId)
+                || (open.state() != PhaseState.CURRENT && open.state() != PhaseState.DUE)) {
+            throw new InvalidRequestException("Non c'è una fase in corso da chiudere.");
+        }
+        phases.findByIdAndPlanIdAndUserId(phaseId, planId, currentUser.id()).orElseThrow().close(today);
+        if (open.position() == phases.findByPlanIdAndUserIdOrderByPositionAsc(planId, currentUser.id()).size() - 1) {
+            plan.end(clock.instant());
+        }
+        return toDto(plan, today);
+    }
+
+    /** Phases follow each other from the plan start; a phase whose weeks are over stays the followed one (DUE) until the user closes it. */
     private PlanDto toDto(TrainingPlan plan, LocalDate today) {
         List<PlanPhaseDto> list = new ArrayList<>();
         LocalDate start = plan.startsOn();
+        boolean openFound = false;
         for (PlanPhase phase : phases.findByPlanIdAndUserIdOrderByPositionAsc(plan.id(), currentUser.id())) {
-            LocalDate end = start.plusWeeks(phase.weeks()).minusDays(1);
-            PhaseState state = today.isBefore(start) ? PhaseState.UPCOMING : today.isAfter(end) ? PhaseState.ENDED : PhaseState.CURRENT;
+            LocalDate end = phase.closedOn() != null ? phase.closedOn() : start.plusWeeks(phase.weeks()).minusDays(1);
+            PhaseState state = PhaseState.ENDED;
+            LocalDate next = end.plusDays(1);
+            if (phase.closedOn() == null) {
+                if (openFound) {
+                    state = PhaseState.UPCOMING;
+                } else {
+                    openFound = true;
+                    state = today.isBefore(start) ? PhaseState.UPCOMING : today.isAfter(end) ? PhaseState.DUE : PhaseState.CURRENT;
+                    next = state == PhaseState.DUE ? today.plusDays(1) : next;
+                }
+            }
             list.add(new PlanPhaseDto(phase.id(), phase.position(), phase.kind(), phase.name(), phase.weeks(), phase.notes(), start, end,
                     state, (int) java.time.temporal.ChronoUnit.DAYS.between(today, end), phase.routineIds()));
-            start = end.plusDays(1);
+            start = next;
         }
         return new PlanDto(plan.id(), plan.name(), plan.goal(), plan.daysPerWeek(), plan.startsOn(), start.minusDays(1), plan.status(), list);
     }

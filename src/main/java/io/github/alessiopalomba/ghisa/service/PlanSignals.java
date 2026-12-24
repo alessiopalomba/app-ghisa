@@ -23,7 +23,13 @@ final class PlanSignals {
         if (plan == null || plan.status() != PlanStatus.ACTIVE) {
             return signals;
         }
-        PlanPhaseDto current = plan.phases().stream().filter(p -> p.state() == PhaseState.CURRENT).findFirst().orElse(null);
+        PlanPhaseDto current = plan.phases().stream().filter(p -> p.state() == PhaseState.CURRENT || p.state() == PhaseState.DUE).findFirst().orElse(null);
+        PlanPhaseDto upcoming = plan.phases().stream().filter(p -> p.state() == PhaseState.UPCOMING).findFirst().orElse(null);
+        if (current == null && upcoming != null && !today.isBefore(plan.startsOn())) {
+            signals.add(new SignalDto("PHASE_STARTING", SignalLevel.INFO, "La fase «" + upcoming.name() + "» parte il " + upcoming.startsOn(),
+                    upcoming.routineIds().isEmpty() ? "Non ha ancora schede: creale da «Piano»." : "Le schede sono pronte.", null));
+            return signals;
+        }
         if (current == null) {
             if (today.isBefore(plan.startsOn())) {
                 signals.add(new SignalDto("PLAN_NOT_STARTED", SignalLevel.INFO, "Il piano inizia il " + plan.startsOn(),
@@ -32,6 +38,15 @@ final class PlanSignals {
                 signals.add(new SignalDto("PLAN_ENDED", SignalLevel.WARN, "Il piano è finito",
                         "«" + plan.name() + "» è finito il " + plan.endsOn() + ": fai il punto e crea il prossimo.", null));
             }
+            return signals;
+        }
+        if (current.state() == PhaseState.DUE) {
+            PlanPhaseDto next = plan.phases().stream().filter(p -> p.position() == current.position() + 1).findFirst().orElse(null);
+            signals.add(next != null
+                    ? new SignalDto("PHASE_DUE", SignalLevel.WARN, "La fase «" + current.name() + "» è finita secondo le date",
+                            "Passi a «" + next.name() + "»? Le sue schede vanno in archivio.", null)
+                    : new SignalDto("PLAN_DUE", SignalLevel.WARN, "L'ultima fase «" + current.name() + "» è finita secondo le date",
+                            "Concludi il piano e crea il prossimo.", null));
             return signals;
         }
         if (current.routineIds().isEmpty()) {

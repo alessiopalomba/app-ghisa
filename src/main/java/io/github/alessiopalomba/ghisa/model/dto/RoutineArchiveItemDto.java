@@ -1,5 +1,8 @@
 package io.github.alessiopalomba.ghisa.model.dto;
 
-/** One routine of an archived phase: its copy is always kept; {@code movedOnHevy} says whether Hevy has moved it, {@code message} why not. */
-public record RoutineArchiveItemDto(String routineId, String title, boolean movedOnHevy, String message) {
+/**
+ * One routine being archived: its copy is kept when it exists; {@code movedOnHevy} says whether Hevy has moved it, {@code gone}
+ * that it is not among the stored routines (deleted on Hevy, or never synced) so there was nothing to archive, {@code message} why not.
+ */
+public record RoutineArchiveItemDto(String routineId, String title, boolean movedOnHevy, boolean gone, String message) {
 }

@@ -9,6 +9,9 @@ import io.github.alessiopalomba.ghisa.exception.WriteDisabledException;
 import io.github.alessiopalomba.ghisa.model.HevyResourceKind;
 import io.github.alessiopalomba.ghisa.model.RoutineArchive;
 import io.github.alessiopalomba.ghisa.model.dto.HevyResourceDto;
+import io.github.alessiopalomba.ghisa.model.dto.PhaseState;
+import io.github.alessiopalomba.ghisa.model.dto.PlanAdvanceDto;
+import io.github.alessiopalomba.ghisa.model.dto.PlanDto;
 import io.github.alessiopalomba.ghisa.model.dto.PlanPhaseDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineArchiveDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineArchiveItemDto;
@@ -91,6 +94,26 @@ public class RoutineArchiveController {
     }
 
     /**
+     * Passing on from the phase being followed (ADR 0023): its routines are archived like in {@link #archivePhase}, and only if
+     * every one is moved (or gone from Hevy) the phase is closed, so the next one becomes the followed one. Otherwise nothing
+     * is closed and the same button can be pressed again.
+     */
+    @PostMapping("/plans/{planId}/advance")
+    public PlanAdvanceDto advance(@PathVariable UUID planId) {
+        if (!write.enabled()) {
+            throw new WriteDisabledException("Le modifiche a Hevy sono spente: attivale in locale con ghisa.write.enabled.");
+        }
+        PlanDto plan = plans.active().filter(p -> p.id().equals(planId)).orElseThrow(() -> new ResourceNotFoundException("No active plan " + planId));
+        PlanPhaseDto open = plan.phases().stream().filter(p -> p.state() == PhaseState.CURRENT || p.state() == PhaseState.DUE).findFirst()
+                .orElseThrow(() -> new InvalidRequestException("Non c'è una fase in corso da chiudere."));
+        synchronized (RoutineController.WRITE_LOCK) {
+            RoutineArchiveResultDto result = archive(open.routineIds(), open.id());
+            boolean done = result.routines().stream().allMatch(r -> r.movedOnHevy() || r.gone());
+            return new PlanAdvanceDto(done, result, done ? plans.closeOpenPhase(planId, open.id()) : plan);
+        }
+    }
+
+    /**
      * Archives every routine that is in a Hevy folder now: the end of the period the folder was made for. Hevy's API cannot
      * rename or delete a folder, so the emptied folder stays on Hevy (the user removes it there).
      */
@@ -121,23 +144,23 @@ public class RoutineArchiveController {
         for (String routineId : routineIds) {
             String json = storedData.resourceJson(HevyResourceKind.ROUTINE, routineId).orElse(null);
             if (json == null) {
-                items.add(new RoutineArchiveItemDto(routineId, routineId, false, "Non la trovo tra le schede salvate: se l'hai cancellata su Hevy non c'è niente da archiviare, altrimenti sincronizza e riprova."));
+                items.add(new RoutineArchiveItemDto(routineId, routineId, false, true, "Non la trovo tra le schede salvate: se l'hai cancellata su Hevy non c'è niente da archiviare, altrimenti sincronizza e riprova."));
                 continue;
             }
             RoutineEditDto edit = reader.routineForEdit(json);
             RoutineArchive copy = archive.keepCopy(routineId, edit.title(), json, phaseId, folderTitleOf(json));
             if (stopped) {
-                items.add(new RoutineArchiveItemDto(routineId, edit.title(), false, "Copia salvata, non spostata: una scheda precedente non è stata spostata."));
+                items.add(new RoutineArchiveItemDto(routineId, edit.title(), false, false, "Copia salvata, non spostata: una scheda precedente non è stata spostata."));
                 continue;
             }
             try {
                 folderId = folderId == null ? archiveFolder() : folderId;
                 moveOnHevy(routineId, folderId, copy);
-                items.add(new RoutineArchiveItemDto(routineId, edit.title(), true, null));
+                items.add(new RoutineArchiveItemDto(routineId, edit.title(), true, false, null));
             } catch (HevyApiException | HevyConflictException e) {
                 stopped = true;
                 LOG.warn("Routine not moved to the archive folder: {}", e.getMessage());
-                items.add(new RoutineArchiveItemDto(routineId, edit.title(), false, e instanceof HevyConflictException ? e.getMessage()
+                items.add(new RoutineArchiveItemDto(routineId, edit.title(), false, false, e instanceof HevyConflictException ? e.getMessage()
                         : "Copia salvata, ma Hevy non ha risposto come previsto: riprova tra poco."));
             }
         }
