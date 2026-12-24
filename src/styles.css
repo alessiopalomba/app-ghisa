@@ -278,3 +278,11 @@ svg { flex-shrink: 0; }
   :root[data-swipe='back'] .main > * { animation: from-left .3s cubic-bezier(.32, .72, 0, 1) both; }
   .tabbar a, .tabbar button { transition: color .15s; }
 }
+
+/* Loading placeholder: grey bars that pulse, so the page keeps its shape while the data arrives. */
+.skeleton { display: grid; gap: 12px; padding: 24px; background: var(--card); border-radius: 20px; }
+.skeleton-line { height: 16px; border-radius: 8px; background: var(--hairline); animation: skeleton-pulse 1.2s ease-in-out infinite; }
+.skeleton-wide { height: 28px; width: 55%; }
+.skeleton-short { width: 35%; }
+@keyframes skeleton-pulse { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .skeleton-line { animation: none; } }
