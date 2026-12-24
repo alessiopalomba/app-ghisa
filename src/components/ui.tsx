@@ -57,7 +57,14 @@ export function Chips<T extends string>({ options, value, onChange, label }: {
 
 /** Shows the loading and error states of an API call, and the content once the data is there. */
 export function Loaded<T>({ state, children }: { state: ApiState<T>; children: (data: T) => ReactNode }) {
-  if (state.status === 'loading') return <p className="state" role="status">Caricamento…</p>
+  if (state.status === 'loading') {
+    return (
+      <div className="skeleton" role="status" aria-busy="true">
+        <span className="sr-only">Caricamento…</span>
+        <div className="skeleton-line skeleton-wide" /><div className="skeleton-line" /><div className="skeleton-line skeleton-short" />
+      </div>
+    )
+  }
   if (state.status === 'error') {
     return <p className="state state-error" role="alert">{state.message}</p>
   }

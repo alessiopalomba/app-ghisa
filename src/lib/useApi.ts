@@ -11,23 +11,44 @@ export const NEEDS_LOGIN = 'Accesso richiesto'
 
 export type ApiState<T> = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ok'; data: T }
 
-/** GET a JSON path of the backend; reloads when the path or reloadKey changes. */
+/**
+ * The last good answer of each path. A page that was seen before opens at once with it and refreshes in the background, so
+ * moving between sections does not wait for the backend again. It lives in memory only: a reload starts clean.
+ */
+const cache = new Map<string, unknown>()
+
+/** Forgets every answer: after a logout, and between tests. */
+export function clearApiCache(): void {
+  cache.clear()
+}
+
+/** GET a JSON path of the backend; shows the last answer for it (if any) while it reloads, and reloads when the path or reloadKey changes. */
 export function useApi<T>(path: string, reloadKey = 0): ApiState<T> {
-  const [state, setState] = useState<ApiState<T>>({ status: 'loading' })
+  const [state, setState] = useState<ApiState<T>>(() => (cache.has(path) ? { status: 'ok', data: cache.get(path) as T } : { status: 'loading' }))
   useEffect(() => {
     let cancelled = false
-    setState({ status: 'loading' })
+    setState(cache.has(path) ? { status: 'ok', data: cache.get(path) as T } : { status: 'loading' })
     fetch(path)
       .then((response) => {
         if (response.status === 401) throw new HttpError(NEEDS_LOGIN)
         if (!response.ok) throw new HttpError(response.status === 404 ? NOT_FOUND : `Errore del server (${response.status})`)
         return response.json() as Promise<T>
       })
-      .then((data) => !cancelled && setState({ status: 'ok', data }))
-      .catch((error: unknown) => !cancelled && setState({
-        status: 'error',
-        message: error instanceof HttpError ? error.message : 'Il backend non risponde: è acceso su 127.0.0.1:8080?',
-      }))
+      .then((data) => {
+        cache.set(path, data)
+        if (!cancelled) setState({ status: 'ok', data })
+      })
+      .catch((error: unknown) => {
+        // A 404 or a login request makes the old answer wrong; any other failure keeps showing what we had.
+        const stale = error instanceof Error && (error.message === NOT_FOUND || error.message === NEEDS_LOGIN) ? false : cache.has(path)
+        if (!stale) cache.delete(path)
+        if (!cancelled && !stale) {
+          setState({
+            status: 'error',
+            message: error instanceof HttpError ? error.message : 'Il backend non risponde: è acceso su 127.0.0.1:8080?',
+          })
+        }
+      })
     return () => {
       cancelled = true
     }
