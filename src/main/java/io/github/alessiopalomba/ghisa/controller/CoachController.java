@@ -17,7 +17,9 @@ import io.github.alessiopalomba.ghisa.model.dto.ProgramProposalRequestDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineProposalDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineProposalRequestDto;
 import io.github.alessiopalomba.ghisa.service.ChatContextService;
+import io.github.alessiopalomba.ghisa.service.CoachNoteService;
 import io.github.alessiopalomba.ghisa.service.CoachPromptService;
+import io.github.alessiopalomba.ghisa.service.NoteProposal;
 import io.github.alessiopalomba.ghisa.service.InjuryAdviceParser;
 import io.github.alessiopalomba.ghisa.service.InjuryService;
 import io.github.alessiopalomba.ghisa.service.PlanService;
@@ -54,6 +56,7 @@ public class CoachController {
     private final InjuryService injuries;
     private final PlanService plans;
     private final ProfileService profiles;
+    private final CoachNoteService notes;
     private final ChatContextService contextService;
     private final CoachPromptService prompts;
     private final ClaudeCodeApiController claude;
@@ -62,7 +65,7 @@ public class CoachController {
     private final ZoneId zone;
 
     public CoachController(StoredDataService storedData, HevyStoredDataReader reader, InjuryService injuries, PlanService plans,
-            ProfileService profiles, ChatContextService contextService, CoachPromptService prompts, ClaudeCodeApiController claude,
+            ProfileService profiles, CoachNoteService notes, ChatContextService contextService, CoachPromptService prompts, ClaudeCodeApiController claude,
             AdviceMemo advices, Clock clock,
             GhisaProperties properties) {
         this.storedData = storedData;
@@ -70,6 +73,7 @@ public class CoachController {
         this.injuries = injuries;
         this.plans = plans;
         this.profiles = profiles;
+        this.notes = notes;
         this.contextService = contextService;
         this.prompts = prompts;
         this.claude = claude;
@@ -82,7 +86,8 @@ public class CoachController {
     public ChatReplyDto chat(@RequestBody ChatRequestDto request) {
         String prompt = prompts.chatPrompt(contextService.context(data()), request.messages());
         ClaudeAnswerDto answer = claude.ask(ClaudeTask.CHAT, CoachPromptService.SYSTEM_PROMPT, prompt);
-        return new ChatReplyDto(answer.text().strip(), answer.costUsd());
+        NoteProposal reply = NoteProposal.from(answer.text());
+        return new ChatReplyDto(reply.text(), answer.costUsd(), reply.note());
     }
 
     /** The body is ignored but must be JSON ({@code {}}), like every write. */
@@ -134,6 +139,6 @@ public class CoachController {
                 reader.exerciseTemplates(storedData.resourceJson(HevyResourceKind.EXERCISE_TEMPLATE)),
                 reader.routines(routines), routines.stream().map(reader::routineForEdit).toList(), plans.active().orElse(null),
                 reader.bodyMeasurements(storedData.resourceJson(HevyResourceKind.BODY_MEASUREMENT)), injuries.list(),
-                LocalDate.now(clock.withZone(zone)), profiles.get());
+                LocalDate.now(clock.withZone(zone)), profiles.get(), notes.list());
     }
 }

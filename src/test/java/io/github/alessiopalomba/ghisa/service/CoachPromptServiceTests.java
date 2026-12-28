@@ -35,7 +35,7 @@ class CoachPromptServiceTests {
                 user("e ora?")));
 
         assertThat(prompt).isEqualTo("CTX\n== CONVERSAZIONE\nUtente: ciao\nCoach: dimmi\nUtente: e ora?\n\n"
-                + "Rispondi come coach all'ultimo messaggio dell'utente.");
+                + "Rispondi come coach all'ultimo messaggio dell'utente. Se l'ultimo messaggio contiene un fatto duraturo su questa persona che non è già nel contesto (un fastidio, un limite, una preferenza, un obiettivo), aggiungi in fondo una sola riga che inizia con NOTA: seguita dal fatto in meno di 150 caratteri. Altrimenti non aggiungerla.");
     }
 
     @Test
