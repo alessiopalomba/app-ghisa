@@ -94,12 +94,12 @@ ull invece di 0 quando non c'è stima, controllo dell'header Host su /api/** e s
 
 - Coach (issue #122, 2026-12-28): modello e sforzo per tipo di richiesta (ADR 0017, addendum), istruzioni di sistema nostre al posto di quelle di Claude Code, istruzioni da coach più complete (principi generali di allenamento, non verificati su fonti), contesto con piano annuale, carichi e ripetizioni delle schede, andamento degli ultimi 6 mesi; infortuni e piano per primi. Regola in `CLAUDE.md`: ogni nuovo dato o funzione di allenamento o salute entra nel contesto. Misurato nel contenitore con dati inventati (~10.000 caratteri): da ~9.660 a ~6.620 token in ingresso. Profilo, memoria del coach e conversazioni salvate: da fare.
 
-- Profilo atleta (ADR 0026 accettato il 2026-12-28): tabella `athlete_profile` (V12), `GET/PUT/DELETE /api/profile`, sempre nel contesto del coach. Schermata nel frontend: da fare. Memoria del coach e conversazioni salvate: da fare.
+- Profilo atleta (ADR 0026 accettato il 2026-12-28): tabella `athlete_profile` (V12), `GET/PUT/DELETE /api/profile`, sempre nel contesto del coach. Schermata nel frontend: PR app-ghisa-ui #52 (mergiata).
 - Consumi del coach (issue #126): ogni richiesta scrive nel log tipo, modello, token, costo e durata (mai testo); contesto diverso per tipo di richiesta; alla chat vanno solo gli ultimi 8 messaggi; il consiglio su un infortunio è riusato finché la richiesta sarebbe identica. Haiku per le domande semplici: solo dopo aver raccolto numeri veri.
 
-- Memoria del coach (ADR 0026): Claude può proporre una nota nella risposta di chat (nessuna chiamata in più); si salva solo con `POST /api/coach-notes`, al massimo 30 note di 200 caratteri, cancellabili, nel contesto. Pulsante nella chat ed elenco nel frontend: da fare.
+- Memoria del coach (ADR 0026): Claude può proporre una nota nella risposta di chat (nessuna chiamata in più); si salva solo con `POST /api/coach-notes`, al massimo 30 note di 200 caratteri, cancellabili, nel contesto. Pulsante nella chat ed elenco nel Profilo: PR app-ghisa-ui #54.
 
-- Conversazioni salvate (ADR 0026): tabelle `conversation` e `chat_message` (V14); la chat salva solo i turni con risposta; `GET/DELETE /api/conversations`. Elenco nel frontend: da fare.
+- Conversazioni salvate (ADR 0026): tabelle `conversation` e `chat_message` (V14); la chat salva solo i turni con risposta; `GET/DELETE /api/conversations`. Elenco nella chat: PR app-ghisa-ui #56. Non provato con il login reale né sul telefono.
 
 ## Decisioni in attesa di Alessio
 - ADR 0024 (Proposta, 2026-12-24, issue #117): il piano su Google Calendar, scrittura diretta scelta da Alessio. Da confermare: scope solo `calendar.app.created` (calendario «Ghisa», non tocca gli altri eventi), token cifrato con `GHISA_CALENDAR_KEY`, cosa scrivere (solo le fasi o anche gli allenamenti), e se l'app Google resta «Testing» (permesso da rifare ogni 7 giorni) o va «In produzione» (avviso «non verificata»). Nessun codice scritto. Fatti letti sulla documentazione di Google, non provati.
