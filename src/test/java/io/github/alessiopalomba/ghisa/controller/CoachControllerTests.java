@@ -77,6 +77,7 @@ class CoachControllerTests {
         jdbc.sql("DELETE FROM plan_phase").update();
         jdbc.sql("DELETE FROM training_plan").update();
         jdbc.sql("DELETE FROM injury").update();
+        jdbc.sql("DELETE FROM conversation").update();
         jdbc.sql("DELETE FROM hevy_workout_raw").update();
         jdbc.sql("DELETE FROM hevy_resource_raw").update();
         for (String template : RoutineTestData.TEMPLATES) {
@@ -155,6 +156,52 @@ class CoachControllerTests {
         jdbc.sql("UPDATE injury SET current_condition = 'meglio'").update();
         assertThat(send("POST", path, "{}", "application/json").statusCode()).isEqualTo(200);
         assertThat(runner.stdins).hasSize(2);
+    }
+
+    @Test
+    void anAnsweredChatIsSavedContinuedReopenedAndDeleted() throws Exception {
+        runner.answer = "{\"result\": \"prima risposta\\nNOTA: spalla delicata\"}";
+        String question = "domanda   " + "lunga ".repeat(30);
+        JsonNode first = JSON.readTree(send("POST", "/api/chat",
+                "{\"messages\": [{\"role\": \"user\", \"content\": \"" + question + "\"}]}", "application/json").body());
+        String id = first.path("conversationId").asString();
+        assertThat(first.path("proposedNote").asString()).isEqualTo("spalla delicata");
+
+        runner.answer = "{\"result\": \"seconda risposta\"}";
+        JsonNode second = JSON.readTree(send("POST", "/api/chat", "{\"conversationId\": \"" + id
+                + "\", \"messages\": [{\"role\": \"user\", \"content\": \"ancora\"}]}", "application/json").body());
+        assertThat(second.path("conversationId").asString()).isEqualTo(id);
+
+        JsonNode list = JSON.readTree(get("/api/conversations").body());
+        assertThat(list).hasSize(1);
+        assertThat(list.get(0).path("title").asString()).hasSize(80).startsWith("domanda lunga").endsWith("…");
+        JsonNode messages = JSON.readTree(get("/api/conversations/" + id).body());
+        assertThat(messages).extracting(m -> m.path("role").asString() + ":" + m.path("content").asString())
+                .containsExactly("user:" + question.strip(), "assistant:prima risposta", "user:ancora", "assistant:seconda risposta");
+
+        assertThat(send("DELETE", "/api/conversations/" + id, "", "application/json").statusCode()).isEqualTo(204);
+        assertThat(get("/api/conversations/" + id).statusCode()).isEqualTo(404);
+        assertThat(jdbc.sql("SELECT count(*) FROM chat_message").query(Integer.class).single()).isZero();
+    }
+
+    @Test
+    void aChatDeletedMeanwhileStartsANewOneAndAllCanBeDeleted() throws Exception {
+        runner.answer = "{\"result\": \"ok\"}";
+        String body = "{\"conversationId\": \"00000000-0000-0000-0000-000000000009\","
+                + " \"messages\": [{\"role\": \"user\", \"content\": \"ciao\"}]}";
+        JsonNode reply = JSON.readTree(send("POST", "/api/chat", body, "application/json").body());
+
+        assertThat(reply.path("conversationId").asString()).isNotEqualTo("00000000-0000-0000-0000-000000000009");
+        assertThat(JSON.readTree(get("/api/conversations").body()).get(0).path("title").asString()).isEqualTo("ciao");
+        assertThat(send("DELETE", "/api/conversations", "", "application/json").statusCode()).isEqualTo(204);
+        assertThat(JSON.readTree(get("/api/conversations").body())).isEmpty();
+    }
+
+    private HttpResponse<String> get(String path) throws Exception {
+        try (java.net.http.HttpClient client = java.net.http.HttpClient.newHttpClient()) {
+            return client.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path)).build(),
+                    HttpResponse.BodyHandlers.ofString());
+        }
     }
 
     private static final String PROPOSAL = "{\"title\": \"Rientro\", \"rationale\": \"Senza stacchi.\", \"exercises\": ["

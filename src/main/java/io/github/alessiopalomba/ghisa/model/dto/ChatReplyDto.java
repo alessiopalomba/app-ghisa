@@ -1,4 +1,6 @@
 package io.github.alessiopalomba.ghisa.model.dto;
 
-public record ChatReplyDto(String reply, double costUsd, String proposedNote) {
+import java.util.UUID;
+
+public record ChatReplyDto(String reply, double costUsd, String proposedNote, UUID conversationId) {
 }
