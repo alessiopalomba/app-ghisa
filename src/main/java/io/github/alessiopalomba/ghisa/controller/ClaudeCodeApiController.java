@@ -23,7 +23,8 @@ import tools.jackson.databind.json.JsonMapper;
 public class ClaudeCodeApiController {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
-    private static final Set<String> SECRETS = Set.of("HEVY_API_KEY", "GHISA_DB_PASSWORD", "SONAR_TOKEN");
+    private static final Set<String> SECRETS = Set.of("HEVY_API_KEY", "GHISA_DB_PASSWORD", "SPRING_DATASOURCE_PASSWORD",
+            "GOOGLE_CLIENT_SECRET", "SONAR_TOKEN");
 
     private final ClaudeProperties properties;
     private final CommandRunner runner;

@@ -1,8 +1,9 @@
-# Runs the backend in Docker (ADR 0015). Start: docker compose up -d --build
-# Settings come from the git-ignored .env next to this file (see .env.example): HEVY_API_KEY, the database and the
-# Google login (GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GHISA_ADMIN_EMAIL; ADR 0021).
-# The port is published on this machine only. To reach it from elsewhere, first read the security notes in
-# docs/adr/0015 (addendum): do not just open the port.
+# The whole of Ghisa in Docker (ADR 0025): backend with Claude Code, web UI, and the local Postgres of platform-infra.
+# Needs app-ghisa-ui next to this folder and the database already up once:
+#   docker compose -f ../../platform/platform-infra/compose.yaml up -d
+#   docker compose up -d --build        then open http://127.0.0.1:5173
+# Settings come from the git-ignored .env next to this file (see .env.example).
+# The ports are published on this machine only. From the phone use Tailscale serve (docs/docker.md): never open them.
 services:
   backend:
     build: .
@@ -10,7 +11,27 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      # Inside the container the app must listen on all interfaces; the exposure is decided by the line below.
+      # Inside the container the app must listen on all interfaces; the exposure is decided by "ports".
       SERVER_ADDRESS: 0.0.0.0
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ghisa
+      SPRING_DATASOURCE_USERNAME: ghisa
+      SPRING_DATASOURCE_PASSWORD: ${GHISA_DB_PASSWORD:?set GHISA_DB_PASSWORD in .env}
+      # Only CI needs it.
+      SONAR_TOKEN: ""
     ports:
       - "127.0.0.1:8080:8080"
+    networks: [default, platform]
+
+  web:
+    build: ../app-ghisa-ui
+    image: app-ghisa-ui
+    restart: unless-stopped
+    depends_on: [backend]
+    ports:
+      - "127.0.0.1:5173:8080"
+
+networks:
+  # The network of platform-infra's compose, where the database answers as "postgres".
+  platform:
+    external: true
+    name: platform_default

@@ -61,7 +61,8 @@ class ClaudeCodeApiControllerTests {
         assertThat(runner.stdin).as("the question travels on standard input, not in the arguments").isEqualTo("the question");
         assertThat(runner.command).doesNotContain("the question");
         assertThat(runner.timeout).isEqualTo(Duration.ofSeconds(90));
-        assertThat(runner.removedEnv).containsExactlyInAnyOrder("HEVY_API_KEY", "GHISA_DB_PASSWORD", "SONAR_TOKEN");
+        assertThat(runner.removedEnv).containsExactlyInAnyOrder("HEVY_API_KEY", "GHISA_DB_PASSWORD",
+                "SPRING_DATASOURCE_PASSWORD", "GOOGLE_CLIENT_SECRET", "SONAR_TOKEN");
     }
 
     @Test
