@@ -57,11 +57,13 @@ public class CoachController {
     private final ChatContextService contextService;
     private final CoachPromptService prompts;
     private final ClaudeCodeApiController claude;
+    private final AdviceMemo advices;
     private final Clock clock;
     private final ZoneId zone;
 
-    public CoachController(StoredDataService storedData, HevyStoredDataReader reader, InjuryService injuries, PlanService plans, ProfileService profiles,
-            ChatContextService contextService, CoachPromptService prompts, ClaudeCodeApiController claude, Clock clock,
+    public CoachController(StoredDataService storedData, HevyStoredDataReader reader, InjuryService injuries, PlanService plans,
+            ProfileService profiles, ChatContextService contextService, CoachPromptService prompts, ClaudeCodeApiController claude,
+            AdviceMemo advices, Clock clock,
             GhisaProperties properties) {
         this.storedData = storedData;
         this.reader = reader;
@@ -71,6 +73,7 @@ public class CoachController {
         this.contextService = contextService;
         this.prompts = prompts;
         this.claude = claude;
+        this.advices = advices;
         this.clock = clock;
         this.zone = properties.zone();
     }
@@ -86,9 +89,11 @@ public class CoachController {
     @PostMapping(path = "/injuries/{id}/advice", consumes = MediaType.APPLICATION_JSON_VALUE)
     public InjuryAdviceDto advice(@PathVariable UUID id) {
         InjuryDto injury = injuries.get(id);
-        ClaudeAnswerDto answer = claude.ask(ClaudeTask.INJURY_ADVICE, CoachPromptService.SYSTEM_PROMPT,
-                prompts.advicePrompt(contextService.context(data()), injury));
-        return InjuryAdviceParser.parse(answer.text(), answer.costUsd());
+        String prompt = prompts.advicePrompt(contextService.context(data(), ClaudeTask.INJURY_ADVICE), injury);
+        return advices.get(id, prompt, () -> {
+            ClaudeAnswerDto answer = claude.ask(ClaudeTask.INJURY_ADVICE, CoachPromptService.SYSTEM_PROMPT, prompt);
+            return InjuryAdviceParser.parse(answer.text(), answer.costUsd());
+        });
     }
 
     /** A draft routine from Claude. Nothing is saved: the user reads it, edits it and saves it through the routine endpoints. */
@@ -96,7 +101,7 @@ public class CoachController {
     public RoutineProposalDto propose(@RequestBody RoutineProposalRequestDto request) {
         CoachDataDto data = data();
         ClaudeAnswerDto answer = claude.ask(ClaudeTask.ROUTINE, CoachPromptService.SYSTEM_PROMPT,
-                prompts.proposalPrompt(contextService.context(data), request.request()));
+                prompts.proposalPrompt(contextService.context(data, ClaudeTask.ROUTINE), request.request()));
         return RoutineProposalParser.parse(answer.text(), templatesByTitle(data), answer.costUsd());
     }
 
@@ -105,7 +110,7 @@ public class CoachController {
     public ProgramProposalDto proposeProgram(@RequestBody ProgramProposalRequestDto request) {
         CoachDataDto data = data();
         ClaudeAnswerDto answer = claude.ask(ClaudeTask.PROGRAM, CoachPromptService.SYSTEM_PROMPT,
-                prompts.programPrompt(contextService.context(data), request));
+                prompts.programPrompt(contextService.context(data, ClaudeTask.PROGRAM), request));
         return ProgramProposalParser.parse(answer.text(), templatesByTitle(data), answer.costUsd());
     }
 
@@ -113,7 +118,7 @@ public class CoachController {
     @PostMapping(path = "/plan-proposals", consumes = MediaType.APPLICATION_JSON_VALUE)
     public PlanProposalDto proposePlan(@RequestBody PlanProposalRequestDto request) {
         ClaudeAnswerDto answer = claude.ask(ClaudeTask.YEAR_PLAN, CoachPromptService.SYSTEM_PROMPT,
-                prompts.planPrompt(contextService.context(data()), request));
+                prompts.planPrompt(contextService.context(data(), ClaudeTask.YEAR_PLAN), request));
         return PlanProposalParser.parse(answer.text(), answer.costUsd());
     }
 

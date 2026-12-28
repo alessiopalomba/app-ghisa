@@ -94,4 +94,14 @@ class CoachPromptServiceTests {
         assertThat(prompts.advicePrompt("CTX", injury(EstimateSource.CLAUDE, 21))).doesNotContain("Il medico ha già stimato");
         assertThat(prompts.advicePrompt("CTX", injury(EstimateSource.DOCTOR, null))).doesNotContain("Il medico ha già stimato");
     }
+
+    @Test
+    void sendsOnlyTheLastEightMessages() {
+        List<ChatMessageDto> messages = java.util.stream.IntStream.rangeClosed(1, 11)
+                .mapToObj(i -> user("domanda-" + i + ".")).toList();
+
+        String prompt = prompts.chatPrompt("c", messages);
+
+        assertThat(prompt).contains("domanda-4.", "domanda-11.").doesNotContain("domanda-3.");
+    }
 }

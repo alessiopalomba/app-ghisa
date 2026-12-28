@@ -141,6 +141,22 @@ class CoachControllerTests {
         assertThat(runner.stdins.getFirst()).contains("«gamba destra»", "SOLO con un oggetto JSON");
     }
 
+    @Test
+    void theSameAdviceIsNotAskedTwiceUntilSomethingChanges() throws Exception {
+        String id = createInjury();
+        runner.answer = JSON.writeValueAsString(java.util.Map.of("result", ADVICE_TEXT, "total_cost_usd", 0.1));
+        String path = "/api/injuries/" + id + "/advice";
+
+        HttpResponse<String> first = send("POST", path, "{}", "application/json");
+        HttpResponse<String> again = send("POST", path, "{}", "application/json");
+
+        assertThat(again.body()).isEqualTo(first.body());
+        assertThat(runner.stdins).hasSize(1);
+        jdbc.sql("UPDATE injury SET current_condition = 'meglio'").update();
+        assertThat(send("POST", path, "{}", "application/json").statusCode()).isEqualTo(200);
+        assertThat(runner.stdins).hasSize(2);
+    }
+
     private static final String PROPOSAL = "{\"title\": \"Rientro\", \"rationale\": \"Senza stacchi.\", \"exercises\": ["
             + "{\"name\": \"squat (barbell)\", \"restSeconds\": 150, \"notes\": [\"Carico ridotto\"], \"sets\": ["
             + "{\"type\": \"warmup\", \"weightKg\": 40, \"reps\": 8}, {\"weightKg\": 75, \"repRangeStart\": 6, \"repRangeEnd\": 8}]},"
