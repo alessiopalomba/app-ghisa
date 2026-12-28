@@ -4,6 +4,7 @@ import { ConfirmAction } from '../components/ConfirmAction'
 import { Loaded, PageTitle } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { useApi } from '../lib/useApi'
+import { CoachNotes } from './CoachNotes'
 
 export interface Profile {
   goal: string | null; birthYear: number | null; sex: 'MALE' | 'FEMALE' | 'OTHER' | null; heightCm: number | null
@@ -91,6 +92,7 @@ export function ProfilePage() {
       <Loaded state={profile}>
         {(data) => <ProfileForm key={reload} initial={data} onSaved={() => undefined} />}
       </Loaded>
+      <CoachNotes />
       <ConfirmAction method="DELETE" path="/api/profile" icon={Trash2} label="Cancella il profilo" onDone={() => setReload((n) => n + 1)}
         question="Cancello tutte le risposte del profilo. Non si possono recuperare." confirm="Sì, cancella" />
     </>

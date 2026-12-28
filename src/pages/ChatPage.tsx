@@ -1,5 +1,6 @@
 import { Send, SquarePen } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { NoteOffer } from '../components/NoteOffer'
 import { PageTitle } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { loadChat, saveChat } from '../lib/chatMemory'
@@ -22,6 +23,7 @@ export function ChatPage() {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [note, setNote] = useState<string | null>(null)
   const end = useRef<HTMLDivElement>(null)
 
   const send = (content: string) => {
@@ -33,12 +35,14 @@ export function ChatPage() {
     setText('')
     setBusy(true)
     setError(null)
+    setNote(null)
     sendJson<ChatReply>('POST', '/api/chat', { messages: messagesToSend(next) })
       .then((r) => {
         // Saved here, not only in the state: the answer must not be lost if the user went to another page meanwhile.
         const full: ChatMessage[] = [...next, { role: 'assistant', content: r.reply }]
         saveChat(full)
         setHistory(full)
+        setNote(r.proposedNote ?? null)
       })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Errore sconosciuto'))
       .finally(() => {
@@ -62,7 +66,7 @@ export function ChatPage() {
         </div>
       )}
       {history.length > 0 && !busy && (
-        <button className="btn btn-ghost" type="button" onClick={() => { setHistory([]); saveChat([]); setError(null) }}>
+        <button className="btn btn-ghost" type="button" onClick={() => { setHistory([]); saveChat([]); setError(null); setNote(null) }}>
           <SquarePen size={16} aria-hidden="true" />Nuova conversazione
         </button>
       )}
@@ -75,6 +79,7 @@ export function ChatPage() {
         ))}
         {busy && <li className="bubble bubble-assistant" role="status"><p>Claude sta pensando… (10-60 secondi)</p></li>}
       </ol>
+      {note && <NoteOffer key={note} note={note} onClose={() => setNote(null)} />}
       {error && <p className="state state-error" role="alert">{error}</p>}
       <form className="chat-form" onSubmit={(e) => { e.preventDefault(); send(text) }}>
         <label className="sr-only" htmlFor="chat-text">Il tuo messaggio</label>
