@@ -1,5 +1,6 @@
 package io.github.alessiopalomba.ghisa.controller;
 
+import io.github.alessiopalomba.ghisa.model.ClaudeTask;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -52,12 +53,12 @@ class ClaudeCodeApiControllerTests {
 
     @Test
     void runsClaudeWithNoToolsNoSessionAndTheSystemPrompt() {
-        ClaudeAnswerDto answer = controller().ask("SYSTEM", "the question");
+        ClaudeAnswerDto answer = controller().ask(ClaudeTask.CHAT, "SYSTEM", "the question");
 
         assertThat(answer).isEqualTo(new ClaudeAnswerDto("ok", 0.25));
         assertThat(runner.command).containsExactly("claude", "-p", "--output-format", "json", "--tools", "", "--permission-mode",
-                "dontAsk", "--no-session-persistence", "--strict-mcp-config", "--max-budget-usd", "0.50",
-                "--append-system-prompt", "SYSTEM");
+                "dontAsk", "--no-session-persistence", "--strict-mcp-config", "--disable-slash-commands", "--setting-sources", "",
+                "--model", "sonnet", "--effort", "low", "--max-budget-usd", "0.50", "--system-prompt", "SYSTEM");
         assertThat(runner.stdin).as("the question travels on standard input, not in the arguments").isEqualTo("the question");
         assertThat(runner.command).doesNotContain("the question");
         assertThat(runner.timeout).isEqualTo(Duration.ofSeconds(90));
@@ -66,8 +67,17 @@ class ClaudeCodeApiControllerTests {
     }
 
     @Test
+    void eachKindOfRequestGetsItsModelAndEffort() {
+        controller().ask(ClaudeTask.YEAR_PLAN, "s", "p");
+        assertThat(runner.command).containsSequence("--model", "opus", "--effort", "medium");
+
+        controller().ask(ClaudeTask.INJURY_ADVICE, "s", "p");
+        assertThat(runner.command).containsSequence("--model", "sonnet", "--effort", "high");
+    }
+
+    @Test
     void startsInAnEmptyFolderItCreates() {
-        controller().ask("s", "p");
+        controller().ask(ClaudeTask.CHAT, "s", "p");
 
         assertThat(runner.workDir).isEqualTo(work.resolve("w")).isDirectory();
     }
@@ -75,7 +85,7 @@ class ClaudeCodeApiControllerTests {
     @Test
     void aBlankWorkDirMeansAFolderInTheUsersHome() {
         new ClaudeCodeApiController(new ClaudeProperties("claude", Duration.ofSeconds(5), BigDecimal.ONE, ""), runner)
-                .ask("s", "p");
+                .ask(ClaudeTask.CHAT, "s", "p");
 
         assertThat(runner.workDir).isEqualTo(Path.of(System.getProperty("user.home"), ".ghisa", "claude-work")).isDirectory();
     }
@@ -84,18 +94,18 @@ class ClaudeCodeApiControllerTests {
     void aMissingCostCountsAsZero() {
         runner.answer = () -> new CommandRunner.Result(0, "{\"result\": \"hi\"}");
 
-        assertThat(controller().ask("s", "p")).isEqualTo(new ClaudeAnswerDto("hi", 0));
+        assertThat(controller().ask(ClaudeTask.CHAT, "s", "p")).isEqualTo(new ClaudeAnswerDto("hi", 0));
     }
 
     @Test
     void refusesAnErrorAnswerAnAnswerWithoutTextAndTextThatIsNotJson() {
         runner.answer = () -> new CommandRunner.Result(0, "{\"is_error\": true, \"result\": \"boom\"}");
-        assertThatThrownBy(() -> controller().ask("s", "p")).isInstanceOf(ClaudeUnavailableException.class)
+        assertThatThrownBy(() -> controller().ask(ClaudeTask.CHAT, "s", "p")).isInstanceOf(ClaudeUnavailableException.class)
                 .hasMessageContaining("risposta valida");
         runner.answer = () -> new CommandRunner.Result(0, "{\"total_cost_usd\": 1}");
-        assertThatThrownBy(() -> controller().ask("s", "p")).isInstanceOf(ClaudeUnavailableException.class);
+        assertThatThrownBy(() -> controller().ask(ClaudeTask.CHAT, "s", "p")).isInstanceOf(ClaudeUnavailableException.class);
         runner.answer = () -> new CommandRunner.Result(0, "not json");
-        assertThatThrownBy(() -> controller().ask("s", "p")).isInstanceOf(ClaudeUnavailableException.class)
+        assertThatThrownBy(() -> controller().ask(ClaudeTask.CHAT, "s", "p")).isInstanceOf(ClaudeUnavailableException.class)
                 .hasMessageContaining("Non capisco");
     }
 
@@ -103,7 +113,7 @@ class ClaudeCodeApiControllerTests {
     void aFailingExitCodeIsReportedWithoutLeakingTheOutput() {
         runner.answer = () -> new CommandRunner.Result(1, "secret stuff");
 
-        assertThatThrownBy(() -> controller().ask("s", "p")).isInstanceOf(ClaudeUnavailableException.class)
+        assertThatThrownBy(() -> controller().ask(ClaudeTask.CHAT, "s", "p")).isInstanceOf(ClaudeUnavailableException.class)
                 .hasMessageContaining("codice 1").hasMessageNotContaining("secret");
     }
 
@@ -121,16 +131,16 @@ class ClaudeCodeApiControllerTests {
             return new CommandRunner.Result(0, "{\"result\": \"first\"}");
         };
         ClaudeCodeApiController controller = controller();
-        CompletableFuture<ClaudeAnswerDto> first = CompletableFuture.supplyAsync(() -> controller.ask("s", "p"));
+        CompletableFuture<ClaudeAnswerDto> first = CompletableFuture.supplyAsync(() -> controller.ask(ClaudeTask.CHAT, "s", "p"));
         assertThat(inside.await(30, TimeUnit.SECONDS)).isTrue();
 
-        assertThatThrownBy(() -> controller.ask("s", "p")).isInstanceOf(ClaudeUnavailableException.class)
+        assertThatThrownBy(() -> controller.ask(ClaudeTask.CHAT, "s", "p")).isInstanceOf(ClaudeUnavailableException.class)
                 .hasMessageContaining("già rispondendo");
         release.countDown();
         assertThat(first.get(30, TimeUnit.SECONDS).text()).isEqualTo("first");
         runner.answer = () -> new CommandRunner.Result(7, "");
-        assertThatThrownBy(() -> controller.ask("s", "p")).hasMessageContaining("codice 7");
+        assertThatThrownBy(() -> controller.ask(ClaudeTask.CHAT, "s", "p")).hasMessageContaining("codice 7");
         runner.answer = () -> new CommandRunner.Result(0, "{\"result\": \"again\"}");
-        assertThat(controller.ask("s", "p").text()).as("released even after a failure").isEqualTo("again");
+        assertThat(controller.ask(ClaudeTask.CHAT, "s", "p").text()).as("released even after a failure").isEqualTo("again");
     }
 }

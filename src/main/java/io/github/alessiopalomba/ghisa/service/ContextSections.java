@@ -1,11 +1,14 @@
 package io.github.alessiopalomba.ghisa.service;
 
+import io.github.alessiopalomba.ghisa.model.dto.RoutineEditDto;
+import io.github.alessiopalomba.ghisa.model.dto.RoutineEditSetDto;
 import io.github.alessiopalomba.ghisa.model.dto.BodyMeasurementDto;
 import io.github.alessiopalomba.ghisa.model.dto.InjuryDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineDetailsDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineExerciseDto;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /** The parts of the coach's context that are plain lists: routines, body measurements and injuries. */
@@ -16,22 +19,40 @@ final class ContextSections {
     private ContextSections() {
     }
 
-    static String routines(List<RoutineDetailsDto> routines) {
+    /** The routines with the planned reps and loads of the working sets; {@code routines} gives the rest and the titles. */
+    static String routines(List<RoutineDetailsDto> routines, List<RoutineEditDto> loads) {
         if (routines.isEmpty()) {
             return "nessuna scheda salvata\n";
         }
+        Map<String, RoutineEditDto> byId = loads.stream().collect(Collectors.toMap(RoutineEditDto::id, r -> r, (a, b) -> a));
         StringBuilder text = new StringBuilder();
         for (RoutineDetailsDto routine : routines) {
+            RoutineEditDto full = byId.get(routine.id());
             text.append(routine.title() == null ? "(senza nome)" : routine.title()).append(": ")
-                    .append(routine.exercises().stream().map(ContextSections::planned).collect(Collectors.joining("; ")))
+                    .append(routine.exercises().stream().map(e -> planned(e, full)).collect(Collectors.joining("; ")))
                     .append('\n');
         }
         return text.toString();
     }
 
-    private static String planned(RoutineExerciseDto exercise) {
-        return exercise.title() + " " + exercise.plannedSets() + " serie"
+    private static String planned(RoutineExerciseDto exercise, RoutineEditDto full) {
+        String sets = full == null || exercise.index() >= full.exercises().size() ? ""
+                : working(full.exercises().get(exercise.index()).sets());
+        return exercise.title() + " " + exercise.plannedSets() + " serie" + (sets.isEmpty() ? "" : " " + sets)
                 + (exercise.restSeconds() == null ? "" : ", recupero pianificato " + exercise.restSeconds() + " s");
+    }
+
+    /** "8-10 @ 80.0 kg" once when the working sets are alike, otherwise each different one. */
+    private static String working(List<RoutineEditSetDto> sets) {
+        return sets.stream().filter(s -> !"warmup".equals(s.type())).map(ContextSections::target).filter(t -> !t.isEmpty())
+                .distinct().collect(Collectors.joining(", ", "[", "]")).replace("[]", "");
+    }
+
+    private static String target(RoutineEditSetDto set) {
+        String reps = set.repRangeStart() != null && set.repRangeEnd() != null ? set.repRangeStart() + "-" + set.repRangeEnd()
+                : set.reps() != null ? String.valueOf(set.reps()) : "";
+        String load = set.weightKg() == null ? "" : " @ " + set.weightKg() + " kg";
+        return reps + load;
     }
 
     static String measurements(List<BodyMeasurementDto> measurements) {

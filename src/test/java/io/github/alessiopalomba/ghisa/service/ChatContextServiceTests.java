@@ -35,7 +35,7 @@ class ChatContextServiceTests {
     }
 
     private CoachDataDto data(List<InjuryDto> injuries) {
-        return new CoachDataDto(WORKOUTS, TEMPLATES, ROUTINES, List.of(new BodyMeasurementDto(LocalDate.of(2026, 11, 3),
+        return new CoachDataDto(WORKOUTS, TEMPLATES, ROUTINES, List.of(), null, List.of(new BodyMeasurementDto(LocalDate.of(2026, 11, 3),
                 Map.of("weight_kg", 80.5, "waist", 85.0))), injuries, TODAY);
     }
 
@@ -75,7 +75,7 @@ class ChatContextServiceTests {
 
     @Test
     void saysSoWhenThereIsNothing() {
-        String text = service.context(new CoachDataDto(List.of(), List.of(), List.of(), List.of(), List.of(), TODAY));
+        String text = service.context(new CoachDataDto(List.of(), List.of(), List.of(), List.of(), null, List.of(), List.of(), TODAY));
 
         assertThat(text).contains("nessun allenamento", "nessun esercizio", "nessuna scheda salvata", "nessuna misura",
                 "nessun infortunio registrato");
@@ -103,12 +103,40 @@ class ChatContextServiceTests {
                     List.of(MetricsTestData.set(0, "t" + i, "Ex" + i, 0, "normal", 50.0, 5))));
         }
 
-        String text = service.context(new CoachDataDto(workouts, templates, List.of(), List.of(), List.of(), TODAY));
+        String text = service.context(new CoachDataDto(workouts, templates, List.of(), List.of(), null, List.of(), List.of(), TODAY));
         String workoutSection = text.substring(text.indexOf("== ULTIMI ALLENAMENTI"), text.indexOf("== ESERCIZI"));
-        String exerciseSection = text.substring(text.indexOf("== ESERCIZI"), text.indexOf("== SCHEDE"));
+        String exerciseSection = text.substring(text.indexOf("== ESERCIZI"));
 
         assertThat(workoutSection.lines().filter(l -> l.startsWith("2026-")).count()).isEqualTo(8);
         assertThat(exerciseSection.lines().filter(l -> l.startsWith("Ex")).count()).isEqualTo(25);
         assertThat(workoutSection).contains("W29:").doesNotContain("W21:");
+    }
+
+    @Test
+    void putsInjuriesAndThePlanFirstAndShowsLoadsAndTheMonthlyTrend() {
+        var routine = new io.github.alessiopalomba.ghisa.model.dto.RoutineDetailsDto("r1", "Upper", null,
+                List.of(new io.github.alessiopalomba.ghisa.model.dto.RoutineExerciseDto(0, "t1", "Panca", 90, null, 3)));
+        var warmup = new io.github.alessiopalomba.ghisa.model.dto.RoutineEditSetDto("warmup", 40.0, 10, null, null, null, null, null);
+        var work = new io.github.alessiopalomba.ghisa.model.dto.RoutineEditSetDto("normal", 80.0, null, 8, 10, null, null, null);
+        var full = new io.github.alessiopalomba.ghisa.model.dto.RoutineEditDto("r1", "Upper", null,
+                List.of(new io.github.alessiopalomba.ghisa.model.dto.RoutineEditExerciseDto("t1", "Panca", null, 90, List.of(),
+                        List.of(warmup, work, work))));
+        var phase = new io.github.alessiopalomba.ghisa.model.dto.PlanPhaseDto(java.util.UUID.randomUUID(), 0,
+                io.github.alessiopalomba.ghisa.model.PhaseKind.values()[0], "Accumulo", 6, "salire di volume", TODAY,
+                TODAY.plusWeeks(6), io.github.alessiopalomba.ghisa.model.dto.PhaseState.values()[0], 42, List.of("r1"));
+        var plan = new io.github.alessiopalomba.ghisa.model.dto.PlanDto(java.util.UUID.randomUUID(), "Anno", "forza", 4, TODAY,
+                TODAY.plusYears(1), io.github.alessiopalomba.ghisa.model.PlanStatus.values()[0], List.of(phase));
+        var workout = new io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailsDto("w", "Upper", "r1",
+                java.time.Instant.parse("2026-10-01T10:00:00Z"), null,
+                List.of(MetricsTestData.set(0, "t1", "Panca", 0, "normal", 50.0, 5)));
+
+        String text = service.context(new CoachDataDto(List.of(workout), List.of(), List.of(routine), List.of(full), plan,
+                List.of(), List.of(), TODAY));
+
+        assertThat(text).contains("Panca 3 serie [8-10 @ 80.0 kg], recupero pianificato 90 s",
+                "Anno, 4 giorni a settimana, obiettivo: forza", "- Accumulo (", "salire di volume",
+                "2026-10: 1 allenamenti, 1 serie, volume 250 kg").doesNotContain("40.0 kg");
+        assertThat(text.indexOf("== INFORTUNI")).isLessThan(text.indexOf("== PIANO ANNUALE"));
+        assertThat(text.indexOf("== PIANO ANNUALE")).isLessThan(text.indexOf("== ULTIMI ALLENAMENTI"));
     }
 }

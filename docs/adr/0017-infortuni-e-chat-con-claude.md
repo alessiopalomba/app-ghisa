@@ -51,3 +51,14 @@ Per l'accesso da remoto (server di casa) servirà un ADR a parte: login, HTTPS e
 - La stima di Claude non viene salvata da sola: la UI la mostra e la salva (come "stima di Claude, non medica") solo se Alessio lo chiede e solo se non c'è già una stima del medico.
 - Provato il 2026-12-23 con Claude Code 2.1.351 e i dati reali di Alessio: la chat ha risposto in 16 secondi (~0,03 USD nozionali), la stima dell'infortunio in 13 secondi. Un argomento vuoto (`--tools ""`) arriva intatto al programma anche su Windows (test sul programma vero, non solo sul finto).
 - Limite che resta: il tempo di risposta (10-60 secondi) e l'impossibilità di isolare Claude dalle istruzioni personali di Alessio in `~/.claude` (vedi sopra).
+
+## Addendum (2026-12-28): modello e consumo (chiesto da Alessio)
+
+| Richiesta | Modello | Sforzo |
+|---|---|---|
+| Chat | sonnet | low |
+| Consiglio su un infortunio | sonnet | high |
+| Scheda, programma | sonnet | medium |
+| Piano dell'anno | opus | medium |
+
+Sono scelte iniziali di Claude, da rivedere guardando la qualità delle risposte. In più: `--system-prompt` (sostituisce le istruzioni di Claude Code, al posto di `--append-system-prompt`), `--disable-slash-commands`, `--setting-sources ""`. Misurato con `claude` 2.1.356 e dati inventati: da ~9.660 a ~6.620 token in ingresso per richiesta; i nomi `sonnet`, `opus` e `haiku` hanno risolto in Sonnet 5.6 e Haiku 5.5 (Opus verificato a parte).

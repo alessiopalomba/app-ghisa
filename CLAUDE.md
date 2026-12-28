@@ -62,3 +62,6 @@ Put new classes in the package of their type; do not create other top-level pack
 - How Claude is integrated (MCP server, Anthropic API, or chat only): a later ADR.
 - Frontend: a separate application calling the REST API; the backend stays a monolith, no gateway, no microservices for now (ADR 0013). Its technology and hosting are a later ADR.
 - Where it runs: locally for development; with the PC off, the sync runs on a scheduled GitHub Actions workflow (`.github/workflows/hevy-sync.yml`) against a Neon free Postgres (ADR 0010). Where a future REST API runs: a later ADR.
+
+## Claude context (non-negotiable, asked by Alessio 2026-12-28)
+The coach only knows what `ChatContextService` writes for it. Every feature or data that concerns the user's training or health must, in the same PR, reach that context (with a test) or the PR must say why not. Keep it compact: it costs tokens on every request; what must never be cut goes first. A new kind of request to Claude is a new `ClaudeTask`, with the smallest model and effort that are enough.

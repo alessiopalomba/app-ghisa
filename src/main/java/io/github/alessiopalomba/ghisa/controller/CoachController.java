@@ -1,6 +1,7 @@
 package io.github.alessiopalomba.ghisa.controller;
 
 import io.github.alessiopalomba.ghisa.config.GhisaProperties;
+import io.github.alessiopalomba.ghisa.model.ClaudeTask;
 import io.github.alessiopalomba.ghisa.model.HevyResourceKind;
 import io.github.alessiopalomba.ghisa.model.dto.ChatReplyDto;
 import io.github.alessiopalomba.ghisa.model.dto.ChatRequestDto;
@@ -19,6 +20,7 @@ import io.github.alessiopalomba.ghisa.service.ChatContextService;
 import io.github.alessiopalomba.ghisa.service.CoachPromptService;
 import io.github.alessiopalomba.ghisa.service.InjuryAdviceParser;
 import io.github.alessiopalomba.ghisa.service.InjuryService;
+import io.github.alessiopalomba.ghisa.service.PlanService;
 import io.github.alessiopalomba.ghisa.service.PlanProposalParser;
 import io.github.alessiopalomba.ghisa.service.ProgramProposalParser;
 import io.github.alessiopalomba.ghisa.service.RoutineProposalParser;
@@ -27,6 +29,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -48,18 +51,20 @@ public class CoachController {
     private final StoredDataService storedData;
     private final HevyStoredDataReader reader;
     private final InjuryService injuries;
+    private final PlanService plans;
     private final ChatContextService contextService;
     private final CoachPromptService prompts;
     private final ClaudeCodeApiController claude;
     private final Clock clock;
     private final ZoneId zone;
 
-    public CoachController(StoredDataService storedData, HevyStoredDataReader reader, InjuryService injuries,
+    public CoachController(StoredDataService storedData, HevyStoredDataReader reader, InjuryService injuries, PlanService plans,
             ChatContextService contextService, CoachPromptService prompts, ClaudeCodeApiController claude, Clock clock,
             GhisaProperties properties) {
         this.storedData = storedData;
         this.reader = reader;
         this.injuries = injuries;
+        this.plans = plans;
         this.contextService = contextService;
         this.prompts = prompts;
         this.claude = claude;
@@ -70,7 +75,7 @@ public class CoachController {
     @PostMapping(path = "/chat", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ChatReplyDto chat(@RequestBody ChatRequestDto request) {
         String prompt = prompts.chatPrompt(contextService.context(data()), request.messages());
-        ClaudeAnswerDto answer = claude.ask(CoachPromptService.SYSTEM_PROMPT, prompt);
+        ClaudeAnswerDto answer = claude.ask(ClaudeTask.CHAT, CoachPromptService.SYSTEM_PROMPT, prompt);
         return new ChatReplyDto(answer.text().strip(), answer.costUsd());
     }
 
@@ -78,7 +83,7 @@ public class CoachController {
     @PostMapping(path = "/injuries/{id}/advice", consumes = MediaType.APPLICATION_JSON_VALUE)
     public InjuryAdviceDto advice(@PathVariable UUID id) {
         InjuryDto injury = injuries.get(id);
-        ClaudeAnswerDto answer = claude.ask(CoachPromptService.SYSTEM_PROMPT,
+        ClaudeAnswerDto answer = claude.ask(ClaudeTask.INJURY_ADVICE, CoachPromptService.SYSTEM_PROMPT,
                 prompts.advicePrompt(contextService.context(data()), injury));
         return InjuryAdviceParser.parse(answer.text(), answer.costUsd());
     }
@@ -87,7 +92,7 @@ public class CoachController {
     @PostMapping(path = "/routine-proposals", consumes = MediaType.APPLICATION_JSON_VALUE)
     public RoutineProposalDto propose(@RequestBody RoutineProposalRequestDto request) {
         CoachDataDto data = data();
-        ClaudeAnswerDto answer = claude.ask(CoachPromptService.SYSTEM_PROMPT,
+        ClaudeAnswerDto answer = claude.ask(ClaudeTask.ROUTINE, CoachPromptService.SYSTEM_PROMPT,
                 prompts.proposalPrompt(contextService.context(data), request.request()));
         return RoutineProposalParser.parse(answer.text(), templatesByTitle(data), answer.costUsd());
     }
@@ -96,7 +101,7 @@ public class CoachController {
     @PostMapping(path = "/program-proposals", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ProgramProposalDto proposeProgram(@RequestBody ProgramProposalRequestDto request) {
         CoachDataDto data = data();
-        ClaudeAnswerDto answer = claude.ask(CoachPromptService.SYSTEM_PROMPT,
+        ClaudeAnswerDto answer = claude.ask(ClaudeTask.PROGRAM, CoachPromptService.SYSTEM_PROMPT,
                 prompts.programPrompt(contextService.context(data), request));
         return ProgramProposalParser.parse(answer.text(), templatesByTitle(data), answer.costUsd());
     }
@@ -104,7 +109,7 @@ public class CoachController {
     /** A draft yearly plan from Claude, as phases. Nothing is saved: the user confirms it through {@code /api/plans} (ADR 0020). */
     @PostMapping(path = "/plan-proposals", consumes = MediaType.APPLICATION_JSON_VALUE)
     public PlanProposalDto proposePlan(@RequestBody PlanProposalRequestDto request) {
-        ClaudeAnswerDto answer = claude.ask(CoachPromptService.SYSTEM_PROMPT,
+        ClaudeAnswerDto answer = claude.ask(ClaudeTask.YEAR_PLAN, CoachPromptService.SYSTEM_PROMPT,
                 prompts.planPrompt(contextService.context(data()), request));
         return PlanProposalParser.parse(answer.text(), answer.costUsd());
     }
@@ -116,9 +121,10 @@ public class CoachController {
     }
 
     private CoachDataDto data() {
+        List<String> routines = storedData.resourceJson(HevyResourceKind.ROUTINE);
         return new CoachDataDto(reader.workouts(storedData.workoutJson()),
                 reader.exerciseTemplates(storedData.resourceJson(HevyResourceKind.EXERCISE_TEMPLATE)),
-                reader.routines(storedData.resourceJson(HevyResourceKind.ROUTINE)),
+                reader.routines(routines), routines.stream().map(reader::routineForEdit).toList(), plans.active().orElse(null),
                 reader.bodyMeasurements(storedData.resourceJson(HevyResourceKind.BODY_MEASUREMENT)), injuries.list(),
                 LocalDate.now(clock.withZone(zone)));
     }
