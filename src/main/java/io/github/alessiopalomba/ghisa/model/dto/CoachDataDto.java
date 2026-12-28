@@ -6,5 +6,5 @@ import java.util.List;
 /** Everything the app knows about the user, as handed to the coach services. */
 public record CoachDataDto(List<WorkoutDetailsDto> workouts, List<ExerciseTemplateDto> templates,
         List<RoutineDetailsDto> routines, List<RoutineEditDto> loads, PlanDto plan, List<BodyMeasurementDto> measurements, List<InjuryDto> injuries,
-        LocalDate today) {
+        LocalDate today, AthleteProfileDto profile) {
 }
