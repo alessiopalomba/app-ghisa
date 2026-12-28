@@ -1,9 +1,13 @@
 import type { ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
+import { sectionOf } from '../lib/sections'
 import type { ApiState } from '../lib/useApi'
 
 export function PageTitle({ title, subtitle }: { title: ReactNode; subtitle?: string }) {
+  const Icon = sectionOf(useLocation().pathname)?.icon
   return (
     <header className="page-title">
+      {Icon && <span className="title-icon" aria-hidden="true"><Icon size={26} /></span>}
       <h1>{title}</h1>
       {subtitle && <p>{subtitle}</p>}
     </header>

@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { LogoutButton } from './components/AuthGate'
 import { ErrorBoundary } from './components/ErrorBoundary'
@@ -22,7 +23,7 @@ import { SummaryPage } from './pages/SummaryPage'
 import { WorkoutPage } from './pages/WorkoutPage'
 import { WorkoutsPage } from './pages/WorkoutsPage'
 import { TabBar } from './components/TabBar'
-import { SECTIONS, isInSection } from './lib/sections'
+import { SECTIONS, isInSection, sectionOf } from './lib/sections'
 import { useSwipeTabs } from './lib/swipe'
 import { useTableLabels } from './lib/tableLabels'
 
@@ -30,6 +31,10 @@ export function App() {
   useSwipeTabs()
   const { pathname } = useLocation()
   useTableLabels()
+  // The colour of the whole page follows the section (styles.css).
+  useEffect(() => {
+    document.documentElement.dataset.section = sectionOf(pathname)?.to ?? '/'
+  }, [pathname])
   return (
     <>
       <nav className="nav" aria-label="Sezioni">

@@ -361,3 +361,52 @@ svg { flex-shrink: 0; }
 .offline-banner { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: var(--bad-tint); color: var(--bad); font-size: 14px; }
 .offline-banner span { flex: 1; }
 .offline-banner button { min-height: 32px; padding: 0 12px; border: 1px solid currentColor; border-radius: 9999px; background: none; color: inherit; font: inherit; cursor: pointer; }
+
+/* ---------- A colour per section (App sets data-section on <html>). --hue and --hue-2 are dark enough for white text;
+   --hue-ink is the same colour as text, darker on light pages and lighter on dark ones. Red and green keep their meaning. ---------- */
+:root { --hue: #d9480f; --hue-2: #e0245e; }
+:root[data-section='/panoramica'] { --hue: #7c3aed; --hue-2: #c026d3; }
+:root[data-section='/esercizi'] { --hue: #0e7490; --hue-2: #2563eb; }
+:root[data-section='/piano'] { --hue: #4f46e5; --hue-2: #7c3aed; }
+:root[data-section='/schede'] { --hue: #0f766e; --hue-2: #0369a1; }
+:root[data-section='/corpo'] { --hue: #be185d; --hue-2: #9333ea; }
+:root[data-section='/infortuni'] { --hue: #b45309; --hue-2: #c2410c; }
+:root[data-section='/profilo'] { --hue: #475569; --hue-2: #4f46e5; }
+:root[data-section='/chiedi'] { --hue: #6d28d9; --hue-2: #2563eb; }
+:root { --hue-ink: color-mix(in srgb, var(--hue) 85%, #000); }
+:root[data-theme='dark'] { --hue-ink: color-mix(in srgb, var(--hue) 55%, #fff); }
+
+body { background: radial-gradient(120% 420px at 20% -80px, color-mix(in srgb, var(--hue) 22%, transparent), transparent 70%),
+  radial-gradient(90% 360px at 95% -100px, color-mix(in srgb, var(--hue-2) 18%, transparent), transparent 70%), var(--canvas);
+  background-repeat: no-repeat; }
+.brand { background: linear-gradient(120deg, var(--hue), var(--hue-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+.title-icon { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 12px; border-radius: 16px; color: #fff;
+  background: linear-gradient(135deg, var(--hue), var(--hue-2)); box-shadow: 0 8px 20px color-mix(in srgb, var(--hue) 35%, transparent); }
+.kpi { background: linear-gradient(140deg, var(--hue), var(--hue-2)); color: #fff; box-shadow: 0 10px 24px color-mix(in srgb, var(--hue) 25%, transparent); }
+.kpi-label, .kpi-hint { opacity: .9; }
+.panel-head h2::before { content: ''; display: inline-block; width: 5px; height: .85em; margin-right: 10px; border-radius: 3px;
+  vertical-align: -.06em; background: linear-gradient(var(--hue), var(--hue-2)); }
+
+.btn:not(.btn-ghost) { border-color: transparent; background: linear-gradient(120deg, var(--hue), var(--hue-2)); color: #fff; }
+.btn-ghost { color: var(--hue-ink); border-color: color-mix(in srgb, var(--hue) 45%, transparent); }
+.btn-ghost:hover { background: color-mix(in srgb, var(--hue) 10%, transparent); }
+.link, .folder-title svg { color: var(--hue-ink); }
+.chip[aria-pressed='true'], .chip[aria-current='page'], .bubble-user { background: linear-gradient(120deg, var(--hue), var(--hue-2)); color: #fff; border-color: transparent; }
+.nav-links a.active { background: color-mix(in srgb, var(--hue) 14%, transparent); color: var(--hue-ink); }
+.tabbar a.active, .tabbar button.active, .sheet a.active { color: var(--hue-ink); }
+.input:focus, .search:focus { border-color: var(--hue); }
+
+@media (max-width: 720px) {
+  .title-icon { width: 44px; height: 44px; margin-bottom: 8px; border-radius: 14px; }
+}
+
+.progress-fill { background: linear-gradient(90deg, var(--hue), var(--hue-2)); }
+.week-strip li[data-done] { background: linear-gradient(140deg, var(--hue), var(--hue-2)); color: #fff; }
+.week-strip li[data-today] { box-shadow: 0 0 0 2px var(--hue); }
+.cal-day[aria-current='date'] .cal-num { background: var(--hue); color: #fff; }
+.cal-day[aria-pressed='true'] { border-color: var(--hue); box-shadow: 0 0 0 1px var(--hue); }
+/* The icon sits beside the title, not above it: less room lost at the top of the page. */
+.page-title:has(.title-icon) { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 14px; }
+.page-title .title-icon { margin: 0; }
+.page-title:has(.title-icon) p { grid-column: 1 / -1; }

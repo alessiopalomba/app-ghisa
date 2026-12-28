@@ -56,7 +56,7 @@ export function ChatPage() {
     <>
       <PageTitle title="Chiedi a Claude" subtitle="Il tuo coach, con davanti i tuoi dati" />
       <p className="mute fineprint">
-        Claude vede i tuoi allenamenti, le schede, le misure e gli infortuni salvati qui, e risponde dal tuo Claude Code su
+        Claude vede profilo, note, piano, allenamenti, schede, misure e infortuni salvati qui, e risponde dal tuo Claude Code su
         questo computer. Non è un medico: per gli infortuni dà indicazioni generali e ti rimanda alla visita.
       </p>
       {history.length === 0 && (
