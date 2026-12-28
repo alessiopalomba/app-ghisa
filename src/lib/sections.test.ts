@@ -15,7 +15,7 @@ describe('swipeTarget', () => {
 
   it('stops at the two ends, like iOS tabs', () => {
     expect(swipeTarget('/', -1)).toBeNull()
-    expect(swipeTarget('/infortuni', 1)).toBeNull()
+    expect(swipeTarget('/profilo', 1)).toBeNull()
   })
 
   it('does nothing on a detail page or an unknown one', () => {
@@ -26,7 +26,7 @@ describe('swipeTarget', () => {
 
   it('reaches every section exactly once', () => {
     const seen = [...TABS, ...MORE].map((s) => s.to)
-    expect(new Set(seen).size).toBe(8)
+    expect(new Set(seen).size).toBe(9)
   })
 })
 
