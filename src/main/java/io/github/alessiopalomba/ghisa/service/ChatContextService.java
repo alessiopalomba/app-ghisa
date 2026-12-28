@@ -1,5 +1,6 @@
 package io.github.alessiopalomba.ghisa.service;
 
+import io.github.alessiopalomba.ghisa.model.ClaudeTask;
 import io.github.alessiopalomba.ghisa.config.GhisaProperties;
 import io.github.alessiopalomba.ghisa.model.dto.CoachDataDto;
 import io.github.alessiopalomba.ghisa.model.dto.ExercisePointDto;
@@ -40,6 +41,11 @@ public class ChatContextService {
     }
 
     public String context(CoachDataDto data) {
+        return context(data, ClaudeTask.CHAT);
+    }
+
+    /** Each kind of request gets only what it needs: every section is paid each time. */
+    public String context(CoachDataDto data, ClaudeTask task) {
         StringBuilder text = new StringBuilder("DATA DI OGGI: ").append(data.today()).append("\n\n");
         // What must never be lost comes first: the text is cut at the end.
         text.append("== PROFILO\n").append(ProfileSection.of(data.profile(), data.today()));
@@ -50,9 +56,14 @@ public class ChatContextService {
             text.append("- [").append(s.level()).append("] ").append(s.title()).append(": ").append(s.detail()).append('\n');
         }
         text.append("\n== SCHEDE (serie x ripetizioni @ carico)\n").append(ContextSections.routines(data.routines(), data.loads()));
-        text.append("\n== MISURE CORPOREE\n").append(ContextSections.measurements(data.measurements()));
-        text.append("\n== ANDAMENTO PER MESE\n").append(MonthlyTrend.of(data.workouts(), zone));
-        text.append("\n== ULTIMI ALLENAMENTI (dal più recente)\n").append(workouts(data.workouts()));
+        if (task != ClaudeTask.INJURY_ADVICE) {
+            text.append("\n== MISURE CORPOREE\n").append(ContextSections.measurements(data.measurements()));
+            text.append("\n== ANDAMENTO PER MESE\n").append(MonthlyTrend.of(data.workouts(), zone));
+        }
+        // A whole year is planned on trends and estimated maxima, not on the single sessions.
+        if (task != ClaudeTask.YEAR_PLAN) {
+            text.append("\n== ULTIMI ALLENAMENTI (dal più recente)\n").append(workouts(data.workouts()));
+        }
         text.append("\n== ESERCIZI (1RM stimato con Epley, ultime sedute)\n").append(exercises(data));
         return text.length() <= MAX_CHARS ? text.toString() : text.substring(0, MAX_CHARS) + "\n[contesto troncato]";
     }

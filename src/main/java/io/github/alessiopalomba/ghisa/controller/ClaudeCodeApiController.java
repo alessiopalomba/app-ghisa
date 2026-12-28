@@ -4,6 +4,8 @@ import io.github.alessiopalomba.ghisa.model.ClaudeTask;
 import io.github.alessiopalomba.ghisa.config.ClaudeProperties;
 import io.github.alessiopalomba.ghisa.exception.ClaudeUnavailableException;
 import io.github.alessiopalomba.ghisa.model.dto.ClaudeAnswerDto;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,6 +25,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 public class ClaudeCodeApiController {
 
+    private static final Logger LOG = LoggerFactory.getLogger(ClaudeCodeApiController.class);
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final Set<String> SECRETS = Set.of("HEVY_API_KEY", "GHISA_DB_PASSWORD", "SPRING_DATASOURCE_PASSWORD",
             "GOOGLE_CLIENT_SECRET", "SONAR_TOKEN");
@@ -47,7 +50,7 @@ public class ClaudeCodeApiController {
                 throw new ClaudeUnavailableException("Claude Code ha dato errore (codice " + result.exitCode()
                         + "): hai fatto l'accesso con il tuo account?");
             }
-            return parse(result.output());
+            return parse(task, result.output());
         } finally {
             oneAtATime.release();
         }
@@ -72,13 +75,27 @@ public class ClaudeCodeApiController {
         }
     }
 
-    private static ClaudeAnswerDto parse(String output) {
+    /**
+     * Numbers only, never text: what each kind of request costs, to decide where to save.
+     * shortcut: a log line, gone when the container is recreated; a table if the history is needed.
+     */
+    private static void logUsage(ClaudeTask task, JsonNode root, double cost) {
+        JsonNode usage = root.path("usage");
+        LOG.info("Claude {} model={} in={} cacheRead={} cacheWrite={} out={} costUsd={} ms={}", task, task.model(),
+                usage.path("input_tokens").asLong(0), usage.path("cache_read_input_tokens").asLong(0),
+                usage.path("cache_creation_input_tokens").asLong(0), usage.path("output_tokens").asLong(0), cost,
+                root.path("duration_ms").asLong(0));
+    }
+
+    private static ClaudeAnswerDto parse(ClaudeTask task, String output) {
         try {
             JsonNode root = JSON.readTree(output);
             if (root.path("is_error").asBoolean(false) || !root.path("result").isString()) {
                 throw new ClaudeUnavailableException("Claude non ha dato una risposta valida: riprova.");
             }
-            return new ClaudeAnswerDto(root.path("result").asString(), root.path("total_cost_usd").asDouble(0));
+            double cost = root.path("total_cost_usd").asDouble(0);
+            logUsage(task, root, cost);
+            return new ClaudeAnswerDto(root.path("result").asString(), cost);
         } catch (JacksonException e) {
             throw new ClaudeUnavailableException("Non capisco la risposta di Claude Code: è aggiornato?");
         }

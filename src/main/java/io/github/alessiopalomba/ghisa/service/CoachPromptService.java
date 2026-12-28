@@ -32,6 +32,8 @@ public class CoachPromptService {
             eseguire comandi.\
             """;
 
+    /** Older messages stay on the screen but are not sent again: each one is paid at every turn. */
+    static final int HISTORY_SENT = 8;
     static final int MAX_MESSAGES = 20;
     static final int MAX_MESSAGE_CHARS = 4_000;
     static final int MAX_TOTAL_CHARS = 20_000;
@@ -44,7 +46,7 @@ public class CoachPromptService {
     public String chatPrompt(String context, List<ChatMessageDto> messages) {
         validate(messages);
         StringBuilder text = new StringBuilder(context).append("\n== CONVERSAZIONE\n");
-        for (ChatMessageDto message : messages) {
+        for (ChatMessageDto message : messages.subList(Math.max(0, messages.size() - HISTORY_SENT), messages.size())) {
             text.append("user".equals(message.role()) ? "Utente: " : "Coach: ").append(message.content().strip()).append('\n');
         }
         return text.append("\nRispondi come coach all'ultimo messaggio dell'utente.").toString();

@@ -154,4 +154,18 @@ class ChatContextServiceTests {
         assertThat(service.context(new CoachDataDto(List.of(), List.of(), List.of(), List.of(), null, List.of(), List.of(), TODAY,
                 io.github.alessiopalomba.ghisa.model.dto.AthleteProfileDto.EMPTY))).contains("== PROFILO\nnon compilato\n");
     }
+
+    @Test
+    void eachKindOfRequestGetsOnlyTheSectionsItNeeds() {
+        CoachDataDto data = new CoachDataDto(List.of(), List.of(), List.of(), List.of(), null, List.of(), List.of(), TODAY,
+                io.github.alessiopalomba.ghisa.model.dto.AthleteProfileDto.EMPTY);
+        var year = io.github.alessiopalomba.ghisa.model.ClaudeTask.YEAR_PLAN;
+        var injury = io.github.alessiopalomba.ghisa.model.ClaudeTask.INJURY_ADVICE;
+
+        assertThat(service.context(data, year)).doesNotContain("== ULTIMI ALLENAMENTI")
+                .contains("== MISURE", "== ANDAMENTO", "== ESERCIZI", "== PROFILO");
+        assertThat(service.context(data, injury)).doesNotContain("== MISURE", "== ANDAMENTO")
+                .contains("== ULTIMI ALLENAMENTI", "== INFORTUNI", "== PROFILO");
+        assertThat(service.context(data)).contains("== MISURE", "== ANDAMENTO", "== ULTIMI ALLENAMENTI");
+    }
 }
