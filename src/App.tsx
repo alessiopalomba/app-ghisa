@@ -13,6 +13,7 @@ import { NotFoundPage } from './pages/NotFoundPage'
 import { InjuriesPage } from './pages/InjuriesPage'
 import { OverviewPage } from './pages/OverviewPage'
 import { PlanPage } from './pages/PlanPage'
+import { ProfilePage } from './pages/ProfilePage'
 import { ProgramPage } from './pages/ProgramPage'
 import { ProposeRoutinePage } from './pages/ProposeRoutinePage'
 import { RoutineEditorPage } from './pages/RoutineEditorPage'
@@ -63,6 +64,7 @@ export function App() {
           <Route path="/schede/:id/modifica" element={<RoutineEditorPage />} />
           <Route path="/corpo" element={<MeasurementsPage />} />
           <Route path="/infortuni" element={<InjuriesPage />} />
+          <Route path="/profilo" element={<ProfilePage />} />
           <Route path="/chiedi" element={<ChatPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
