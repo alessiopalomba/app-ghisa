@@ -38,6 +38,11 @@ export function swipeTarget(pathname: string, step: 1 | -1): string | null {
   return index < 0 ? null : (SWIPE_ORDER[index + step] ?? null)
 }
 
+/** The section a page belongs to (itself, a sub-view or a detail page), if any. */
+export function sectionOf(pathname: string): Section | undefined {
+  return SECTIONS.find((s) => isInSection(s, pathname))
+}
+
 /** True when the page is one of the sections behind "Altro", or a detail page of one of them (a workout, an exercise). */
 export function isInMore(pathname: string): boolean {
   return MORE.some((s) => isInSection(s, pathname))
