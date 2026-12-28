@@ -41,15 +41,18 @@ public class ChatContextService {
 
     public String context(CoachDataDto data) {
         StringBuilder text = new StringBuilder("DATA DI OGGI: ").append(data.today()).append("\n\n");
-        text.append("== SEGNALAZIONI DELL'APP (regole fisse)\n");
+        // What must never be lost comes first: the text is cut at the end.
+        text.append("== INFORTUNI\n").append(ContextSections.injuries(data.injuries()));
+        text.append("\n== PIANO ANNUALE\n").append(PlanSection.plan(data.plan()));
+        text.append("\n== SEGNALAZIONI DELL'APP (regole fisse)\n");
         for (SignalDto s : summaryService.summary(data.workouts(), data.templates(), data.injuries(), data.today()).signals()) {
             text.append("- [").append(s.level()).append("] ").append(s.title()).append(": ").append(s.detail()).append('\n');
         }
+        text.append("\n== SCHEDE (serie x ripetizioni @ carico)\n").append(ContextSections.routines(data.routines(), data.loads()));
+        text.append("\n== MISURE CORPOREE\n").append(ContextSections.measurements(data.measurements()));
+        text.append("\n== ANDAMENTO PER MESE\n").append(MonthlyTrend.of(data.workouts(), zone));
         text.append("\n== ULTIMI ALLENAMENTI (dal più recente)\n").append(workouts(data.workouts()));
         text.append("\n== ESERCIZI (1RM stimato con Epley, ultime sedute)\n").append(exercises(data));
-        text.append("\n== SCHEDE\n").append(ContextSections.routines(data.routines()));
-        text.append("\n== MISURE CORPOREE\n").append(ContextSections.measurements(data.measurements()));
-        text.append("\n== INFORTUNI\n").append(ContextSections.injuries(data.injuries()));
         return text.length() <= MAX_CHARS ? text.toString() : text.substring(0, MAX_CHARS) + "\n[contesto troncato]";
     }
 

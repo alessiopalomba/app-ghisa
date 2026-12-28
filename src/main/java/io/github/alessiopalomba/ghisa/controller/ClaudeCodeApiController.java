@@ -1,5 +1,6 @@
 package io.github.alessiopalomba.ghisa.controller;
 
+import io.github.alessiopalomba.ghisa.model.ClaudeTask;
 import io.github.alessiopalomba.ghisa.config.ClaudeProperties;
 import io.github.alessiopalomba.ghisa.exception.ClaudeUnavailableException;
 import io.github.alessiopalomba.ghisa.model.dto.ClaudeAnswerDto;
@@ -36,12 +37,12 @@ public class ClaudeCodeApiController {
     }
 
     /** {@code systemPrompt} is fixed text from this app; {@code prompt} goes on standard input. */
-    public ClaudeAnswerDto ask(String systemPrompt, String prompt) {
+    public ClaudeAnswerDto ask(ClaudeTask task, String systemPrompt, String prompt) {
         if (!oneAtATime.tryAcquire()) {
             throw new ClaudeUnavailableException("Claude sta già rispondendo a un'altra richiesta: riprova tra poco.");
         }
         try {
-            CommandRunner.Result result = runner.run(command(systemPrompt), prompt, workDir(), properties.timeout(), SECRETS);
+            CommandRunner.Result result = runner.run(command(task, systemPrompt), prompt, workDir(), properties.timeout(), SECRETS);
             if (result.exitCode() != 0) {
                 throw new ClaudeUnavailableException("Claude Code ha dato errore (codice " + result.exitCode()
                         + "): hai fatto l'accesso con il tuo account?");
@@ -52,10 +53,12 @@ public class ClaudeCodeApiController {
         }
     }
 
-    List<String> command(String systemPrompt) {
+    /** {@code --system-prompt} replaces Claude Code's own instructions, which this app has no use for and would pay for. */
+    List<String> command(ClaudeTask task, String systemPrompt) {
         return List.of(properties.command(), "-p", "--output-format", "json", "--tools", "", "--permission-mode", "dontAsk",
-                "--no-session-persistence", "--strict-mcp-config", "--max-budget-usd", properties.maxBudgetUsd().toPlainString(),
-                "--append-system-prompt", systemPrompt);
+                "--no-session-persistence", "--strict-mcp-config", "--disable-slash-commands", "--setting-sources", "",
+                "--model", task.model(), "--effort", task.effort(), "--max-budget-usd", properties.maxBudgetUsd().toPlainString(),
+                "--system-prompt", systemPrompt);
     }
 
     private Path workDir() {
