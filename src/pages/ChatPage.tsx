@@ -3,8 +3,9 @@ import { useRef, useState } from 'react'
 import { NoteOffer } from '../components/NoteOffer'
 import { PageTitle } from '../components/ui'
 import { sendJson } from '../lib/api'
-import { loadChat, saveChat } from '../lib/chatMemory'
+import { loadChat, loadChatId, saveChat } from '../lib/chatMemory'
 import type { ChatMessage, ChatReply } from '../lib/types'
+import { SavedChats } from './SavedChats'
 
 export const STARTERS = [
   'Come sto andando e cosa dovrei migliorare?',
@@ -36,11 +37,11 @@ export function ChatPage() {
     setBusy(true)
     setError(null)
     setNote(null)
-    sendJson<ChatReply>('POST', '/api/chat', { messages: messagesToSend(next) })
+    sendJson<ChatReply>('POST', '/api/chat', { messages: messagesToSend(next), conversationId: loadChatId() })
       .then((r) => {
         // Saved here, not only in the state: the answer must not be lost if the user went to another page meanwhile.
         const full: ChatMessage[] = [...next, { role: 'assistant', content: r.reply }]
-        saveChat(full)
+        saveChat(full, r.conversationId ?? null)
         setHistory(full)
         setNote(r.proposedNote ?? null)
       })
@@ -69,6 +70,11 @@ export function ChatPage() {
         <button className="btn btn-ghost" type="button" onClick={() => { setHistory([]); saveChat([]); setError(null); setNote(null) }}>
           <SquarePen size={16} aria-hidden="true" />Nuova conversazione
         </button>
+      )}
+      {!busy && (
+        <SavedChats
+          onOpen={(id, messages) => { setHistory(messages); saveChat(messages, id); setError(null); setNote(null) }}
+          onDeleted={(id) => { if (id === null || id === loadChatId()) { setHistory([]); saveChat([]); setNote(null) } }} />
       )}
       <ol className="chat" aria-live="polite">
         {history.map((m, i) => (
