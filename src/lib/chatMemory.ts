@@ -1,6 +1,7 @@
 import type { ChatMessage } from './types'
 
 const KEY = 'ghisa.chat'
+const ID_KEY = 'ghisa.chat.id'
 const MAX = 20
 
 /**
@@ -18,8 +19,19 @@ export function loadChat(): ChatMessage[] {
   }
 }
 
-export function saveChat(history: ChatMessage[]): void {
+/** The saved chat on the server that the one on screen continues, or null for a new one. */
+export function loadChatId(): string | null {
   try {
+    return sessionStorage.getItem(ID_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function saveChat(history: ChatMessage[], id: string | null = loadChatId()): void {
+  try {
+    if (history.length === 0 || !id) sessionStorage.removeItem(ID_KEY)
+    else sessionStorage.setItem(ID_KEY, id)
     if (history.length === 0) sessionStorage.removeItem(KEY)
     else sessionStorage.setItem(KEY, JSON.stringify(history.slice(-MAX)))
   } catch {

@@ -75,3 +75,34 @@ describe('the note Claude proposes', () => {
     expect(JSON.parse(String(fetch.mock.calls[1][1]!.body))).toEqual({ text: 'spalla delicata' })
   })
 })
+
+describe('saved chats', () => {
+  it('reopens one, continues it, and clears the screen when it is deleted', async () => {
+    let chats = [{ id: 'c1', title: 'Come riprendo?', updatedAt: '2026-12-01T10:00:00Z' }]
+    const fetch = vi.fn((path: string, init?: RequestInit) => {
+      if (init?.method === 'DELETE') { chats = []; return Promise.resolve(new Response(null, { status: 204 })) }
+      const body = path === '/api/chat' ? { reply: 'Ancora piano.', costUsd: 0, conversationId: 'c1' }
+        : path === '/api/conversations' ? chats
+          : [{ role: 'user', content: 'Come riprendo?' }, { role: 'assistant', content: 'Per gradi.' }]
+      return Promise.resolve(new Response(JSON.stringify(body)))
+    })
+    vi.stubGlobal('fetch', fetch)
+    const user = userEvent.setup()
+    render(<MemoryRouter><ChatPage /></MemoryRouter>)
+
+    await user.click(screen.getByRole('button', { name: 'Conversazioni salvate' }))
+    await user.click(await screen.findByRole('button', { name: 'Come riprendo?' }))
+    expect(await screen.findByText('Per gradi.')).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Il tuo messaggio'), 'e poi?{Enter}')
+    expect(await screen.findByText('Ancora piano.')).toBeInTheDocument()
+    const sent = fetch.mock.calls.find(([path]) => path === '/api/chat')![1]!
+    expect(JSON.parse(String(sent.body)).conversationId).toBe('c1')
+
+    await user.click(screen.getByRole('button', { name: 'Conversazioni salvate' }))
+    await user.click(await screen.findByRole('button', { name: 'Cancella' }))
+    await user.click(screen.getByRole('button', { name: 'Sì, cancella' }))
+    await vi.waitFor(() => expect(screen.queryByText('Per gradi.')).not.toBeInTheDocument())
+    expect(loadChat()).toEqual([])
+  })
+})

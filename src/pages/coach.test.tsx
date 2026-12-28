@@ -63,7 +63,7 @@ describe('Chiedi a Claude', () => {
     await userEvent.click(screen.getByRole('button', { name: /Come riprendo dopo/ }))
 
     expect(await screen.findByText('Riposa e ricomincia piano.')).toBeInTheDocument()
-    expect(JSON.parse(calls[0].body!)).toEqual({ messages: [{ role: 'user', content: expect.stringContaining('Come riprendo') }] })
+    expect(JSON.parse(calls[0].body!)).toEqual({ messages: [{ role: 'user', content: expect.stringContaining('Come riprendo') }], conversationId: null })
     await userEvent.type(screen.getByLabelText('Il tuo messaggio'), 'e il carico?')
     await userEvent.click(screen.getByRole('button', { name: 'Invia' }))
     await waitFor(() => expect(calls).toHaveLength(2))
