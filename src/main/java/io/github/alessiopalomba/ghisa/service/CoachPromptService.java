@@ -49,7 +49,11 @@ public class CoachPromptService {
         for (ChatMessageDto message : messages.subList(Math.max(0, messages.size() - HISTORY_SENT), messages.size())) {
             text.append("user".equals(message.role()) ? "Utente: " : "Coach: ").append(message.content().strip()).append('\n');
         }
-        return text.append("\nRispondi come coach all'ultimo messaggio dell'utente.").toString();
+        return text.append("\nRispondi come coach all'ultimo messaggio dell'utente.")
+                .append(" Se l'ultimo messaggio contiene un fatto duraturo su questa persona che non è già nel contesto "
+                        + "(un fastidio, un limite, una preferenza, un obiettivo), aggiungi in fondo una sola riga che inizia con "
+                        + NoteProposal.MARKER + " seguita dal fatto in meno di 150 caratteri. Altrimenti non aggiungerla.")
+                .toString();
     }
 
     /** Asks for the estimate and the way back to training as one JSON object, which {@link InjuryAdviceParser} checks. */

@@ -49,6 +49,8 @@ public class ChatContextService {
         StringBuilder text = new StringBuilder("DATA DI OGGI: ").append(data.today()).append("\n\n");
         // What must never be lost comes first: the text is cut at the end.
         text.append("== PROFILO\n").append(ProfileSection.of(data.profile(), data.today()));
+        text.append("\n== COSE DA RICORDARE\n").append(data.notes().isEmpty() ? "nessuna\n"
+                : data.notes().stream().map(n -> "- " + n.text() + "\n").collect(Collectors.joining()));
         text.append("\n== INFORTUNI\n").append(ContextSections.injuries(data.injuries()));
         text.append("\n== PIANO ANNUALE\n").append(PlanSection.plan(data.plan()));
         text.append("\n== SEGNALAZIONI DELL'APP (regole fisse)\n");
