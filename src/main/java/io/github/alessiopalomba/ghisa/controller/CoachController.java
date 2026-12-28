@@ -21,6 +21,7 @@ import io.github.alessiopalomba.ghisa.service.CoachPromptService;
 import io.github.alessiopalomba.ghisa.service.InjuryAdviceParser;
 import io.github.alessiopalomba.ghisa.service.InjuryService;
 import io.github.alessiopalomba.ghisa.service.PlanService;
+import io.github.alessiopalomba.ghisa.service.ProfileService;
 import io.github.alessiopalomba.ghisa.service.PlanProposalParser;
 import io.github.alessiopalomba.ghisa.service.ProgramProposalParser;
 import io.github.alessiopalomba.ghisa.service.RoutineProposalParser;
@@ -52,19 +53,21 @@ public class CoachController {
     private final HevyStoredDataReader reader;
     private final InjuryService injuries;
     private final PlanService plans;
+    private final ProfileService profiles;
     private final ChatContextService contextService;
     private final CoachPromptService prompts;
     private final ClaudeCodeApiController claude;
     private final Clock clock;
     private final ZoneId zone;
 
-    public CoachController(StoredDataService storedData, HevyStoredDataReader reader, InjuryService injuries, PlanService plans,
+    public CoachController(StoredDataService storedData, HevyStoredDataReader reader, InjuryService injuries, PlanService plans, ProfileService profiles,
             ChatContextService contextService, CoachPromptService prompts, ClaudeCodeApiController claude, Clock clock,
             GhisaProperties properties) {
         this.storedData = storedData;
         this.reader = reader;
         this.injuries = injuries;
         this.plans = plans;
+        this.profiles = profiles;
         this.contextService = contextService;
         this.prompts = prompts;
         this.claude = claude;
@@ -126,6 +129,6 @@ public class CoachController {
                 reader.exerciseTemplates(storedData.resourceJson(HevyResourceKind.EXERCISE_TEMPLATE)),
                 reader.routines(routines), routines.stream().map(reader::routineForEdit).toList(), plans.active().orElse(null),
                 reader.bodyMeasurements(storedData.resourceJson(HevyResourceKind.BODY_MEASUREMENT)), injuries.list(),
-                LocalDate.now(clock.withZone(zone)));
+                LocalDate.now(clock.withZone(zone)), profiles.get());
     }
 }
