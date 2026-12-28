@@ -80,7 +80,8 @@ export interface Injury extends InjuryInput {
 }
 
 export interface ChatMessage { role: 'user' | 'assistant'; content: string }
-export interface ChatReply { reply: string; costUsd: number }
+export interface ChatReply { reply: string; costUsd: number; proposedNote?: string | null }
+export interface CoachNote { id: string; text: string; createdAt: string }
 export type CanResume = 'NOT_YET' | 'CAREFULLY' | 'YES'
 export interface InjuryAdvice {
   estimatedDays: number | null

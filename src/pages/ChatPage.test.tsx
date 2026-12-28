@@ -55,3 +55,23 @@ describe('chat page', () => {
     expect(loadChat()).toEqual([{ role: 'user', content: 'Ciao' }, { role: 'assistant', content: 'Ciao a te' }])
   })
 })
+
+describe('the note Claude proposes', () => {
+  it('is saved only when the user says so', async () => {
+    const fetch = vi.fn((path: string, _init?: RequestInit) => Promise.resolve(new Response(JSON.stringify(
+      path === '/api/chat' ? { reply: 'Vai piano.', costUsd: 0, proposedNote: 'spalla delicata' } : { id: 'n1' }))))
+    vi.stubGlobal('fetch', fetch)
+    const user = userEvent.setup()
+    render(<MemoryRouter><ChatPage /></MemoryRouter>)
+
+    await user.type(screen.getByLabelText('Il tuo messaggio'), 'mi fa male la spalla{Enter}')
+    expect(await screen.findByText('«spalla delicata»')).toBeInTheDocument()
+    expect(fetch).toHaveBeenCalledTimes(1)
+
+    await user.click(screen.getByRole('button', { name: 'Ricordalo' }))
+
+    expect(await screen.findByText(/Me lo ricordo/)).toBeInTheDocument()
+    expect(fetch.mock.calls[1][0]).toBe('/api/coach-notes')
+    expect(JSON.parse(String(fetch.mock.calls[1][1]!.body))).toEqual({ text: 'spalla delicata' })
+  })
+})
