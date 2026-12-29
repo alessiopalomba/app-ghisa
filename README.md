@@ -1,6 +1,6 @@
 # app-ghisa-ui
 
-Interfaccia web di app-ghisa (ADR 0015 del backend): React, TypeScript e Vite, stile Nike (`design-md/nike`).
+Interfaccia web di app-ghisa (ADR 0015 del backend): React, TypeScript e Vite.
 Mostra panoramica, allenamenti, esercizi, muscoli, schede e misure del corpo. Per ora è di sola lettura.
 
 ## Avvio in locale

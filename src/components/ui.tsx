@@ -40,7 +40,7 @@ export function Panel({ title, children, actions }: { title?: ReactNode; childre
 
 export interface ChipOption<T extends string> { value: T; label: string }
 
-/** A row of pill buttons, one of them active: the filter chips of the Nike style. */
+/** A row of pill buttons, one of them active: the filter chips. */
 export function Chips<T extends string>({ options, value, onChange, label }: {
   options: ChipOption<T>[]
   value: T
