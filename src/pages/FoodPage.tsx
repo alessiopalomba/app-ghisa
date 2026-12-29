@@ -11,6 +11,7 @@ import {
 } from '../lib/nutrition'
 import { HttpError, useApi } from '../lib/useApi'
 import { todayIso } from './InjuryForm'
+import { SupplementDayPanel } from './SupplementDayPanel'
 
 const API = '/api/nutrition'
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : 'Errore sconosciuto')
@@ -324,6 +325,7 @@ export function FoodPage() {
         <button className="btn btn-ghost btn-icon" type="button" aria-label="Giorno successivo" onClick={() => go(1)}><ChevronRight aria-hidden="true" /></button>
       </div>
       <DayView key={date} date={date} />
+      <SupplementDayPanel key={`integratori/${date}`} date={date} today={date === today} />
       <Panel title="Aggiungi">
         <div className="stack">
           <CopyPrevious key={date} date={date} />

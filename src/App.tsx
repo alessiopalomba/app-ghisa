@@ -25,6 +25,7 @@ import { ProposeRoutinePage } from './pages/ProposeRoutinePage'
 import { RoutineEditorPage } from './pages/RoutineEditorPage'
 import { RoutinesPage } from './pages/RoutinesPage'
 import { SummaryPage } from './pages/SummaryPage'
+import { SupplementsPage } from './pages/SupplementsPage'
 import { WorkoutPage } from './pages/WorkoutPage'
 import { WorkoutsPage } from './pages/WorkoutsPage'
 import { TabBar } from './components/TabBar'
@@ -78,6 +79,7 @@ export function App() {
           <Route path="/corpo" element={<MeasurementsPage />} />
           <Route path="/cibo" element={<FoodPage />} />
           <Route path="/cibo/obiettivo" element={<NutritionGoalPage />} />
+          <Route path="/cibo/integratori" element={<SupplementsPage />} />
           <Route path="/infortuni" element={<InjuriesPage />} />
           <Route path="/profilo" element={<ProfilePage />} />
           <Route path="/chiedi" element={<ChatPage />} />
