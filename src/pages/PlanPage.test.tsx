@@ -58,6 +58,12 @@ function backend(first: Plan | null) {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('plan page', () => {
+  it('writes one week in the singular', async () => {
+    backend(duePlan)
+    render(<MemoryRouter><PlanPage /></MemoryRouter>)
+    expect(await screen.findByText(/· 1 settimana(?!\w)/)).toBeInTheDocument()
+  })
+
   it('without a plan asks Claude, lets the user change the phases and creates the plan only on confirmation', async () => {
     const calls = backend(null)
     const user = userEvent.setup()

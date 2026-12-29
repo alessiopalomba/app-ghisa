@@ -6,14 +6,16 @@ import { Chips, Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { formatInteger, formatNumber, toDate } from '../lib/format'
 import {
-  DECIMAL, MACROS, MEALS, parseNumber, per100, portionOf, shiftDate, useDraft,
+  DECIMAL, GUIDANCE, MACROS, MEALS, parseNumber, per100, portionOf, shiftDate, useDraft,
   type Day, type Entry, type Food, type MealType, type Portion, type SavedMeal,
 } from '../lib/nutrition'
-import { useApi } from '../lib/useApi'
+import { HttpError, useApi } from '../lib/useApi'
 import { todayIso } from './InjuryForm'
 
 const API = '/api/nutrition'
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : 'Errore sconosciuto')
+/** The server will not take this food however often it is sent. */
+const isRefused = (e: unknown) => e instanceof HttpError && e.status === 400
 const mealOptions = Object.entries(MEALS).map(([value, label]) => ({ value: value as MealType, label }))
 
 function mealNow(hour = new Date().getHours()): MealType {
@@ -196,7 +198,7 @@ function AddFood({ date, meal }: { date: string; meal: MealType }) {
       clear()
       if (byHand && draft.keep) await sendJson('PUT', `${API}/foods/${sent.food}`, per100(portion))
     } catch (e) {
-      if (logged) setUnkept({ id: sent.food, food: per100(portion) })
+      if (logged && !isRefused(e)) setUnkept({ id: sent.food, food: per100(portion) })
       setError(logged ? `Aggiunto al diario, ma non salvato tra i tuoi alimenti: ${messageOf(e)}` : messageOf(e))
     } finally {
       setBusy(false)
@@ -208,7 +210,10 @@ function AddFood({ date, meal }: { date: string; meal: MealType }) {
     setError(null)
     sendJson('PUT', `${API}/foods/${unkept!.id}`, unkept!.food)
       .then(() => forgetUnkept())
-      .catch((e: unknown) => setError(messageOf(e)))
+      .catch((e: unknown) => {
+        if (isRefused(e)) forgetUnkept()
+        setError(messageOf(e))
+      })
       .finally(() => setBusy(false))
   }
 
@@ -312,6 +317,7 @@ export function FoodPage() {
   return (
     <>
       <PageTitle title="Cibo" />
+      <p className="mute fineprint">{GUIDANCE}</p>
       <div className="day-nav">
         <button className="btn btn-ghost btn-icon" type="button" aria-label="Giorno precedente" onClick={() => go(-1)}><ChevronLeft aria-hidden="true" /></button>
         <h2 aria-live="polite">{title}</h2>

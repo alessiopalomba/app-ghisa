@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../App'
 import { AuthGate, LogoutButton } from '../components/AuthGate'
+import { keepCopy, readCopy } from '../lib/offlineCopy'
 import { sendWorkouts } from '../lib/sendWorkouts'
 import { clearApiCache } from '../lib/useApi'
 import { clearWorkouts, readActive, readOutbox, saveActive, saveOutbox } from '../lib/workoutStore'
@@ -92,6 +93,42 @@ describe('workout screen', () => {
     await sendWorkouts()
     expect(puts(fake)).toHaveLength(0)
     expect(readOutbox()).toHaveLength(1)
+  })
+
+  it('does not show or continue the workout of another account on the same phone', async () => {
+    backend()
+    const first = open()
+    await userEvent.click(await screen.findByRole('button', { name: 'Serie 1 fatta' }))
+    expect(readActive()!.owner).toBe('a@example.com')
+    first.unmount()
+    saveActive({ ...readActive()!, owner: 'b@example.com' })
+    queue('id-b')
+    saveOutbox(readOutbox().map((p) => ({ ...p, owner: 'b@example.com', error: 'Rifiutato.' })))
+
+    open()
+    expect(await screen.findByText(/iniziato da un altro account/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Serie 1 fatta' })).toBeNull()
+    expect(screen.queryByText(/Non inviato/)).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Scartalo e inizia il tuo' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sì, scartalo' }))
+    expect(await screen.findByRole('button', { name: 'Serie 1 fatta' })).toBeInTheDocument()
+    expect(readActive()!.owner).toBe('a@example.com')
+    expect(readOutbox()).toHaveLength(1)
+  })
+
+  it('drops the copies on the phone on a 401 while sending, and when the account changes', async () => {
+    queue('id-401')
+    keepCopy('/api/workouts', ['di a'])
+    backend(401)
+    await sendWorkouts()
+    expect(readCopy('/api/workouts')).toBeUndefined()
+
+    keepCopy('/api/me', { email: 'a@example.com' })
+    keepCopy('/api/workouts', ['di a'])
+    keepCopy('/api/me', { email: 'a@example.com' })
+    expect(readCopy('/api/workouts')).toEqual(['di a'])
+    keepCopy('/api/me', { email: 'b@example.com' })
+    expect(readCopy('/api/workouts')).toBeUndefined()
   })
 
   it('makes a workout with nothing ticked again when it is reopened', async () => {

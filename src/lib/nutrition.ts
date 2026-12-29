@@ -2,6 +2,8 @@
 import { useState } from 'react'
 import { toDate } from './format'
 
+export const GUIDANCE = 'Sono indicazioni generali, non consigli medici. Quando usi il coach, un riassunto va a Claude.'
+
 export type MealType = 'BREAKFAST' | 'LUNCH' | 'DINNER' | 'SNACK'
 export const MEALS: Record<MealType, string> = { BREAKFAST: 'Colazione', LUNCH: 'Pranzo', DINNER: 'Cena', SNACK: 'Spuntino' }
 
@@ -62,16 +64,17 @@ export function shiftDate(iso: string, days: number): string {
  */
 export function useDraft<T>(name: string, initial: T): [T, (value: T) => void, (next?: T) => void] {
   const key = `ghisa.draft.${name}`
-  const [value, setValue] = useState<T>(() => {
+  // Null until something is typed: the value then follows `initial`, also when the server's data arrives later.
+  const [kept, setKept] = useState<T | null>(() => {
     try {
       const text = localStorage.getItem(key)
-      return text ? (JSON.parse(text) as T) : initial
+      return text ? (JSON.parse(text) as T) : null
     } catch {
-      return initial
+      return null
     }
   })
   const set = (next: T) => {
-    setValue(next)
+    setKept(next)
     try {
       localStorage.setItem(key, JSON.stringify(next))
     } catch {
@@ -79,13 +82,13 @@ export function useDraft<T>(name: string, initial: T): [T, (value: T) => void, (
     }
   }
   /** Forgets what is kept and shows `next`, without keeping it: the server's data wins again. */
-  const clear = (next: T = initial) => {
-    setValue(next)
+  const clear = (next?: T) => {
+    setKept(next ?? null)
     try {
       localStorage.removeItem(key)
     } catch {
       // Storage blocked: nothing was kept.
     }
   }
-  return [value, set, clear]
+  return [kept ?? initial, set, clear]
 }

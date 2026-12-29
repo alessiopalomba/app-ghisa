@@ -81,6 +81,9 @@ export function finishWorkout(workout: LiveWorkout, owner: string | null, now: D
 /** With nothing ticked or changed there is nothing to lose: the workout is made again the next time it is opened. */
 export const isUnderWay = (workout: LiveWorkout | null): workout is LiveWorkout => workout != null && (countSets(workout).done > 0 || !!workout.edited)
 
+/** A workout started before the owner was stored belongs to whoever is here. */
+export const isOwn = (workout: LiveWorkout, owner: string | null) => workout.owner === undefined || workout.owner === owner
+
 export const hasUnsent = () => isUnderWay(readActive()) || readOutbox().length > 0
 
 export function clearWorkouts(): void {

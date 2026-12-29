@@ -4,13 +4,15 @@ import { formatDate } from '../lib/format'
 import { keepOffline } from '../lib/keepOffline'
 import { mark, sendWorkouts, type SendResult } from '../lib/sendWorkouts'
 import { readOutbox, saveOutbox, useOutbox } from '../lib/workoutStore'
+import { useMe } from './AuthGate'
 import { ConfirmAction } from './ConfirmAction'
 
 const RETRY_MS = 30_000
 
 /** Sends what is queued (at start, when the network or the app comes back, every half minute) and says where it stands. */
 export function SendStatus() {
-  const outbox = useOutbox()
+  const owner = useMe()?.email ?? null
+  const outbox = useOutbox().filter((p) => p.owner === owner) // another account's stay on the phone, unseen
   const waiting = outbox.filter((p) => !p.error).length
   const [result, setResult] = useState<SendResult>({ sent: 0, needsLogin: false })
   const send = useCallback(() => {

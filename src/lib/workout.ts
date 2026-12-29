@@ -7,7 +7,7 @@ export interface Values { weightKg: number | null; reps: number | null; duration
 export interface LiveSet extends Values { type: string; completedAt: string | null; previous: Values | null; typed?: Partial<Record<keyof Values, string>> }
 export interface LiveExercise { key: string; templateId: string; title: string; kind: string | undefined; restSeconds: number | null; sets: LiveSet[] }
 /** `restUntil` is when the rest ends (ms): the time left is read from the clock, so it holds through a locked screen or a reload. */
-export interface LiveWorkout { id: string; routineId: string; title: string; exercises: LiveExercise[]; restUntil?: number | null; restFrom?: string; edited?: boolean }
+export interface LiveWorkout { id: string; routineId: string; owner?: string | null; title: string; exercises: LiveExercise[]; restUntil?: number | null; restFrom?: string; edited?: boolean }
 
 const DEFAULT_REST = 90
 

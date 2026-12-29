@@ -16,7 +16,12 @@ export function readCopy<T>(path: string): T | undefined {
   }
 }
 
+const emailOf = (me: unknown) => (me as { email?: string | null } | undefined)?.email
+
 export function keepCopy(path: string, data: unknown): void {
+  // Another account: what was kept for the previous one goes.
+  const before = path === '/api/me' ? readCopy(path) : undefined
+  if (before !== undefined && emailOf(before) !== emailOf(data)) dropCopies()
   try {
     localStorage.setItem(PREFIX + path, JSON.stringify(data))
   } catch {

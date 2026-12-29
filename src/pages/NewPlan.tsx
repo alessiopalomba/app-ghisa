@@ -2,7 +2,7 @@ import { Sparkles, X } from 'lucide-react'
 import { useState } from 'react'
 import { Chips, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
-import { KIND_LABEL, MAX_PHASE_WEEKS, MAX_PHASES, MAX_TOTAL_WEEKS } from '../lib/plan'
+import { KIND_LABEL, MAX_PHASE_WEEKS, MAX_PHASES, MAX_TOTAL_WEEKS, weeksText } from '../lib/plan'
 import type { PhaseInput, Plan, PlanProposal } from '../lib/types'
 
 const DAYS = ['1', '2', '3', '4', '5', '6']
@@ -100,7 +100,7 @@ export function NewPlan({ onCreated }: { onCreated: (plan: Plan) => void }) {
             ))}
           </ol>
           <p className={total > MAX_TOTAL_WEEKS ? 'state state-error' : 'mute'}>
-            In tutto {total} settimane{total > MAX_TOTAL_WEEKS ? `: al massimo ${MAX_TOTAL_WEEKS}` : ''}.
+            In tutto {weeksText(total)}{total > MAX_TOTAL_WEEKS ? `: al massimo ${MAX_TOTAL_WEEKS}` : ''}.
           </p>
           {error && <p className="state state-error" role="alert">{error}</p>}
           <div className="form-actions">
