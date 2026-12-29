@@ -26,20 +26,29 @@ class WorkoutUnionTests {
     }
 
     @Test
-    void leavesOutAnImportedWorkoutThatOverlapsAnOwnOne() {
-        assertThat(ids(workout("h", "17:30", "18:01"), MINE)).containsExactly("mine");
-        assertThat(ids(workout("h", "18:59", "20:00"), MINE)).containsExactly("mine");
-        assertThat(ids(workout("h", "18:10", "18:20"), MINE)).containsExactly("mine");
-        assertThat(ids(workout("h", "17:00", "20:00"), MINE)).containsExactly("mine");
-        assertThat(ids(workout("h", "18:30", null), MINE)).containsExactly("mine");
-        assertThat(ids(workout("h", "18:00", null), MINE)).containsExactly("mine");
-        assertThat(ids(workout("h", "18:00", "19:00"), workout("mine", "18:00", "18:00"))).containsExactly("mine");
+    void leavesOutAnImportedWorkoutThatSharesHalfOfTheLongerOne() {
+        assertThat(ids(workout("h", "18:00", "19:00"), MINE)).containsExactly("mine");
+        assertThat(ids(workout("h", "18:30", "19:30"), MINE)).containsExactly("mine");
+        assertThat(ids(workout("h", "17:30", "18:30"), MINE)).containsExactly("mine");
+        assertThat(ids(workout("h", "18:10", "18:40"), MINE)).containsExactly("mine");
+        assertThat(ids(workout("h", "17:00", "19:00"), MINE)).containsExactly("mine");
     }
 
     @Test
-    void keepsAnImportedWorkoutAtAnotherTime() {
-        assertThat(ids(workout("h", "17:00", "18:00"), MINE)).containsExactly("h", "mine");
+    void keepsAnImportedWorkoutThatSharesLess() {
+        assertThat(ids(workout("h", "18:31", "19:31"), MINE)).containsExactly("h", "mine");
+        assertThat(ids(workout("h", "17:29", "18:29"), MINE)).containsExactly("h", "mine");
+        assertThat(ids(workout("h", "18:10", "18:39"), MINE)).containsExactly("h", "mine");
+        assertThat(ids(workout("h", "17:00", "19:01"), MINE)).containsExactly("h", "mine");
         assertThat(ids(workout("h", "19:00", "20:00"), MINE)).containsExactly("h", "mine");
-        assertThat(ids(workout("h", "20:00", null), MINE)).containsExactly("h", "mine");
+        assertThat(ids(workout("h", "20:00", "21:00"), MINE)).containsExactly("h", "mine");
+        assertThat(ids(workout("h", "18:00", null), MINE)).containsExactly("h", "mine");
+    }
+
+    @Test
+    void twoWorkoutsWithNoLengthAreOneOnlyWhenTheyStartTogether() {
+        WorkoutDetailsDto instant = workout("mine", "18:00", "18:00");
+        assertThat(ids(workout("h", "18:00", null), instant)).containsExactly("mine");
+        assertThat(ids(workout("h", "18:01", null), instant)).containsExactly("h", "mine");
     }
 }

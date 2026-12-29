@@ -77,6 +77,29 @@ class WorkoutValidatorTests {
     }
 
     @Test
+    void refusesTimesBefore2000AndCompletionsFarFromTheWorkout() {
+        Instant first = Instant.parse("2000-01-01T00:00:00Z");
+        accepted(workout("T", null, first, first, sets(1)));
+        refused(workout("T", null, first.minusSeconds(1), first, sets(1)));
+        Instant end = START.plusSeconds(3600);
+        accepted(workout("T", null, START, end, List.of(completed(START.minusSeconds(86_400)))));
+        accepted(workout("T", null, START, end, List.of(completed(end.plusSeconds(86_400)))));
+        refused(workout("T", null, START, end, List.of(completed(START.minusSeconds(86_401)))));
+        refused(workout("T", null, START, end, List.of(completed(end.plusSeconds(86_401)))));
+    }
+
+    private static SetDto completed(Instant at) {
+        return new SetDto(0, "t", "E", 0, "normal", null, null, null, null, null, at);
+    }
+
+    @Test
+    void refusesHalfAUtf16PairButTakesAWholeOne() {
+        accepted(workout("ok \uD83D\uDCAA", null, START, START, sets(1)));
+        refused(workout("a\uD800b", null, START, START, sets(1)));
+        refused(of(set(0, "t", "\uDC00", 0, "normal")));
+    }
+
+    @Test
     void refusesBadLists() {
         refused(workout("T", null, START, START, null));
         refused(workout("T", null, START, START, new ArrayList<>()));

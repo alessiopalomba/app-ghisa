@@ -1,5 +1,6 @@
 package io.github.alessiopalomba.ghisa.controller;
 
+import io.github.alessiopalomba.ghisa.exception.InvalidRequestException;
 import io.github.alessiopalomba.ghisa.model.dto.LastSetsDto;
 import io.github.alessiopalomba.ghisa.model.dto.OwnWorkoutDto;
 import io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailDto;
@@ -19,11 +20,19 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectReader;
+import tools.jackson.databind.json.JsonMapper;
 
 /** Recording workouts in Ghisa (ADR 0028). Never calls Hevy. */
 @RestController
 @RequestMapping("/api")
 public class WorkoutController {
+
+    /** Unlike the application's mapper, refuses 5.5 repetitions instead of cutting them to 5. */
+    private static final ObjectReader BODY = JsonMapper.builder()
+            .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT).build().readerFor(OwnWorkoutDto.class);
 
     private final OwnWorkoutService ownWorkouts;
     private final AllWorkouts allWorkouts;
@@ -39,9 +48,21 @@ public class WorkoutController {
     }
 
     @PutMapping(path = "/workouts/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public WorkoutDetailDto save(@PathVariable UUID id, @RequestBody OwnWorkoutDto workout) {
-        WorkoutDetailsDto saved = ownWorkouts.save(id, workout);
+    public WorkoutDetailDto save(@PathVariable UUID id, @RequestBody byte[] body) {
+        WorkoutDetailsDto saved = ownWorkouts.save(id, read(body));
         return workoutMetrics.detail(List.of(saved), saved.id());
+    }
+
+    private static OwnWorkoutDto read(byte[] body) {
+        try {
+            OwnWorkoutDto workout = BODY.readValue(body);
+            if (workout != null) {
+                return workout;
+            }
+        } catch (JacksonException e) {
+            // Jackson's message may quote what the user sent: it goes neither to the answer nor to the log.
+        }
+        throw new InvalidRequestException("The body is not a workout: check the fields and their types");
     }
 
     @DeleteMapping("/workouts/{id}")

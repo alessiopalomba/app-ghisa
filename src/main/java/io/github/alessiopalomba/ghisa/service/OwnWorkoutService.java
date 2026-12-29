@@ -41,7 +41,7 @@ public class OwnWorkoutService {
         if (imported.existsById(new HevyWorkoutRawId(currentUser.id(), id.toString()))) {
             throw new WorkoutConflictException("Workout " + id + " was imported from Hevy");
         }
-        WorkoutId key = new WorkoutId(currentUser.id(), id);
+        WorkoutId key = locked(id);
         Workout workout = workouts.findById(key).map(stored -> {
             stored.replace(content);
             return stored;
@@ -51,7 +51,7 @@ public class OwnWorkoutService {
 
     @Transactional
     public void delete(UUID id) {
-        Workout workout = workouts.findById(new WorkoutId(currentUser.id(), id))
+        Workout workout = workouts.findById(locked(id))
                 .orElseThrow(() -> new ResourceNotFoundException("No Ghisa workout " + id));
         workouts.delete(workout);
     }
@@ -67,6 +67,13 @@ public class OwnWorkoutService {
     public List<WorkoutDetailsDto> mergedWith(List<WorkoutDetailsDto> importedWorkouts) {
         return WorkoutUnion.of(importedWorkouts, workouts.findByIdUserIdOrderByStartTimeAscIdIdAsc(currentUser.id())
                 .stream().map(workout -> details(workout.toDto())).toList());
+    }
+
+    /** The key of the user's workout, after waiting for whoever else is writing it. */
+    private WorkoutId locked(UUID id) {
+        WorkoutId key = new WorkoutId(currentUser.id(), id);
+        workouts.lock(key.userId() + "/" + key.id());
+        return key;
     }
 
     private static WorkoutDetailsDto details(OwnWorkoutDto workout) {

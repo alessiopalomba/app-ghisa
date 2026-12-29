@@ -3,10 +3,12 @@ package io.github.alessiopalomba.ghisa.service;
 import io.github.alessiopalomba.ghisa.exception.InvalidRequestException;
 import io.github.alessiopalomba.ghisa.model.dto.OwnWorkoutDto;
 import io.github.alessiopalomba.ghisa.model.dto.SetDto;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /** What a workout sent by the phone must look like (ADR 0028). The messages carry no value the user sent. */
@@ -21,6 +23,8 @@ final class WorkoutValidator {
     private static final double MAX_DISTANCE_METERS = 1_000_000;
     private static final double MIN_RPE = 1;
     private static final double MAX_RPE = 10;
+    private static final Instant EARLIEST_START = Instant.parse("2000-01-01T00:00:00Z");
+    private static final Duration COMPLETION_SLACK = Duration.ofDays(1);
     private static final Duration MAX_LENGTH = Duration.ofHours(24);
     private static final Duration MAX_AHEAD = Duration.ofDays(1);
 
@@ -32,13 +36,24 @@ final class WorkoutValidator {
         require(workout.routineId() == null || isText(workout.routineId()), "routineId: between 1 and 200 characters");
         validateTimes(workout.startTime(), workout.endTime(), now);
         validateSets(workout.sets());
+        validateCompletions(workout);
     }
 
     private static void validateTimes(Instant start, Instant end, Instant now) {
         require(start != null && end != null, "startTime and endTime are required");
+        require(!start.isBefore(EARLIEST_START), "startTime: not before 2000-01-01");
         require(!start.isAfter(now.plus(MAX_AHEAD)), "startTime: at most one day in the future");
         require(!end.isBefore(start) && !end.isAfter(start.plus(MAX_LENGTH)),
                 "endTime: from startTime to 24 hours after it");
+    }
+
+    /** Run after the times and the sets are known to be there. */
+    private static void validateCompletions(OwnWorkoutDto workout) {
+        Instant first = workout.startTime().minus(COMPLETION_SLACK);
+        Instant last = workout.endTime().plus(COMPLETION_SLACK);
+        require(workout.sets().stream().map(SetDto::completedAt).filter(Objects::nonNull)
+                        .allMatch(done -> !done.isBefore(first) && !done.isAfter(last)),
+                "completedAt: from one day before startTime to one day after endTime");
     }
 
     private static void validateSets(List<SetDto> sets) {
@@ -64,9 +79,10 @@ final class WorkoutValidator {
         require(isWithin(set.rpe(), MIN_RPE, MAX_RPE), "rpe: between 1 and 10");
     }
 
-    /** Postgres refuses the NUL character. */
+    /** Postgres refuses the NUL character, and half of a UTF-16 pair cannot be written as UTF-8. */
     private static boolean isText(String text) {
-        return text != null && !text.isBlank() && text.length() <= MAX_TEXT && text.indexOf(0) < 0;
+        return text != null && !text.isBlank() && text.length() <= MAX_TEXT && text.indexOf(0) < 0
+                && StandardCharsets.UTF_8.newEncoder().canEncode(text);
     }
 
     /** An absent value is fine. */

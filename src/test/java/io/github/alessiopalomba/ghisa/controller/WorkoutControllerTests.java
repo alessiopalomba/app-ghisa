@@ -144,7 +144,12 @@ class WorkoutControllerTests {
     @Test
     void badBodiesAre400AndNothingIsStored() throws Exception {
         for (String body : new String[] {BODY.replace("Gambe", ""), BODY.replace("105", "1001"),
-                BODY.replace("\"type\": \"normal\",", ""), BODY.replace("\"setIndex\": 0,", ""), "{}", "nope"}) {
+                BODY.replace("\"type\": \"normal\",", ""), BODY.replace("\"setIndex\": 0,", ""), "{}", "nope",
+                "null", BODY.replace("\"reps\": 5", "\"reps\": 5.5"),
+                BODY.replace("\"durationSeconds\": 45", "\"durationSeconds\": 45.9"),
+                BODY.replace("\"exerciseIndex\": 1", "\"exerciseIndex\": 1.2"),
+                BODY.replace("\"setIndex\": 0", "\"setIndex\": 0.5"), BODY.replace("Gambe", "a\\ud800"),
+                BODY.replace("2026-11-09T18:05:00Z", "+999999-01-01T00:00:00Z")}) {
             assertThat(save(ID, body).getStatus()).as(body).isEqualTo(400);
         }
         assertThat(save("not-a-uuid", BODY).getStatus()).isEqualTo(400);
