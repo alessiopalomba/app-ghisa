@@ -30,8 +30,10 @@ async function run(): Promise<SendResult> {
     if (me.status === 401) return { ...result, needsLogin: true }
     if (!me.ok) return result
     const owner = ((await me.json()) as { email: string | null }).email
-    const next = () => readOutbox().find((p) => !p.error && p.owner === owner)
+    const tried = new Set<string>() // one failing over and over must not hold back the ones behind it
+    const next = () => readOutbox().find((p) => !p.error && p.owner === owner && !tried.has(p.id))
     for (let item = next(); item; item = next()) {
+      tried.add(item.id)
       const response = await fetch(`/api/workouts/${item.id}`, {
         method: 'PUT', headers: { 'Content-Type': 'application/json', ...csrfHeaders() }, body: JSON.stringify(item.body),
       })
@@ -40,10 +42,10 @@ async function run(): Promise<SendResult> {
         result.sent += 1
       } else if (response.status in REFUSED) {
         if (!mark(item, await reason(response))) break
-      } else {
-        result.needsLogin = response.status === 401
-        break // try again later
-      }
+      } else if (response.status === 401) {
+        result.needsLogin = true
+        break
+      } // anything else: try again later
     }
   } catch {
     // No network, or the backend is off: it stays queued.

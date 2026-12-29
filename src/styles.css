@@ -426,3 +426,6 @@ body { background: radial-gradient(120% 420px at 20% -80px, color-mix(in srgb, v
 .live-tick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .send-status { display: grid; justify-items: start; gap: 8px; }
 .send-status p { margin: 0; }
+.live-value .input[aria-invalid='true'] { border-color: var(--bad); }
+.live-error { margin: 6px 0 0; color: var(--bad); font-size: 14px; }
+.live-tick:disabled { opacity: .45; cursor: default; }

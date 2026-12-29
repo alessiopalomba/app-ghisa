@@ -6,7 +6,7 @@ import { App } from '../App'
 import { AuthGate, LogoutButton } from '../components/AuthGate'
 import { sendWorkouts } from '../lib/sendWorkouts'
 import { clearApiCache } from '../lib/useApi'
-import { clearWorkouts, readActive, readOutbox, saveOutbox } from '../lib/workoutStore'
+import { clearWorkouts, readActive, readOutbox, saveActive, saveOutbox } from '../lib/workoutStore'
 
 const set = { type: 'normal', weightKg: 40, reps: 8, repRangeStart: null, repRangeEnd: null, distanceMeters: null, durationSeconds: null, customMetric: null }
 const routine = { id: 'r-1', title: 'Spinta', updatedAt: '', exercises: [{ templateId: 'T1', title: 'Bench Press', supersetId: null, restSeconds: 90, notes: [], sets: [set, set] }] }
@@ -92,6 +92,52 @@ describe('workout screen', () => {
     await sendWorkouts()
     expect(puts(fake)).toHaveLength(0)
     expect(readOutbox()).toHaveLength(1)
+  })
+
+  it('makes a workout with nothing ticked again when it is reopened', async () => {
+    backend()
+    const first = open()
+    await screen.findByRole('button', { name: 'Serie 1 fatta' })
+    const old = readActive()!.id
+    first.unmount()
+    open()
+    await waitFor(() => expect(readActive()?.id).not.toBe(old))
+    await waitFor(() => expect(readActive()).not.toBeNull())
+  })
+
+  it('does not start another workout when this one is closed in another tab', async () => {
+    const fake = backend()
+    open()
+    await userEvent.click(await screen.findByRole('button', { name: 'Serie 1 fatta' }))
+    const before = fake.mock.calls.length
+    act(() => { saveActive(null) })
+    expect(await screen.findByText('Questo allenamento è stato chiuso.')).toBeInTheDocument()
+    expect(fake.mock.calls.slice(before).some(([url]) => url === '/api/last-sets')).toBe(false)
+    expect(readActive()).toBeNull()
+  })
+
+  it('sends the ones behind a workout the server keeps failing on', async () => {
+    queue('id-500')
+    saveOutbox([...readOutbox(), { ...readOutbox()[0], id: 'id-ok' }])
+    vi.stubGlobal('fetch', vi.fn((url: string) => Promise.resolve(new Response(JSON.stringify(answers['/api/me']), { status: url.endsWith('id-500') ? 500 : 200 }))))
+    await sendWorkouts()
+    expect(readOutbox().map((p) => p.id)).toEqual(['id-500'])
+  })
+
+  it('keeps a value it cannot read on screen, says why and does not let it be ticked', async () => {
+    backend()
+    const first = open()
+    await userEvent.click(await screen.findByRole('button', { name: 'Serie 1 fatta' }))
+    const weight = screen.getByRole('textbox', { name: 'Serie 2: peso (kg)' })
+    await userEvent.clear(weight)
+    await userEvent.type(weight, '1.000,5')
+    await userEvent.tab()
+    expect(weight).toHaveValue('1.000,5')
+    expect(screen.getByRole('alert')).toHaveTextContent('Serie 2, peso (kg): scrivi un numero da 0 a 1000')
+    expect(screen.getByRole('button', { name: 'Serie 2 fatta' })).toBeDisabled()
+    first.unmount()
+    open()
+    expect(await screen.findByRole('textbox', { name: 'Serie 2: peso (kg)' })).toHaveValue('1.000,5')
   })
 
   it('asks before discarding', async () => {

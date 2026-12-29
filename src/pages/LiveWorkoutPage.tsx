@@ -6,10 +6,10 @@ import { useMe } from '../components/AuthGate'
 import { ExerciseName } from '../components/ExerciseName'
 import { PageTitle, Panel } from '../components/ui'
 import { formatNumber } from '../lib/format'
-import { SET_TYPES, fieldsFor, parseNumber } from '../lib/routineEdit'
+import { SET_TYPES, fieldsFor } from '../lib/routineEdit'
 import type { ExerciseTemplate, LastSets, RoutineEdit } from '../lib/types'
-import { bounded, changeSet, countSets, startWorkout, type LiveSet, type LiveWorkout, type Values } from '../lib/workout'
-import { finishWorkout, readActive, saveActive, useActiveWorkout } from '../lib/workoutStore'
+import { changeSet, countSets, isInvalid, readValue, startOf, startWorkout, type LiveSet, type LiveWorkout, type Values } from '../lib/workout'
+import { finishWorkout, isUnderWay, readActive, saveActive, useActiveWorkout } from '../lib/workoutStore'
 
 const NOT_SAVED = 'Il telefono non riesce a salvare: libera spazio o esci dalla navigazione privata.'
 
@@ -29,6 +29,7 @@ function SetLine({ number, set, kind, onChange }: { number: number; set: LiveSet
   const shown = fieldsFor(kind)
   const done = set.completedAt != null
   const name = `Serie ${number}`
+  const invalid = isInvalid(set)
   return (
     <li className="live-set" data-done={done || undefined}>
       <p className="live-before">
@@ -39,39 +40,44 @@ function SetLine({ number, set, kind, onChange }: { number: number; set: LiveSet
         {FIELDS.filter(({ field }) => shown[field]).map(({ key, unit, label, mode }) => (
           <label className="live-value" key={key}>
             {/* Uncontrolled, so "62," can be typed; on leaving it shows what was kept. */}
-            <input className="input" type="text" inputMode={mode} aria-label={`${name}: ${label}`} defaultValue={shownNumber(set[key])}
+            <input className="input" type="text" inputMode={mode} aria-label={`${name}: ${label}`} defaultValue={set.typed?.[key] ?? shownNumber(set[key])} aria-invalid={set.typed?.[key] != null}
               onFocus={(e) => e.target.select()}
-              onChange={(e) => onChange({ [key]: bounded(key, parseNumber(e.target.value)) })}
-              onBlur={(e) => { e.target.value = shownNumber(set[key]) }} />
+              onChange={(e) => {
+                const { value, error } = readValue(key, e.target.value)
+                onChange({ [key]: value, typed: { ...set.typed, [key]: error ? e.target.value : undefined } })
+              }}
+              onBlur={(e) => { if (set.typed?.[key] == null) e.target.value = shownNumber(set[key]) }} />
             <span aria-hidden="true">{unit}</span>
           </label>
         ))}
-        <button className="live-tick" type="button" aria-pressed={done} aria-label={`${name} fatta`}
+        <button className="live-tick" type="button" aria-pressed={done} aria-label={`${name} fatta`} disabled={invalid && !done}
           onClick={() => onChange({ completedAt: done ? null : new Date().toISOString() })}>
           <Check size={28} aria-hidden="true" />
         </button>
       </div>
+      {FIELDS.filter(({ key }) => set.typed?.[key] != null).map(({ key, label }) => (
+        <p className="live-error" role="alert" key={key}>{name}, {label}: scrivi {readValue(key, set.typed![key]!).error}.</p>
+      ))}
     </li>
   )
 }
 
-function Live({ workout, onClose }: { workout: LiveWorkout; onClose: () => void }) {
+function Live({ workout }: { workout: LiveWorkout }) {
   const navigate = useNavigate()
   const owner = useMe()?.email ?? null
   const [failed, setFailed] = useState(false)
   const { done, total } = countSets(workout)
-  const leave = () => {
-    onClose()
-    navigate('/', { replace: true })
-  }
+  const leave = () => navigate('/', { replace: true })
   const finish = () => {
     if (finishWorkout(workout, owner, new Date())) leave()
     else setFailed(true)
   }
-  const started = new Date(workout.startTime).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
+  const start = startOf(workout)
+  const started = start ? `Iniziato alle ${start.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })} · ` : ''
+  const wrong = workout.exercises.some((e) => e.sets.some((s) => s.completedAt && isInvalid(s)))
   return (
     <>
-      <PageTitle title={workout.title} subtitle={`Iniziato alle ${started} · ${done} di ${total} serie`} />
+      <PageTitle title={workout.title} subtitle={`${started}${done} di ${total} serie`} />
       {failed && <p className="state state-error" role="alert">{NOT_SAVED}</p>}
       {workout.exercises.map((exercise, i) => (
         <Panel key={i} title={<ExerciseName title={exercise.title} />}>
@@ -84,11 +90,12 @@ function Live({ workout, onClose }: { workout: LiveWorkout; onClose: () => void 
         </Panel>
       ))}
       {done === 0 && <p className="mute">Spunta almeno una serie per terminare.</p>}
-      {done > 0 && done < total ? (
+      {wrong && <p className="state state-error">Correggi i valori segnalati prima di terminare.</p>}
+      {done > 0 && done < total && !wrong ? (
         <ConfirmAction label="Termina" icon={Flag} confirm="Sì, termina" action={finish}
           question={`Hai spuntato ${done} serie su ${total}: salvo solo quelle. Termino?`} />
       ) : (
-        <button className="btn" type="button" disabled={done === 0} onClick={finish}><Flag size={16} aria-hidden="true" />Termina</button>
+        <button className="btn" type="button" disabled={done === 0 || wrong} onClick={finish}><Flag size={16} aria-hidden="true" />Termina</button>
       )}
       <ConfirmAction label="Scarta allenamento" icon={Trash2} confirm="Sì, scartalo" question="Butto via questo allenamento. Non si può recuperare."
         action={() => { saveActive(null); leave() }} />
@@ -113,7 +120,7 @@ function Start({ routineId }: { routineId: string }) {
       get<LastSets[]>('/api/last-sets'),
     ]).then(([routine, templates, lastSets]) => {
       if (cancelled || readActive()) return
-      if (!saveActive(startWorkout(routine, templates, lastSets, crypto.randomUUID(), new Date()))) setError(NOT_SAVED)
+      if (!saveActive(startWorkout(routine, templates, lastSets, crypto.randomUUID()))) setError(NOT_SAVED)
     }).catch((e: unknown) => {
       if (!cancelled) setError(e instanceof TypeError || !(e instanceof Error) ? 'Il backend non risponde: controlla la connessione e riprova.' : e.message)
     })
@@ -125,9 +132,24 @@ function Start({ routineId }: { routineId: string }) {
 export function LiveWorkoutPage() {
   const { routineId = '' } = useParams()
   const active = useActiveWorkout()
-  const closed = useRef(false) // finished or discarded: do not start another one while leaving
-  if (closed.current) return null
-  if (!active) return <Start routineId={routineId} />
+  const shown = useRef(false) // once a workout was on screen, its disappearing (ended here or in another tab) starts nothing
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    // Opened with nothing ticked: make it again, with today's numbers.
+    const kept = readActive()
+    if (kept && !isUnderWay(kept)) saveActive(null)
+    setReady(true)
+  }, [])
+  if (!ready) return null
+  if (!active) {
+    if (!shown.current) return <Start routineId={routineId} />
+    return (
+      <>
+        <p className="state" role="status">Questo allenamento è stato chiuso.</p>
+        <Link className="btn" to="/">Torna a Oggi</Link>
+      </>
+    )
+  }
   if (active.routineId !== routineId) {
     return (
       <>
@@ -138,5 +160,6 @@ export function LiveWorkoutPage() {
       </>
     )
   }
-  return <Live key={active.id} workout={active} onClose={() => { closed.current = true }} />
+  shown.current = true
+  return <Live key={active.id} workout={active} />
 }

@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom'
 import { countSets } from '../lib/workout'
-import { useActiveWorkout } from '../lib/workoutStore'
+import { isUnderWay, useActiveWorkout } from '../lib/workoutStore'
 import { Panel } from './ui'
 
 /** The way back to the workout in progress, on "Oggi". */
 export function ResumeCard() {
   const active = useActiveWorkout()
-  if (!active) return null
+  if (!isUnderWay(active)) return null
   const { done, total } = countSets(active)
   return (
     <Panel title="Allenamento in corso">

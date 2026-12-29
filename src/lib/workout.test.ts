@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ExerciseTemplate, LastSets, RoutineEdit, SetItem } from './types'
 import { emptySet } from './routineEdit'
-import { bounded, changeSet, countSets, startWorkout, toPutBody } from './workout'
+import { bounded, changeSet, countSets, readValue, startWorkout, toPutBody } from './workout'
 
 const template = (id: string, type: string) => ({ id, title: id, type }) as ExerciseTemplate
 const exercise = (templateId: string, sets: RoutineEdit['exercises'][number]['sets']) =>
@@ -17,8 +17,7 @@ const done = (setIndex: number, over: Partial<SetItem>) => ({ exerciseIndex: 0, 
   durationSeconds: null, distanceMeters: null, ...over }) as SetItem
 const last: LastSets[] = [{ templateId: 'panca', workoutId: 'w', startTime: '', sets: [done(0, { weightKg: 60, reps: 7 })] }]
 const templates = [template('panca', 'weight_reps'), template('plank', 'duration'), template('trazioni', 'bodyweight_reps')]
-const start = new Date('2026-12-29T18:00:00Z')
-const started = () => startWorkout(routine, templates, last, 'id-1', start)
+const started = () => startWorkout(routine, templates, last, 'id-1')
 
 describe('live workout', () => {
   it('fills the rows with last time, matching by set type, else with the routine', () => {
@@ -35,22 +34,33 @@ describe('live workout', () => {
     workout = changeSet(workout, 2, 0, { reps: 9, completedAt: '2026-12-29T18:10:00.000Z' })
     expect(countSets(workout)).toEqual({ done: 2, total: 5 })
     const body = toPutBody(workout, new Date('2026-12-29T18:30:00Z'))
-    expect(body).toMatchObject({ title: 'Spinta', routineId: 'r-1', startTime: '2026-12-29T18:00:00.000Z', endTime: '2026-12-29T18:30:00.000Z' })
+    expect(body).toMatchObject({ title: 'Spinta', routineId: 'r-1', startTime: '2026-12-29T18:05:00.000Z', endTime: '2026-12-29T18:30:00.000Z' })
     expect(body.sets.map((s) => [s.exerciseIndex, s.setIndex, s.templateId])).toEqual([[0, 0, 'panca'], [1, 0, 'trazioni']])
     expect(body.sets[1]).toMatchObject({ reps: 9, weightKg: null, completedAt: '2026-12-29T18:10:00.000Z' })
     expect(body.sets[0]).not.toHaveProperty('previous')
   })
 
+  it('ends at the last tick when "Termina" comes more than an hour later', () => {
+    const workout = changeSet(started(), 0, 0, { completedAt: '2026-12-29T19:00:00.000Z' })
+    expect(toPutBody(workout, new Date('2026-12-29T19:59:00Z')).endTime).toBe('2026-12-29T19:59:00.000Z')
+    expect(toPutBody(workout, new Date('2027-01-02T09:00:00Z')).endTime).toBe('2026-12-29T19:00:00.000Z')
+  })
+
   it('never lasts more than a day', () => {
     const workout = changeSet(started(), 0, 0, { completedAt: '2026-12-29T19:00:00.000Z' })
-    expect(toPutBody(workout, new Date('2027-01-02T09:00:00Z')).endTime).toBe('2026-12-29T19:00:00.000Z')
     const late = changeSet(workout, 0, 1, { completedAt: '2027-01-02T09:00:00.000Z' })
     const body = toPutBody(late, new Date('2027-01-02T09:00:00Z'))
-    expect(body.endTime).toBe('2026-12-30T18:00:00.000Z')
+    expect(body.endTime).toBe('2026-12-30T19:00:00.000Z')
     expect(body.sets[1].completedAt).toBe(body.endTime)
   })
 
-  it('keeps the numbers inside the limits of the backend, whole where asked', () => {
+  it('refuses what is not a number it can keep, instead of guessing', () => {
+    for (const text of ['abc', '1.000,5', '1.000', '-5', '1001']) expect(readValue('weightKg', text)).toMatchObject({ value: null, error: expect.any(String) })
+    expect(readValue('reps', '8,5').error).toBeDefined()
+    expect([readValue('weightKg', '62,').value, readValue('weightKg', '62,5').value, readValue('reps', '').value]).toEqual([62, 62.5, null])
+  })
+
+  it('keeps the numbers of the server inside its limits, whole where asked', () => {
     expect([bounded('weightKg', 1200.5), bounded('reps', 8.6), bounded('reps', -1), bounded('weightKg', null)]).toEqual([1000, 9, 0, null])
   })
 })

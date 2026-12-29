@@ -1,6 +1,6 @@
 /** What the phone keeps: the workout in progress and the finished ones not yet received by the backend. */
 import { useSyncExternalStore } from 'react'
-import { toPutBody, type LiveWorkout } from './workout'
+import { countSets, toPutBody, type LiveWorkout } from './workout'
 
 /** `owner` is who finished it (null with the login off); `error` is set when the backend refused it for good. */
 export interface Pending { id: string; owner: string | null; body: ReturnType<typeof toPutBody>; error?: string }
@@ -69,7 +69,10 @@ export function finishWorkout(workout: LiveWorkout, owner: string | null, now: D
   return queued
 }
 
-export const hasUnsent = () => readActive() != null || readOutbox().length > 0
+/** With nothing ticked there is nothing to lose: the workout is made again the next time it is opened. */
+export const isUnderWay = (workout: LiveWorkout | null): workout is LiveWorkout => workout != null && countSets(workout).done > 0
+
+export const hasUnsent = () => isUnderWay(readActive()) || readOutbox().length > 0
 
 export function clearWorkouts(): void {
   saveActive(null)
