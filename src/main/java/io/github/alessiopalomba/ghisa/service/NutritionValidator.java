@@ -25,7 +25,8 @@ final class NutritionValidator {
         require(goal.goal() != null, "Obiettivo: CUT, MAINTAIN o BULK");
         require(goal.activityFactor() != null && isWithin(goal.activityFactor(), 1.2, 2.4),
                 "Fattore di attività: da 1,2 a 2,4");
-        require(isWithin(goal.manualKcal(), 500, 10_000), "Calorie manuali: da 500 a 10000");
+        require(isWithin(goal.manualKcal(), NutritionTargets.MIN_KCAL, 10_000),
+                "Calorie manuali: da 1200 a 10000");
         require(isWithin(goal.manualProtein(), 0, 1000) && isWithin(goal.manualFat(), 0, 1000)
                 && isWithin(goal.manualCarbs(), 0, 1000), "Proteine, grassi e carboidrati manuali: da 0 a 1000 g");
         require(isWithin(goal.weightKg(), 30, 300), "Peso: da 30 a 300 kg");

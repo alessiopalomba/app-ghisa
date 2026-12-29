@@ -26,7 +26,7 @@ Opzione 1. I target sono **stime generali, non un consiglio medico**.
 
 - Peso: quello dell'obiettivo, altrimenti l'ultima misura corporea. Sesso, anno di nascita e altezza vengono dal profilo. Se manca qualcosa si dice cosa e non si danno numeri; con sesso `OTHER` la formula non si applica.
 - Si conosce solo l'anno di nascita: niente deficit finché `anno corrente − anno di nascita <= 18`.
-- I valori manuali sostituiscono quelli calcolati; i limiti minimi valgono per le proposte di Ghisa, non per ciò che l'utente scrive (accettato da 500 kcal in su). Con tutti e quattro i valori manuali il profilo non serve.
+- I valori manuali sostituiscono quelli calcolati; le calorie manuali sotto 1200 sono rifiutate (400); il limite del BMR vale solo per le proposte di Ghisa. Quando il deficit non si applica per l'età o il minimo alza il valore, `GET`/`PUT goal` lo spiegano in `notes`. Con tutti e quattro i valori manuali il profilo non serve.
 - Gli id vengono dal client. La copia di un giorno e la registrazione di un pasto salvato ricavano gli id dall'origine (la seconda da `requestId`), così ripetere non duplica.
 - Al coach: obiettivo, target e media dei giorni registrati tra i 7 precedenti a oggi (chat, schede, programma, piano; non per gli infortuni).
 

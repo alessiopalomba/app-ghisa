@@ -54,7 +54,7 @@ class ChatContextServiceTests {
         CoachDataDto base = data(List.of());
         NutritionGoalViewDto goal = new NutritionGoalViewDto(
                 new NutritionGoalDto(GoalType.CUT, 1.5, null, null, null, null, null),
-                new NutritionTargetsDto(2270, 144, 64, 280), List.of());
+                new NutritionTargetsDto(2270, 144, 64, 280), List.of(), List.of());
         CoachDataDto used = new CoachDataDto(base.workouts(), base.templates(), base.routines(), base.loads(), base.plan(),
                 base.measurements(), base.injuries(), base.today(), base.profile(), base.notes(),
                 new NutritionSummaryDto(goal, 2, new MacrosDto(2100.4, 130, 250, 60)));

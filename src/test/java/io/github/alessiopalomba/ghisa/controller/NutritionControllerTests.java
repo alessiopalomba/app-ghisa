@@ -78,6 +78,8 @@ class NutritionControllerTests {
         assertThat(saved.path("goal").path("goal").asString()).isEqualTo("MAINTAIN");
         assertThat(saved.path("targets").path("protein").asInt()).isEqualTo(144);
         assertThat(saved.path("missing")).isEmpty();
+        assertThat(saved.path("notes").isArray()).isTrue();
+        assertThat(saved.path("notes")).isEmpty();
 
         JsonNode own = read(sendJson(put("/api/nutrition/goal"),
                 "{\"goal\": \"BULK\", \"activityFactor\": 1.5, \"weightKg\": 70}"));
@@ -155,7 +157,7 @@ class NutritionControllerTests {
             assertThat(sendJson(put("/api/nutrition/entries/" + ID), body).getStatus()).as(body).isEqualTo(400);
         }
         for (String body : new String[] {"{\"activityFactor\": 1.5}", "{\"goal\": \"CUT\", \"activityFactor\": 3}",
-                "{\"goal\": \"CUT\", \"activityFactor\": 1.5, \"manualKcal\": 100}"}) {
+                "{\"goal\": \"CUT\", \"activityFactor\": 1.5, \"manualKcal\": 1199}"}) {
             assertThat(sendJson(put("/api/nutrition/goal"), body).getStatus()).as(body).isEqualTo(400);
         }
         assertThat(sendJson(put("/api/nutrition/foods/" + ID), FOOD.replace("350", "901")).getStatus()).isEqualTo(400);

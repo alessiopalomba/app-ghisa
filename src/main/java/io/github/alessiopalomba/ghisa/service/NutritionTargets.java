@@ -27,7 +27,7 @@ final class NutritionTargets {
         if (goal != null && goal.manualKcal() != null && goal.manualProtein() != null && goal.manualFat() != null
                 && goal.manualCarbs() != null) {
             return new NutritionGoalViewDto(goal, new NutritionTargetsDto(goal.manualKcal(), goal.manualProtein(),
-                    goal.manualFat(), goal.manualCarbs()), List.of());
+                    goal.manualFat(), goal.manualCarbs()), List.of(), List.of());
         }
         List<String> missing = new ArrayList<>();
         if (goal == null) {
@@ -47,18 +47,29 @@ final class NutritionTargets {
         if (profile.heightCm() == null) {
             missing.add("heightCm");
         }
-        return new NutritionGoalViewDto(goal, missing.isEmpty() ? compute(goal, profile, weightKg, year) : null, missing);
+        List<String> notes = new ArrayList<>();
+        NutritionTargetsDto targets = missing.isEmpty() ? compute(goal, profile, weightKg, year, notes) : null;
+        return new NutritionGoalViewDto(goal, targets, missing, notes);
     }
 
     private static NutritionTargetsDto compute(NutritionGoalDto goal, AthleteProfileDto profile, double weightKg,
-            int year) {
+            int year, List<String> notes) {
         int age = year - profile.birthYear();
         double bmr = 10 * weightKg + 6.25 * profile.heightCm() - 5 * age + (profile.sex() == Sex.MALE ? 5 : -161);
         // Only the birth year is known: in the year of the 18th birthday the person may still be 17.
-        double factor = goal.goal() == GoalType.BULK ? BULK : goal.goal() == GoalType.CUT && age > ADULT_AGE ? CUT : 1;
-        int proposed = (int) Math.max(Math.round(bmr * goal.activityFactor() * factor),
-                Math.max(Math.ceil(bmr), MIN_KCAL));
-        int kcal = manualOr(goal.manualKcal(), proposed);
+        boolean noCut = goal.goal() == GoalType.CUT && age <= ADULT_AGE;
+        double factor = goal.goal() == GoalType.BULK ? BULK : goal.goal() == GoalType.CUT && !noCut ? CUT : 1;
+        long wanted = Math.round(bmr * goal.activityFactor() * factor);
+        int floor = (int) Math.max(Math.ceil(bmr), MIN_KCAL);
+        int kcal = manualOr(goal.manualKcal(), Math.max(wanted, floor));
+        if (goal.manualKcal() == null) {
+            if (noCut) {
+                notes.add("Nessun deficit: fino ai 18 anni le calorie restano quelle di mantenimento.");
+            }
+            if (wanted < floor) {
+                notes.add("Calorie alzate al minimo: mai sotto il metabolismo basale né sotto " + MIN_KCAL + " kcal.");
+            }
+        }
         int protein = manualOr(goal.manualProtein(), Math.round(PROTEIN_G_PER_KG * weightKg));
         int fat = manualOr(goal.manualFat(), Math.round(FAT_G_PER_KG * weightKg));
         int carbs = manualOr(goal.manualCarbs(), Math.max(0, Math.round((kcal - 4 * protein - 9 * fat) / 4.0)));

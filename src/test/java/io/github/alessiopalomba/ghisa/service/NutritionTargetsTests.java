@@ -60,6 +60,19 @@ class NutritionTargetsTests {
     }
 
     @Test
+    void explainsWhenTheCutIsNotAppliedOrTheFloorRaisesTheValue() {
+        AthleteProfileDto young = profile(Sex.MALE, YEAR - 16, 180);
+        assertThat(NutritionTargets.of(goal(GoalType.CUT), young, 70.0, YEAR).notes())
+                .singleElement().asString().contains("deficit");
+        NutritionGoalDto low = new NutritionGoalDto(GoalType.CUT, 1.2, null, null, null, null, null);
+        assertThat(NutritionTargets.of(low, profile(Sex.FEMALE, 1946, 150), 45.0, YEAR).notes())
+                .singleElement().asString().contains("1200");
+        assertThat(NutritionTargets.of(goal(GoalType.CUT), profile(Sex.MALE, 1996, 180), 80.0, YEAR).notes()).isEmpty();
+        NutritionGoalDto manual = new NutritionGoalDto(GoalType.CUT, 1.5, 1800, null, null, null, null);
+        assertThat(NutritionTargets.of(manual, young, 70.0, YEAR).notes()).isEmpty();
+    }
+
+    @Test
     void saysWhatIsMissingAndGivesNoNumbers() {
         NutritionGoalViewDto view = NutritionTargets.of(null, profile(Sex.OTHER, null, null), null, YEAR);
 
