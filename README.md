@@ -1,4 +1,15 @@
 # app-ghisa
+
+[![CI](https://github.com/alessiopalomba/app-ghisa/actions/workflows/ci.yml/badge.svg)](https://github.com/alessiopalomba/app-ghisa/actions/workflows/ci.yml) [![Mutation testing](https://github.com/alessiopalomba/app-ghisa/actions/workflows/mutation.yml/badge.svg)](https://github.com/alessiopalomba/app-ghisa/actions/workflows/mutation.yml) ![Java 25](https://img.shields.io/badge/Java%2025-orange) ![Spring Boot 4](https://img.shields.io/badge/Spring%20Boot%204-6db33f)
+
+**Ghisa** è un diario di allenamento personale: importa i dati da Hevy, calcola carichi, volume e frequenza, gestisce schede, piani e infortuni, e ha un coach basato su Claude. L'interfaccia è in [app-ghisa-ui](https://github.com/alessiopalomba/app-ghisa-ui).
+
+**Come è costruito**
+- Backend a strati (`controller` → `service` → `repository`), con un test che controlla il verso delle dipendenze.
+- Postgres con migrazioni Flyway; test di integrazione con Testcontainers.
+- CI con soglie bloccanti: JaCoCo, mutation testing con PIT, analisi SonarQube Cloud.
+- Le scelte importanti sono scritte in [ADR](docs/adr).
+
 Analisi dei dati Hevy: carichi, volume, frequenza, recuperi, misure.
 
 Servizio personale che sincronizza i workout dall'API pubblica di Hevy (solo lettura) in un Postgres locale e ne calcola le metriche.
