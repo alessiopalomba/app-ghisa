@@ -21,27 +21,31 @@ final class OwnRoutineValidator {
     }
 
     static void validate(OwnRoutineDto routine) {
-        require(isText(routine.title()), "title: between 1 and 200 characters");
-        require(routine.folder() == null || isText(routine.folder(), MAX_FOLDER), "folder: up to 100 characters");
+        require(isText(routine.title()), "Titolo: da 1 a 200 caratteri");
+        require(routine.folder() == null || isText(routine.folder(), MAX_FOLDER), "Cartella: al massimo 100 caratteri");
         require(routine.exercises() != null && routine.exercises().size() <= MAX_EXERCISES
-                && routine.exercises().stream().allMatch(Objects::nonNull), "exercises: between 0 and 50");
+                && routine.exercises().stream().allMatch(Objects::nonNull), "Esercizi: da 0 a 50");
         routine.exercises().forEach(OwnRoutineValidator::validateExercise);
         require(routine.exercises().stream().mapToInt(e -> e.sets().size()).sum() <= WorkoutValidator.MAX_SETS,
-                "sets: at most 200 in a routine");
+                "Serie: al massimo 200 in una scheda");
     }
 
     private static void validateExercise(OwnRoutineExerciseDto exercise) {
         require(isText(exercise.templateId()) && isText(exercise.title()),
-                "templateId and title: between 1 and 200 characters");
-        require(isWithin(exercise.restSeconds(), 0, MAX_REST_SECONDS), "restSeconds: between 0 and 3600");
-        require(exercise.notes() == null || isText(exercise.notes(), MAX_NOTES), "notes: up to 1000 characters");
+                "Esercizio e nome: da 1 a 200 caratteri");
+        require(isWithin(exercise.restSeconds(), 0, MAX_REST_SECONDS), "Recupero: da 0 a 3600 secondi");
+        require(exercise.notes() == null || isText(exercise.notes(), MAX_NOTES), "Note: al massimo 1000 caratteri");
         require(exercise.sets() != null && exercise.sets().stream().allMatch(Objects::nonNull),
-                "sets: a list without empty entries");
+                "Serie: un elenco senza voci vuote");
         exercise.sets().forEach(OwnRoutineValidator::validateSet);
     }
 
     private static void validateSet(OwnRoutineSetDto set) {
-        WorkoutValidator.validateValues(set.type(), set.weightKg(), set.reps(), set.durationSeconds(),
-                set.distanceMeters());
+        require(set.type() != null && WorkoutValidator.TYPES.contains(set.type()),
+                "Tipo di serie: normal, warmup, failure o dropset");
+        require(isWithin(set.weightKg(), 0, WorkoutValidator.MAX_WEIGHT_KG), "Peso: da 0 a 1000 kg");
+        require(isWithin(set.reps(), 0, WorkoutValidator.MAX_REPS), "Ripetizioni: da 0 a 1000");
+        require(isWithin(set.durationSeconds(), 0, WorkoutValidator.MAX_DURATION_SECONDS), "Durata: da 0 a 86400 secondi");
+        require(isWithin(set.distanceMeters(), 0, WorkoutValidator.MAX_DISTANCE_METERS), "Distanza: da 0 a 1000000 metri");
     }
 }

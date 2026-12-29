@@ -32,7 +32,8 @@ public class ApiExceptionHandler {
         return reply(HttpStatus.FORBIDDEN, e.getMessage());
     }
 
-    @ExceptionHandler({HevyConflictException.class, WorkoutConflictException.class})
+    @ExceptionHandler({HevyConflictException.class, WorkoutConflictException.class,
+            RoutineConflictException.class})
     public ResponseEntity<MessageDto> conflict(RuntimeException e) {
         return reply(HttpStatus.CONFLICT, e.getMessage());
     }

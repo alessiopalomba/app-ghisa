@@ -12,8 +12,8 @@ Senza Hevy non si può creare né modificare una scheda.
 
 ## Decisione
 Opzione 1.
-- L'id è un UUID del client; `PUT` sostituisce l'intera scheda. `sourceHevyId` e `updatedAt` li decide il server.
-- L'importazione copia le schede Hevy salvate, non nascoste né archiviate, il cui id non è già un `sourceHevyId`. Ciò che supera i limiti viene tagliato o lasciato vuoto; superset e misure personalizzate non si copiano; di un intervallo di ripetizioni resta il minimo.
+- L'id è un UUID del client; `PUT` sostituisce l'intera scheda. `sourceHevyId` e `updatedAt` li decide il server. Con `expectedUpdatedAt` (l'`updatedAt` letto) il `PUT` risponde 409 se la scheda è cambiata o non c'è più; senza, sovrascrive o crea.
+- L'importazione copia le schede Hevy salvate, non nascoste né archiviate, il cui id non è già un `sourceHevyId`. Ciò che supera i limiti viene tagliato o lasciato vuoto; superset e misure personalizzate non si copiano; una scheda illeggibile viene saltata e contata in `skipped`; di un intervallo di ripetizioni resta il minimo.
 - L'interfaccia mostra le schede proprie più quelle di Hevy non ancora importate; il contesto del coach fa lo stesso.
 - Per ora le fasi del piano continuano a collegare schede di Hevy.
 

@@ -79,6 +79,10 @@ public class OwnRoutine {
         return sourceHevyId;
     }
 
+    public Instant updatedAt() {
+        return updatedAt;
+    }
+
     public OwnRoutineDto toDto() {
         List<OwnRoutineExerciseDto> content = exercises.stream()
                 .sorted(Comparator.comparingInt(OwnRoutineExercise::exerciseIndex))
@@ -86,6 +90,6 @@ public class OwnRoutine {
                         sets.stream().filter(s -> s.exerciseIndex() == e.exerciseIndex())
                                 .sorted(Comparator.comparingInt(OwnRoutineSet::setIndex)).map(OwnRoutineSet::toDto).toList()))
                 .toList();
-        return new OwnRoutineDto(id.id(), title, folder, sourceHevyId, updatedAt, content);
+        return new OwnRoutineDto(id.id(), title, folder, sourceHevyId, updatedAt, content, null);
     }
 }

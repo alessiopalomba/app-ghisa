@@ -129,6 +129,46 @@ class OwnRoutineControllerTests {
         assertThat(importNow()).isZero();
     }
 
+    @Test
+    void aPutBasedOnAnOldOrDeletedVersionIs409AndChangesNothing() throws Exception {
+        String read = read(save(ID, BODY)).path("updatedAt").asString();
+        assertThat(save(ID, expecting(read, "Seconda")).getStatus()).isEqualTo(200);
+
+        MockHttpServletResponse stale = save(ID, expecting(read, "Vecchia"));
+        assertThat(stale.getStatus()).isEqualTo(409);
+        assertThat(stale.getContentAsString()).contains("La scheda");
+        assertThat(read(send(get("/api/own-routines"))).get(0).path("title").asString()).isEqualTo("Seconda");
+
+        send(delete("/api/own-routines/" + ID));
+        assertThat(save(ID, expecting(read, "Rinata")).getStatus()).isEqualTo(409);
+        assertThat(count("own_routine")).isZero();
+    }
+
+    @Test
+    void anUnreadableHevyRoutineIsSkippedAndTheOthersImported() throws Exception {
+        stored("ROUTINE", "good", hevy("good", "null"));
+        stored("ROUTINE", "broken", hevy("broken", "null").replace("exercise_template_id", "something_else"));
+        stored("ROUTINE", "blank", hevy("blank", "null").replace("t-bench", " "));
+
+        JsonNode result = read(send(post("/api/own-routines/import").contentType(MediaType.APPLICATION_JSON).content("{}")));
+
+        assertThat(result.path("imported").asInt()).isEqualTo(1);
+        assertThat(result.path("skipped").asInt()).isEqualTo(2);
+        assertThat(count("own_routine")).isEqualTo(1);
+    }
+
+    @Test
+    void theLimitMessagesAreInItalian() throws Exception {
+        assertThat(save(ID, "{\"title\": \"x\", \"exercises\": [" + exercises(51) + "]}").getContentAsString())
+                .contains("Esercizi: da 0 a 50");
+        assertThat(save(ID, BODY.replace("80", "1001")).getContentAsString()).contains("Peso: da 0 a 1000 kg");
+        assertThat(save(ID, "nope").getContentAsString()).contains("non è una scheda");
+    }
+
+    private static String expecting(String updatedAt, String title) {
+        return BODY.replace("\"title\": \"Spinta\"", "\"expectedUpdatedAt\": \"" + updatedAt + "\", \"title\": \"" + title + "\"");
+    }
+
     private static String hevy(String id, String folder) {
         return """
                 {"id": "%s", "title": "%s", "folder_id": %s, "updated_at": "2026-12-01T10:00:00Z", "exercises": [

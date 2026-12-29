@@ -1,5 +1,9 @@
 package io.github.alessiopalomba.ghisa.controller;
 
+import io.github.alessiopalomba.ghisa.exception.HevyApiException;
+import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineImportDto;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -38,6 +42,8 @@ import io.github.alessiopalomba.ghisa.service.StoredDataService;
 @RequestMapping("/api/own-routines")
 public class OwnRoutineController {
 
+    private static final Logger LOG = LoggerFactory.getLogger(OwnRoutineController.class);
+
     /** Unlike the application's mapper, refuses 5.5 repetitions instead of cutting them to 5. */
     private static final ObjectReader BODY = JsonMapper.builder()
             .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT).build().readerFor(OwnRoutineDto.class);
@@ -74,7 +80,7 @@ public class OwnRoutineController {
         } catch (JacksonException e) {
             // Jackson's message may quote what the user sent: it goes neither to the answer nor to the log.
         }
-        throw new InvalidRequestException("The body is not a routine: check the fields and their types");
+        throw new InvalidRequestException("Il contenuto non è una scheda: controlla i campi e i loro tipi");
     }
 
     @DeleteMapping("/{id}")
@@ -85,7 +91,7 @@ public class OwnRoutineController {
 
     /** The body is ignored but must be JSON ({@code {}}), like every write. */
     @PostMapping(path = "/import", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public Map<String, Integer> importFromHevy() {
+    public OwnRoutineImportDto importFromHevy() {
         Set<String> gone = archive.list().stream().filter(a -> a.hiddenAt() != null || a.movedOnHevyAt() != null)
                 .map(RoutineArchive::routineId).collect(Collectors.toSet());
         Map<Long, String> folderTitles = reader.routineFolders(storedData.resourceJson(HevyResourceKind.ROUTINE_FOLDER))
@@ -93,14 +99,21 @@ public class OwnRoutineController {
                 .collect(Collectors.toMap(RoutineFolderDto::id, RoutineFolderDto::title));
         List<RoutineEditDto> routines = new ArrayList<>();
         Map<String, String> folders = new HashMap<>();
+        int unreadable = 0;
         for (String json : storedData.resourceJson(HevyResourceKind.ROUTINE)) {
-            RoutineDetailsDto details = reader.routines(List.of(json)).getFirst();
-            String folder = details.folderId() == null ? null : folderTitles.get(details.folderId());
-            if (!gone.contains(details.id()) && !RoutineArchiveController.ARCHIVE_FOLDER.equalsIgnoreCase(folder)) {
-                routines.add(reader.routineForEdit(json));
-                folders.put(details.id(), folder);
+            try {
+                RoutineDetailsDto details = reader.routines(List.of(json)).getFirst();
+                String folder = details.folderId() == null ? null : folderTitles.get(details.folderId());
+                if (!gone.contains(details.id()) && !RoutineArchiveController.ARCHIVE_FOLDER.equalsIgnoreCase(folder)) {
+                    routines.add(reader.routineForEdit(json));
+                    folders.put(details.id(), folder);
+                }
+            } catch (HevyApiException e) {
+                unreadable++;
+                LOG.warn("Stored Hevy routine not imported: {}", e.getMessage());
             }
         }
-        return Map.of("imported", ownRoutines.importFromHevy(routines, folders));
+        OwnRoutineImportDto result = ownRoutines.importFromHevy(routines, folders);
+        return new OwnRoutineImportDto(result.imported(), result.skipped() + unreadable);
     }
 }

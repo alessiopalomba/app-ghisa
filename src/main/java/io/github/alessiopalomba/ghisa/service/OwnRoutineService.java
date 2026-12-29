@@ -12,6 +12,9 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import io.github.alessiopalomba.ghisa.exception.ResourceNotFoundException;
+import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineImportDto;
+import io.github.alessiopalomba.ghisa.exception.RoutineConflictException;
+import io.github.alessiopalomba.ghisa.exception.InvalidRequestException;
 import io.github.alessiopalomba.ghisa.model.OwnRoutine;
 import io.github.alessiopalomba.ghisa.model.OwnRoutineId;
 import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineDto;
@@ -44,7 +47,13 @@ public class OwnRoutineService {
     public OwnRoutineDto save(UUID id, OwnRoutineDto content) {
         OwnRoutineValidator.validate(content);
         OwnRoutineId key = locked(id);
-        OwnRoutine routine = routines.findById(key).orElseGet(() -> new OwnRoutine(key, null));
+        OwnRoutine stored = routines.findById(key).orElse(null);
+        Instant expected = content.expectedUpdatedAt();
+        if (expected != null && (stored == null || !expected.equals(stored.updatedAt()))) {
+            throw new RoutineConflictException(
+                    "La scheda è stata modificata o eliminata nel frattempo: ricaricala e rifai le modifiche.");
+        }
+        OwnRoutine routine = stored == null ? new OwnRoutine(key, null) : stored;
         routine.replace(content, now());
         return routines.save(routine).toDto();
     }
@@ -56,25 +65,34 @@ public class OwnRoutineService {
         routines.delete(routine);
     }
 
-    /** Copies the given Hevy routines not copied yet; returns how many. {@code folders}: routine id to folder title. */
+    /** Copies the given Hevy routines not copied yet. {@code folders}: routine id to folder title. */
     @Transactional
-    public int importFromHevy(List<RoutineEditDto> hevy, Map<String, String> folders) {
+    public OwnRoutineImportDto importFromHevy(List<RoutineEditDto> hevy, Map<String, String> folders) {
         UUID user = currentUser.id();
         routines.lock("routine-import/" + user);
         Set<String> known = routines.findByIdUserIdOrderByTitleAscIdIdAsc(user).stream().map(OwnRoutine::sourceHevyId)
                 .filter(Objects::nonNull).collect(Collectors.toSet());
-        List<RoutineEditDto> missing = hevy.stream().filter(r -> !known.contains(r.id())).toList();
-        for (RoutineEditDto source : missing) {
+        int imported = 0;
+        int skipped = 0;
+        for (RoutineEditDto source : hevy.stream().filter(r -> !known.contains(r.id())).toList()) {
+            OwnRoutineDto copy = OwnRoutineImport.copy(source, folders.get(source.id()));
+            try {
+                OwnRoutineValidator.validate(copy);
+            } catch (InvalidRequestException e) {
+                skipped++;
+                continue;
+            }
             OwnRoutine routine = new OwnRoutine(new OwnRoutineId(user, UUID.randomUUID()), source.id());
-            routine.replace(OwnRoutineImport.copy(source, folders.get(source.id())), now());
+            routine.replace(copy, now());
             routines.save(routine);
+            imported++;
         }
-        return missing.size();
+        return new OwnRoutineImportDto(imported, skipped);
     }
 
-    /** Cut to what Postgres keeps, so the answer to a write equals the next read. */
+    /** Milliseconds: Postgres and a JavaScript date both keep them, so the client can send the value back. */
     private Instant now() {
-        return clock.instant().truncatedTo(ChronoUnit.MICROS);
+        return clock.instant().truncatedTo(ChronoUnit.MILLIS);
     }
 
     /** The key of the user's routine, after waiting for whoever else is writing it. */

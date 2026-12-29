@@ -33,7 +33,7 @@ final class OwnRoutineImport {
                     rest, cut(String.join("\n", exercise.notes()), OwnRoutineValidator.MAX_NOTES), sets));
         }
         return new OwnRoutineDto(null, orElse(cut(source.title(), WorkoutValidator.MAX_TEXT), UNTITLED),
-                cut(folder, OwnRoutineValidator.MAX_FOLDER), null, null, exercises);
+                cut(folder, OwnRoutineValidator.MAX_FOLDER), null, null, exercises, null);
     }
 
     private static OwnRoutineSetDto set(RoutineEditSetDto set) {

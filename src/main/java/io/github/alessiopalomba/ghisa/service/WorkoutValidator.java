@@ -71,17 +71,12 @@ final class WorkoutValidator {
         require(set.exerciseIndex() >= 0 && set.setIndex() >= 0, "exerciseIndex and setIndex cannot be negative");
         require(isText(set.templateId()) && isText(set.exerciseTitle()),
                 "templateId and exerciseTitle: between 1 and 200 characters");
-        validateValues(set.type(), set.weightKg(), set.reps(), set.durationSeconds(), set.distanceMeters());
+        require(TYPES.contains(set.type()), "type: normal, warmup, failure or dropset");
+        require(isWithin(set.weightKg(), 0, MAX_WEIGHT_KG), "weightKg: between 0 and 1000");
+        require(isWithin(set.reps(), 0, MAX_REPS), "reps: between 0 and 1000");
+        require(isWithin(set.durationSeconds(), 0, MAX_DURATION_SECONDS), "durationSeconds: between 0 and 86400");
+        require(isWithin(set.distanceMeters(), 0, MAX_DISTANCE_METERS), "distanceMeters: between 0 and 1000000");
         require(isWithin(set.rpe(), MIN_RPE, MAX_RPE), "rpe: between 1 and 10");
-    }
-
-    /** What a performed set and a planned one have in common. */
-    static void validateValues(String type, Double weightKg, Integer reps, Integer durationSeconds, Double distanceMeters) {
-        require(type != null && TYPES.contains(type), "type: normal, warmup, failure or dropset");
-        require(isWithin(weightKg, 0, MAX_WEIGHT_KG), "weightKg: between 0 and 1000");
-        require(isWithin(reps, 0, MAX_REPS), "reps: between 0 and 1000");
-        require(isWithin(durationSeconds, 0, MAX_DURATION_SECONDS), "durationSeconds: between 0 and 86400");
-        require(isWithin(distanceMeters, 0, MAX_DISTANCE_METERS), "distanceMeters: between 0 and 1000000");
     }
 
     /** Postgres refuses the NUL character, and half of a UTF-16 pair cannot be written as UTF-8. */
