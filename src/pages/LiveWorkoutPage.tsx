@@ -7,9 +7,10 @@ import { ExerciseName } from '../components/ExerciseName'
 import { PageTitle, Panel } from '../components/ui'
 import { formatNumber } from '../lib/format'
 import { SET_TYPES, fieldsFor } from '../lib/routineEdit'
+import { HttpError, load } from '../lib/useApi'
 import type { ExerciseTemplate, LastSets, RoutineEdit } from '../lib/types'
-import { changeSet, countSets, isInvalid, readValue, startOf, startWorkout, type LiveSet, type LiveWorkout, type Values } from '../lib/workout'
-import { finishWorkout, isUnderWay, readActive, saveActive, useActiveWorkout } from '../lib/workoutStore'
+import { changeSet, countSets, isInvalid, readValue, startOf, startWorkout, withQueued, type LiveSet, type LiveWorkout, type Values } from '../lib/workout'
+import { finishWorkout, isUnderWay, readActive, readOutbox, saveActive, useActiveWorkout } from '../lib/workoutStore'
 
 const NOT_SAVED = 'Il telefono non riesce a salvare: libera spazio o esci dalla navigazione privata.'
 
@@ -103,29 +104,27 @@ function Live({ workout }: { workout: LiveWorkout }) {
   )
 }
 
-async function get<T>(path: string): Promise<T> {
-  const response = await fetch(path)
-  if (!response.ok) throw new Error(response.status === 404 ? 'Scheda non trovata.' : `Errore del server (${response.status})`)
-  return (await response.json()) as T
-}
-
-/** Reads the routine and last time's sets afresh (a cached answer would prefill old numbers), then starts. */
+/** Reads the routine and last time's sets afresh (the phone's copy only without network), then starts. */
 function Start({ routineId }: { routineId: string }) {
+  const owner = useMe()?.email ?? null
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
     let cancelled = false
     Promise.all([
-      get<RoutineEdit>(`/api/routines/${encodeURIComponent(routineId)}`),
-      get<ExerciseTemplate[]>('/api/exercise-templates'),
-      get<LastSets[]>('/api/last-sets'),
+      load<RoutineEdit>(`/api/routines/${encodeURIComponent(routineId)}`),
+      load<ExerciseTemplate[]>('/api/exercise-templates'),
+      load<LastSets[]>('/api/last-sets'),
     ]).then(([routine, templates, lastSets]) => {
       if (cancelled || readActive()) return
-      if (!saveActive(startWorkout(routine, templates, lastSets, crypto.randomUUID()))) setError(NOT_SAVED)
+      if (!saveActive(startWorkout(routine, templates,
+        withQueued(lastSets, readOutbox().filter((p) => p.owner === owner).map((p) => p.body)), crypto.randomUUID()))) setError(NOT_SAVED)
     }).catch((e: unknown) => {
-      if (!cancelled) setError(e instanceof TypeError || !(e instanceof Error) ? 'Il backend non risponde: controlla la connessione e riprova.' : e.message)
+      if (cancelled) return
+      if (!(e instanceof HttpError)) setError('Il backend non risponde e sul telefono non c’è una copia di questa scheda.')
+      else setError(e.status === 404 ? 'Scheda non trovata.' : e.message)
     })
     return () => { cancelled = true }
-  }, [routineId])
+  }, [routineId, owner])
   return error ? <p className="state state-error" role="alert">{error}</p> : <p className="state" role="status">Preparo l&apos;allenamento…</p>
 }
 

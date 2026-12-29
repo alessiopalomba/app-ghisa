@@ -39,6 +39,8 @@ export function TodayCard() {
       </Panel>
     )
   }
+  // No answer and no copy: a workout can still be started from the copy of the routines.
+  if (plan.status === 'error') return <QuickStart />
   if (plan.status !== 'ok' || !Array.isArray(plan.data.phases)) return null
   const phase = followedPhase(plan.data)
   if (!phase) return <QuickStart />
