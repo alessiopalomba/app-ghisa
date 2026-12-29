@@ -58,6 +58,8 @@ class DataSeparationTests {
     void cleanTables() {
         jdbc.sql("DELETE FROM injury").update();
         jdbc.sql("DELETE FROM workout").update();
+        jdbc.sql("DELETE FROM own_routine").update();
+        jdbc.sql("DELETE FROM hevy_resource_raw").update();
     }
 
     private static RequestPostProcessor as(UUID id, String role) {
@@ -124,6 +126,31 @@ class DataSeparationTests {
                 .andExpect(status().isOk());
         assertThat(jdbc.sql("SELECT title FROM workout WHERE user_id = ?").param(ALICE).query(String.class).single())
                 .isEqualTo("Prova");
+    }
+
+    @Test
+    void anotherPersonCanNeitherReadDeleteNorImportSomeoneElsesRoutine() throws Exception {
+        String url = "/api/own-routines/" + UUID.randomUUID();
+        mvc.perform(put(url).header("Host", "localhost").with(as(ALICE, "ADMIN")).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"title\": \"Mia\", \"exercises\": []}"))
+                .andExpect(status().isOk());
+        jdbc.sql("""
+                INSERT INTO hevy_resource_raw (user_id, kind, hevy_id, payload, synced_at)
+                VALUES (?, 'ROUTINE', 'a-1', CAST(? AS jsonb), now())
+                """).params(ALICE, "{\"id\": \"a-1\", \"title\": \"A\", \"updated_at\": \"2026-12-01T10:00:00Z\", \"exercises\": []}")
+                .update();
+
+        mvc.perform(get("/api/own-routines").header("Host", "localhost").with(as(BOB, "USER")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(delete(url).header("Host", "localhost").with(as(BOB, "USER")).with(csrf()))
+                .andExpect(status().isNotFound());
+        mvc.perform(post("/api/own-routines/import").header("Host", "localhost").with(as(BOB, "USER")).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(jsonPath("$.imported").value(0));
+        mvc.perform(put(url).header("Host", "localhost").with(as(BOB, "USER")).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"title\": \"Sua\", \"exercises\": []}"))
+                .andExpect(status().isOk());
+        assertThat(jdbc.sql("SELECT title FROM own_routine WHERE user_id = ?").param(ALICE).query(String.class).single())
+                .isEqualTo("Mia");
     }
 
     @Test

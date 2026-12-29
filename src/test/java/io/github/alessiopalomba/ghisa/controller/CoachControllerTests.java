@@ -131,6 +131,37 @@ class CoachControllerTests {
     }
 
     @Test
+    void theContextHasTheOwnRoutinesAndNotTheHevyOnesTheyWereImportedFrom() throws Exception {
+        jdbc.sql("DELETE FROM own_routine").update();
+        resources.storeOne(HevyResourceKind.ROUTINE, new HevyResourceDto("copied", null,
+                RoutineTestData.routine("copied", "Vecchia di Hevy", RoutineTestData.READ_AT)));
+        resources.storeOne(HevyResourceKind.ROUTINE, new HevyResourceDto("other", null,
+                RoutineTestData.routine("other", "Solo su Hevy", RoutineTestData.READ_AT)));
+        java.util.UUID user = java.util.UUID.fromString("00000000-0000-0000-0000-000000000001");
+        jdbc.sql("""
+                INSERT INTO own_routine (user_id, id, title, source_hevy_id, updated_at)
+                VALUES (?, '44444444-4444-4444-4444-444444444444', 'Copia di Ghisa', 'copied', now())
+                """).param(user).update();
+        jdbc.sql("""
+                INSERT INTO own_routine_exercise (user_id, routine_id, exercise_index, template_id, title, rest_seconds)
+                VALUES (?, '44444444-4444-4444-4444-444444444444', 0, 'tmpl-bench', 'Panca mia', 75)
+                """).param(user).update();
+        jdbc.sql("""
+                INSERT INTO own_routine_set (user_id, routine_id, exercise_index, set_index, type, weight_kg, reps)
+                VALUES (?, '44444444-4444-4444-4444-444444444444', 0, 0, 'normal', 62.5, 9)
+                """).param(user).update();
+        try {
+            send("POST", "/api/chat", "{\"messages\": [{\"role\": \"user\", \"content\": \"ciao\"}]}", "application/json");
+
+            assertThat(runner.stdins.getLast())
+                    .contains("Copia di Ghisa: Panca mia 1 serie [9 @ 62.5 kg], recupero pianificato 75 s", "Solo su Hevy")
+                    .doesNotContain("Vecchia di Hevy");
+        } finally {
+            jdbc.sql("DELETE FROM own_routine").update();
+        }
+    }
+
+    @Test
     void chatRefusesABadConversationWithoutCallingClaude() throws Exception {
         assertThat(send("POST", "/api/chat", "{\"messages\": []}", "application/json").statusCode()).isEqualTo(400);
         assertThat(send("POST", "/api/chat", "{\"messages\": [{\"role\": \"system\", \"content\": \"x\"}]}", "application/json")

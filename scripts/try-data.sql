@@ -31,6 +31,17 @@ SELECT :'user', 'ROUTINE', 'try-routine-2',
        now(), now()
 ON CONFLICT DO NOTHING;
 
+-- A routine made in Ghisa (ADR 0029).
+INSERT INTO own_routine (user_id, id, title, folder, updated_at)
+VALUES (:'user', '00000000-0000-0000-0000-000000000029', 'Invented push day', 'Invented folder', now())
+ON CONFLICT DO NOTHING;
+INSERT INTO own_routine_exercise (user_id, routine_id, exercise_index, template_id, title, rest_seconds, notes)
+VALUES (:'user', '00000000-0000-0000-0000-000000000029', 0, 'try-bench', 'Bench Press (Barbell)', 120, 'Invented note')
+ON CONFLICT DO NOTHING;
+INSERT INTO own_routine_set (user_id, routine_id, exercise_index, set_index, type, weight_kg, reps)
+SELECT :'user', '00000000-0000-0000-0000-000000000029', 0, n, 'normal', 60, 8 FROM generate_series(0, 2) AS n
+ON CONFLICT DO NOTHING;
+
 -- Four workouts of the second routine, between those of the first one.
 INSERT INTO hevy_workout_raw (user_id, hevy_workout_id, payload, hevy_updated_at)
 SELECT :'user', 'try-pull-' || w,

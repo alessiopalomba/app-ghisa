@@ -10,6 +10,7 @@ import io.github.alessiopalomba.ghisa.model.dto.CoachDataDto;
 import io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto;
 import io.github.alessiopalomba.ghisa.model.dto.InjuryAdviceDto;
 import io.github.alessiopalomba.ghisa.model.dto.InjuryDto;
+import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineDto;
 import io.github.alessiopalomba.ghisa.model.dto.PlanProposalDto;
 import io.github.alessiopalomba.ghisa.model.dto.PlanProposalRequestDto;
 import io.github.alessiopalomba.ghisa.model.dto.ProgramProposalDto;
@@ -23,6 +24,8 @@ import io.github.alessiopalomba.ghisa.service.ConversationService;
 import io.github.alessiopalomba.ghisa.service.NoteProposal;
 import io.github.alessiopalomba.ghisa.service.InjuryAdviceParser;
 import io.github.alessiopalomba.ghisa.service.InjuryService;
+import io.github.alessiopalomba.ghisa.service.OwnRoutineService;
+import io.github.alessiopalomba.ghisa.service.OwnRoutineUnion;
 import io.github.alessiopalomba.ghisa.service.PlanService;
 import io.github.alessiopalomba.ghisa.service.ProfileService;
 import io.github.alessiopalomba.ghisa.service.PlanProposalParser;
@@ -66,12 +69,14 @@ public class CoachController {
     private final AdviceMemo advices;
     private final Clock clock;
     private final ZoneId zone;
+    private final OwnRoutineService ownRoutines;
 
     public CoachController(StoredDataService storedData, HevyStoredDataReader reader, AllWorkouts allWorkouts, InjuryService injuries, PlanService plans,
             ProfileService profiles, CoachNoteService notes, ConversationService conversations,
             ChatContextService contextService, CoachPromptService prompts, ClaudeCodeApiController claude,
             AdviceMemo advices, Clock clock,
-            GhisaProperties properties) {
+            GhisaProperties properties, OwnRoutineService ownRoutines) {
+        this.ownRoutines = ownRoutines;
         this.storedData = storedData;
         this.reader = reader;
         this.allWorkouts = allWorkouts;
@@ -143,9 +148,11 @@ public class CoachController {
 
     private CoachDataDto data() {
         List<String> routines = storedData.resourceJson(HevyResourceKind.ROUTINE);
+        List<OwnRoutineDto> own = ownRoutines.list();
         return new CoachDataDto(allWorkouts.list(),
                 reader.exerciseTemplates(storedData.resourceJson(HevyResourceKind.EXERCISE_TEMPLATE)),
-                reader.routines(routines), routines.stream().map(reader::routineForEdit).toList(), plans.active().orElse(null),
+                OwnRoutineUnion.details(own, reader.routines(routines)),
+                OwnRoutineUnion.loads(own, routines.stream().map(reader::routineForEdit).toList()), plans.active().orElse(null),
                 reader.bodyMeasurements(storedData.resourceJson(HevyResourceKind.BODY_MEASUREMENT)), injuries.list(),
                 LocalDate.now(clock.withZone(zone)), profiles.get(), notes.list());
     }
