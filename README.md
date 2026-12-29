@@ -1,7 +1,9 @@
 # app-ghisa-ui
 
+[![CI](https://github.com/alessiopalomba/app-ghisa-ui/actions/workflows/ci.yml/badge.svg)](https://github.com/alessiopalomba/app-ghisa-ui/actions/workflows/ci.yml) ![React 19](https://img.shields.io/badge/React%2019-61dafb) ![TypeScript](https://img.shields.io/badge/TypeScript-3178c6) ![Vite](https://img.shields.io/badge/Vite-646cff)
+
 Interfaccia web di app-ghisa (ADR 0015 del backend): React, TypeScript e Vite.
-Mostra panoramica, allenamenti, esercizi, muscoli, schede e misure del corpo. Per ora è di sola lettura.
+Panoramica, allenamenti, esercizi, muscoli, piano, schede (con editor), misure del corpo, infortuni, profilo e chat con il coach.
 
 ## Avvio in locale
 1. Backend acceso su `127.0.0.1:8080` (vedi il README di app-ghisa).
