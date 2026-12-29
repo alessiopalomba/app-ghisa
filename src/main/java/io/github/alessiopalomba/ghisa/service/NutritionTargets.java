@@ -18,6 +18,7 @@ final class NutritionTargets {
     private static final double PROTEIN_G_PER_KG = 1.8;
     private static final double FAT_G_PER_KG = 0.8;
     private static final int ADULT_AGE = 18;
+    private static final double MIN_BMI_FOR_CUT = 18.5;
 
     private NutritionTargets() {
     }
@@ -57,13 +58,19 @@ final class NutritionTargets {
         int age = year - profile.birthYear();
         double bmr = 10 * weightKg + 6.25 * profile.heightCm() - 5 * age + (profile.sex() == Sex.MALE ? 5 : -161);
         // Only the birth year is known: in the year of the 18th birthday the person may still be 17.
-        boolean noCut = goal.goal() == GoalType.CUT && age <= ADULT_AGE;
+        boolean minor = goal.goal() == GoalType.CUT && age <= ADULT_AGE;
+        double metres = profile.heightCm() / 100.0;
+        boolean underweight = goal.goal() == GoalType.CUT && weightKg / (metres * metres) < MIN_BMI_FOR_CUT;
+        boolean noCut = minor || underweight;
         double factor = goal.goal() == GoalType.BULK ? BULK : goal.goal() == GoalType.CUT && !noCut ? CUT : 1;
         long wanted = Math.round(bmr * goal.activityFactor() * factor);
         int floor = (int) Math.max(Math.ceil(bmr), MIN_KCAL);
         int kcal = manualOr(goal.manualKcal(), Math.max(wanted, floor));
         if (goal.manualKcal() == null) {
-            if (noCut) {
+            if (underweight) {
+                notes.add("Nessun deficit: con un indice di massa corporea sotto 18,5 le calorie restano di mantenimento.");
+            }
+            if (minor) {
                 notes.add("Nessun deficit: fino ai 18 anni le calorie restano quelle di mantenimento.");
             }
             if (wanted < floor) {
@@ -72,7 +79,17 @@ final class NutritionTargets {
         }
         int protein = manualOr(goal.manualProtein(), Math.round(PROTEIN_G_PER_KG * weightKg));
         int fat = manualOr(goal.manualFat(), Math.round(FAT_G_PER_KG * weightKg));
-        int carbs = manualOr(goal.manualCarbs(), Math.max(0, Math.round((kcal - 4 * protein - 9 * fat) / 4.0)));
+        // Very heavy people: the computed protein and fat shrink together to fit; manual values stay as written.
+        int room = kcal - 4 * manualOr(goal.manualCarbs(), 0) - 4 * manualOr(goal.manualProtein(), 0)
+                - 9 * manualOr(goal.manualFat(), 0);
+        int computed = (goal.manualProtein() == null ? 4 * protein : 0) + (goal.manualFat() == null ? 9 * fat : 0);
+        if (computed > Math.max(0, room)) {
+            double share = (double) Math.max(0, room) / computed;
+            protein = manualOr(goal.manualProtein(), (long) (protein * share));
+            fat = manualOr(goal.manualFat(), (long) (fat * share));
+            notes.add("Proteine e grassi ridotti per non superare le calorie del giorno.");
+        }
+        int carbs = manualOr(goal.manualCarbs(), Math.max(0, (kcal - 4 * protein - 9 * fat) / 4));
         return new NutritionTargetsDto(kcal, protein, fat, carbs);
     }
 

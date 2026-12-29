@@ -59,7 +59,7 @@ final class NutritionValidator {
 
     private static void portion(MealItemDto item) {
         name(item.name());
-        require(item.grams() != null && item.grams() > 0 && item.grams() <= 5000, "Grammi: più di 0, al massimo 5000");
+        require(item.grams() != null && item.grams() >= 0.1 && item.grams() <= 5000, "Grammi: da 0,1 a 5000");
         require(present(item.kcal(), 0, 10_000), "Calorie: da 0 a 10000");
         require(present(item.protein(), 0, 1000) && present(item.carbs(), 0, 1000) && present(item.fat(), 0, 1000),
                 "Proteine, carboidrati e grassi: da 0 a 1000 g");

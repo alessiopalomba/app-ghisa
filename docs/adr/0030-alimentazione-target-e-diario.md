@@ -21,10 +21,12 @@ Opzione 1. I target sono **stime generali, non un consiglio medico**.
 | Massa | +10% | Iraki et al., Sports 2019 (10-20%), https://www.mdpi.com/2075-4663/7/7/154 (testo letto). |
 | Proteine | 1,8 g/kg | Stessa fonte: 1,6-2,2 g/kg, per bodybuilder fuori gara. |
 | Grassi | 0,8 g/kg | Stessa fonte: 0,5-1,5 g/kg. |
-| Carboidrati | il resto (4 kcal/g; grassi 9), mai sotto 0 | Fattori di Atwater: non verificati. |
+| Carboidrati | il resto (4 kcal/g; grassi 9), per difetto, mai sotto 0 | Fattori di Atwater: non verificati. |
 | Minimo | mai sotto il BMR né sotto 1200 kcal | Linee guida NHLBI 1998: 1000-1200 kcal per le donne in dieta (https://www.nhlbi.nih.gov/files/docs/guidelines/prctgd_c.pdf, visto dal riassunto di ricerca). Il limite è una scelta prudente. |
 
 - Peso: quello dell'obiettivo, altrimenti l'ultima misura corporea. Sesso, anno di nascita e altezza vengono dal profilo. Se manca qualcosa si dice cosa e non si danno numeri; con sesso `OTHER` la formula non si applica.
+- Niente deficit con indice di massa corporea (kg/m²) sotto 18,5 (soglia del sottopeso OMS, non verificata).
+- Se proteine e grassi calcolati superano le calorie, si riducono nella stessa proporzione; i valori manuali restano (regola nostra, non verificata). Lo dice `notes`.
 - Si conosce solo l'anno di nascita: niente deficit finché `anno corrente − anno di nascita <= 18`.
 - I valori manuali sostituiscono quelli calcolati; le calorie manuali sotto 1200 sono rifiutate (400); il limite del BMR vale solo per le proposte di Ghisa. Quando il deficit non si applica per l'età o il minimo alza il valore, `GET`/`PUT goal` lo spiegano in `notes`. Con tutti e quattro i valori manuali il profilo non serve.
 - Gli id vengono dal client. La copia di un giorno e la registrazione di un pasto salvato ricavano gli id dall'origine (la seconda da `requestId`), così ripetere non duplica.

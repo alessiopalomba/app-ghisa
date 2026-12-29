@@ -30,7 +30,7 @@ class NutritionTargetsTests {
 
     @Test
     void computesTheThreeGoals() {
-        assertThat(man(GoalType.MAINTAIN)).isEqualTo(new NutritionTargetsDto(2670, 144, 64, 380));
+        assertThat(man(GoalType.MAINTAIN)).isEqualTo(new NutritionTargetsDto(2670, 144, 64, 379));
         assertThat(man(GoalType.CUT).kcal()).isEqualTo(2270);
         assertThat(man(GoalType.BULK).kcal()).isEqualTo(2937);
     }
@@ -70,6 +70,29 @@ class NutritionTargetsTests {
         assertThat(NutritionTargets.of(goal(GoalType.CUT), profile(Sex.MALE, 1996, 180), 80.0, YEAR).notes()).isEmpty();
         NutritionGoalDto manual = new NutritionGoalDto(GoalType.CUT, 1.5, 1800, null, null, null, null);
         assertThat(NutritionTargets.of(manual, young, 70.0, YEAR).notes()).isEmpty();
+    }
+
+    @Test
+    void noDeficitWhenUnderweight() {
+        // 18.4 and 18.5 of BMI at 180 cm are 59.6 and 59.94 kg.
+        AthleteProfileDto adult = profile(Sex.MALE, 1996, 180);
+        NutritionGoalViewDto thin = NutritionTargets.of(goal(GoalType.CUT), adult, 59.6, YEAR);
+
+        assertThat(thin.targets())
+                .isEqualTo(NutritionTargets.of(goal(GoalType.MAINTAIN), adult, 59.6, YEAR).targets());
+        assertThat(thin.notes()).singleElement().asString().contains("18,5");
+        assertThat(NutritionTargets.of(goal(GoalType.CUT), adult, 60.0, YEAR).notes()).isEmpty();
+    }
+
+    @Test
+    void proteinAndFatNeverExceedTheCalories() {
+        NutritionGoalDto heavy = new NutritionGoalDto(GoalType.MAINTAIN, 1.2, null, null, null, null, null);
+        NutritionGoalViewDto view = NutritionTargets.of(heavy, profile(Sex.FEMALE, 1946, 150), 200.0, YEAR);
+        NutritionTargetsDto t = view.targets();
+
+        assertThat(4 * t.protein() + 9 * t.fat() + 4 * t.carbs()).isLessThanOrEqualTo(t.kcal());
+        assertThat(t.protein()).isLessThan(360);
+        assertThat(view.notes()).singleElement().asString().contains("ridotti");
     }
 
     @Test

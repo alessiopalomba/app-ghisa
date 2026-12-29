@@ -151,7 +151,8 @@ class NutritionControllerTests {
     void badInputIs400InItalianAndNothingIsStored() throws Exception {
         String tomorrowPlusAYear = LocalDate.now(clock).plusYears(2).toString();
         for (String body : new String[] {ENTRY.replace("Riso inventato", ""), ENTRY.replace("LUNCH", "BRUNCH"),
-                ENTRY.replace("\"grams\": 100", "\"grams\": 0"), ENTRY.replace("350.5", "-1"),
+                ENTRY.replace("\"grams\": 100", "\"grams\": 0"),
+                ENTRY.replace("\"grams\": 100", "\"grams\": 1e-300"), ENTRY.replace("350.5", "-1"),
                 ENTRY.replace("350.5", "1e999"), ENTRY.replace("\"fat\": 1", "\"fat\": null"),
                 ENTRY.replace("2026-11-09", tomorrowPlusAYear), "null", "nope"}) {
             assertThat(sendJson(put("/api/nutrition/entries/" + ID), body).getStatus()).as(body).isEqualTo(400);
