@@ -71,3 +71,6 @@ Deciso da Alessio il 2026-11-07, sui numeri misurati sopra:
 
 ## Addendum: PIT sulle sole classi cambiate (2026-12-29)
 Deciso da Alessio il 2026-12-29: un giro completo dura ormai circa 25 minuti. Sulle PR, `.github/scripts/pit-scope.sh` restringe PIT alle classi cambiate (o di cui è cambiato il test) e lo salta se cambia solo la documentazione; qualsiasi altro cambiamento lo fa girare per intero. La soglia del 90% vale sulle classi analizzate, quindi su poche classi è più severa. Il giro completo resta il lunedì e a mano: un calo su classi non toccate si vede lì. Il check `pit` resta obbligatorio.
+
+## Addendum: PIT una volta a settimana (2026-12-29)
+Deciso da Alessio il 2026-12-29, supera i due addendum precedenti su PIT: gira solo il lunedì e a mano, non sulle PR né ai rilasci, e non è più un check obbligatorio. La soglia del 90% resta. Un calo si vede il lunedì, a codice già su `main`.
