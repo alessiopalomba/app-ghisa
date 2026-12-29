@@ -112,3 +112,97 @@ describe('own routines', () => {
     expect(leastRecent([routine('own-1', 'r-1'), routine('own-2', null)], done)?.id).toBe('own-2')
   })
 })
+
+describe('own routines, defects found by the tester', () => {
+  /** The fetch of `online()`, with some answers changed. */
+  function changed(over: Record<string, unknown>, put = 200) {
+    const calls: { method: string; url: string; body?: string }[] = []
+    vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => {
+      const method = init?.method ?? 'GET'
+      calls.push({ method, url, body: init?.body as string | undefined })
+      if (method === 'PUT' && put !== 200) return Promise.resolve(new Response(JSON.stringify({ message: 'Modificata nel frattempo.' }), { status: put }))
+      const all: Record<string, unknown> = { ...answers, ...over }
+      return Promise.resolve(new Response(JSON.stringify(all[url] ?? []), { status: url === '/api/plans/active' && !all[url] ? 404 : 200 }))
+    }))
+    return calls
+  }
+
+  it('edits freshly downloaded data, and on a 409 keeps the draft until told to reload', async () => {
+    changed({})
+    const first = open('/schede')
+    await screen.findByRole('region', { name: 'Rientro' })
+    first.unmount()
+    const newer = { ...mine, title: 'Cambiata altrove', updatedAt: '2026-12-29T11:00:00.123Z' }
+    const calls = changed({ '/api/own-routines': [newer] }, 409)
+    open('/schede/mie/own-1')
+    const name = await screen.findByDisplayValue('Cambiata altrove')
+    await userEvent.type(name, '!')
+    await userEvent.click(screen.getByRole('button', { name: 'Salva scheda' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Modificata nel frattempo.')
+    expect(JSON.parse(calls.find((c) => c.method === 'PUT')!.body!).expectedUpdatedAt).toBe('2026-12-29T11:00:00.123Z')
+    expect(name).toHaveValue('Cambiata altrove!')
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('offline'))))
+    await userEvent.click(screen.getByRole('button', { name: /Ricarica la scheda/ }))
+    expect(await screen.findByText(/Non riesco a scaricare/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Nome della scheda')).toHaveValue('Cambiata altrove!')
+    changed({ '/api/own-routines': [{ ...newer, title: 'Ultima' }] })
+    await userEvent.click(screen.getByRole('button', { name: /Ricarica la scheda/ }))
+    expect(await screen.findByDisplayValue('Ultima')).toBeInTheDocument()
+  })
+
+  const copy = (id: string, title: string, sourceHevyId: string | null, folder: string | null = null): OwnRoutine =>
+    ({ ...mine, id, title, sourceHevyId, folder })
+
+  it('shows an imported copy only when its Hevy original would show', async () => {
+    const phase = (id: string, state: string, routineIds: string[]) => ({ id, state, routineIds, name: id, kind: 'OTHER', weeks: 1, notes: null, startsOn: '2026-12-29', endsOn: '2027-01-05', daysLeft: 3, position: 0 })
+    changed({
+      '/api/plans/active': { id: 'p', name: 'Anno', phases: [phase('a', 'CURRENT', ['r-1']), phase('b', 'UPCOMING', ['r-2'])] },
+      '/api/own-routines': [copy('o1', 'Copia in corso', 'r-1'), copy('o2', 'Copia futura', 'r-2'), copy('o3', 'Copia archiviata', 'r-3'), copy('o4', 'Nata qui', null), copy('o5', 'Originale sparito', 'r-9')],
+      '/api/routine-archive': [{ id: 'a1', routineId: 'r-3', movedOnHevy: true, hiddenInGhisa: false }],
+    })
+    open('/schede')
+    expect(await screen.findByRole('heading', { name: 'Copia in corso' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Nata qui' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Originale sparito' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Copia futura' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Copia archiviata' })).not.toBeInTheDocument()
+  })
+
+  it('has one section per folder name, and one without folder', async () => {
+    changed({
+      '/api/own-routines': [copy('o1', 'Mia', null, 'rientro'), copy('o2', 'Sciolta mia', null)],
+      '/api/routines': [{ id: 'h1', title: 'Di Hevy', folderId: 7, exercises: [] }, { id: 'h2', title: 'Sciolta Hevy', folderId: null, exercises: [] }],
+      '/api/routine-folders': [{ id: 7, title: 'Rientro', index: 0 }],
+    })
+    open('/schede')
+    await screen.findByRole('heading', { name: 'Di Hevy' })
+    expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual(['Rientro', 'Senza cartella'])
+    expect(screen.getAllByRole('region')[0]).toHaveTextContent('2 schede')
+  })
+
+  it('drops the values the replacing exercise does not use, and stops at 50 exercises', async () => {
+    const calls = changed({
+      '/api/exercise-templates': [{ id: 'T1', title: 'Bench Press', type: 'weight_reps' }, { id: 'P', title: 'Plank', type: 'duration' }],
+    })
+    const first = open('/schede/mie/own-1')
+    await userEvent.click(await screen.findByRole('button', { name: 'Sostituisci Bench Press' }))
+    await userEvent.type(screen.getByLabelText('Sostituisci con'), 'plank')
+    await userEvent.click(screen.getByRole('button', { name: 'Scegli Plank' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Salva scheda' }))
+    await vi.waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true))
+    expect(JSON.parse(calls.find((c) => c.method === 'PUT')!.body!).exercises[0].sets).toMatchObject([{ reps: null, weightKg: null }])
+    first.unmount()
+    clearApiCache()
+    changed({ '/api/own-routines': [{ ...mine, exercises: Array.from({ length: 50 }, () => mine.exercises[0]) }] })
+    open('/schede/mie/own-1')
+    expect(await screen.findByText(/al massimo 50 esercizi/)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Aggiungi un esercizio')).not.toBeInTheDocument()
+  }, 20000)
+
+  it('says when the import skipped routines', async () => {
+    changed({ '/api/own-routines/import': { imported: 1, skipped: 2 } })
+    open('/schede')
+    await userEvent.click(await screen.findByRole('button', { name: 'Importa da Hevy' }))
+    expect(await screen.findByText('Schede importate: 1. Non importate perché non leggibili: 2.')).toBeInTheDocument()
+  })
+})

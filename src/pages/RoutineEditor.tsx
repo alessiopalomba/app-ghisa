@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
+import { HttpError } from '../lib/useApi'
 import { describeChanges } from '../lib/routineDiff'
 import { toOwnBody } from '../lib/ownRoutine'
 import { move, newExercise, normalize, removeAt, replaceAt, toCreateRequest, toRequest } from '../lib/routineEdit'
@@ -29,6 +30,8 @@ export function RoutineEditor({ original, templates, mode, folders = [], onSaved
   const [step, setStep] = useState<Step>('edit')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  // The routine changed (or went) since it was opened: only a reload, chosen by the user, gets past it.
+  const [conflict, setConflict] = useState(false)
   const report = useRef(onChange)
   report.current = onChange
   useEffect(() => { report.current?.(draft) }, [draft])
@@ -40,13 +43,16 @@ export function RoutineEditor({ original, templates, mode, folders = [], onSaved
     setSaving(true)
     setError(null)
     const request = own
-      ? sendJson<RoutineEdit>('PUT', `/api/own-routines/${original.id}`, toOwnBody(draft))
+      ? sendJson<RoutineEdit>('PUT', `/api/own-routines/${original.id}`, { ...toOwnBody(draft), expectedUpdatedAt: original.updatedAt || undefined })
       : creating
       ? sendJson<RoutineEdit>('POST', '/api/routines', toCreateRequest(draft))
       : sendJson<RoutineEdit>('PUT', `/api/routines/${original.id}`, toRequest(draft))
     request
       .then(onSaved)
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Errore sconosciuto'))
+      .catch((e: unknown) => {
+        setConflict(e instanceof HttpError && e.status === 409)
+        setError(e instanceof Error ? e.message : 'Errore sconosciuto')
+      })
       .finally(() => setSaving(false))
   }
 
@@ -94,9 +100,17 @@ export function RoutineEditor({ original, templates, mode, folders = [], onSaved
         </Panel>
       ))}
       <Panel title="Aggiungi">
-        <AddExercise templates={templates} onAdd={(t) => setDraft({ ...draft, exercises: [...draft.exercises, newExercise(t)] })} />
+        {own && draft.exercises.length >= 50
+          ? <p className="mute">Una scheda ha al massimo 50 esercizi: togline uno per aggiungerne un altro.</p>
+          : <AddExercise templates={templates} onAdd={(t) => setDraft({ ...draft, exercises: [...draft.exercises, newExercise(t)] })} />}
       </Panel>
       {own && error && <p className="state state-error" role="alert">{error}</p>}
+      {own && conflict && onReload && (
+        <>
+          <p className="mute">Quello che hai scritto è ancora qui. Se avevi già premuto «Salva» senza risposta, forse è già salvato.</p>
+          <button className="btn btn-ghost" type="button" onClick={onReload}>Ricarica la scheda (perdi le modifiche)</button>
+        </>
+      )}
       {!hideActions && (
         <div className="form-actions">
           {own ? (

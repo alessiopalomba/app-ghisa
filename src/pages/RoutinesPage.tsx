@@ -4,8 +4,8 @@ import { Link } from 'react-router-dom'
 import { Empty, Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { formatRest } from '../lib/format'
-import { asPlans } from '../lib/ownRoutine'
-import { activeRoutines, groupByFolder } from '../lib/routineFolders'
+import { asPlans, shownOwn } from '../lib/ownRoutine'
+import { activeRoutines, groupByFolder, type RoutineGroup } from '../lib/routineFolders'
 import type { OwnRoutine, Plan, RoutineArchiveEntry, RoutineExercise, RoutineFolder, RoutinePlan } from '../lib/types'
 import { useApi } from '../lib/useApi'
 import { ArchiveAction } from '../components/ArchiveAction'
@@ -33,49 +33,60 @@ function RoutineTable({ exercises }: { exercises: RoutineExercise[] }) {
   )
 }
 
-/** The routines of Ghisa (ADR 0029), by folder: start, edit, delete; and the copy of those still only on Hevy. */
-function OwnRoutines({ routines }: { routines: OwnRoutine[] }) {
+/** A routine of Ghisa (ADR 0029): start, edit, delete. */
+function OwnPanel({ routine }: { routine: RoutinePlan }) {
+  return (
+    <Panel title={routine.title ?? 'Senza nome'}
+      actions={(
+        <>
+          <Link className="btn" to={`/allenati/${routine.id}`}><Play size={16} aria-hidden="true" />Inizia</Link>
+          <Link className="btn btn-ghost" to={`/schede/mie/${routine.id}`}><Pencil size={16} aria-hidden="true" />Modifica</Link>
+          <ConfirmAction method="DELETE" path={`/api/own-routines/${routine.id}`} icon={Trash2} label="Elimina"
+            question={`Elimino «${routine.title ?? 'Senza nome'}» da Ghisa. Non si può recuperare.`} confirm="Sì, eliminala" />
+        </>
+      )}>
+      <RoutineTable exercises={routine.exercises} />
+    </Panel>
+  )
+}
+
+/** A new routine of Ghisa, or the copy of those still only on Hevy. */
+function OwnActions() {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null)
   const run = () => {
     setBusy(true)
     setMessage(null)
-    sendJson<{ imported: number }>('POST', '/api/own-routines/import', {})
-      .then(({ imported }) => setMessage({ text: imported === 0 ? 'Niente di nuovo da importare.' : `Schede importate: ${imported}.`, error: false }))
+    sendJson<{ imported: number; skipped?: number }>('POST', '/api/own-routines/import', {})
+      .then(({ imported, skipped = 0 }) => {
+        const done = imported > 0 ? `Schede importate: ${imported}.` : skipped > 0 ? '' : 'Niente di nuovo da importare.'
+        const left = skipped > 0 ? `Non importate perché non leggibili: ${skipped}.` : ''
+        setMessage({ text: [done, left].filter(Boolean).join(' '), error: false })
+      })
       .catch((e: unknown) => setMessage({ text: e instanceof Error ? e.message : 'Errore sconosciuto', error: true }))
       .finally(() => setBusy(false))
   }
-  const { plans, folders } = asPlans(routines)
   return (
-    <>
-      <div className="panel-actions">
-        <Link className="btn" to="/schede/mie/nuova"><Plus size={16} aria-hidden="true" />Nuova scheda</Link>
-        <button className="btn btn-ghost" type="button" disabled={busy} onClick={run}>
-          <Download size={16} aria-hidden="true" />{busy ? 'Importo…' : 'Importa da Hevy'}
-        </button>
-        {message && <span role={message.error ? 'alert' : 'status'} className={message.error ? 'state state-error' : 'mute'}>{message.text}</span>}
-      </div>
-      {groupByFolder(plans, folders).map((group) => (
-        <section key={group.key} className="stack folder-group" aria-label={group.title}>
-          <h2 className="folder-title"><Folder size={20} aria-hidden="true" />{group.title}
-            <span className="mute">{group.routines.length === 1 ? '1 scheda' : `${group.routines.length} schede`}</span></h2>
-          {group.routines.map((routine) => (
-            <Panel key={routine.id} title={routine.title ?? 'Senza nome'}
-              actions={(
-                <>
-                  <Link className="btn" to={`/allenati/${routine.id}`}><Play size={16} aria-hidden="true" />Inizia</Link>
-                  <Link className="btn btn-ghost" to={`/schede/mie/${routine.id}`}><Pencil size={16} aria-hidden="true" />Modifica</Link>
-                  <ConfirmAction method="DELETE" path={`/api/own-routines/${routine.id}`} icon={Trash2} label="Elimina"
-                    question={`Elimino «${routine.title ?? 'Senza nome'}» da Ghisa. Non si può recuperare.`} confirm="Sì, eliminala" />
-                </>
-              )}>
-              <RoutineTable exercises={routine.exercises} />
-            </Panel>
-          ))}
-        </section>
-      ))}
-    </>
+    <div className="panel-actions">
+      <Link className="btn" to="/schede/mie/nuova"><Plus size={16} aria-hidden="true" />Nuova scheda</Link>
+      <button className="btn btn-ghost" type="button" disabled={busy} onClick={run}>
+        <Download size={16} aria-hidden="true" />{busy ? 'Importo…' : 'Importa da Hevy'}
+      </button>
+      {message && <span role={message.error ? 'alert' : 'status'} className={message.error ? 'state state-error' : 'mute'}>{message.text}</span>}
+    </div>
   )
+}
+
+/** Own and Hevy routines in one section per folder name: Hevy's folders in Hevy's order, then the own ones, then no folder. */
+function sections(hevy: RoutineGroup[], own: RoutineGroup[]) {
+  const all = hevy.map((g) => ({ ...g, own: [] as RoutinePlan[] }))
+  for (const group of own) {
+    const same = all.find((g) => g.title.toLowerCase() === group.title.toLowerCase())
+    if (same) same.own = group.routines
+    else all.push({ ...group, key: `own-${group.key}`, routines: [], own: group.routines })
+  }
+  const last = (g: { title: string }) => Number(g.title === 'Senza cartella')
+  return all.sort((a, b) => last(a) - last(b))
 }
 
 /** Pulls the latest from Hevy now (the schedule does it too), then reloads the list. */
@@ -122,7 +133,10 @@ export function RoutinesPage() {
   const followed = new Set(open?.routineIds ?? [])
   const visibleNow = (r: RoutinePlan) => plan.status !== 'ok' || followed.has(r.id) || !inAPhase.has(r.id)
   const entries = archive.status === 'ok' && Array.isArray(archive.data) ? archive.data : []
-  const visible = (all: RoutinePlan[]) => activeRoutines(all, known, entries).filter(visibleNow).filter((r) => !imported.has(r.id))
+  const all = routines.status === 'ok' && Array.isArray(routines.data) ? routines.data : []
+  const visible = activeRoutines(all, known, entries).filter(visibleNow)
+  const mine = asPlans(shownOwn(own, all, visible, entries))
+  const shown = sections(groupByFolder(visible.filter((r) => !imported.has(r.id)), known), groupByFolder(mine.plans, mine.folders))
   return (
     <>
       <PageTitle title="Schede" subtitle="Le tue schede di Ghisa e quelle di Hevy non ancora importate" />
@@ -134,18 +148,20 @@ export function RoutinesPage() {
       </div>
       {open && <p className="mute">Piano «{plan.status === 'ok' ? plan.data.name : ''}»: ti mostro le schede della fase «{open.name}». Le altre fasi sono in Piano.</p>}
       {ownState.status === 'error' && <p className="state state-error" role="alert">Le tue schede non si leggono: {ownState.message}</p>}
-      {ownState.status !== 'loading' && <OwnRoutines routines={own} />}
-      {/* Wait for the own ones, or an imported routine would show twice for a moment. */}
-      {ownState.status !== 'loading' && <Loaded state={routines}>
-        {(all) => visible(all).length === 0 ? (own.length === 0 && <Empty>Nessuna scheda attiva. Quelle archiviate sono nell&apos;Archivio.</Empty>) : (
-          <>
-            {groupByFolder(visible(all), known).map((group) => (
-              <section key={group.key} className="stack folder-group" aria-label={group.title}>
-                <h2 className="folder-title"><Folder size={20} aria-hidden="true" />{group.title}
-                  <span className="mute">{group.routines.length === 1 ? '1 scheda' : `${group.routines.length} schede`}</span></h2>
-                {/^\d+$/.test(group.key) && group.title.toLowerCase() !== 'archivio' && (
-                  <ArchiveAction path={`/api/routine-folders/${group.key}/archive`} count={group.routines.length} label="Archivia la cartella" />
-                )}
+      {/* Wait for everything that decides what shows, or an imported routine would show twice, or come and go. */}
+      {[ownState, routines, folders, archive, planState].some((s) => s.status === 'loading') ? <Loaded state={{ status: 'loading' }}>{() => null}</Loaded> : (
+        <>
+          <OwnActions />
+          {routines.status === 'error' && <Loaded state={routines}>{() => null}</Loaded>}
+          {shown.length === 0 && routines.status === 'ok' && <Empty>Nessuna scheda attiva. Quelle archiviate sono nell&apos;Archivio.</Empty>}
+          {shown.map((group) => (
+            <section key={group.key} className="stack folder-group" aria-label={group.title}>
+              <h2 className="folder-title"><Folder size={20} aria-hidden="true" />{group.title}
+                <span className="mute">{group.routines.length + group.own.length === 1 ? '1 scheda' : `${group.routines.length + group.own.length} schede`}</span></h2>
+              {/^\d+$/.test(group.key) && group.title.toLowerCase() !== 'archivio' && (
+                <ArchiveAction path={`/api/routine-folders/${group.key}/archive`} count={group.routines.length} label="Archivia la cartella" />
+              )}
+              {group.own.map((routine) => <OwnPanel key={routine.id} routine={routine} />)}
             {group.routines.map((routine) => (
               <Panel key={routine.id} title={routine.title ?? 'Senza nome'}
                 actions={(
@@ -160,11 +176,10 @@ export function RoutinesPage() {
                 <RoutineTable exercises={routine.exercises} />
               </Panel>
             ))}
-              </section>
-            ))}
-          </>
-        )}
-      </Loaded>}
+            </section>
+          ))}
+        </>
+      )}
     </>
   )
 }

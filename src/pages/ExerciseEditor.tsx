@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, Plus, Repeat, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { addSet, emptySet, parseNumber, removeAt, replaceAt } from '../lib/routineEdit'
+import { addSet, emptySet, fieldsFor, parseNumber, removeAt, replaceAt } from '../lib/routineEdit'
 import type { ExerciseTemplate, RoutineEditExercise } from '../lib/types'
 import { SetRow } from './SetRow'
 import { AddExercise } from './AddExercise'
@@ -18,7 +18,8 @@ export function ExerciseEditor({ exercise, position, template, first, last, repl
   // Same number and type of sets, reps and rest; loads and notes belonged to the other exercise.
   const replace = (next: ExerciseTemplate) => {
     setReplacing(false)
-    onChange({ ...exercise, templateId: next.id, title: next.title, notes: [], sets: exercise.sets.map((s) => ({ ...emptySet(s.type), reps: s.reps })) })
+    const usesReps = fieldsFor(next.type).reps
+    onChange({ ...exercise, templateId: next.id, title: next.title, notes: [], sets: exercise.sets.map((s) => ({ ...emptySet(s.type), reps: usesReps ? s.reps : null })) })
   }
   const name = exercise.title ?? exercise.templateId
   return (

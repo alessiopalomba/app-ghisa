@@ -47,10 +47,11 @@ const SLOW_MS = 5000
 /**
  * GET with the copy kept on the phone as the way out, only when the backend cannot be reached (no network, or the proxy
  * in front answering 5xx). An answer of the backend, a 401 above all, always wins and drops the copy.
+ * With `fresh` the copy is never the way out: for what is about to be edited and written back.
  */
-export async function load<T>(path: string): Promise<T> {
+export async function load<T>(path: string, fresh = false): Promise<T> {
   const kept = isKept(path)
-  const copy = kept ? readCopy<T>(path) : undefined
+  const copy = kept && !fresh ? readCopy<T>(path) : undefined
   try {
     const response = await (copy === undefined ? fetch(path) : fetch(path, { signal: AbortSignal.timeout(SLOW_MS) }))
     if (response.status === 401) throw new HttpError(NEEDS_LOGIN, 401)

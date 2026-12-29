@@ -1,5 +1,5 @@
 import { csrfHeaders } from './csrf'
-import { invalidateApi } from './useApi'
+import { HttpError, invalidateApi } from './useApi'
 
 /** What the user is told when the backend answers with an error. Messages the backend wrote for the user win. */
 const FALLBACK: Record<number, string> = {
@@ -23,7 +23,7 @@ export async function sendJson<T>(method: 'POST' | 'PUT' | 'DELETE', path: strin
     window.location.reload() // the session is over: the login page takes over (ADR 0021)
     throw new Error('Sessione scaduta: accedi di nuovo.')
   }
-  if (!response.ok) throw new Error(await errorMessage(response))
+  if (!response.ok) throw new HttpError(await errorMessage(response), response.status)
   // A write changes what the pages show; asking Claude or computing a proposal does not.
   if (!/\/(chat|advice)$|proposals$/.test(path)) invalidateApi()
   return (response.status === 204 ? undefined : await response.json()) as T
