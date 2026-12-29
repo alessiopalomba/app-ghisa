@@ -21,6 +21,7 @@ export interface WorkoutSummary {
   exercises: number
   sets: number
   volumeKg: number
+  source: 'GHISA' | 'HEVY'
 }
 export interface SetItem {
   exerciseIndex: number
@@ -35,6 +36,8 @@ export interface SetItem {
   rpe: number | null
 }
 export interface WorkoutDetail { summary: WorkoutSummary; sets: SetItem[] }
+/** The sets of an exercise in the latest workout that has it. */
+export interface LastSets { templateId: string; workoutId: string; startTime: string; sets: SetItem[] }
 export interface ExerciseSummary {
   templateId: string
   title: string

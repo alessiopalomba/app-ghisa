@@ -1,0 +1,165 @@
+import { Check, Flag, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { ConfirmAction } from '../components/ConfirmAction'
+import { useMe } from '../components/AuthGate'
+import { ExerciseName } from '../components/ExerciseName'
+import { PageTitle, Panel } from '../components/ui'
+import { formatNumber } from '../lib/format'
+import { SET_TYPES, fieldsFor } from '../lib/routineEdit'
+import type { ExerciseTemplate, LastSets, RoutineEdit } from '../lib/types'
+import { changeSet, countSets, isInvalid, readValue, startOf, startWorkout, type LiveSet, type LiveWorkout, type Values } from '../lib/workout'
+import { finishWorkout, isUnderWay, readActive, saveActive, useActiveWorkout } from '../lib/workoutStore'
+
+const NOT_SAVED = 'Il telefono non riesce a salvare: libera spazio o esci dalla navigazione privata.'
+
+const FIELDS = [
+  { key: 'weightKg', field: 'weight', unit: 'kg', label: 'peso (kg)', mode: 'decimal' },
+  { key: 'reps', field: 'reps', unit: 'rip.', label: 'ripetizioni', mode: 'numeric' },
+  { key: 'durationSeconds', field: 'duration', unit: 's', label: 'durata (s)', mode: 'numeric' },
+  { key: 'distanceMeters', field: 'distance', unit: 'm', label: 'distanza (m)', mode: 'decimal' },
+] as const
+
+const previousText = (previous: Values) => FIELDS
+  .flatMap(({ key, unit }) => (previous[key] == null ? [] : [`${formatNumber(previous[key])} ${unit}`])).join(' · ')
+
+const shownNumber = (value: number | null) => String(value ?? '').replace('.', ',')
+
+function SetLine({ number, set, kind, onChange }: { number: number; set: LiveSet; kind: string | undefined; onChange: (changes: Partial<LiveSet>) => void }) {
+  const shown = fieldsFor(kind)
+  const done = set.completedAt != null
+  const name = `Serie ${number}`
+  const invalid = isInvalid(set)
+  return (
+    <li className="live-set" data-done={done || undefined}>
+      <p className="live-before">
+        <strong>{name}</strong>{set.type !== 'normal' && ` · ${SET_TYPES[set.type] ?? set.type}`}
+        <span className="mute">{set.previous ? `prima ${previousText(set.previous)}` : 'mai fatta'}</span>
+      </p>
+      <div className="live-values">
+        {FIELDS.filter(({ field }) => shown[field]).map(({ key, unit, label, mode }) => (
+          <label className="live-value" key={key}>
+            {/* Uncontrolled, so "62," can be typed; on leaving it shows what was kept. */}
+            <input className="input" type="text" inputMode={mode} aria-label={`${name}: ${label}`} defaultValue={set.typed?.[key] ?? shownNumber(set[key])} aria-invalid={set.typed?.[key] != null}
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => {
+                const { value, error } = readValue(key, e.target.value)
+                onChange({ [key]: value, typed: { ...set.typed, [key]: error ? e.target.value : undefined } })
+              }}
+              onBlur={(e) => { if (set.typed?.[key] == null) e.target.value = shownNumber(set[key]) }} />
+            <span aria-hidden="true">{unit}</span>
+          </label>
+        ))}
+        <button className="live-tick" type="button" aria-pressed={done} aria-label={`${name} fatta`} disabled={invalid && !done}
+          onClick={() => onChange({ completedAt: done ? null : new Date().toISOString() })}>
+          <Check size={28} aria-hidden="true" />
+        </button>
+      </div>
+      {FIELDS.filter(({ key }) => set.typed?.[key] != null).map(({ key, label }) => (
+        <p className="live-error" role="alert" key={key}>{name}, {label}: scrivi {readValue(key, set.typed![key]!).error}.</p>
+      ))}
+    </li>
+  )
+}
+
+function Live({ workout }: { workout: LiveWorkout }) {
+  const navigate = useNavigate()
+  const owner = useMe()?.email ?? null
+  const [failed, setFailed] = useState(false)
+  const { done, total } = countSets(workout)
+  const leave = () => navigate('/', { replace: true })
+  const finish = () => {
+    if (finishWorkout(workout, owner, new Date())) leave()
+    else setFailed(true)
+  }
+  const start = startOf(workout)
+  const started = start ? `Iniziato alle ${start.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })} · ` : ''
+  const wrong = workout.exercises.some((e) => e.sets.some((s) => s.completedAt && isInvalid(s)))
+  return (
+    <>
+      <PageTitle title={workout.title} subtitle={`${started}${done} di ${total} serie`} />
+      {failed && <p className="state state-error" role="alert">{NOT_SAVED}</p>}
+      {workout.exercises.map((exercise, i) => (
+        <Panel key={i} title={<ExerciseName title={exercise.title} />}>
+          <ul className="live-sets">
+            {exercise.sets.map((set, j) => (
+              <SetLine key={j} number={j + 1} set={set} kind={exercise.kind}
+                onChange={(changes) => setFailed(!saveActive(changeSet(workout, i, j, changes)))} />
+            ))}
+          </ul>
+        </Panel>
+      ))}
+      {done === 0 && <p className="mute">Spunta almeno una serie per terminare.</p>}
+      {wrong && <p className="state state-error">Correggi i valori segnalati prima di terminare.</p>}
+      {done > 0 && done < total && !wrong ? (
+        <ConfirmAction label="Termina" icon={Flag} confirm="Sì, termina" action={finish}
+          question={`Hai spuntato ${done} serie su ${total}: salvo solo quelle. Termino?`} />
+      ) : (
+        <button className="btn" type="button" disabled={done === 0 || wrong} onClick={finish}><Flag size={16} aria-hidden="true" />Termina</button>
+      )}
+      <ConfirmAction label="Scarta allenamento" icon={Trash2} confirm="Sì, scartalo" question="Butto via questo allenamento. Non si può recuperare."
+        action={() => { saveActive(null); leave() }} />
+    </>
+  )
+}
+
+async function get<T>(path: string): Promise<T> {
+  const response = await fetch(path)
+  if (!response.ok) throw new Error(response.status === 404 ? 'Scheda non trovata.' : `Errore del server (${response.status})`)
+  return (await response.json()) as T
+}
+
+/** Reads the routine and last time's sets afresh (a cached answer would prefill old numbers), then starts. */
+function Start({ routineId }: { routineId: string }) {
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    let cancelled = false
+    Promise.all([
+      get<RoutineEdit>(`/api/routines/${encodeURIComponent(routineId)}`),
+      get<ExerciseTemplate[]>('/api/exercise-templates'),
+      get<LastSets[]>('/api/last-sets'),
+    ]).then(([routine, templates, lastSets]) => {
+      if (cancelled || readActive()) return
+      if (!saveActive(startWorkout(routine, templates, lastSets, crypto.randomUUID()))) setError(NOT_SAVED)
+    }).catch((e: unknown) => {
+      if (!cancelled) setError(e instanceof TypeError || !(e instanceof Error) ? 'Il backend non risponde: controlla la connessione e riprova.' : e.message)
+    })
+    return () => { cancelled = true }
+  }, [routineId])
+  return error ? <p className="state state-error" role="alert">{error}</p> : <p className="state" role="status">Preparo l&apos;allenamento…</p>
+}
+
+export function LiveWorkoutPage() {
+  const { routineId = '' } = useParams()
+  const active = useActiveWorkout()
+  const shown = useRef(false) // once a workout was on screen, its disappearing (ended here or in another tab) starts nothing
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    // Opened with nothing ticked: make it again, with today's numbers.
+    const kept = readActive()
+    if (kept && !isUnderWay(kept)) saveActive(null)
+    setReady(true)
+  }, [])
+  if (!ready) return null
+  if (!active) {
+    if (!shown.current) return <Start routineId={routineId} />
+    return (
+      <>
+        <p className="state" role="status">Questo allenamento è stato chiuso.</p>
+        <Link className="btn" to="/">Torna a Oggi</Link>
+      </>
+    )
+  }
+  if (active.routineId !== routineId) {
+    return (
+      <>
+        <PageTitle title="Allenamento in corso" subtitle={`Hai già iniziato «${active.title}»`} />
+        <Link className="btn" to={`/allenati/${active.routineId}`}>Riprendi</Link>
+        <ConfirmAction label="Scartalo e inizia questo" icon={Trash2} confirm="Sì, scartalo" action={() => { saveActive(null) }}
+          question={`Butto via «${active.title}». Non si può recuperare.`} />
+      </>
+    )
+  }
+  shown.current = true
+  return <Live key={active.id} workout={active} />
+}

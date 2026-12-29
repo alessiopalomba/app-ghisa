@@ -1,10 +1,10 @@
-import { Archive, EyeOff, Folder, Pencil, RefreshCw, Sparkles } from 'lucide-react'
+import { Archive, EyeOff, Folder, Pencil, Play, RefreshCw, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Empty, Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { formatRest } from '../lib/format'
-import { groupByFolder } from '../lib/routineFolders'
+import { activeRoutines, groupByFolder } from '../lib/routineFolders'
 import type { Plan, RoutineArchiveEntry, RoutineFolder, RoutinePlan } from '../lib/types'
 import { useApi } from '../lib/useApi'
 import { ArchiveAction } from '../components/ArchiveAction'
@@ -51,10 +51,8 @@ export function RoutinesPage() {
   const inAPhase = new Set(plan.status === 'ok' ? plan.data.phases.flatMap((p) => p.routineIds) : [])
   const followed = new Set(open?.routineIds ?? [])
   const visibleNow = (r: RoutinePlan) => plan.status !== 'ok' || followed.has(r.id) || !inAPhase.has(r.id)
-  const archived = new Set(archive.status === 'ok' && Array.isArray(archive.data) ? archive.data.filter((a) => a.movedOnHevy || a.hiddenInGhisa).map((a) => a.routineId) : [])
-  // A routine in Hevy's Archivio folder stays out of the active list even if its copy in Ghisa was deleted.
-  const archiveFolders = new Set(known.filter((f) => f.title?.toLowerCase() === 'archivio').map((f) => f.id))
-  const visible = (r: RoutinePlan) => !archived.has(r.id) && !(r.folderId != null && archiveFolders.has(r.folderId)) && visibleNow(r)
+  const entries = archive.status === 'ok' && Array.isArray(archive.data) ? archive.data : []
+  const visible = (all: RoutinePlan[]) => activeRoutines(all, known, entries).filter(visibleNow)
   return (
     <>
       <PageTitle title="Schede" subtitle="Le tue routine come sono ora su Hevy: modificale da qui e cambiano anche lì" />
@@ -66,9 +64,9 @@ export function RoutinesPage() {
       </div>
       {open && <p className="mute">Piano «{plan.status === 'ok' ? plan.data.name : ''}»: ti mostro le schede della fase «{open.name}». Le altre fasi sono in Piano.</p>}
       <Loaded state={routines}>
-        {(all) => all.filter(visible).length === 0 ? <Empty>Nessuna scheda attiva. Quelle archiviate sono nell&apos;Archivio.</Empty> : (
+        {(all) => visible(all).length === 0 ? <Empty>Nessuna scheda attiva. Quelle archiviate sono nell&apos;Archivio.</Empty> : (
           <>
-            {groupByFolder(all.filter(visible), known).map((group) => (
+            {groupByFolder(visible(all), known).map((group) => (
               <section key={group.key} className="stack folder-group" aria-label={group.title}>
                 <h2 className="folder-title"><Folder size={20} aria-hidden="true" />{group.title}
                   <span className="mute">{group.routines.length === 1 ? '1 scheda' : `${group.routines.length} schede`}</span></h2>
@@ -79,6 +77,7 @@ export function RoutinesPage() {
               <Panel key={routine.id} title={routine.title ?? 'Senza nome'}
                 actions={(
                   <>
+                    <Link className="btn" to={`/allenati/${routine.id}`}><Play size={16} aria-hidden="true" />Inizia</Link>
                     <Link className="btn btn-ghost" to={`/schede/${routine.id}/modifica`}><Pencil size={16} aria-hidden="true" />Modifica</Link>
                     <ConfirmAction method="POST" path={`/api/routines/${routine.id}/hide`} icon={EyeOff} label="Nascondi" onDone={() => setReload((n) => n + 1)}
                       question={`Nascondo «${routine.title ?? 'Senza nome'}» da Ghisa e ne tengo una copia nell'archivio. Su Hevy la scheda resta dov'è; dall'archivio la fai riapparire.`}

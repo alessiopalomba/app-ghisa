@@ -2,6 +2,7 @@ import { Info, TrendingUp, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Empty, Kpi, Loaded, PageTitle } from '../components/ui'
 import { PhaseDueBanner } from '../components/PhaseDueBanner'
+import { ResumeCard } from '../components/ResumeCard'
 import { TodayCard } from '../components/TodayCard'
 import { WeekStrip } from '../components/WeekStrip'
 import { CoachPanel } from './CoachPanel'
@@ -35,6 +36,7 @@ export function SummaryPage() {
     <>
       <PageTitle title="Oggi" subtitle="A che punto sei e cosa guardare" />
       <PhaseDueBanner />
+      <ResumeCard />
       <TodayCard />
       <WeekStrip />
       <Loaded state={summary}>

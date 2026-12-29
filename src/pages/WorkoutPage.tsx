@@ -1,4 +1,6 @@
-import { Link, useParams } from 'react-router-dom'
+import { Trash2 } from 'lucide-react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { ConfirmAction } from '../components/ConfirmAction'
 import { Kpi, Loaded, PageTitle, Panel } from '../components/ui'
 import { formatDate, formatDuration, formatSet, formatVolume } from '../lib/format'
 import { setTypeLabel } from '../lib/labels'
@@ -20,6 +22,7 @@ export function groupByExercise(sets: SetItem[]): { index: number; title: string
 
 export function WorkoutPage() {
   const { id } = useParams()
+  const navigate = useNavigate()
   const detail = useApi<WorkoutDetail>(`/api/workouts/${id}`)
   return (
     <Loaded state={detail}>
@@ -50,6 +53,10 @@ export function WorkoutPage() {
               </table>
             </Panel>
           ))}
+          {summary.source === 'GHISA' && (
+            <ConfirmAction method="DELETE" path={`/api/workouts/${summary.id}`} icon={Trash2} label="Cancella" confirm="Sì, cancella"
+              question="Cancello questo allenamento da Ghisa. Non si può recuperare." onDone={() => navigate('/allenamenti', { replace: true })} />
+          )}
         </>
       )}
     </Loaded>

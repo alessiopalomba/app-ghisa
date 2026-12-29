@@ -1,0 +1,183 @@
+import { act, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { App } from '../App'
+import { AuthGate, LogoutButton } from '../components/AuthGate'
+import { sendWorkouts } from '../lib/sendWorkouts'
+import { clearApiCache } from '../lib/useApi'
+import { clearWorkouts, readActive, readOutbox, saveActive, saveOutbox } from '../lib/workoutStore'
+
+const set = { type: 'normal', weightKg: 40, reps: 8, repRangeStart: null, repRangeEnd: null, distanceMeters: null, durationSeconds: null, customMetric: null }
+const routine = { id: 'r-1', title: 'Spinta', updatedAt: '', exercises: [{ templateId: 'T1', title: 'Bench Press', supersetId: null, restSeconds: 90, notes: [], sets: [set, set] }] }
+const answers: Record<string, unknown> = {
+  '/api/routines/r-1': routine,
+  '/api/exercise-templates': [{ id: 'T1', title: 'Bench Press', type: 'weight_reps' }],
+  '/api/last-sets': [],
+  '/api/me': { login: true, email: 'a@example.com', name: 'A', role: 'USER' },
+}
+
+/** `put` is the status of PUT /api/workouts; null means no network. */
+function backend(put: number | null = 200) {
+  const fake = vi.fn((url: string, init?: RequestInit) => {
+    if (init?.method === 'PUT') {
+      return put == null ? Promise.reject(new TypeError('offline')) : Promise.resolve(new Response(JSON.stringify(put === 200 ? {} : { message: 'Rifiutato.' }), { status: put }))
+    }
+    return Promise.resolve(new Response(JSON.stringify(answers[url] ?? []), { status: 200 }))
+  })
+  vi.stubGlobal('fetch', fake)
+  return fake
+}
+const puts = (fake: ReturnType<typeof backend>) => fake.mock.calls.filter(([, init]) => init?.method === 'PUT')
+const open = (path = '/allenati/r-1') => render(<MemoryRouter initialEntries={[path]}><AuthGate><App /></AuthGate></MemoryRouter>)
+const queue = (id: string) => saveOutbox([{ id, owner: 'a@example.com', body: { title: 'Spinta', routineId: 'r-1', startTime: '2026-12-29T18:00:00Z', endTime: '2026-12-29T19:00:00Z', sets: [] } }])
+
+afterEach(() => { clearWorkouts(); vi.unstubAllGlobals() })
+
+describe('workout screen', () => {
+  it('records a set with one tap and finds it again after a reload', async () => {
+    backend()
+    const first = open()
+    await userEvent.click(await screen.findByRole('button', { name: 'Serie 1 fatta' }))
+    const weight = screen.getByRole('textbox', { name: 'Serie 2: peso (kg)' })
+    await userEvent.clear(weight)
+    await userEvent.type(weight, '42,5')
+    first.unmount()
+
+    open()
+    expect(await screen.findByRole('button', { name: 'Serie 1 fatta' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('textbox', { name: 'Serie 2: peso (kg)' })).toHaveValue('42,5')
+    expect(readActive()!.exercises[0].sets[1].weightKg).toBe(42.5)
+  })
+
+  it('without network keeps the finished workout and sends it once when it can', async () => {
+    backend(null)
+    open()
+    await userEvent.click(await screen.findByRole('button', { name: 'Serie 1 fatta' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Termina' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sì, termina' }))
+    expect(await screen.findByText('Allenamento salvato sul telefono, da inviare.')).toBeInTheDocument()
+    expect(readActive()).toBeNull()
+    expect(readOutbox()[0].body.sets).toHaveLength(1)
+
+    const fake = backend()
+    await act(async () => { await Promise.all([sendWorkouts(), sendWorkouts()]) })
+    expect(puts(fake)).toHaveLength(1)
+    expect(puts(fake)[0][0]).toMatch(/^\/api\/workouts\/[0-9a-f-]{36}$/)
+    expect(readOutbox()).toEqual([])
+  })
+
+  it('asks to log in on a 401, without reloading or losing the workout', async () => {
+    queue('id-401')
+    backend(401)
+    open('/nessuna')
+    expect(await screen.findByRole('link', { name: 'Accedi con Google' })).toHaveAttribute('href', '/api/auth/google')
+    expect(readOutbox()).toHaveLength(1)
+  })
+
+  it('does not retry a refused workout, and keeps it', async () => {
+    queue('id-400')
+    const fake = backend(400)
+    open('/nessuna')
+    expect(await screen.findByText(/Rifiutato\./)).toBeInTheDocument()
+    await act(async () => { await sendWorkouts() })
+    expect(puts(fake)).toHaveLength(1)
+    expect(readOutbox()[0].error).toBe('Rifiutato.')
+  })
+
+  it('does not send a workout finished by another account', async () => {
+    queue('id-other')
+    saveOutbox(readOutbox().map((p) => ({ ...p, owner: 'b@example.com' })))
+    const fake = backend()
+    await sendWorkouts()
+    expect(puts(fake)).toHaveLength(0)
+    expect(readOutbox()).toHaveLength(1)
+  })
+
+  it('makes a workout with nothing ticked again when it is reopened', async () => {
+    backend()
+    const first = open()
+    await screen.findByRole('button', { name: 'Serie 1 fatta' })
+    const old = readActive()!.id
+    first.unmount()
+    open()
+    await waitFor(() => expect(readActive()?.id).not.toBe(old))
+    await waitFor(() => expect(readActive()).not.toBeNull())
+  })
+
+  it('does not start another workout when this one is closed in another tab', async () => {
+    const fake = backend()
+    open()
+    await userEvent.click(await screen.findByRole('button', { name: 'Serie 1 fatta' }))
+    const before = fake.mock.calls.length
+    act(() => { saveActive(null) })
+    expect(await screen.findByText('Questo allenamento è stato chiuso.')).toBeInTheDocument()
+    expect(fake.mock.calls.slice(before).some(([url]) => url === '/api/last-sets')).toBe(false)
+    expect(readActive()).toBeNull()
+  })
+
+  it('sends the ones behind a workout the server keeps failing on', async () => {
+    queue('id-500')
+    saveOutbox([...readOutbox(), { ...readOutbox()[0], id: 'id-ok' }])
+    vi.stubGlobal('fetch', vi.fn((url: string) => Promise.resolve(new Response(JSON.stringify(answers['/api/me']), { status: url.endsWith('id-500') ? 500 : 200 }))))
+    await sendWorkouts()
+    expect(readOutbox().map((p) => p.id)).toEqual(['id-500'])
+  })
+
+  it('keeps a value it cannot read on screen, says why and does not let it be ticked', async () => {
+    backend()
+    const first = open()
+    await userEvent.click(await screen.findByRole('button', { name: 'Serie 1 fatta' }))
+    const weight = screen.getByRole('textbox', { name: 'Serie 2: peso (kg)' })
+    await userEvent.clear(weight)
+    await userEvent.type(weight, '1.000,5')
+    await userEvent.tab()
+    expect(weight).toHaveValue('1.000,5')
+    expect(screen.getByRole('alert')).toHaveTextContent('Serie 2, peso (kg): scrivi un numero da 0 a 1000')
+    expect(screen.getByRole('button', { name: 'Serie 2 fatta' })).toBeDisabled()
+    first.unmount()
+    open()
+    expect(await screen.findByRole('textbox', { name: 'Serie 2: peso (kg)' })).toHaveValue('1.000,5')
+  })
+
+  it('asks before discarding', async () => {
+    backend()
+    open()
+    await userEvent.click(await screen.findByRole('button', { name: 'Scarta allenamento' }))
+    expect(readActive()).not.toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Sì, scartalo' }))
+    expect(readActive()).toBeNull()
+  })
+
+  it('warns before a logout that would lose a workout', async () => {
+    queue('id-logout')
+    const fake = backend()
+    const confirm = vi.fn(() => false)
+    vi.stubGlobal('confirm', confirm)
+    render(<AuthGate><LogoutButton /></AuthGate>)
+    await userEvent.click(await screen.findByRole('button', { name: /Esci/ }))
+    expect(confirm).toHaveBeenCalled()
+    await waitFor(() => expect(fake.mock.calls.some(([url]) => url === '/api/logout')).toBe(false))
+    expect(readOutbox()).toHaveLength(1)
+  })
+})
+
+describe('deleting a workout', () => {
+  it('is offered only for workouts of Ghisa', async () => {
+    const summary = (source: string) => ({ id: 'w-1', title: 'Spinta', startTime: '2026-12-29T18:00:00Z', durationMinutes: 60, exercises: 0, sets: 0, volumeKg: 0, source })
+    answers['/api/workouts/w-1'] = { summary: summary('HEVY'), sets: [] }
+    backend()
+    const hevy = open('/allenamenti/w-1')
+    expect(await screen.findByText('Durata')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cancella' })).toBeNull()
+    hevy.unmount()
+    clearApiCache()
+
+    answers['/api/workouts/w-1'] = { summary: summary('GHISA'), sets: [] }
+    const fake = backend()
+    open('/allenamenti/w-1')
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancella' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sì, cancella' }))
+    await waitFor(() => expect(fake.mock.calls.some(([url, init]) => url === '/api/workouts/w-1' && init?.method === 'DELETE')).toBe(true))
+  })
+})

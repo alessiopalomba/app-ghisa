@@ -1,0 +1,54 @@
+import { Trash2 } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { formatDate } from '../lib/format'
+import { mark, sendWorkouts, type SendResult } from '../lib/sendWorkouts'
+import { readOutbox, saveOutbox, useOutbox } from '../lib/workoutStore'
+import { ConfirmAction } from './ConfirmAction'
+
+const RETRY_MS = 30_000
+
+/** Sends what is queued (at start, when the network or the app comes back, every half minute) and says where it stands. */
+export function SendStatus() {
+  const outbox = useOutbox()
+  const waiting = outbox.filter((p) => !p.error).length
+  const [result, setResult] = useState<SendResult>({ sent: 0, needsLogin: false })
+  const send = useCallback(() => { void sendWorkouts().then(setResult) }, [])
+
+  useEffect(() => {
+    if (waiting === 0) return
+    send()
+    const visible = () => { if (document.visibilityState === 'visible') send() }
+    window.addEventListener('online', send)
+    document.addEventListener('visibilitychange', visible)
+    const timer = window.setInterval(send, RETRY_MS)
+    return () => {
+      window.removeEventListener('online', send)
+      document.removeEventListener('visibilitychange', visible)
+      window.clearInterval(timer)
+    }
+  }, [waiting, send])
+
+  return (
+    <>
+      {waiting > 0 && (
+        <div className="state send-status" role="status">
+          <p>{waiting === 1 ? 'Allenamento salvato sul telefono, da inviare.' : `${waiting} allenamenti salvati sul telefono, da inviare.`}</p>
+          {result.needsLogin ? (
+            <><p>La sessione è scaduta: accedi per inviare.</p><a className="btn" href="/api/auth/google">Accedi con Google</a></>
+          ) : (
+            <button className="btn btn-ghost" type="button" onClick={send}>Invia ora</button>
+          )}
+        </div>
+      )}
+      {waiting === 0 && result.sent > 0 && <p className="state state-ok" role="status">Allenamento inviato.</p>}
+      {outbox.filter((p) => p.error).map((item) => (
+        <div className="state state-error send-status" role="alert" key={item.id}>
+          <p>Non inviato: «{item.body.title}» del {formatDate(item.body.startTime)}. {item.error} Resta salvato sul telefono.</p>
+          <button className="btn btn-ghost" type="button" onClick={() => { mark(item, undefined) }}>Riprova</button>
+          <ConfirmAction label="Elimina" icon={Trash2} confirm="Sì, eliminalo" question="Lo elimino dal telefono. Non si può recuperare."
+            action={() => { saveOutbox(readOutbox().filter((p) => p.id !== item.id)) }} />
+        </div>
+      ))}
+    </>
+  )
+}
