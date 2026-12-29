@@ -1,15 +1,18 @@
-import { Check, Flag, Trash2 } from 'lucide-react'
+import { Check, Flag, Plus, Repeat, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ConfirmAction } from '../components/ConfirmAction'
+import { AddExercise } from './AddExercise'
 import { useMe } from '../components/AuthGate'
 import { ExerciseName } from '../components/ExerciseName'
-import { PageTitle, Panel } from '../components/ui'
+import { RestTimer } from '../components/RestTimer'
+import { Loaded, PageTitle, Panel } from '../components/ui'
 import { formatNumber } from '../lib/format'
 import { SET_TYPES, fieldsFor } from '../lib/routineEdit'
-import { HttpError, load } from '../lib/useApi'
+import { HttpError, load, useApi } from '../lib/useApi'
+import { useWakeLock } from '../lib/useWakeLock'
 import type { ExerciseTemplate, LastSets, RoutineEdit } from '../lib/types'
-import { changeSet, countSets, isInvalid, readValue, startOf, startWorkout, withQueued, type LiveSet, type LiveWorkout, type Values } from '../lib/workout'
+import { addExercise, addLiveSet, changeSet, countSets, isInvalid, readValue, removeExercise, replaceExercise, startOf, startWorkout, withQueued, type LiveExercise, type LiveSet, type LiveWorkout, type Values } from '../lib/workout'
 import { finishWorkout, isUnderWay, readActive, readOutbox, saveActive, useActiveWorkout } from '../lib/workoutStore'
 
 const NOT_SAVED = 'Il telefono non riesce a salvare: libera spazio o esci dalla navigazione privata.'
@@ -35,7 +38,7 @@ function SetLine({ number, set, kind, onChange }: { number: number; set: LiveSet
     <li className="live-set" data-done={done || undefined}>
       <p className="live-before">
         <strong>{name}</strong>{set.type !== 'normal' && ` · ${SET_TYPES[set.type] ?? set.type}`}
-        <span className="mute">{set.previous ? `prima ${previousText(set.previous)}` : 'mai fatta'}</span>
+        <span className="mute">{set.previous ? `prima ${previousText(set.previous)}` : 'nessun precedente'}</span>
       </p>
       <div className="live-values">
         {FIELDS.filter(({ field }) => shown[field]).map(({ key, unit, label, mode }) => (
@@ -63,10 +66,65 @@ function SetLine({ number, set, kind, onChange }: { number: number; set: LiveSet
   )
 }
 
+/** The catalogue, to add an exercise or to take the place of one. */
+function Picker({ label, action, onPick }: { label: string; action: string; onPick: (template: ExerciseTemplate, lastSets: LastSets[]) => void }) {
+  const owner = useMe()?.email ?? null
+  const templates = useApi<ExerciseTemplate[]>('/api/exercise-templates')
+  const lastSets = useApi<LastSets[]>('/api/last-sets')
+  return (
+    <Loaded state={templates}>
+      {(list) => (
+        <AddExercise templates={list} label={label} action={action} onAdd={(template) => onPick(template,
+          withQueued(lastSets.status === 'ok' ? lastSets.data : [], readOutbox().filter((p) => p.owner === owner).map((p) => p.body)))} />
+      )}
+    </Loaded>
+  )
+}
+
+/** Under each exercise: one more set, another exercise in its place, or none. Ticked sets are lost only after a yes. */
+function ExerciseActions({ exercise, onAddSet, onReplace, onRemove }: {
+  exercise: LiveExercise; onAddSet: () => void
+  onReplace: (template: ExerciseTemplate, lastSets: LastSets[]) => void; onRemove: () => void
+}) {
+  const [step, setStep] = useState<'idle' | 'askReplace' | 'replace' | 'askRemove'>('idle')
+  const ticked = exercise.sets.some((s) => s.completedAt)
+  if (step === 'askReplace' || step === 'askRemove') {
+    return (
+      <div className="live-ask">
+        <p className="state" role="status">Le serie spuntate di questo esercizio verranno tolte.</p>
+        <div className="form-actions">
+          <button className="btn btn-danger" type="button" onClick={() => (step === 'askRemove' ? onRemove() : setStep('replace'))}>
+            {step === 'askRemove' ? 'Sì, toglilo' : 'Sì, sostituiscilo'}
+          </button>
+          <button className="btn btn-ghost" type="button" onClick={() => setStep('idle')}>Annulla</button>
+        </div>
+      </div>
+    )
+  }
+  return (
+    <>
+      <div className="live-actions">
+        <button className="btn btn-ghost" type="button" onClick={onAddSet}><Plus size={16} aria-hidden="true" />Serie</button>
+        <button className="btn btn-ghost" type="button" aria-expanded={step === 'replace'}
+          onClick={() => setStep(step === 'replace' ? 'idle' : ticked ? 'askReplace' : 'replace')}>
+          <Repeat size={16} aria-hidden="true" />Sostituisci
+        </button>
+        <button className="btn btn-ghost" type="button" onClick={() => (ticked ? setStep('askRemove') : onRemove())}>
+          <Trash2 size={16} aria-hidden="true" />Togli
+        </button>
+      </div>
+      {step === 'replace' && <Picker label="Sostituisci con" action="Scegli" onPick={onReplace} />}
+    </>
+  )
+}
+
 function Live({ workout }: { workout: LiveWorkout }) {
   const navigate = useNavigate()
   const owner = useMe()?.email ?? null
   const [failed, setFailed] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const keep = (next: LiveWorkout) => setFailed(!saveActive(next))
+  useWakeLock()
   const { done, total } = countSets(workout)
   const leave = () => navigate('/', { replace: true })
   const finish = () => {
@@ -81,15 +139,25 @@ function Live({ workout }: { workout: LiveWorkout }) {
       <PageTitle title={workout.title} subtitle={`${started}${done} di ${total} serie`} />
       {failed && <p className="state state-error" role="alert">{NOT_SAVED}</p>}
       {workout.exercises.map((exercise, i) => (
-        <Panel key={i} title={<ExerciseName title={exercise.title} />}>
+        <Panel key={exercise.key} title={<ExerciseName title={exercise.title} />}>
           <ul className="live-sets">
             {exercise.sets.map((set, j) => (
               <SetLine key={j} number={j + 1} set={set} kind={exercise.kind}
-                onChange={(changes) => setFailed(!saveActive(changeSet(workout, i, j, changes)))} />
+                onChange={(changes) => keep(changeSet(workout, i, j, changes))} />
             ))}
           </ul>
+          <ExerciseActions exercise={exercise} onAddSet={() => keep(addLiveSet(workout, i))} onRemove={() => keep(removeExercise(workout, i))}
+            onReplace={(template, lastSets) => keep(replaceExercise(workout, i, template, lastSets))} />
         </Panel>
       ))}
+      <button className="btn btn-ghost" type="button" aria-expanded={adding} onClick={() => setAdding(!adding)}>
+        <Plus size={16} aria-hidden="true" />Aggiungi esercizio
+      </button>
+      {adding && (
+        <Panel>
+          <Picker label="Aggiungi un esercizio" action="Aggiungi" onPick={(template, lastSets) => { keep(addExercise(workout, template, lastSets)); setAdding(false) }} />
+        </Panel>
+      )}
       {done === 0 && <p className="mute">Spunta almeno una serie per terminare.</p>}
       {wrong && <p className="state state-error">Correggi i valori segnalati prima di terminare.</p>}
       {done > 0 && done < total && !wrong ? (
@@ -100,6 +168,7 @@ function Live({ workout }: { workout: LiveWorkout }) {
       )}
       <ConfirmAction label="Scarta allenamento" icon={Trash2} confirm="Sì, scartalo" question="Butto via questo allenamento. Non si può recuperare."
         action={() => { saveActive(null); leave() }} />
+      {workout.restUntil != null && <RestTimer until={workout.restUntil} onChange={(restUntil) => keep({ ...workout, restUntil })} />}
     </>
   )
 }

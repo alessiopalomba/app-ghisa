@@ -73,8 +73,8 @@ export function finishWorkout(workout: LiveWorkout, owner: string | null, now: D
   return queued
 }
 
-/** With nothing ticked there is nothing to lose: the workout is made again the next time it is opened. */
-export const isUnderWay = (workout: LiveWorkout | null): workout is LiveWorkout => workout != null && countSets(workout).done > 0
+/** With nothing ticked or changed there is nothing to lose: the workout is made again the next time it is opened. */
+export const isUnderWay = (workout: LiveWorkout | null): workout is LiveWorkout => workout != null && (countSets(workout).done > 0 || !!workout.edited)
 
 export const hasUnsent = () => isUnderWay(readActive()) || readOutbox().length > 0
 
