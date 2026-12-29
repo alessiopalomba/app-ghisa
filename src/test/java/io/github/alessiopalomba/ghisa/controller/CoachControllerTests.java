@@ -115,6 +115,22 @@ class CoachControllerTests {
     }
 
     @Test
+    void theContextIncludesTheWorkoutsRecordedInGhisa() throws Exception {
+        jdbc.sql("DELETE FROM workout").update();
+        jdbc.sql("""
+                INSERT INTO workout (user_id, id, title, start_time, end_time)
+                VALUES (?, gen_random_uuid(), 'Nata in Ghisa', now() - interval '1 hour', now())
+                """).param(java.util.UUID.fromString("00000000-0000-0000-0000-000000000001")).update();
+        try {
+            send("POST", "/api/chat", "{\"messages\": [{\"role\": \"user\", \"content\": \"ciao\"}]}", "application/json");
+
+            assertThat(runner.stdins.getLast()).contains("Nata in Ghisa");
+        } finally {
+            jdbc.sql("DELETE FROM workout").update();
+        }
+    }
+
+    @Test
     void chatRefusesABadConversationWithoutCallingClaude() throws Exception {
         assertThat(send("POST", "/api/chat", "{\"messages\": []}", "application/json").statusCode()).isEqualTo(400);
         assertThat(send("POST", "/api/chat", "{\"messages\": [{\"role\": \"system\", \"content\": \"x\"}]}", "application/json")

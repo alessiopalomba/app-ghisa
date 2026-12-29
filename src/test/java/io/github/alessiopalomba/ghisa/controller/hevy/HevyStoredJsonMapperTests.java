@@ -39,9 +39,9 @@ class HevyStoredJsonMapperTests {
         assertThat(workout.endTime()).isEqualTo(Instant.parse("2026-10-01T18:05:00Z"));
         assertThat(workout.sets()).hasSize(3);
         assertThat(workout.sets().get(1)).isEqualTo(
-                new SetDto(0, "t-bench", "Bench Press", 1, "normal", 80.5, 5, null, null, 8.5));
+                new SetDto(0, "t-bench", "Bench Press", 1, "normal", 80.5, 5, null, null, 8.5, null));
         assertThat(workout.sets().get(2)).isEqualTo(
-                new SetDto(1, "t-plank", "Plank", 0, "normal", null, null, 45, 2.0, null));
+                new SetDto(1, "t-plank", "Plank", 0, "normal", null, null, 45, 2.0, null, null));
     }
 
     @Test

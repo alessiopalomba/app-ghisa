@@ -6,6 +6,7 @@ import io.github.alessiopalomba.ghisa.model.dto.ExerciseDetailDto;
 import io.github.alessiopalomba.ghisa.model.dto.ExercisePointDto;
 import io.github.alessiopalomba.ghisa.model.dto.ExerciseSummaryDto;
 import io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto;
+import io.github.alessiopalomba.ghisa.model.dto.LastSetsDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineDetailsDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineExerciseDto;
 import io.github.alessiopalomba.ghisa.model.dto.SetDto;
@@ -13,6 +14,7 @@ import io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailsDto;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -55,6 +57,17 @@ public class ExerciseMetricsService {
                 .map(RoutineExerciseDto::restSeconds).filter(Objects::nonNull).findFirst().orElse(null);
         return new ExerciseDetailDto(summary(templateId, history, titleOf(templateId, workouts, byId),
                 byId.get(templateId)), history, plannedRest);
+    }
+
+    /** For each exercise, its sets in the latest workout that has it, whatever the routine. Latest done first. */
+    public List<LastSetsDto> lastSets(List<WorkoutDetailsDto> workouts) {
+        Map<String, LastSetsDto> byTemplate = new LinkedHashMap<>();
+        workouts.stream().sorted(Comparator.comparing(WorkoutDetailsDto::startTime).reversed()).forEach(workout ->
+                workout.sets().stream().filter(s -> s.templateId() != null)
+                        .collect(Collectors.groupingBy(SetDto::templateId, LinkedHashMap::new, Collectors.toList()))
+                        .forEach((templateId, sets) -> byTemplate.putIfAbsent(templateId,
+                                new LastSetsDto(templateId, workout.id(), workout.startTime(), sets))));
+        return List.copyOf(byTemplate.values());
     }
 
     private static Map<String, ExerciseTemplateDto> templatesById(List<ExerciseTemplateDto> templates) {

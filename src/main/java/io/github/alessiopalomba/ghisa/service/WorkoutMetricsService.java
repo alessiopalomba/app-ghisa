@@ -64,7 +64,7 @@ public class WorkoutMetricsService {
         long exercises = workout.sets().stream().map(SetDto::exerciseIndex).distinct().count();
         return new WorkoutSummaryDto(workout.id(), workout.title(), workout.routineId(), workout.startTime(),
                 workout.endTime(), minutes, (int) exercises, workout.sets().size(),
-                workout.sets().stream().mapToDouble(SetMetrics::volumeKg).sum());
+                workout.sets().stream().mapToDouble(SetMetrics::volumeKg).sum(), workout.source());
     }
 
     /** Every week from the first to the last workout, including the empty ones, oldest first. */

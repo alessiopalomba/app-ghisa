@@ -54,6 +54,7 @@ public class CoachController {
 
     private final StoredDataService storedData;
     private final HevyStoredDataReader reader;
+    private final AllWorkouts allWorkouts;
     private final InjuryService injuries;
     private final PlanService plans;
     private final ProfileService profiles;
@@ -66,13 +67,14 @@ public class CoachController {
     private final Clock clock;
     private final ZoneId zone;
 
-    public CoachController(StoredDataService storedData, HevyStoredDataReader reader, InjuryService injuries, PlanService plans,
+    public CoachController(StoredDataService storedData, HevyStoredDataReader reader, AllWorkouts allWorkouts, InjuryService injuries, PlanService plans,
             ProfileService profiles, CoachNoteService notes, ConversationService conversations,
             ChatContextService contextService, CoachPromptService prompts, ClaudeCodeApiController claude,
             AdviceMemo advices, Clock clock,
             GhisaProperties properties) {
         this.storedData = storedData;
         this.reader = reader;
+        this.allWorkouts = allWorkouts;
         this.injuries = injuries;
         this.plans = plans;
         this.profiles = profiles;
@@ -141,7 +143,7 @@ public class CoachController {
 
     private CoachDataDto data() {
         List<String> routines = storedData.resourceJson(HevyResourceKind.ROUTINE);
-        return new CoachDataDto(reader.workouts(storedData.workoutJson()),
+        return new CoachDataDto(allWorkouts.list(),
                 reader.exerciseTemplates(storedData.resourceJson(HevyResourceKind.EXERCISE_TEMPLATE)),
                 reader.routines(routines), routines.stream().map(reader::routineForEdit).toList(), plans.active().orElse(null),
                 reader.bodyMeasurements(storedData.resourceJson(HevyResourceKind.BODY_MEASUREMENT)), injuries.list(),

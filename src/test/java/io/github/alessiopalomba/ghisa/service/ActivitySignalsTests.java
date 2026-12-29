@@ -21,7 +21,8 @@ class ActivitySignalsTests {
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 23);
 
     private static WorkoutDetailsDto workout(String day, String routineId) {
-        return new WorkoutDetailsDto(day, "T", routineId, Instant.parse(day + "T12:00:00Z"), null, List.of());
+        return new WorkoutDetailsDto(day, "T", routineId, Instant.parse(day + "T12:00:00Z"), null, List.of(),
+                io.github.alessiopalomba.ghisa.model.WorkoutSource.HEVY);
     }
 
     private static List<WorkoutDetailsDto> workouts(String... days) {

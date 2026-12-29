@@ -218,6 +218,7 @@
                                 <param>io.github.alessiopalomba.ghisa.config.*Tests</param>
                                 <param>io.github.alessiopalomba.ghisa.controller.HevySyncIntegrationTests</param>
                                 <param>io.github.alessiopalomba.ghisa.controller.MetricsControllerTests</param>
+                                <param>io.github.alessiopalomba.ghisa.controller.WorkoutControllerTests</param>
                                 <param>io.github.alessiopalomba.ghisa.controller.InjuryControllerTests</param>
                                 <param>io.github.alessiopalomba.ghisa.controller.CoachControllerTests</param>
                                 <param>io.github.alessiopalomba.ghisa.controller.PlanControllerTests</param>

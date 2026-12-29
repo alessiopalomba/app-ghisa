@@ -22,8 +22,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Read-only REST over the metrics (ADR 0015). Reads the stored Hevy JSON through the services, turns it into
- * our DTOs with {@link HevyStoredDataReader} and hands it to the metrics services. Never calls Hevy.
+ * Read-only REST over the metrics (ADR 0015). Takes the workouts from {@link AllWorkouts} and the rest of the stored
+ * Hevy JSON through {@link HevyStoredDataReader}, and hands them to the metrics services. Never calls Hevy.
  */
 @RestController
 @RequestMapping("/api")
@@ -31,15 +31,17 @@ public class MetricsController {
 
     private final StoredDataService storedData;
     private final HevyStoredDataReader reader;
+    private final AllWorkouts allWorkouts;
     private final WorkoutMetricsService workoutMetrics;
     private final ExerciseMetricsService exerciseMetrics;
     private final MuscleMetricsService muscleMetrics;
 
     public MetricsController(StoredDataService storedData, HevyStoredDataReader reader,
-            WorkoutMetricsService workoutMetrics, ExerciseMetricsService exerciseMetrics,
+            AllWorkouts allWorkouts, WorkoutMetricsService workoutMetrics, ExerciseMetricsService exerciseMetrics,
             MuscleMetricsService muscleMetrics) {
         this.storedData = storedData;
         this.reader = reader;
+        this.allWorkouts = allWorkouts;
         this.workoutMetrics = workoutMetrics;
         this.exerciseMetrics = exerciseMetrics;
         this.muscleMetrics = muscleMetrics;
@@ -47,32 +49,32 @@ public class MetricsController {
 
     @GetMapping("/overview")
     public OverviewDto overview() {
-        return workoutMetrics.overview(reader.workouts(storedData.workoutJson()));
+        return workoutMetrics.overview(allWorkouts.list());
     }
 
     @GetMapping("/workouts")
     public List<WorkoutSummaryDto> workouts() {
-        return workoutMetrics.summaries(reader.workouts(storedData.workoutJson()));
+        return workoutMetrics.summaries(allWorkouts.list());
     }
 
     @GetMapping("/workouts/{id}")
     public WorkoutDetailDto workout(@PathVariable String id) {
-        return workoutMetrics.detail(reader.workouts(storedData.workoutJson()), id);
+        return workoutMetrics.detail(allWorkouts.list(), id);
     }
 
     @GetMapping("/exercises")
     public List<ExerciseSummaryDto> exercises() {
-        return exerciseMetrics.summaries(reader.workouts(storedData.workoutJson()), templates());
+        return exerciseMetrics.summaries(allWorkouts.list(), templates());
     }
 
     @GetMapping("/exercises/{templateId}")
     public ExerciseDetailDto exercise(@PathVariable String templateId) {
-        return exerciseMetrics.detail(templateId, reader.workouts(storedData.workoutJson()), templates(), routines());
+        return exerciseMetrics.detail(templateId, allWorkouts.list(), templates(), routines());
     }
 
     @GetMapping("/muscles")
     public List<MuscleVolumeDto> muscles() {
-        return muscleMetrics.weekly(reader.workouts(storedData.workoutJson()), templates());
+        return muscleMetrics.weekly(allWorkouts.list(), templates());
     }
 
     @GetMapping("/routines")
