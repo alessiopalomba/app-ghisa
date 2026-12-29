@@ -9,9 +9,11 @@ import { ArchivePage } from './pages/ArchivePage'
 import { ChatPage } from './pages/ChatPage'
 import { ExercisePage } from './pages/ExercisePage'
 import { ExercisesPage } from './pages/ExercisesPage'
+import { FoodPage } from './pages/FoodPage'
 import { MeasurementsPage } from './pages/MeasurementsPage'
 import { MusclesPage } from './pages/MusclesPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { NutritionGoalPage } from './pages/NutritionGoalPage'
 import { OwnRoutinePage } from './pages/OwnRoutinePage'
 import { LiveWorkoutPage } from './pages/LiveWorkoutPage'
 import { InjuriesPage } from './pages/InjuriesPage'
@@ -74,6 +76,8 @@ export function App() {
           <Route path="/schede/:id/modifica" element={<RoutineEditorPage />} />
           <Route path="/schede/mie/:id" element={<OwnRoutinePage />} />
           <Route path="/corpo" element={<MeasurementsPage />} />
+          <Route path="/cibo" element={<FoodPage />} />
+          <Route path="/cibo/obiettivo" element={<NutritionGoalPage />} />
           <Route path="/infortuni" element={<InjuriesPage />} />
           <Route path="/profilo" element={<ProfilePage />} />
           <Route path="/chiedi" element={<ChatPage />} />

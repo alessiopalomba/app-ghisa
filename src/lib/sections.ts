@@ -1,4 +1,4 @@
-import { CalendarRange, ClipboardList, Dumbbell, HeartPulse, LayoutDashboard, Ruler, Sparkles, Sun, UserRound, type LucideIcon } from 'lucide-react'
+import { CalendarRange, ClipboardList, Dumbbell, HeartPulse, LayoutDashboard, Ruler, Sparkles, Sun, UserRound, Utensils, type LucideIcon } from 'lucide-react'
 
 /** `also` lists the other pages that belong to the section (its sub-views): they light it up and swipe from it like the page itself. */
 export type Section = { to: string; label: string; icon: LucideIcon; also?: string[] }
@@ -18,6 +18,7 @@ export const SECTIONS: Section[] = [
   { to: '/piano', label: 'Piano', icon: CalendarRange },
   { to: '/schede', label: 'Schede', icon: ClipboardList },
   { to: '/corpo', label: 'Corpo', icon: Ruler },
+  { to: '/cibo', label: 'Cibo', icon: Utensils },
   { to: '/infortuni', label: 'Infortuni', icon: HeartPulse },
   { to: '/profilo', label: 'Profilo', icon: UserRound },
   { to: '/chiedi', label: 'Chiedi a Claude', icon: Sparkles },
@@ -27,7 +28,7 @@ const section = (to: string): Section => SECTIONS.find((s) => s.to === to)!
 
 /** The tab bar of the phone: four sections, plus "Altro" for the rest (iOS shows five tabs at most). */
 export const TABS: Section[] = [section('/'), section('/piano'), section('/schede'), { ...section('/chiedi'), label: 'Claude' }]
-export const MORE: Section[] = ['/panoramica', '/esercizi', '/corpo', '/infortuni', '/profilo'].map(section)
+export const MORE: Section[] = ['/panoramica', '/esercizi', '/corpo', '/cibo', '/infortuni', '/profilo'].map(section)
 
 /** The order a swipe walks through: the tabs first, then the sections behind "Altro". */
 const SWIPE_ORDER = [...TABS, ...MORE].map((s) => s.to)

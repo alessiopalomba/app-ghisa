@@ -3,7 +3,9 @@
 [![CI](https://github.com/alessiopalomba/app-ghisa-ui/actions/workflows/ci.yml/badge.svg)](https://github.com/alessiopalomba/app-ghisa-ui/actions/workflows/ci.yml) ![React 19](https://img.shields.io/badge/React%2019-61dafb) ![TypeScript](https://img.shields.io/badge/TypeScript-3178c6) ![Vite](https://img.shields.io/badge/Vite-646cff)
 
 Interfaccia web di app-ghisa (ADR 0015 del backend): React, TypeScript e Vite.
-Panoramica, allenamenti, esercizi, muscoli, piano, schede (con editor), misure del corpo, infortuni, profilo e chat con il coach.
+Panoramica, allenamenti, esercizi, muscoli, piano, schede (con editor), misure del corpo, diario alimentare, infortuni, profilo e chat con il coach.
+
+In Cibo il diario alimentare (ADR 0030 del backend): giorno contro obiettivo, inserimento rapido, pasti salvati. Senza rete quanto scritto resta sul telefono e si rimanda a mano.
 
 In Schede ci sono le schede di Ghisa (creare, modificare, eliminare, «Importa da Hevy»; ADR 0029 del backend) e quelle di Hevy non ancora importate.
 
