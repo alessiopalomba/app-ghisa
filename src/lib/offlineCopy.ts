@@ -1,0 +1,59 @@
+/**
+ * What the phone keeps to work without network (issue #61): the last answer of the few calls a workout needs, and who
+ * was using the app. All of it goes at logout.
+ */
+const PREFIX = 'ghisa.copy:'
+const KEPT = /^\/api\/(me|routines(\/[^/]+)?|exercise-templates|last-sets|routine-folders|routine-archive|plans\/active|workouts)$/
+
+export const isKept = (path: string) => KEPT.test(path)
+
+export function readCopy<T>(path: string): T | undefined {
+  try {
+    const text = localStorage.getItem(PREFIX + path)
+    return text == null ? undefined : (JSON.parse(text) as T)
+  } catch {
+    return undefined
+  }
+}
+
+export function keepCopy(path: string, data: unknown): void {
+  try {
+    localStorage.setItem(PREFIX + path, JSON.stringify(data))
+  } catch {
+    // No room: the app works, only not without network.
+  }
+}
+
+function forget(prefix: string): void {
+  try {
+    for (const key of Object.keys(localStorage)) if (key.startsWith(prefix)) localStorage.removeItem(key)
+  } catch {
+    // Storage blocked: nothing was kept.
+  }
+}
+
+export const dropCopy = (path: string) => forget(PREFIX + path)
+export const dropCopies = () => forget(PREFIX)
+
+/** At logout: everything about the user (copies, workouts, chat). The theme stays. */
+export function forgetPersonalData(): void {
+  forget('ghisa.')
+  try {
+    sessionStorage.clear()
+  } catch {
+    // Storage blocked.
+  }
+  void markWorkout(false)
+}
+
+/** Tells the service worker whether a workout is under way: it cannot read localStorage. */
+export async function markWorkout(underWay: boolean): Promise<void> {
+  if (typeof caches === 'undefined') return
+  try {
+    const flags = await caches.open('ghisa-flags')
+    if (underWay) await flags.put('/workout', new Response(''))
+    else await flags.delete('/workout')
+  } catch {
+    // Without the flag the page just comes from the network.
+  }
+}

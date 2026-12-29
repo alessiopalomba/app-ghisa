@@ -1,7 +1,12 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { dropCopies, dropCopy, isKept, keepCopy, readCopy } from './offlineCopy'
 
 /** The backend answered, but with an error: unlike a network failure, no hint about the backend being off. */
-class HttpError extends Error {}
+export class HttpError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message)
+  }
+}
 
 /** The message of a 404: lets a page treat "nothing there yet" as an answer, not a failure. */
 export const NOT_FOUND = 'Non trovato'
@@ -36,6 +41,34 @@ export function clearApiCache(): void {
   cache.clear()
 }
 
+/** How long to wait for a path whose copy is on the phone. */
+const SLOW_MS = 5000
+
+/**
+ * GET with the copy kept on the phone as the way out, only when the backend cannot be reached (no network, or the proxy
+ * in front answering 5xx). An answer of the backend, a 401 above all, always wins and drops the copy.
+ */
+export async function load<T>(path: string): Promise<T> {
+  const kept = isKept(path)
+  const copy = kept ? readCopy<T>(path) : undefined
+  try {
+    const response = await (copy === undefined ? fetch(path) : fetch(path, { signal: AbortSignal.timeout(SLOW_MS) }))
+    if (response.status === 401) throw new HttpError(NEEDS_LOGIN, 401)
+    if (!response.ok) throw new HttpError(response.status === 404 ? NOT_FOUND : `Errore del server (${response.status})`, response.status)
+    const data = (await response.json()) as T
+    if (kept) keepCopy(path, data)
+    return data
+  } catch (error) {
+    if (error instanceof HttpError && error.status < 500) {
+      if (error.status === 401) dropCopies()
+      else if (kept) dropCopy(path)
+    } else if (copy !== undefined) {
+      return copy
+    }
+    throw error
+  }
+}
+
 /** GET a JSON path of the backend; shows the last answer for it (if any) while it reloads, and reloads when the path or reloadKey changes. */
 export function useApi<T>(path: string, reloadKey = 0): ApiState<T> {
   const written = useSyncExternalStore(subscribe, () => writes)
@@ -43,12 +76,7 @@ export function useApi<T>(path: string, reloadKey = 0): ApiState<T> {
   useEffect(() => {
     let cancelled = false
     setState(cache.has(path) ? { status: 'ok', data: cache.get(path) as T } : { status: 'loading' })
-    fetch(path)
-      .then((response) => {
-        if (response.status === 401) throw new HttpError(NEEDS_LOGIN)
-        if (!response.ok) throw new HttpError(response.status === 404 ? NOT_FOUND : `Errore del server (${response.status})`)
-        return response.json() as Promise<T>
-      })
+    load<T>(path)
       .then((data) => {
         cache.set(path, data)
         if (!cancelled) setState({ status: 'ok', data })

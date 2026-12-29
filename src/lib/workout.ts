@@ -113,3 +113,16 @@ export function toPutBody(workout: LiveWorkout, now: Date) {
     }))),
   }
 }
+
+/** Last time's sets, counting the finished workouts not sent yet when they are newer. */
+export function withQueued(lastSets: LastSets[], queued: ReturnType<typeof toPutBody>[]): LastSets[] {
+  const latest = new Map(lastSets.map((last) => [last.templateId, last]))
+  for (const { startTime, sets } of queued) {
+    for (const templateId of new Set(sets.map((set) => set.templateId))) {
+      const known = latest.get(templateId)
+      if (known && Date.parse(known.startTime) >= Date.parse(startTime)) continue
+      latest.set(templateId, { templateId, workoutId: '', startTime, sets: sets.filter((s) => s.templateId === templateId).map((s) => ({ ...s, rpe: null })) })
+    }
+  }
+  return [...latest.values()]
+}

@@ -3,4 +3,7 @@ import { afterEach } from 'vitest'
 import { clearApiCache } from './lib/useApi'
 
 // Each test starts without the answers a previous one cached.
-afterEach(() => clearApiCache())
+afterEach(() => {
+  clearApiCache()
+  localStorage.clear()
+})

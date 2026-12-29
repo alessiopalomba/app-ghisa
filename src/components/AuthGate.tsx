@@ -2,7 +2,8 @@ import { LogOut } from 'lucide-react'
 import { createContext, useContext, type ReactNode } from 'react'
 import { csrfHeaders } from '../lib/csrf'
 import { NEEDS_LOGIN, useApi } from '../lib/useApi'
-import { clearWorkouts, hasUnsent } from '../lib/workoutStore'
+import { forgetPersonalData } from '../lib/offlineCopy'
+import { hasUnsent } from '../lib/workoutStore'
 
 type Me = { login: boolean; email: string | null; name: string | null; role: string | null }
 
@@ -45,8 +46,11 @@ export function LogoutButton() {
     if (hasUnsent() && !window.confirm('Hai un allenamento non ancora inviato: uscendo lo cancello dal telefono. Esco?')) return
     void fetch('/api/logout', { method: 'POST', headers: csrfHeaders() })
       // Only once the session is really over: offline the user stays logged in, and keeps the workouts.
-      .then((response) => { if (response.ok || response.status === 401) clearWorkouts() })
-      .finally(() => window.location.assign('/'))
+      .then((response) => {
+        if (response.ok || response.status === 401) forgetPersonalData()
+        window.location.assign('/')
+      })
+      .catch(() => window.alert('Per uscire serve la connessione: sei ancora dentro.'))
   }
   return (
     <button type="button" className="icon-btn" onClick={logout} aria-label={`Esci (${me.email ?? ''})`} title="Esci">

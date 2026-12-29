@@ -1,5 +1,6 @@
 /** What the phone keeps: the workout in progress and the finished ones not yet received by the backend. */
 import { useSyncExternalStore } from 'react'
+import { markWorkout } from './offlineCopy'
 import { countSets, toPutBody, type LiveWorkout } from './workout'
 
 /** `owner` is who finished it (null with the login off); `error` is set when the backend refused it for good. */
@@ -59,7 +60,10 @@ export const readOutbox = reader<Pending[]>(OUTBOX, [])
 export const useActiveWorkout = () => useSyncExternalStore(subscribe, readActive)
 export const useOutbox = () => useSyncExternalStore(subscribe, readOutbox)
 
-export const saveActive = (workout: LiveWorkout | null) => write(ACTIVE, workout)
+export function saveActive(workout: LiveWorkout | null): boolean {
+  void markWorkout(isUnderWay(workout))
+  return write(ACTIVE, workout)
+}
 export const saveOutbox = (items: Pending[]) => write(OUTBOX, items.length > 0 ? items : null)
 
 /** Queues the workout and only then forgets it as "in progress". */

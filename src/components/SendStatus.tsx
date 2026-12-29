@@ -1,6 +1,7 @@
 import { Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { formatDate } from '../lib/format'
+import { keepOffline } from '../lib/keepOffline'
 import { mark, sendWorkouts, type SendResult } from '../lib/sendWorkouts'
 import { readOutbox, saveOutbox, useOutbox } from '../lib/workoutStore'
 import { ConfirmAction } from './ConfirmAction'
@@ -12,7 +13,12 @@ export function SendStatus() {
   const outbox = useOutbox()
   const waiting = outbox.filter((p) => !p.error).length
   const [result, setResult] = useState<SendResult>({ sent: 0, needsLogin: false })
-  const send = useCallback(() => { void sendWorkouts().then(setResult) }, [])
+  const send = useCallback(() => {
+    void sendWorkouts().then((sent) => {
+      setResult(sent)
+      if (sent.sent > 0) void keepOffline() // the copy of "last time" now includes it
+    })
+  }, [])
 
   useEffect(() => {
     if (waiting === 0) return

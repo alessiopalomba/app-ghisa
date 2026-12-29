@@ -7,6 +7,8 @@ Panoramica, allenamenti, esercizi, muscoli, piano, schede (con editor), misure d
 
 Ci si allena con «Inizia»: ogni serie spuntata resta sul telefono (`localStorage`); «Termina» invia l'allenamento al backend, e se non risponde lo tiene in coda. L'uscita dall'account cancella i dati tenuti sul telefono.
 
+Senza rete (dopo almeno un'apertura con la rete) un service worker scritto a mano (`public/sw.js`, mai su `/api`) apre l'app e il telefono usa la sua copia di schede, ultime serie ed esercizi. Funziona solo nella build (`npm run build` e `npx vite preview`) e servita in HTTPS o su 127.0.0.1.
+
 ## Avvio in locale
 1. Backend acceso su `127.0.0.1:8080` (vedi il README di app-ghisa).
 2. `npm install` e `npm run dev`, poi apri http://127.0.0.1:5173
