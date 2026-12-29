@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same pull request stops the run it replaces; runs on main and tags are never stopped.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   # ADR 0015: the Dockerfile must keep building. The image is only built here, never pushed.
   docker:

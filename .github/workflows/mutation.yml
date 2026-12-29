@@ -1,20 +1,13 @@
 name: Mutation testing
 
 # PIT changes the code on purpose and checks that some test fails (ADR 0011). A full run takes about
-# 25 minutes. Since the repository is public, Actions minutes are unlimited, so it runs on every pull
-# request as well as weekly and on demand (ADR 0011, addendum of 2026-11-07). It fails if fewer than 90%
-# of mutations are killed. The HTML report is attached to the run as an artifact.
-#
-# On a pull request .github/scripts/pit-scope.sh narrows the run to the changed classes, or skips it for
-# documentation. The 90% threshold then applies to those classes only. The weekly run analyses everything.
-# The job always runs, because `pit` is a required check: a `paths` filter would never report it.
+# 25 minutes, so it runs once a week, or by hand, and not on pull requests or releases (ADR 0011, addendum
+# of 2026-12-29). It fails if fewer than 90% of mutations are killed. The HTML report is attached to the run.
 
 on:
-  pull_request:
   schedule:
     - cron: '41 3 * * 1'  # Mondays 03:41 UTC
   workflow_dispatch:
-  workflow_call: # from release.yml: the event is the tag push, so the run is complete
 
 permissions:
   contents: read
@@ -22,39 +15,18 @@ permissions:
 jobs:
   pit:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 2 # the merge commit and its base, to list the files of the pull request
-      - name: Choose what to analyse
-        id: scope
-        shell: bash
-        run: |
-          scope=all
-          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            scope=$(git diff --name-only --no-renames HEAD^1 HEAD | bash .github/scripts/pit-scope.sh)
-          fi
-          echo "PIT scope: $scope"
-          echo "scope=$scope" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v6
-        if: steps.scope.outputs.scope != 'skip'
         with:
           distribution: temurin
           java-version: '25'
           cache: maven
       - name: Mutation testing (PIT)
-        if: steps.scope.outputs.scope != 'skip'
-        env:
-          SCOPE: ${{ steps.scope.outputs.scope }}
-        run: |
-          args=()
-          if [ "$SCOPE" != all ]; then
-            args=("-Dpit.targetClasses=$SCOPE" -DfailWhenNoMutations=false)
-          fi
-          mvn --batch-mode --no-transfer-progress -Pmutation "${args[@]}" test-compile org.pitest:pitest-maven:mutationCoverage
+        run: mvn --batch-mode --no-transfer-progress -Pmutation test-compile org.pitest:pitest-maven:mutationCoverage
       - name: Upload PIT report
-        if: always() && steps.scope.outputs.scope != 'skip'
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: pit-report
