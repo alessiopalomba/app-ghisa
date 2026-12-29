@@ -65,7 +65,7 @@ public final class SupplementCatalog {
                                     CAFFEINE_ISSN))),
             new SupplementInfoDto(VITAMIN_D, "Vitamina D", "vitamina D",
                     claim("Il fabbisogno di un adulto è 10 µg (400 UI) al giorno.", VITAMIN_D_NHS),
-                    limit(100, DoseUnit.MCG, "Non più di 100 µg (4000 UI) al giorno: di più può fare male.", VITAMIN_D_NHS),
+                    limit(100, DoseUnit.MCG, "Adulti e ragazzi dagli 11 anni: non più di 100 µg (4000 UI) al giorno, di più può fare male.", VITAMIN_D_NHS),
                     List.of(claim("Regola calcio e fosfato nel corpo e aiuta a mantenere sani ossa, denti e muscoli.",
                             VITAMIN_D_NHS)),
                     List.of(claim("Troppa a lungo fa accumulare calcio nel sangue: può indebolire le ossa e danneggiare reni "
