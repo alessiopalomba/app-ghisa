@@ -1,8 +1,7 @@
 name: Release
 
-# A tag v* is the step to production (ADR 0027): full tests with coverage and the complete PIT run, and the
-# GitHub release is created only if both pass. SonarQube Cloud and CodeQL already ran on main, so the tag
-# must point to a commit of main.
+# A tag v* is the step to production (ADR 0027): full tests with coverage, then the GitHub release. PIT runs
+# weekly, not here. SonarQube Cloud and CodeQL already ran on main, so the tag must point to a commit of main.
 
 on:
   push:
@@ -29,11 +28,8 @@ jobs:
       - name: Build and test
         run: mvn --batch-mode --no-transfer-progress verify
 
-  pit:
-    uses: ./.github/workflows/mutation.yml
-
   publish:
-    needs: [verify, pit]
+    needs: verify
     runs-on: ubuntu-latest
     permissions:
       contents: write

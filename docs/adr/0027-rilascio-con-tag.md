@@ -16,3 +16,6 @@ Opzione 2. Il progetto non ha un ambiente di preproduzione e ci lavora una perso
 - Un calo di mutation score su classi non toccate si vede al rilascio o nel giro del lunedì.
 - La sync pianificata (`hevy-sync.yml`) continua a girare da `main`, non dal tag.
 - Se nascerà una preproduzione si potrà aggiungere `develop`.
+
+## Addendum (2026-12-29)
+Il rilascio non esegue più PIT: fa test e coverage, poi crea la release (ADR 0011, ultimo addendum).

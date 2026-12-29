@@ -193,9 +193,6 @@
              mutants: tests that start Spring or Testcontainers would take too long per mutant. -->
         <profile>
             <id>mutation</id>
-            <properties>
-                <pit.targetClasses>io.github.alessiopalomba.ghisa.*</pit.targetClasses>
-            </properties>
             <build>
                 <plugins>
                     <plugin>
@@ -210,8 +207,9 @@
                             </dependency>
                         </dependencies>
                         <configuration>
-                            <!-- Narrowed on pull requests by .github/scripts/pit-scope.sh. -->
-                            <targetClasses>${pit.targetClasses}</targetClasses>
+                            <targetClasses>
+                                <param>io.github.alessiopalomba.ghisa.*</param>
+                            </targetClasses>
                             <targetTests>
                                 <param>io.github.alessiopalomba.ghisa.controller.hevy.*Tests</param>
                                 <param>io.github.alessiopalomba.ghisa.controller.HevyApiControllerContractTests</param>

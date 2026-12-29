@@ -1,6 +1,6 @@
 # Stato del progetto app-ghisa (già app-hevy-insights)
 
-Ultimo aggiornamento: 2026-12-29 (limite di `pit` a 45 minuti; i giri superati di una PR si annullano; `docker` e `dependency-review` obbligatori su `main`. Provati 4 thread per PIT e scartati: 25m35s contro 23m13s, stesso punteggio 93% (PR #135 e #134, un giro ciascuno). PR #133 e #134 unite senza attendere `pit`, su decisione di Alessio; rilascio con tag `v*` non ancora provato). Regola in `CLAUDE.md`, sezione "Status file".
+Ultimo aggiornamento: 2026-12-29 (`pit` solo il lunedì e a mano, non più su PR e rilasci né obbligatorio; su `main` obbligatori `build`, `docker`, `dependency-review`. PR #133 e #134 unite senza attendere `pit`, su decisione di Alessio; rilascio con tag `v*` non ancora provato). Regola in `CLAUDE.md`, sezione "Status file".
 Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo fatti verificati; le ipotesi sono marcate.
 
 ## Fatto (su `main`)
@@ -26,8 +26,8 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo fatti
 | ADR 0011 accettata; conferma delle classi `public` di `controller/hevy` | #45 | CI verde |
 | JaCoCo, PIT (workflow settimanale), SonarQube Cloud in CI | #47 | CI verde su `main` (run 42297385212); prima analisi Sonar riuscita (vedi Verificato) |
 | ADR 0012 (repository pubblico, configurazione GitHub) e 0013 (frontend separato, backend monolitico), template di PR e issue, `CODEOWNERS`, `SECURITY.md`, workflow `Dependency review` | #49 | CI verde su `main` (run 42303108304) |
-| Soglie bloccanti (ADR 0011, addendum): Quality Gate Sonar, JaCoCo 90% righe / 85% rami, PIT 90% e PIT a ogni PR | #51 | CI verde sulla PR (run 42313184635; PIT run 42313184648: 96 mutazioni, 92 scoperte, 96%) |
-| `pit` obbligatorio nel ruleset (con `build`); merge delle PR di Claude a CI verde autorizzato da Alessio | #53 | CI verde sulla PR; ruleset riletto via API |
+| Soglie bloccanti (ADR 0011, addendum): Quality Gate Sonar, JaCoCo 90% righe / 85% rami, PIT 90% (dal 2026-12-29 solo settimanale) | #51 | CI verde sulla PR (run 42313184635; PIT run 42313184648: 96 mutazioni, 92 scoperte, 96%) |
+| `pit` obbligatorio nel ruleset (tolto il 2026-12-29); merge delle PR di Claude a CI verde autorizzato da Alessio | #53 | CI verde sulla PR; ruleset riletto via API |
 | Lettura di `.env` in locale (`spring.config.import`), mai nei test | #37 | CI verde sulla PR (run 42276168661) |
 | ADR 0010 accettata: GitHub Actions pianificato + Postgres Neon gratuito | #39 | CI verde sulla PR (run 42280114727) |
 | Workflow `Hevy sync` ogni 6 ore (minuto 17 UTC) + modalità "una sync e poi esci" | #41 | CI verde sulla PR (run 42280746164); primo giro reale riuscito (vedi Verificato) |
