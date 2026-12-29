@@ -25,9 +25,9 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - **Altro:** rilascio con tag `v*` non provato; linee guida basate solo su Ousterhout e Fowler (parziali); ADR 0001 e 0002 del workspace assenti; `mvnw` assente; repository `spring-commons` non creato (mancano account e chiave per Maven Central); copertura del catalogo `free-exercise-db`.
 
 ## In corso
+- **Ciclo 2, issue #141 (ADR 0029, accettata dal PM):** schede proprie (V16), API `/api/own-routines` e importazione da Hevy sul ramo `claude/141-own-routines`, non ancora unito. L'interfaccia non è fatta.
 - Issue app-ghisa-ui#66: allenamento senza proprietario se due account usano lo stesso telefono, `sw.js` dopo un ritorno indietro, due ritocchi alla pagina Piano. Da fare prima di invitare altri.
 - Sonar: 1 segnalazione aperta precedente al ciclo (`NoteProposal.java`, S8786, regex lenta). L'interfaccia non ha un progetto Sonar.
-- Prossimo ciclo (proposta): scheda propria di Ghisa; finché manca, creare o modificare schede richiede Hevy.
 
 ## Decisioni in attesa di Alessio
 - ADR 0024 (Proposta, issue #117): piano su Google Calendar (permesso, cifratura del token, cosa scrivere, app «Testing» o «In produzione»). Nessun codice.
