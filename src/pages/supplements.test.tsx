@@ -29,7 +29,7 @@ function mockBackend() {
     }
     return Promise.resolve({ ok: path in routes, status: path in routes ? 200 : 404, json: () => Promise.resolve(routes[path] ?? {}) })
   }))
-  return { writes, net }
+  return { writes, net, routes }
 }
 
 const open = (path: string) => render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
@@ -88,6 +88,67 @@ describe('Integratori', () => {
     expect(JSON.parse(writes[1].body!)).toMatchObject({ active: true, timing: 'a colazione' })
     expect(screen.getByRole('link', { name: 'Fonte: Cautela.' })).toHaveAttribute('href', 'https://example.org/fonte')
     expect(screen.getByText(/non consigli medici.*va a Claude/)).toBeInTheDocument()
+  })
+
+  it('does not overwrite newer data with an abandoned draft, without telling', async () => {
+    const { writes } = mockBackend()
+    localStorage.setItem('ghisa.draft.supplement.s1', JSON.stringify({ catalogKey: '', name: 'Vecchia', amount: '3', unit: 'G', timing: '', notes: '', base: 'old' }))
+    open('/cibo/integratori')
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifica' }))
+    expect(screen.getByText(/cambiato dopo l'inizio/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Salva le modifiche' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Usa i dati nuovi' }))
+    expect(screen.getAllByLabelText('Nome')[0]).toHaveValue('Creatina')
+    expect(writes).toHaveLength(0)
+  })
+
+  it('checks the server again before saving an edit', async () => {
+    const { writes, routes } = mockBackend()
+    open('/cibo/integratori')
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifica' }))
+    await userEvent.type(screen.getAllByLabelText('Note')[0], 'mia')
+    routes['/api/supplements'] = [{ ...creatine, doseAmount: 5 }]
+    await userEvent.click(screen.getByRole('button', { name: 'Salva le modifiche' }))
+    expect(await screen.findByText(/cambiato dopo l'inizio/)).toBeInTheDocument()
+    expect(writes).toHaveLength(0)
+    await userEvent.click(screen.getByRole('button', { name: 'Tieni la mia bozza' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Salva le modifiche' }))
+    await waitFor(() => expect(writes).toHaveLength(1))
+    expect(JSON.parse(writes[0].body!)).toMatchObject({ notes: 'mia', doseAmount: 40 })
+  })
+
+  it('locks the fields while saving', async () => {
+    mockBackend()
+    open('/cibo/integratori')
+    await screen.findByRole('option', { name: 'Omega-3' })
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+    const form = within(screen.getByRole('button', { name: 'Aggiungi' }).closest('form')!)
+    await userEvent.type(form.getByLabelText('Nome'), 'Zinco')
+    await userEvent.click(form.getByRole('button', { name: 'Aggiungi' }))
+    expect(form.getByLabelText('Nome')).toBeDisabled()
+    expect(form.getByLabelText('Note')).toBeDisabled()
+  })
+
+  it('keeps the daily tick off until the state has arrived', async () => {
+    mockBackend()
+    const first = open('/cibo')
+    await waitFor(() => expect(screen.getByRole('button', { name: /Creatina/ })).toBeEnabled())
+    first.unmount()
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+    open('/cibo')
+    expect(await screen.findByRole('button', { name: /Creatina/ })).toBeDisabled()
+  })
+
+  it('says when a dose cannot be checked against the maximum', async () => {
+    const { routes } = mockBackend()
+    const omega = { ...creatine, name: 'Olio', catalogKey: 'omega_3', doseAmount: 2, doseUnit: 'UNIT', warning: null }
+    routes['/api/supplements'] = [omega]
+    routes[`/api/supplements/days/${today}`] = { date: today, supplements: [{ taken: false, supplement: omega }] }
+    const first = open('/cibo/integratori')
+    expect(await screen.findByText(/Dose non controllata/)).toBeInTheDocument()
+    first.unmount()
+    open('/cibo')
+    expect(await screen.findByText(/Dose non controllata/)).toBeInTheDocument()
   })
 
   it('forgets the drafts at an account change, also after an expired session, and at logout', () => {

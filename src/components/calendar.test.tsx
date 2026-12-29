@@ -90,6 +90,17 @@ describe('week strip', () => {
     expect(screen.getByText(/ne mancano 2/)).toBeInTheDocument()
   })
 
+  it('keeps the plural in "1 di 4 allenamenti"', async () => {
+    backend()
+    const real = fetch
+    vi.stubGlobal('fetch', (path: string) => path === '/api/workouts'
+      ? Promise.resolve(new Response(JSON.stringify([{ id: 'w', startTime: new Date().toISOString() }])))
+      : real(path))
+    render(<MemoryRouter><WeekStrip /></MemoryRouter>)
+
+    expect(await screen.findByText(/di 4/, { selector: 'p' })).toHaveTextContent('1 di 4 allenamenti')
+  })
+
   it('without a plan counts the workouts and invites to create one', async () => {
     backend(false)
     render(<MemoryRouter><WeekStrip /></MemoryRouter>)
