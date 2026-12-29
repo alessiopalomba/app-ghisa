@@ -3,6 +3,7 @@
  * so sending one twice does not duplicate it.
  */
 import { csrfHeaders } from './csrf'
+import { dropCopies } from './offlineCopy'
 import { invalidateApi } from './useApi'
 import { readOutbox, saveOutbox, type Pending } from './workoutStore'
 
@@ -27,7 +28,10 @@ async function run(): Promise<SendResult> {
   try {
     // Asking who we are also renews the anti-forgery cookie the PUT needs.
     const me = await fetch('/api/me')
-    if (me.status === 401) return { ...result, needsLogin: true }
+    if (me.status === 401) {
+      dropCopies()
+      return { ...result, needsLogin: true }
+    }
     if (!me.ok) return result
     const owner = ((await me.json()) as { email: string | null }).email
     const tried = new Set<string>() // one failing over and over must not hold back the ones behind it
@@ -44,6 +48,7 @@ async function run(): Promise<SendResult> {
         if (!mark(item, await reason(response))) break
       } else if (response.status === 401) {
         result.needsLogin = true
+        dropCopies()
         break
       } // anything else: try again later
     }

@@ -184,6 +184,22 @@ describe('Cibo, resending', () => {
     expect(writes()[2].path).toBe(writes()[1].path)
   })
 
+  it('gives up keeping a food the server refuses, and says where the coach sends things', async () => {
+    const { net } = mockBackend()
+    net.foodsDown = true
+    open()
+    expect(screen.getByText(/non consigli medici.*va a Claude/)).toBeInTheDocument()
+    await fillByHand('Panino')
+    await userEvent.click(screen.getByLabelText('Salva tra i miei alimenti'))
+    await add()
+    const retry = await screen.findByRole('button', { name: 'Salva «Panino» tra i miei alimenti' })
+    const fake = vi.fn(() => Promise.resolve(new Response('{"message":"Valori non validi."}', { status: 400 })))
+    vi.stubGlobal('fetch', fake)
+    await userEvent.click(retry)
+    expect(await screen.findByText('Valori non validi.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Salva «Panino»/ })).not.toBeInTheDocument()
+  })
+
   it('takes a new requestId when the saved meal has changed since the failed attempt', async () => {
     const routes = { '/api/nutrition/saved-meals': [saved] }
     const { net, writes } = mockBackend(routes)
@@ -221,6 +237,18 @@ describe('Cibo, resending', () => {
 
 describe('Obiettivo', () => {
   const view = { goal: null, targets: null, missing: ['goal', 'activityFactor', 'sex'], notes: ['Una nota.'] }
+
+  it('follows the saved data while the form is untouched', async () => {
+    const goal = { goal: 'CUT', activityFactor: 1.55, weightKg: 70, manualKcal: null, manualProtein: null, manualFat: null, manualCarbs: null }
+    mockBackend({ '/api/nutrition/goal': { ...view, goal } })
+    const first = open('/cibo/obiettivo')
+    expect(await screen.findByLabelText('Peso (kg)')).toHaveValue('70')
+    first.unmount()
+    // Changed elsewhere: the page opens with the old answer and then receives the new one.
+    mockBackend({ '/api/nutrition/goal': { ...view, goal: { ...goal, weightKg: 68 } } })
+    open('/cibo/obiettivo')
+    await waitFor(() => expect(screen.getByLabelText('Peso (kg)')).toHaveValue('68'))
+  })
 
   it('says what is missing, the notes and that it is not medical advice, and saves', async () => {
     const { writes } = mockBackend({ '/api/nutrition/goal': view })

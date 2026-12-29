@@ -6,7 +6,7 @@ import { ConfirmAction } from '../components/ConfirmAction'
 import { MonthCalendar } from '../components/MonthCalendar'
 import { Loaded, PageTitle, Panel } from '../components/ui'
 import { downloadPlanIcs } from '../lib/ics'
-import { formatDay, KIND_LABEL, phaseBrief, STATE_LABEL } from '../lib/plan'
+import { formatDay, KIND_LABEL, phaseBrief, STATE_LABEL, weeksText } from '../lib/plan'
 import type { Plan, PlanPhase } from '../lib/types'
 import { NOT_FOUND, useApi } from '../lib/useApi'
 import { NewPlan } from './NewPlan'
@@ -23,7 +23,7 @@ function PhaseCard({ plan, phase, onAdvanced }: { plan: Plan; phase: PlanPhase; 
         <span className="mute">{STATE_LABEL[phase.state]}</span>
       </div>
       <p className="mute">
-        {formatDay(phase.startsOn)} – {formatDay(phase.endsOn)} · {phase.weeks} settimane
+        {formatDay(phase.startsOn)} – {formatDay(phase.endsOn)} · {weeksText(phase.weeks)}
         {phase.state === 'CURRENT' && ` · ${phase.daysLeft === 0 ? "l'ultimo giorno è oggi" : `restano ${phase.daysLeft} giorni`}`}
       </p>
       {phase.state === 'DUE' && <p className="state" role="status">Le settimane previste sono finite: {last ? 'concludi il piano quando sei pronto' : 'passi alla prossima fase quando sei pronto'}. Finché non lo dici, questa resta la fase che segui.</p>}

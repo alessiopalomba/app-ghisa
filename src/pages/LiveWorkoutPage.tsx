@@ -14,7 +14,7 @@ import { HttpError, load, useApi } from '../lib/useApi'
 import { useWakeLock } from '../lib/useWakeLock'
 import type { ExerciseTemplate, LastSets, OwnRoutine, RoutineEdit } from '../lib/types'
 import { addExercise, addLiveSet, changeSet, countSets, isInvalid, readValue, removeExercise, replaceExercise, startOf, startWorkout, withQueued, type LiveExercise, type LiveSet, type LiveWorkout, type Values } from '../lib/workout'
-import { finishWorkout, isUnderWay, readActive, readOutbox, saveActive, useActiveWorkout } from '../lib/workoutStore'
+import { finishWorkout, isOwn, isUnderWay, readActive, readOutbox, saveActive, useActiveWorkout } from '../lib/workoutStore'
 
 const NOT_SAVED = 'Il telefono non riesce a salvare: libera spazio o esci dalla navigazione privata.'
 
@@ -203,8 +203,9 @@ function Start({ routineId }: { routineId: string }) {
       load<LastSets[]>('/api/last-sets'),
     ]).then(([routine, templates, lastSets]) => {
       if (cancelled || readActive()) return
-      if (!saveActive(startWorkout(routine, templates,
-        withQueued(lastSets, readOutbox().filter((p) => p.owner === owner).map((p) => p.body)), crypto.randomUUID()))) setError(NOT_SAVED)
+      const workout = startWorkout(routine, templates,
+        withQueued(lastSets, readOutbox().filter((p) => p.owner === owner).map((p) => p.body)), crypto.randomUUID())
+      if (!saveActive({ ...workout, owner })) setError(NOT_SAVED)
     }).catch((e: unknown) => {
       if (cancelled) return
       if (!(e instanceof HttpError)) setError('Il backend non risponde e sul telefono non c’è una copia di questa scheda.')
@@ -217,6 +218,7 @@ function Start({ routineId }: { routineId: string }) {
 
 export function LiveWorkoutPage() {
   const { routineId = '' } = useParams()
+  const owner = useMe()?.email ?? null
   const active = useActiveWorkout()
   const shown = useRef(false) // once a workout was on screen, its disappearing (ended here or in another tab) starts nothing
   const [ready, setReady] = useState(false)
@@ -233,6 +235,15 @@ export function LiveWorkoutPage() {
       <>
         <p className="state" role="status">Questo allenamento è stato chiuso.</p>
         <Link className="btn" to="/">Torna a Oggi</Link>
+      </>
+    )
+  }
+  if (!isOwn(active, owner)) {
+    return (
+      <>
+        <p className="state" role="status">Su questo telefono c&apos;è un allenamento iniziato da un altro account. Per tenerlo, esci e accedi con quell&apos;account.</p>
+        <ConfirmAction label="Scartalo e inizia il tuo" icon={Trash2} confirm="Sì, scartalo" action={() => { shown.current = false; saveActive(null) }}
+          question="Butto via l'allenamento dell'altro account. Non si può recuperare." />
       </>
     )
   }

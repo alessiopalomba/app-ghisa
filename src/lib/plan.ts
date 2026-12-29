@@ -16,7 +16,9 @@ export function formatDay(iso: string): string {
   return new Date(`${iso}T00:00:00`).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
+export const weeksText = (weeks: number) => (weeks === 1 ? '1 settimana' : `${weeks} settimane`)
+
 /** What to tell Claude about a phase when asking for its routines. */
 export function phaseBrief(name: string, kind: PhaseKind, weeks: number, notes: string | null): string {
-  return `Schede per la fase «${name}» (${KIND_LABEL[kind].toLowerCase()}, ${weeks} settimane)${notes ? `: ${notes}` : '.'}`
+  return `Schede per la fase «${name}» (${KIND_LABEL[kind].toLowerCase()}, ${weeksText(weeks)})${notes ? `: ${notes}` : '.'}`
 }
