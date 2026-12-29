@@ -370,6 +370,7 @@ svg { flex-shrink: 0; }
 :root[data-section='/piano'] { --hue: #4f46e5; --hue-2: #7c3aed; }
 :root[data-section='/schede'] { --hue: #0f766e; --hue-2: #0369a1; }
 :root[data-section='/corpo'] { --hue: #be185d; --hue-2: #9333ea; }
+:root[data-section='/cibo'] { --hue: #3f6212; --hue-2: #15803d; }
 :root[data-section='/infortuni'] { --hue: #b45309; --hue-2: #c2410c; }
 :root[data-section='/profilo'] { --hue: #475569; --hue-2: #4f46e5; }
 :root[data-section='/chiedi'] { --hue: #6d28d9; --hue-2: #2563eb; }
@@ -440,3 +441,25 @@ body { background: radial-gradient(120% 420px at 20% -80px, color-mix(in srgb, v
 .live-value .input[aria-invalid='true'] { border-color: var(--bad); }
 .live-error { margin: 6px 0 0; color: var(--bad); font-size: 14px; }
 .live-tick:disabled { opacity: .45; cursor: default; }
+
+/* Food diary (ADR 0030): the day between two arrows, one bar per macro, big fields. */
+.day-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.day-nav h2 { font-size: 22px; }
+.day-nav h2::first-letter { text-transform: uppercase; }
+.macros { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 14px; }
+.macros li { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; }
+.macros .progress { grid-column: 1 / -1; height: 10px; }
+.macro-value { font-variant-numeric: tabular-nums; font-weight: 600; }
+.progress-fill.over { background: var(--bad); }
+.food-rows { margin-bottom: 16px; }
+.food-rows li { flex-wrap: wrap; align-items: center; }
+.food-rows small { display: block; }
+.food-values { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+.food-values .input { min-width: 0; width: 100%; }
+.check { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.check input { width: 24px; height: 24px; }
+.saved-meals { gap: 12px; }
+.saved-meals h3 { font-size: 17px; }
+.saved-meal { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.saved-meal > .btn { flex: 1; }
+details > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 500; }

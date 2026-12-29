@@ -26,7 +26,7 @@ describe('swipeTarget', () => {
 
   it('reaches every section exactly once', () => {
     const seen = [...TABS, ...MORE].map((s) => s.to)
-    expect(new Set(seen).size).toBe(9)
+    expect(new Set(seen).size).toBe(10)
   })
 })
 
