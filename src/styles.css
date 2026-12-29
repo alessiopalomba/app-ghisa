@@ -426,6 +426,17 @@ body { background: radial-gradient(120% 420px at 20% -80px, color-mix(in srgb, v
 .live-tick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .send-status { display: grid; justify-items: start; gap: 8px; }
 .send-status p { margin: 0; }
+.live-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.live-actions .btn { flex: 1 1 auto; padding: 0 12px; font-size: 15px; }
+.live-ask { display: grid; gap: 8px; margin-top: 12px; }
+.live-actions + .add-exercise { margin-top: 12px; }
+/* The rest stays in sight above the tab bar while scrolling to the next set. */
+.rest { position: sticky; bottom: calc(var(--tabbar, 0px) + env(safe-area-inset-bottom) + 8px); z-index: 15; display: grid; grid-template-columns: 1fr auto auto auto;
+  align-items: center; gap: 4px 8px; padding: 10px 12px; border-radius: 20px; background: var(--tile); color: var(--on-tile); box-shadow: 0 8px 24px rgba(0, 0, 0, .25); }
+.rest-time { font-size: 32px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.rest .btn.btn-ghost { min-width: 56px; padding: 0 12px; color: inherit; border-color: rgba(255, 255, 255, .5); }
+.rest small { grid-column: 1 / -1; font-size: 12px; opacity: .8; }
+.rest[data-over] { background: var(--good); color: var(--card); }
 .live-value .input[aria-invalid='true'] { border-color: var(--bad); }
 .live-error { margin: 6px 0 0; color: var(--bad); font-size: 14px; }
 .live-tick:disabled { opacity: .45; cursor: default; }

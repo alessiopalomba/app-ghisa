@@ -5,7 +5,7 @@
 Interfaccia web di app-ghisa (ADR 0015 del backend): React, TypeScript e Vite.
 Panoramica, allenamenti, esercizi, muscoli, piano, schede (con editor), misure del corpo, infortuni, profilo e chat con il coach.
 
-Ci si allena con «Inizia»: ogni serie spuntata resta sul telefono (`localStorage`); «Termina» invia l'allenamento al backend, e se non risponde lo tiene in coda. L'uscita dall'account cancella i dati tenuti sul telefono.
+Ci si allena con «Inizia»: ogni serie spuntata resta sul telefono (`localStorage`) e fa partire il recupero; esercizi e serie si possono cambiare per quel solo allenamento; «Termina» invia l'allenamento al backend, e se non risponde lo tiene in coda. L'uscita dall'account cancella i dati tenuti sul telefono.
 
 Senza rete (dopo almeno un'apertura con la rete) un service worker scritto a mano (`public/sw.js`, mai su `/api`) apre l'app e il telefono usa la sua copia di schede, ultime serie ed esercizi. Funziona solo nella build (`npm run build` e `npx vite preview`) e servita in HTTPS o su 127.0.0.1.
 

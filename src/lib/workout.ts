@@ -1,12 +1,15 @@
 /** The state of the workout being done: plain data and pure functions, saved on the phone at every change (ADR 0028). */
-import { fieldsFor } from './routineEdit'
-import type { ExerciseTemplate, LastSets, RoutineEdit, SetItem } from './types'
+import { emptySet, fieldsFor, newExercise, removeAt, replaceAt } from './routineEdit'
+import type { ExerciseTemplate, LastSets, RoutineEdit, RoutineEditExercise, SetItem } from './types'
 
 export interface Values { weightKg: number | null; reps: number | null; durationSeconds: number | null; distanceMeters: number | null }
 /** `typed` holds the text of a field that is not a valid number: the value is empty until it is corrected. */
 export interface LiveSet extends Values { type: string; completedAt: string | null; previous: Values | null; typed?: Partial<Record<keyof Values, string>> }
-export interface LiveExercise { templateId: string; title: string; kind: string | undefined; restSeconds: number | null; sets: LiveSet[] }
-export interface LiveWorkout { id: string; routineId: string; title: string; exercises: LiveExercise[] }
+export interface LiveExercise { key: string; templateId: string; title: string; kind: string | undefined; restSeconds: number | null; sets: LiveSet[] }
+/** `restUntil` is when the rest ends (ms): the time left is read from the clock, so it holds through a locked screen or a reload. */
+export interface LiveWorkout { id: string; routineId: string; title: string; exercises: LiveExercise[]; restUntil?: number | null; restFrom?: string; edited?: boolean }
+
+const DEFAULT_REST = 90
 
 /** The limits of the backend. */
 const MAX: Record<keyof Values, number> = { weightKg: 1000, reps: 1000, durationSeconds: 86400, distanceMeters: 1_000_000 }
@@ -41,46 +44,86 @@ const values = (from: Partial<Values>): Values => ({
 })
 
 /**
- * The rows of a routine, filled with what was done last time (the nth set of a type takes the nth of that type),
- * else with the numbers of the routine.
+ * The rows of an exercise, filled with what was done last time (the nth set of a type takes the nth of that type),
+ * else with the numbers planned. `seen` counts the sets already given to each exercise and type.
  */
-export function startWorkout(routine: RoutineEdit, templates: ExerciseTemplate[], lastSets: LastSets[], id: string): LiveWorkout {
-  const seen = new Map<string, number>()
+function fill(exercise: RoutineEditExercise, templates: ExerciseTemplate[], lastSets: LastSets[], seen: Map<string, number>): LiveExercise {
+  const kind = templates.find((t) => t.id === exercise.templateId)?.type
+  const fields = fieldsFor(kind)
+  const shown: Record<keyof Values, boolean> = {
+    weightKg: fields.weight, reps: fields.reps, durationSeconds: fields.duration, distanceMeters: fields.distance,
+  }
+  const before: SetItem[] = [...(lastSets.find((l) => l.templateId === exercise.templateId)?.sets ?? [])]
+    .sort((a, b) => a.exerciseIndex - b.exerciseIndex || a.setIndex - b.setIndex)
+  const planned = exercise.sets.length > 0 ? exercise.sets : [emptySet()]
   return {
-    id, routineId: routine.id, title: (routine.title?.trim() || 'Allenamento').slice(0, 200),
-    exercises: routine.exercises.map((exercise) => {
-      const kind = templates.find((t) => t.id === exercise.templateId)?.type
-      const fields = fieldsFor(kind)
-      const shown: Record<keyof Values, boolean> = {
-        weightKg: fields.weight, reps: fields.reps, durationSeconds: fields.duration, distanceMeters: fields.distance,
-      }
-      const before: SetItem[] = [...(lastSets.find((l) => l.templateId === exercise.templateId)?.sets ?? [])]
-        .sort((a, b) => a.exerciseIndex - b.exerciseIndex || a.setIndex - b.setIndex)
-      const planned = exercise.sets.length > 0 ? exercise.sets : [undefined]
-      return {
-        templateId: exercise.templateId, title: (exercise.title || exercise.templateId).slice(0, 200), kind, restSeconds: exercise.restSeconds,
-        sets: planned.map((set) => {
-          const type = set?.type ?? 'normal'
-          const key = `${exercise.templateId} ${type}`
-          const nth = seen.get(key) ?? 0
-          seen.set(key, nth + 1)
-          const found = before.filter((s) => s.type === type)[nth]
-          const previous = found ? values(found) : null
-          const fallback = values({ ...set, reps: set?.reps ?? set?.repRangeStart })
-          const filled = values({})
-          for (const k of KEYS) if (shown[k]) filled[k] = bounded(k, previous?.[k] ?? fallback[k])
-          return { type, completedAt: null, previous, ...filled }
-        }),
-      }
+    key: crypto.randomUUID(), templateId: exercise.templateId, title: (exercise.title || exercise.templateId).slice(0, 200), kind,
+    restSeconds: exercise.restSeconds,
+    sets: planned.map((set) => {
+      const id = `${exercise.templateId} ${set.type}`
+      const nth = seen.get(id) ?? 0
+      seen.set(id, nth + 1)
+      const found = before.filter((s) => s.type === set.type)[nth]
+      const previous = found ? values(found) : null
+      const fallback = values({ ...set, reps: set.reps ?? set.repRangeStart })
+      const filled = values({})
+      for (const k of KEYS) if (shown[k]) filled[k] = bounded(k, previous?.[k] ?? fallback[k])
+      return { type: set.type, completedAt: null, previous, ...filled }
     }),
   }
 }
 
+export function startWorkout(routine: RoutineEdit, templates: ExerciseTemplate[], lastSets: LastSets[], id: string): LiveWorkout {
+  const seen = new Map<string, number>()
+  return {
+    id, routineId: routine.id, title: (routine.title?.trim() || 'Allenamento').slice(0, 200),
+    exercises: routine.exercises.map((exercise) => fill(exercise, templates, lastSets, seen)),
+  }
+}
+
+/** Ticking a set starts the rest of its exercise; unticking that same set stops it. Anything typed is worth keeping. */
 export function changeSet(workout: LiveWorkout, exercise: number, set: number, changes: Partial<LiveSet>): LiveWorkout {
+  const { restSeconds, sets } = workout.exercises[exercise]
+  const rest = restSeconds ?? DEFAULT_REST
+  let timer: Partial<LiveWorkout> = {}
+  if (changes.completedAt) {
+    timer = { restUntil: rest > 0 ? Date.parse(changes.completedAt) + rest * 1000 : null, restFrom: changes.completedAt }
+  } else if (changes.completedAt === null && sets[set].completedAt === workout.restFrom) {
+    timer = { restUntil: null }
+  }
   return {
     ...workout,
+    ...timer,
+    ...(Object.keys(changes).some((key) => key !== 'completedAt') && { edited: true }),
     exercises: workout.exercises.map((e, i) => (i !== exercise ? e : { ...e, sets: e.sets.map((s, j) => (j === set ? { ...s, ...changes } : s)) })),
   }
+}
+
+// The changes below are for this workout only: the routine is never written.
+
+const editExercises = (workout: LiveWorkout, exercises: LiveExercise[]): LiveWorkout => ({ ...workout, edited: true, exercises })
+
+/** Same number and type of sets and same rest, with the numbers of the other exercise. */
+export function replaceExercise(workout: LiveWorkout, index: number, template: ExerciseTemplate, lastSets: LastSets[]): LiveWorkout {
+  const old = workout.exercises[index]
+  const next = { ...newExercise(template), restSeconds: old.restSeconds, sets: old.sets.map((set) => emptySet(set.type)) }
+  return editExercises(workout, replaceAt(workout.exercises, index, fill(next, [template], lastSets, new Map())))
+}
+
+export function addExercise(workout: LiveWorkout, template: ExerciseTemplate, lastSets: LastSets[]): LiveWorkout {
+  return editExercises(workout, [...workout.exercises, fill(newExercise(template), [template], lastSets, new Map())])
+}
+
+export function removeExercise(workout: LiveWorkout, index: number): LiveWorkout {
+  return editExercises(workout, removeAt(workout.exercises, index))
+}
+
+/** One more set, with the numbers of the last one. */
+export function addLiveSet(workout: LiveWorkout, index: number): LiveWorkout {
+  const exercise = workout.exercises[index]
+  const last = exercise.sets[exercise.sets.length - 1]
+  const set: LiveSet = { ...values(last), type: last.type, completedAt: null, previous: null }
+  return editExercises(workout, replaceAt(workout.exercises, index, { ...exercise, sets: [...exercise.sets, set] }))
 }
 
 export function countSets(workout: LiveWorkout): { done: number; total: number } {
