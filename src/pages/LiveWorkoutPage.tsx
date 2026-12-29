@@ -8,10 +8,11 @@ import { ExerciseName } from '../components/ExerciseName'
 import { RestTimer } from '../components/RestTimer'
 import { Loaded, PageTitle, Panel } from '../components/ui'
 import { formatNumber } from '../lib/format'
+import { toEdit } from '../lib/ownRoutine'
 import { SET_TYPES, fieldsFor } from '../lib/routineEdit'
 import { HttpError, load, useApi } from '../lib/useApi'
 import { useWakeLock } from '../lib/useWakeLock'
-import type { ExerciseTemplate, LastSets, RoutineEdit } from '../lib/types'
+import type { ExerciseTemplate, LastSets, OwnRoutine, RoutineEdit } from '../lib/types'
 import { addExercise, addLiveSet, changeSet, countSets, isInvalid, readValue, removeExercise, replaceExercise, startOf, startWorkout, withQueued, type LiveExercise, type LiveSet, type LiveWorkout, type Values } from '../lib/workout'
 import { finishWorkout, isUnderWay, readActive, readOutbox, saveActive, useActiveWorkout } from '../lib/workoutStore'
 
@@ -191,8 +192,13 @@ function Start({ routineId }: { routineId: string }) {
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
     let cancelled = false
+    // An own routine wins; anything else is a Hevy one (also when the list of own routines cannot be read).
+    const routine = load<OwnRoutine[]>('/api/own-routines').catch(() => []).then((own) => {
+      const mine = Array.isArray(own) ? own.find((r) => r.id === routineId) : undefined
+      return mine ? toEdit(mine) : load<RoutineEdit>(`/api/routines/${encodeURIComponent(routineId)}`)
+    })
     Promise.all([
-      load<RoutineEdit>(`/api/routines/${encodeURIComponent(routineId)}`),
+      routine,
       load<ExerciseTemplate[]>('/api/exercise-templates'),
       load<LastSets[]>('/api/last-sets'),
     ]).then(([routine, templates, lastSets]) => {

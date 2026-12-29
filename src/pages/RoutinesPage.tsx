@@ -1,15 +1,82 @@
-import { Archive, EyeOff, Folder, Pencil, Play, RefreshCw, Sparkles } from 'lucide-react'
+import { Archive, Download, EyeOff, Folder, Pencil, Play, Plus, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Empty, Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { formatRest } from '../lib/format'
+import { asPlans } from '../lib/ownRoutine'
 import { activeRoutines, groupByFolder } from '../lib/routineFolders'
-import type { Plan, RoutineArchiveEntry, RoutineFolder, RoutinePlan } from '../lib/types'
+import type { OwnRoutine, Plan, RoutineArchiveEntry, RoutineExercise, RoutineFolder, RoutinePlan } from '../lib/types'
 import { useApi } from '../lib/useApi'
 import { ArchiveAction } from '../components/ArchiveAction'
 import { ConfirmAction } from '../components/ConfirmAction'
 import { ExerciseName } from '../components/ExerciseName'
+
+function RoutineTable({ exercises }: { exercises: RoutineExercise[] }) {
+  return (
+    <table className="table table-compact">
+      <thead><tr><th>#</th><th>Esercizio</th><th className="num">Serie</th><th className="num">Recupero</th><th>Note</th></tr></thead>
+      <tbody>
+        {exercises.map((exercise) => (
+          <tr key={exercise.index}>
+            <td>{exercise.index + 1}</td>
+            <td>{exercise.templateId
+              ? <Link className="link" to={`/esercizi/${exercise.templateId}`}><ExerciseName title={exercise.title ?? exercise.templateId} /></Link>
+              : exercise.title ? <ExerciseName title={exercise.title} /> : '–'}</td>
+            <td className="num">{exercise.plannedSets}</td>
+            <td className="num">{exercise.restSeconds == null ? '–' : formatRest(exercise.restSeconds)}</td>
+            <td className="mute">{exercise.notes ?? ''}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
+/** The routines of Ghisa (ADR 0029), by folder: start, edit, delete; and the copy of those still only on Hevy. */
+function OwnRoutines({ routines }: { routines: OwnRoutine[] }) {
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null)
+  const run = () => {
+    setBusy(true)
+    setMessage(null)
+    sendJson<{ imported: number }>('POST', '/api/own-routines/import', {})
+      .then(({ imported }) => setMessage({ text: imported === 0 ? 'Niente di nuovo da importare.' : `Schede importate: ${imported}.`, error: false }))
+      .catch((e: unknown) => setMessage({ text: e instanceof Error ? e.message : 'Errore sconosciuto', error: true }))
+      .finally(() => setBusy(false))
+  }
+  const { plans, folders } = asPlans(routines)
+  return (
+    <>
+      <div className="panel-actions">
+        <Link className="btn" to="/schede/mie/nuova"><Plus size={16} aria-hidden="true" />Nuova scheda</Link>
+        <button className="btn btn-ghost" type="button" disabled={busy} onClick={run}>
+          <Download size={16} aria-hidden="true" />{busy ? 'Importo…' : 'Importa da Hevy'}
+        </button>
+        {message && <span role={message.error ? 'alert' : 'status'} className={message.error ? 'state state-error' : 'mute'}>{message.text}</span>}
+      </div>
+      {groupByFolder(plans, folders).map((group) => (
+        <section key={group.key} className="stack folder-group" aria-label={group.title}>
+          <h2 className="folder-title"><Folder size={20} aria-hidden="true" />{group.title}
+            <span className="mute">{group.routines.length === 1 ? '1 scheda' : `${group.routines.length} schede`}</span></h2>
+          {group.routines.map((routine) => (
+            <Panel key={routine.id} title={routine.title ?? 'Senza nome'}
+              actions={(
+                <>
+                  <Link className="btn" to={`/allenati/${routine.id}`}><Play size={16} aria-hidden="true" />Inizia</Link>
+                  <Link className="btn btn-ghost" to={`/schede/mie/${routine.id}`}><Pencil size={16} aria-hidden="true" />Modifica</Link>
+                  <ConfirmAction method="DELETE" path={`/api/own-routines/${routine.id}`} icon={Trash2} label="Elimina"
+                    question={`Elimino «${routine.title ?? 'Senza nome'}» da Ghisa. Non si può recuperare.`} confirm="Sì, eliminala" />
+                </>
+              )}>
+              <RoutineTable exercises={routine.exercises} />
+            </Panel>
+          ))}
+        </section>
+      ))}
+    </>
+  )
+}
 
 /** Pulls the latest from Hevy now (the schedule does it too), then reloads the list. */
 function SyncNow({ onDone }: { onDone: () => void }) {
@@ -42,6 +109,9 @@ export function RoutinesPage() {
   const folders = useApi<RoutineFolder[]>('/api/routine-folders', reload)
   const archive = useApi<RoutineArchiveEntry[]>('/api/routine-archive', reload)
   const planState = useApi<Plan>('/api/plans/active', reload)
+  const ownState = useApi<OwnRoutine[]>('/api/own-routines', reload)
+  const own = ownState.status === 'ok' && Array.isArray(ownState.data) ? ownState.data : []
+  const imported = new Set(own.map((r) => r.sourceHevyId))
   // No plan (404), an error or an unreadable answer: every active routine shows.
   const plan = planState.status === 'ok' && Array.isArray(planState.data.phases) ? planState : { status: 'none' as const }
   const known = folders.status === 'ok' && Array.isArray(folders.data) ? folders.data : []
@@ -52,10 +122,10 @@ export function RoutinesPage() {
   const followed = new Set(open?.routineIds ?? [])
   const visibleNow = (r: RoutinePlan) => plan.status !== 'ok' || followed.has(r.id) || !inAPhase.has(r.id)
   const entries = archive.status === 'ok' && Array.isArray(archive.data) ? archive.data : []
-  const visible = (all: RoutinePlan[]) => activeRoutines(all, known, entries).filter(visibleNow)
+  const visible = (all: RoutinePlan[]) => activeRoutines(all, known, entries).filter(visibleNow).filter((r) => !imported.has(r.id))
   return (
     <>
-      <PageTitle title="Schede" subtitle="Le tue routine come sono ora su Hevy: modificale da qui e cambiano anche lì" />
+      <PageTitle title="Schede" subtitle="Le tue schede di Ghisa e quelle di Hevy non ancora importate" />
       <div className="panel-actions">
         <Link className="btn" to="/schede/programma"><Sparkles size={16} aria-hidden="true" />Nuovo programma con Claude</Link>
         <Link className="btn btn-ghost" to="/schede/nuova"><Sparkles size={16} aria-hidden="true" />Una sola scheda</Link>
@@ -63,8 +133,11 @@ export function RoutinesPage() {
         <SyncNow onDone={() => setReload((n) => n + 1)} />
       </div>
       {open && <p className="mute">Piano «{plan.status === 'ok' ? plan.data.name : ''}»: ti mostro le schede della fase «{open.name}». Le altre fasi sono in Piano.</p>}
-      <Loaded state={routines}>
-        {(all) => visible(all).length === 0 ? <Empty>Nessuna scheda attiva. Quelle archiviate sono nell&apos;Archivio.</Empty> : (
+      {ownState.status === 'error' && <p className="state state-error" role="alert">Le tue schede non si leggono: {ownState.message}</p>}
+      {ownState.status !== 'loading' && <OwnRoutines routines={own} />}
+      {/* Wait for the own ones, or an imported routine would show twice for a moment. */}
+      {ownState.status !== 'loading' && <Loaded state={routines}>
+        {(all) => visible(all).length === 0 ? (own.length === 0 && <Empty>Nessuna scheda attiva. Quelle archiviate sono nell&apos;Archivio.</Empty>) : (
           <>
             {groupByFolder(visible(all), known).map((group) => (
               <section key={group.key} className="stack folder-group" aria-label={group.title}>
@@ -84,29 +157,14 @@ export function RoutinesPage() {
                       confirm="Sì, nascondila" />
                   </>
                 )}>
-                <table className="table table-compact">
-                  <thead><tr><th>#</th><th>Esercizio</th><th className="num">Serie</th><th className="num">Recupero</th><th>Note</th></tr></thead>
-                  <tbody>
-                    {routine.exercises.map((exercise) => (
-                      <tr key={exercise.index}>
-                        <td>{exercise.index + 1}</td>
-                        <td>{exercise.templateId
-                          ? <Link className="link" to={`/esercizi/${exercise.templateId}`}><ExerciseName title={exercise.title ?? exercise.templateId} /></Link>
-                          : exercise.title ? <ExerciseName title={exercise.title} /> : '–'}</td>
-                        <td className="num">{exercise.plannedSets}</td>
-                        <td className="num">{exercise.restSeconds == null ? '–' : formatRest(exercise.restSeconds)}</td>
-                        <td className="mute">{exercise.notes ?? ''}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <RoutineTable exercises={routine.exercises} />
               </Panel>
             ))}
               </section>
             ))}
           </>
         )}
-      </Loaded>
+      </Loaded>}
     </>
   )
 }

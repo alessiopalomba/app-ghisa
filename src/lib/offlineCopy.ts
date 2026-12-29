@@ -3,7 +3,7 @@
  * was using the app. All of it goes at logout.
  */
 const PREFIX = 'ghisa.copy:'
-const KEPT = /^\/api\/(me|routines(\/[^/]+)?|exercise-templates|last-sets|routine-folders|routine-archive|plans\/active|workouts)$/
+const KEPT = /^\/api\/(me|own-routines|routines(\/[^/]+)?|exercise-templates|last-sets|routine-folders|routine-archive|plans\/active|workouts)$/
 
 export const isKept = (path: string) => KEPT.test(path)
 

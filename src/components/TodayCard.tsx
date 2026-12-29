@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom'
 import { Panel } from './ui'
 import { formatDay, KIND_LABEL, phaseBrief } from '../lib/plan'
 import { activeRoutines } from '../lib/routineFolders'
+import { withOwn } from '../lib/ownRoutine'
 import { followedPhase, leastRecent, nextRoutine, phaseProgress } from '../lib/today'
-import type { Plan, RoutineArchiveEntry, RoutineFolder, RoutinePlan, WorkoutSummary } from '../lib/types'
+import type { OwnRoutine, Plan, RoutineArchiveEntry, RoutineFolder, RoutinePlan, WorkoutSummary } from '../lib/types'
 import { NOT_FOUND, useApi } from '../lib/useApi'
 
 function StartLink({ routine }: { routine: RoutinePlan }) {
@@ -19,9 +20,10 @@ function QuickStart() {
   const folders = useApi<RoutineFolder[]>('/api/routine-folders')
   const archive = useApi<RoutineArchiveEntry[]>('/api/routine-archive')
   const workouts = useApi<WorkoutSummary[]>('/api/workouts')
-  // Wait for all four, or the suggestion would change under the finger.
-  if ([routines, folders, archive, workouts].some((s) => s.status === 'loading')) return null
-  const next = leastRecent(activeRoutines(list(routines), list(folders), list(archive)), list(workouts))
+  const own = useApi<OwnRoutine[]>('/api/own-routines')
+  // Wait for all five, or the suggestion would change under the finger.
+  if ([routines, folders, archive, workouts, own].some((s) => s.status === 'loading')) return null
+  const next = leastRecent(withOwn(activeRoutines(list(routines), list(folders), list(archive)), list(own)), list(workouts))
   return next && <p><StartLink routine={next} /></p>
 }
 
@@ -30,6 +32,7 @@ export function TodayCard() {
   const plan = useApi<Plan>('/api/plans/active')
   const routines = useApi<RoutinePlan[]>('/api/routines')
   const workouts = useApi<WorkoutSummary[]>('/api/workouts')
+  const own = useApi<OwnRoutine[]>('/api/own-routines')
   if (plan.status === 'error' && plan.message === NOT_FOUND) {
     return (
       <Panel title="Il tuo piano">
@@ -47,7 +50,9 @@ export function TodayCard() {
   const progress = phaseProgress(phase, new Date())
   const known = routines.status === 'ok' && Array.isArray(routines.data) ? routines.data : []
   const done = workouts.status === 'ok' && Array.isArray(workouts.data) ? workouts.data : []
-  const next = nextRoutine(phase, known, done)
+  // The phase links Hevy routines: an imported one is done with its own copy. Wait for the list, or "Inizia" would change under the finger.
+  const mine = list(own)
+  const next = own.status === 'loading' ? null : nextRoutine({ ...phase, routineIds: phase.routineIds.map((id) => mine.find((r) => r.sourceHevyId === id)?.id ?? id) }, withOwn(known, mine), done)
   const brief = phaseBrief(phase.name, phase.kind, phase.weeks, phase.notes)
   return (
     <Panel title={phase.name} actions={<span className="chip-static">{KIND_LABEL[phase.kind]}</span>}>
@@ -75,7 +80,7 @@ export function TodayCard() {
           <p>Prossima scheda: <Link className="link" to="/schede"><strong>{next.title ?? 'Senza nome'}</strong></Link></p>
           <StartLink routine={next} />
         </>
-      ) : (
+      ) : own.status === 'loading' ? null : (
         <p className="mute">Le schede della fase non sono ancora tra quelle sincronizzate: <Link className="link" to="/schede">apri Schede</Link> e sincronizza.</p>
       )}
     </Panel>

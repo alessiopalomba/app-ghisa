@@ -129,12 +129,12 @@ describe('routines page', () => {
   it('syncs now and reloads the list, and says when it cannot', async () => {
     const plans = [{ id: 'r-1', title: 'Gambe A', exercises: [] }]
     let syncStatus = 200
-    vi.stubGlobal('fetch', vi.fn((_url: string, init?: RequestInit) => {
+    vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => {
       if (init?.method === 'POST') {
         return Promise.resolve({ ok: syncStatus < 400, status: syncStatus,
           json: () => Promise.resolve({ message: syncStatus < 400 ? 'Sincronizzazione completata.' : 'Manca HEVY_API_KEY.' }) } as Response)
       }
-      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(plans) } as Response)
+      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(url === '/api/own-routines' ? [] : plans) } as Response)
     }))
     const user = userEvent.setup()
     render(<MemoryRouter><RoutinesPage /></MemoryRouter>)
@@ -154,7 +154,7 @@ describe('routines page grouped by folder', () => {
 
   function serve(routines: unknown, folders: unknown) {
     vi.stubGlobal('fetch', vi.fn((url: string) => Promise.resolve({ ok: true, status: 200,
-      json: () => Promise.resolve(url === '/api/routine-folders' ? folders : routines) } as Response)))
+      json: () => Promise.resolve(url === '/api/own-routines' ? [] : url === '/api/routine-folders' ? folders : routines) } as Response)))
   }
 
   it('shows a group for each Hevy folder in its order, then the routines with no folder', async () => {
@@ -182,7 +182,8 @@ describe('routines page grouped by folder', () => {
   })
 
   it('lists the routines anyway when the folders cannot be read', async () => {
-    vi.stubGlobal('fetch', vi.fn((url: string) => Promise.resolve(url === '/api/routine-folders'
+    vi.stubGlobal('fetch', vi.fn((url: string) => Promise.resolve(url === '/api/own-routines'
+      ? { ok: true, status: 200, json: () => Promise.resolve([]) } as Response : url === '/api/routine-folders'
       ? { ok: false, status: 500, json: () => Promise.resolve({ message: 'no' }) } as Response
       : { ok: true, status: 200, json: () => Promise.resolve([routine('a', 'Gambe A', 7), routine('b', 'Libera', null)]) } as Response)))
     render(<MemoryRouter><RoutinesPage /></MemoryRouter>)

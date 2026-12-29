@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { describeChanges } from '../lib/routineDiff'
+import { toOwnBody } from '../lib/ownRoutine'
 import { move, newExercise, normalize, removeAt, replaceAt, toCreateRequest, toRequest } from '../lib/routineEdit'
 import type { ExerciseTemplate, RoutineEdit } from '../lib/types'
 import { AddExercise } from './AddExercise'
@@ -13,14 +14,17 @@ type Step = 'edit' | 'review'
 /**
  * The routine editor: edit, review what changes, save. In "update" mode it saves over a routine Hevy has; in "create"
  * mode {@code original} is the empty starting point (or a draft from Claude's proposal) and saving makes a new routine.
+ * In "own" mode it is a routine of Ghisa: saved straight away (new or not, the id is ours), Hevy is not involved.
  */
-export function RoutineEditor({ original, templates, mode, onSaved, onReload, onChange, hideActions }: {
-  original: RoutineEdit; templates: ExerciseTemplate[]; mode: 'update' | 'create'
+export function RoutineEditor({ original, templates, mode, folders = [], onSaved, onReload, onChange, hideActions }: {
+  original: RoutineEdit; templates: ExerciseTemplate[]; mode: 'update' | 'create' | 'own'
+  folders?: string[]
   onSaved: (saved: RoutineEdit) => void; onReload?: () => void
   /** The draft after each edit, for a page that saves several routines together; {@code hideActions} then leaves saving to that page. */
   onChange?: (draft: RoutineEdit) => void; hideActions?: boolean
 }) {
   const creating = mode === 'create'
+  const own = mode === 'own'
   const [draft, setDraft] = useState<RoutineEdit>(original)
   const [step, setStep] = useState<Step>('edit')
   const [error, setError] = useState<string | null>(null)
@@ -35,7 +39,9 @@ export function RoutineEditor({ original, templates, mode, onSaved, onReload, on
   const save = () => {
     setSaving(true)
     setError(null)
-    const request = creating
+    const request = own
+      ? sendJson<RoutineEdit>('PUT', `/api/own-routines/${original.id}`, toOwnBody(draft))
+      : creating
       ? sendJson<RoutineEdit>('POST', '/api/routines', toCreateRequest(draft))
       : sendJson<RoutineEdit>('PUT', `/api/routines/${original.id}`, toRequest(draft))
     request
@@ -72,10 +78,16 @@ export function RoutineEditor({ original, templates, mode, onSaved, onReload, on
         <label className="field">Nome della scheda
           <input className="input" value={draft.title ?? ''} maxLength={120} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
         </label>
+        {own && (
+          <label className="field">Cartella (facoltativa)
+            <input className="input" list="folders" value={draft.folder ?? ''} maxLength={100} onChange={(e) => setDraft({ ...draft, folder: e.target.value })} />
+            <datalist id="folders">{folders.map((f) => <option key={f} value={f} />)}</datalist>
+          </label>
+        )}
       </Panel>
       {draft.exercises.map((exercise, i) => (
         <Panel key={`${exercise.templateId}-${i}`}>
-          <ExerciseEditor exercise={exercise} position={i + 1} template={byId.get(exercise.templateId)} first={i === 0} last={i === draft.exercises.length - 1}
+          <ExerciseEditor exercise={exercise} position={i + 1} template={byId.get(exercise.templateId)} first={i === 0} last={i === draft.exercises.length - 1} replaceWith={own ? templates : undefined}
             onChange={(next) => setDraft({ ...draft, exercises: replaceAt(draft.exercises, i, next) })}
             onMove={(by) => setDraft({ ...draft, exercises: move(draft.exercises, i, i + by) })}
             onRemove={() => setDraft({ ...draft, exercises: removeAt(draft.exercises, i) })} />
@@ -84,9 +96,12 @@ export function RoutineEditor({ original, templates, mode, onSaved, onReload, on
       <Panel title="Aggiungi">
         <AddExercise templates={templates} onAdd={(t) => setDraft({ ...draft, exercises: [...draft.exercises, newExercise(t)] })} />
       </Panel>
+      {own && error && <p className="state state-error" role="alert">{error}</p>}
       {!hideActions && (
         <div className="form-actions">
-          <button className="btn" type="button" onClick={() => setStep('review')}>Rivedi le modifiche</button>
+          {own ? (
+            <button className="btn" type="button" disabled={saving || !draft.title?.trim()} onClick={save}>{saving ? 'Salvo…' : 'Salva scheda'}</button>
+          ) : <button className="btn" type="button" onClick={() => setStep('review')}>Rivedi le modifiche</button>}
           <Link className="btn btn-ghost" to="/schede">Annulla</Link>
         </div>
       )}
