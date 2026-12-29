@@ -186,14 +186,21 @@ describe('own routines, defects found by the tester', () => {
     open('/schede')
     expect(await screen.findByRole('heading', { name: 'Prima' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Seconda' })).toBeInTheDocument()
-    expect(screen.getAllByRole('region')).toHaveLength(1)
+    expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toHaveLength(2)
   })
 
   it('keeps the list on screen after a write when there is no plan', async () => {
     online()
+    // The second request for the plan never answers, so a list waiting for it would stay gone.
+    const first = globalThis.fetch
+    let asked = 0
+    vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) =>
+      url === '/api/plans/active' && asked++ > 0 ? new Promise<Response>(() => {}) : first(url, init)))
     open('/schede')
-    await userEvent.click(await screen.findByRole('button', { name: 'Importa da Hevy' }))
+    const button = await screen.findByRole('button', { name: 'Importa da Hevy' })
+    await userEvent.click(button)
     expect(await screen.findByText('Schede importate: 2.')).toBeInTheDocument()
+    expect(button).toBeInTheDocument() // the same node: the list never went back to loading
   })
 
   it('drops the values the replacing exercise does not use, and stops at 50 exercises', async () => {
