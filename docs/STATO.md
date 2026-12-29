@@ -1,6 +1,6 @@
 # Stato del progetto app-ghisa (già app-hevy-insights)
 
-Ultimo aggiornamento: 2026-12-29 (allenamenti propri di Ghisa, ADR 0028, issue #138: PR aperta, non unita. Prima, stesso giorno: `pit` ogni mattina e a mano, non più su PR e rilasci né obbligatorio; su `main` obbligatori `build`, `docker`, `dependency-review`. PR #133 e #134 unite senza attendere `pit`, su decisione di Alessio; rilascio con tag `v*` non ancora provato). Regola in `CLAUDE.md`, sezione "Status file".
+Ultimo aggiornamento: 2026-12-29 (allenamenti propri di Ghisa, ADR 0028, issue #138: PR #139 aperta, non unita. Prima, stesso giorno: `pit` ogni mattina e a mano, non più su PR e rilasci né obbligatorio; su `main` obbligatori `build`, `docker`, `dependency-review`. PR #133 e #134 unite senza attendere `pit`, su decisione di Alessio; rilascio con tag `v*` non ancora provato). Regola in `CLAUDE.md`, sezione "Status file".
 Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo fatti verificati; le ipotesi sono marcate.
 
 ## Fatto (su `main`)
@@ -103,7 +103,7 @@ ull invece di 0 quando non c'è stima, controllo dell'header Host su /api/** e s
 
 - Squadra autonoma (issue #136, 2026-12-29): visione in `docs/visione.md`; il PM accetta le ADR dentro la visione (regola in `CLAUDE.md`); Ghisa di prova con dati inventati con `scripts/try.sh`.
 
-- ADR 0028 (accettata dal PM il 2026-12-29, issue #138, PR aperta): allenamenti registrati in Ghisa (`workout`, `workout_set`, V15), `PUT`/`DELETE /api/workouts/{id}`, `GET /api/last-sets`, `GET /api/workouts/export`; panoramica, allenamenti, esercizi, muscoli, riepilogo e contesto del coach uniscono le due fonti (un allenamento di Hevy sovrapposto a uno di Ghisa non conta, resta nel database). Test locali con dati inventati e Postgres vero. **Non fatto**: la schermata di registrazione nel frontend. **Non provato**: con dati reali, dal telefono, `scripts/try.sh` con il nuovo `try-data.sql`.
+- ADR 0028 (accettata dal PM il 2026-12-29, issue #138, PR #139): allenamenti registrati in Ghisa (`workout`, `workout_set`, V15), `PUT`/`DELETE /api/workouts/{id}`, `GET /api/last-sets`, `GET /api/workouts/export`; panoramica, allenamenti, esercizi, muscoli, riepilogo e contesto del coach uniscono le due fonti (un allenamento di Hevy sovrapposto a uno di Ghisa non conta, resta nel database). Test locali con dati inventati e Postgres vero; sulla PR #139 letti verdi `build`, `docker`, `dependency-review`, CodeQL e Sonar (0 segnalazioni aperte) sul primo commit. PIT in locale sulle classi toccate: 115 mutanti uccisi su 120. **Non fatto**: la schermata di registrazione nel frontend. **Non provato**: con dati reali, dal telefono, `scripts/try.sh` con il nuovo `try-data.sql`.
 
 ## Decisioni in attesa di Alessio
 - ADR 0024 (Proposta, 2026-12-24, issue #117): il piano su Google Calendar, scrittura diretta scelta da Alessio. Da confermare: scope solo `calendar.app.created` (calendario «Ghisa», non tocca gli altri eventi), token cifrato con `GHISA_CALENDAR_KEY`, cosa scrivere (solo le fasi o anche gli allenamenti), e se l'app Google resta «Testing» (permesso da rifare ogni 7 giorni) o va «In produzione» (avviso «non verificata»). Nessun codice scritto. Fatti letti sulla documentazione di Google, non provati.
