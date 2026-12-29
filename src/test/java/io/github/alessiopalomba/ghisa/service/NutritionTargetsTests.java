@@ -68,8 +68,21 @@ class NutritionTargetsTests {
         assertThat(NutritionTargets.of(low, profile(Sex.FEMALE, 1946, 150), 45.0, YEAR).notes())
                 .singleElement().asString().contains("1200");
         assertThat(NutritionTargets.of(goal(GoalType.CUT), profile(Sex.MALE, 1996, 180), 80.0, YEAR).notes()).isEmpty();
+    }
+
+    @Test
+    void warnsAboutTheCutAlsoWithManualCalories() {
+        AthleteProfileDto young = profile(Sex.MALE, YEAR - 16, 180);
         NutritionGoalDto manual = new NutritionGoalDto(GoalType.CUT, 1.5, 1800, null, null, null, null);
-        assertThat(NutritionTargets.of(manual, young, 70.0, YEAR).notes()).isEmpty();
+        NutritionGoalViewDto view = NutritionTargets.of(manual, young, 70.0, YEAR);
+        assertThat(view.targets().kcal()).isEqualTo(1800);
+        assertThat(view.notes()).singleElement().asString().contains("18 anni", "a mano");
+
+        // All four manual values: sex is not needed for the warning.
+        NutritionGoalDto all = new NutritionGoalDto(GoalType.CUT, 1.5, 1800, 130, 50, 207, null);
+        assertThat(NutritionTargets.of(all, profile(null, 1996, 180), 55.0, YEAR).notes())
+                .singleElement().asString().contains("18,5", "a mano");
+        assertThat(NutritionTargets.of(all, AthleteProfileDto.EMPTY, null, YEAR).notes()).isEmpty();
     }
 
     @Test
@@ -93,6 +106,22 @@ class NutritionTargetsTests {
         assertThat(4 * t.protein() + 9 * t.fat() + 4 * t.carbs()).isLessThanOrEqualTo(t.kcal());
         assertThat(t.protein()).isLessThan(360);
         assertThat(view.notes()).singleElement().asString().contains("ridotti");
+    }
+
+    @Test
+    void highManualValuesLeaveAMinimumOfProteinAndFat() {
+        AthleteProfileDto adult = profile(Sex.MALE, 1996, 180);
+        NutritionGoalDto carbs = new NutritionGoalDto(GoalType.MAINTAIN, 1.5, 2000, null, null, 600, null);
+        NutritionGoalViewDto view = NutritionTargets.of(carbs, adult, 80.0, YEAR);
+
+        // Half of 144 g and 64 g.
+        assertThat(view.targets()).isEqualTo(new NutritionTargetsDto(2000, 72, 32, 600));
+        assertThat(view.notes()).singleElement().asString().contains("superano le calorie");
+
+        NutritionGoalDto macros = new NutritionGoalDto(GoalType.MAINTAIN, 1.5, 2000, 400, 100, null, null);
+        NutritionGoalViewDto over = NutritionTargets.of(macros, adult, 80.0, YEAR);
+        assertThat(over.targets()).isEqualTo(new NutritionTargetsDto(2000, 400, 100, 0));
+        assertThat(over.notes()).singleElement().asString().contains("superano le calorie");
     }
 
     @Test

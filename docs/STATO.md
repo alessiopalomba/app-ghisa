@@ -9,7 +9,7 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - **Ciclo 2 (issue #141, ADR 0029, accettata dal PM):** schede proprie (V16), API `/api/own-routines`, importazione da Hevy e interfaccia. PR app-ghisa #142 e app-ghisa-ui #67 unite.
 - **Ghisa in uso aggiornato al ciclo 2** il 2026-12-29: `/actuator/health` UP, migrazione V16. Non provato su un telefono vero.
 - Correzione sul ramo `claude/141-late-routines` (non ancora unita): la copia importata e la scheda Hevy d'origine contano come una sola nei riepiloghi e nel contesto del coach (niente falso «scheda in ritardo»).
-- **Ciclo 3 (issue #144, ADR 0030):** alimentazione con obiettivo stimato, diario, alimenti e pasti salvati (V17), pagina «Cibo»; PR app-ghisa #145 e app-ghisa-ui #68 unite e installate sul Ghisa in uso il 2026-12-29 (health UP). Collaudo con dati inventati in due giri. Non provato su telefono vero né con il coach dal vivo; formule verificate solo in parte (vedi ADR). Restano i punti minori in issue #146.
+- **Ciclo 3 (issue #144, ADR 0030):** alimentazione con obiettivo stimato, diario, alimenti e pasti salvati (V17), pagina «Cibo»; PR app-ghisa #145 e app-ghisa-ui #68 unite e installate sul Ghisa in uso il 2026-12-29 (health UP). Collaudo con dati inventati in due giri. Non provato su telefono vero né con il coach dal vivo; formule verificate solo in parte (vedi ADR). Restano i punti minori in issue #146: sul ramo `claude/146-targets` (non unito, 2026-12-29) l'avviso minorenni/sottopeso anche con calorie manuali e il minimo per proteine e grassi.
 - Il repository `app-ghisa-ui` è pubblico.
 - CI: su `main` obbligatori `build`, `docker`, `dependency-review`; PIT solo col cron del mattino.
 
