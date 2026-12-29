@@ -12,6 +12,7 @@ import { ExercisesPage } from './pages/ExercisesPage'
 import { MeasurementsPage } from './pages/MeasurementsPage'
 import { MusclesPage } from './pages/MusclesPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { OwnRoutinePage } from './pages/OwnRoutinePage'
 import { LiveWorkoutPage } from './pages/LiveWorkoutPage'
 import { InjuriesPage } from './pages/InjuriesPage'
 import { OverviewPage } from './pages/OverviewPage'
@@ -71,6 +72,7 @@ export function App() {
           <Route path="/schede/nuova" element={<ProposeRoutinePage />} />
           <Route path="/schede/programma" element={<ProgramPage />} />
           <Route path="/schede/:id/modifica" element={<RoutineEditorPage />} />
+          <Route path="/schede/mie/:id" element={<OwnRoutinePage />} />
           <Route path="/corpo" element={<MeasurementsPage />} />
           <Route path="/infortuni" element={<InjuriesPage />} />
           <Route path="/profilo" element={<ProfilePage />} />

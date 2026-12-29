@@ -53,7 +53,8 @@ export interface ExercisePoint { date: string; workoutId: string; maxWeightKg: n
 export interface ExerciseDetail { summary: ExerciseSummary; history: ExercisePoint[]; plannedRestSeconds: number | null }
 export interface MuscleVolume { muscleGroup: string; weekStart: string; sets: number; volumeKg: number }
 export interface RoutineExercise { index: number; templateId: string | null; title: string | null; restSeconds: number | null; notes: string | null; plannedSets: number }
-export interface RoutinePlan { id: string; title: string | null; folderId: number | null; exercises: RoutineExercise[] }
+/** `sourceHevyId` is set on an own routine shown in the place of the Hevy one it was imported from. */
+export interface RoutinePlan { id: string; title: string | null; folderId: number | null; exercises: RoutineExercise[]; sourceHevyId?: string | null }
 export interface RoutineFolder { id: number; title: string | null; index: number | null }
 export interface BodyMeasurement { date: string; values: Record<string, number> }
 export type SignalLevel = 'GOOD' | 'INFO' | 'WARN'
@@ -119,7 +120,13 @@ export interface RoutineArchiveResult { folderId: number | null; routines: Routi
 export interface RoutineArchiveEntry {
   id: string; routineId: string; title: string; folderTitle: string | null; archivedAt: string; movedOnHevy: boolean; hiddenInGhisa: boolean; exercises: RoutineEditExercise[]
 }
-export interface RoutineEdit { id: string; title: string | null; updatedAt: string; exercises: RoutineEditExercise[] }
+/** `folder` is only for own routines. */
+export interface RoutineEdit { id: string; title: string | null; updatedAt: string; folder?: string | null; exercises: RoutineEditExercise[] }
+
+/** A routine made in Ghisa (ADR 0029 of the backend). */
+export interface OwnSet { type: string; weightKg: number | null; reps: number | null; durationSeconds: number | null; distanceMeters: number | null }
+export interface OwnExercise { templateId: string; title: string; restSeconds: number | null; notes: string | null; sets: OwnSet[] }
+export interface OwnRoutine { id: string; title: string; folder: string | null; sourceHevyId: string | null; updatedAt: string; exercises: OwnExercise[] }
 
 export interface RoutineProposal {
   title: string; rationale: string; exercises: RoutineEditExercise[]; unmatched: string[]; costUsd: number

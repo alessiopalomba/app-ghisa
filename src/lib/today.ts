@@ -30,7 +30,7 @@ export function nextRoutine(phase: PlanPhase, routines: RoutinePlan[], workouts:
 /** The routine done longest ago, or never. */
 export function leastRecent(routines: RoutinePlan[], workouts: WorkoutSummary[]): RoutinePlan | null {
   const lastDone = (routine: RoutinePlan): number => workouts
-    .filter((w) => w.routineId === routine.id || (w.routineId == null && w.title != null && w.title === routine.title))
+    .filter((w) => w.routineId === routine.id || (w.routineId != null && w.routineId === routine.sourceHevyId) || (w.routineId == null && w.title != null && w.title === routine.title))
     .reduce((latest, w) => Math.max(latest, new Date(w.startTime).getTime()), 0)
   return routines.reduce<RoutinePlan | null>((best, r) => (best == null || lastDone(r) < lastDone(best) ? r : best), null)
 }

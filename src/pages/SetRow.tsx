@@ -10,8 +10,8 @@ function NumberInput({ label, value, step, onChange }: { label: string; value: n
 }
 
 /** One set: the numbers shown depend on what the exercise logs (weight and reps, time, distance...). */
-export function SetRow({ index, set, exerciseType, onChange, onRemove }: {
-  index: number; set: RoutineEditSet; exerciseType: string | undefined
+export function SetRow({ index, set, exerciseType, noRange, onChange, onRemove }: {
+  index: number; set: RoutineEditSet; exerciseType: string | undefined; noRange?: boolean
   onChange: (set: RoutineEditSet) => void; onRemove: () => void
 }) {
   const fields = fieldsFor(exerciseType)
@@ -27,7 +27,7 @@ export function SetRow({ index, set, exerciseType, onChange, onRemove }: {
       </td>
       <td>{fields.weight && <NumberInput label={`${name}: peso (kg)`} value={set.weightKg} onChange={(weightKg) => patch({ weightKg })} />}</td>
       <td>{fields.reps && <NumberInput label={`${name}: ripetizioni`} value={set.reps} step="1" onChange={(reps) => patch({ reps })} />}</td>
-      <td>
+      {!noRange && <td>
         {fields.reps && (
           <span className="range">
             <NumberInput label={`${name}: ripetizioni da`} value={set.repRangeStart} step="1" onChange={(repRangeStart) => patch({ repRangeStart })} />
@@ -35,7 +35,7 @@ export function SetRow({ index, set, exerciseType, onChange, onRemove }: {
             <NumberInput label={`${name}: ripetizioni a`} value={set.repRangeEnd} step="1" onChange={(repRangeEnd) => patch({ repRangeEnd })} />
           </span>
         )}
-      </td>
+      </td>}
       <td>{fields.duration && <NumberInput label={`${name}: durata (s)`} value={set.durationSeconds} step="1" onChange={(durationSeconds) => patch({ durationSeconds })} />}</td>
       <td>{fields.distance && <NumberInput label={`${name}: distanza (m)`} value={set.distanceMeters} onChange={(distanceMeters) => patch({ distanceMeters })} />}</td>
       <td>
