@@ -101,6 +101,8 @@ ull invece di 0 quando non c'è stima, controllo dell'header Host su /api/** e s
 
 - Conversazioni salvate (ADR 0026): tabelle `conversation` e `chat_message` (V14); la chat salva solo i turni con risposta; `GET/DELETE /api/conversations`. Elenco nella chat: PR app-ghisa-ui #56. Non provato con il login reale né sul telefono.
 
+- Squadra autonoma (issue #136, 2026-12-29): visione in `docs/visione.md`; il PM accetta le ADR dentro la visione (regola in `CLAUDE.md`); Ghisa di prova con dati inventati con `scripts/try.sh`.
+
 ## Decisioni in attesa di Alessio
 - ADR 0024 (Proposta, 2026-12-24, issue #117): il piano su Google Calendar, scrittura diretta scelta da Alessio. Da confermare: scope solo `calendar.app.created` (calendario «Ghisa», non tocca gli altri eventi), token cifrato con `GHISA_CALENDAR_KEY`, cosa scrivere (solo le fasi o anche gli allenamenti), e se l'app Google resta «Testing» (permesso da rifare ogni 7 giorni) o va «In produzione» (avviso «non verificata»). Nessun codice scritto. Fatti letti sulla documentazione di Google, non provati.
 - ADR 0021: creare il client OAuth su Google, installare Tailscale su PC e telefono, mettere `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GHISA_ADMIN_EMAIL` nel `.env` (solo Alessio; non li chiedo né li leggo).
