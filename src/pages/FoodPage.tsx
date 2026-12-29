@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Copy, Target, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ConfirmAction } from '../components/ConfirmAction'
 import { Chips, Loaded, PageTitle, Panel } from '../components/ui'
@@ -122,7 +122,8 @@ function SavedMeals({ date, meal }: { date: string; meal: MealType }) {
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
   const log = (saved: SavedMeal) => {
-    const key = `${saved.id}/${date}/${meal}`
+    // The items are part of the key: a meal changed since the failed attempt is a new registration.
+    const key = `${saved.id}/${date}/${meal}/${JSON.stringify(saved.items)}`
     const requestId = pending[key] ?? crypto.randomUUID()
     setPending({ ...pending, [key]: requestId })
     setBusy(true)
@@ -156,14 +157,16 @@ function SavedMeals({ date, meal }: { date: string; meal: MealType }) {
 
 interface AddDraft {
   foodId: string; name: string; grams: string; kcal: string; protein: string; carbs: string; fat: string; keep: boolean
-  /** The ids of the last attempt: sending the same thing again overwrites instead of adding a second line. */
-  sent?: { date: string; meal: MealType; entry: string; food: string }
+  /** The ids of the last attempt, reused only to send the very same thing again: it overwrites instead of adding a line. */
+  sent?: { content: string; entry: string; food: string }
 }
 const BLANK: AddDraft = { foodId: '', name: '', grams: '', kcal: '', protein: '', carbs: '', fat: '', keep: false }
 
 function AddFood({ date, meal }: { date: string; meal: MealType }) {
   const foods = useApi<Food[]>(`${API}/foods`)
   const [draft, setDraft, clear] = useDraft<AddDraft>('food', BLANK)
+  // A line already in the diary whose food could not be kept: only the food is sent again.
+  const [unkept, setUnkept, forgetUnkept] = useDraft<{ id: string; food: ReturnType<typeof per100> } | null>('food-unkept', null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const list = foods.status === 'ok' ? foods.data : []
@@ -180,22 +183,33 @@ function AddFood({ date, meal }: { date: string; meal: MealType }) {
       name: draft.name.trim(), grams, kcal: parseNumber(draft.kcal)!, protein: parseNumber(draft.protein)!,
       carbs: parseNumber(draft.carbs)!, fat: parseNumber(draft.fat)!,
     }
-    const sent = draft.sent?.date === date && draft.sent.meal === meal ? draft.sent
-      : { date, meal, entry: crypto.randomUUID(), food: crypto.randomUUID() }
+    const body = { date, meal, ...portion }
+    const content = JSON.stringify(body)
+    const sent = draft.sent?.content === content ? draft.sent : { content, entry: crypto.randomUUID(), food: crypto.randomUUID() }
     setDraft({ ...draft, sent })
     setBusy(true)
     setError(null)
     let logged = false
     try {
-      await sendJson('PUT', `${API}/entries/${sent.entry}`, { date, meal, ...portion })
+      await sendJson('PUT', `${API}/entries/${sent.entry}`, body)
       logged = true
-      if (byHand && draft.keep && grams > 0) await sendJson('PUT', `${API}/foods/${sent.food}`, per100(portion))
       clear()
+      if (byHand && draft.keep) await sendJson('PUT', `${API}/foods/${sent.food}`, per100(portion))
     } catch (e) {
+      if (logged) setUnkept({ id: sent.food, food: per100(portion) })
       setError(logged ? `Aggiunto al diario, ma non salvato tra i tuoi alimenti: ${messageOf(e)}` : messageOf(e))
     } finally {
       setBusy(false)
     }
+  }
+
+  const keepFood = () => {
+    setBusy(true)
+    setError(null)
+    sendJson('PUT', `${API}/foods/${unkept!.id}`, unkept!.food)
+      .then(() => forgetUnkept())
+      .catch((e: unknown) => setError(messageOf(e)))
+      .finally(() => setBusy(false))
   }
 
   const number = (key: 'grams' | 'kcal' | 'protein' | 'carbs' | 'fat', label: string) => (
@@ -235,6 +249,7 @@ function AddFood({ date, meal }: { date: string; meal: MealType }) {
       {error && <p className="state state-error" role="alert">{error}</p>}
       <div className="form-actions">
         <button className="btn" type="submit" disabled={busy}>Aggiungi</button>
+        {unkept && <button className="btn btn-ghost" type="button" disabled={busy} onClick={keepFood}>Salva «{unkept.food.name}» tra i miei alimenti</button>}
       </div>
       {food && (
         <ConfirmAction method="DELETE" path={`${API}/foods/${food.id}`} icon={Trash2} label="Elimina questo alimento" confirm="Sì, elimina"
@@ -265,12 +280,29 @@ function CopyPrevious({ date }: { date: string }) {
   )
 }
 
+/** Today's date, also when the app stays open (or asleep) past midnight. */
+function useToday(): string {
+  const [today, setToday] = useState(todayIso)
+  useEffect(() => {
+    const check = () => setToday(todayIso())
+    const timer = window.setInterval(check, 30_000)
+    document.addEventListener('visibilitychange', check)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', check)
+    }
+  }, [])
+  return today
+}
+
 export function FoodPage() {
   const [params, setParams] = useSearchParams()
-  const today = todayIso()
+  const today = useToday()
   const asked = params.get('giorno')
   const date = asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) && !Number.isNaN(toDate(asked).getTime()) ? asked : today
-  const [meal, setMeal] = useState<MealType>(mealNow)
+  const [picked, setPicked] = useState(() => ({ on: today, meal: mealNow() }))
+  const meal = picked.on === today ? picked.meal : mealNow()
+  const setMeal = (value: MealType) => setPicked({ on: today, meal: value })
   const go = (days: number) => {
     const next = shiftDate(date, days)
     setParams(next === today ? {} : { giorno: next }, { replace: true })

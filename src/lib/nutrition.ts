@@ -28,9 +28,18 @@ export interface GoalInput {
 }
 export interface GoalView { goal: GoalInput | null; targets: Macros | null; missing: string[]; notes: string[] }
 
-/** What was typed, comma or point for the decimals; null when empty. */
-export const parseNumber = (text: string): number | null => (text.trim() === '' ? null : Number(text.trim().replace(',', '.')))
-export const DECIMAL = '\\s*[0-9]+([.,][0-9]+)?\\s*'
+/** "1.200" or "1.200,5": the point of the thousands, as written in Italian. */
+const THOUSANDS = '[1-9][0-9]{0,2}(\\.[0-9]{3})+'
+export const INTEGER = `\\s*(${THOUSANDS}|[0-9]+)\\s*`
+export const DECIMAL = `\\s*(${THOUSANDS}(,[0-9]+)?|[0-9]+([.,][0-9]+)?)\\s*`
+
+/** What was typed; a point also works for the decimals when it cannot be one of the thousands. Null when empty. */
+export function parseNumber(text: string): number | null {
+  const typed = text.trim()
+  if (typed === '') return null
+  const plain = new RegExp(`^${THOUSANDS}(,[0-9]+)?$`).test(typed) ? typed.replaceAll('.', '') : typed
+  return Number(plain.replace(',', '.'))
+}
 
 const round = (value: number) => Math.round(value * 10) / 10
 const scale = (values: Macros, by: number): Macros => ({
@@ -51,7 +60,7 @@ export function shiftDate(iso: string, days: number): string {
  * A form that stays on the phone until it is saved: closing the app, changing page or losing the network loses nothing.
  * The logout removes it with the rest (keys under "ghisa.").
  */
-export function useDraft<T>(name: string, initial: T): [T, (value: T) => void, () => void] {
+export function useDraft<T>(name: string, initial: T): [T, (value: T) => void, (next?: T) => void] {
   const key = `ghisa.draft.${name}`
   const [value, setValue] = useState<T>(() => {
     try {
@@ -69,8 +78,9 @@ export function useDraft<T>(name: string, initial: T): [T, (value: T) => void, (
       // No room: the form still works, it only does not survive closing the app.
     }
   }
-  const clear = () => {
-    setValue(initial)
+  /** Forgets what is kept and shows `next`, without keeping it: the server's data wins again. */
+  const clear = (next: T = initial) => {
+    setValue(next)
     try {
       localStorage.removeItem(key)
     } catch {

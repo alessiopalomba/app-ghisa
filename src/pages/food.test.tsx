@@ -1,9 +1,10 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../App'
 import { parseNumber, per100, portionOf, shiftDate } from '../lib/nutrition'
+import { clearApiCache } from '../lib/useApi'
 import { todayIso } from './InjuryForm'
 
 interface Call { method: string; path: string; body?: string }
@@ -17,14 +18,14 @@ const saved = { id: 'm1', name: 'Colazione solita', items: [day.entries[0]] }
 /** Writes fail while `net.down` is true. */
 function mockBackend(routes: Record<string, unknown> = {}) {
   const calls: Call[] = []
-  const net = { down: false }
+  const net = { down: false, foodsDown: false }
   const all: Record<string, unknown> = {
     [`/api/nutrition/days/${today}`]: day, '/api/nutrition/foods': [rice], '/api/nutrition/saved-meals': [saved], ...routes,
   }
   vi.stubGlobal('fetch', vi.fn((path: string, init?: RequestInit) => {
     calls.push({ method: init?.method ?? 'GET', path, body: init?.body as string | undefined })
     if (init?.method) {
-      return net.down ? Promise.reject(new TypeError('offline'))
+      return net.down || (net.foodsDown && path.includes('/foods/')) ? Promise.reject(new TypeError('offline'))
         : Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(day) })
     }
     return path in all
@@ -47,6 +48,12 @@ describe('nutrition sums', () => {
     expect(parseNumber(' 1,5 ')).toBe(1.5)
     expect(parseNumber('')).toBeNull()
     expect(shiftDate('2026-03-01', -1)).toBe('2026-02-28')
+  })
+  it('reads the point of the thousands as Italians write it', () => {
+    expect(parseNumber('1.200')).toBe(1200)
+    expect(parseNumber('1.200,5')).toBe(1200.5)
+    expect(parseNumber('1.5')).toBe(1.5)
+    expect(parseNumber('0.500')).toBe(0.5)
   })
 })
 
@@ -135,6 +142,83 @@ describe('Cibo', () => {
   })
 })
 
+async function fillByHand(name: string) {
+  await userEvent.type(screen.getByLabelText('Nome'), name)
+  for (const label of ['Grammi', 'Calorie', 'Proteine (g)', 'Carboidrati (g)', 'Grassi (g)']) {
+    await userEvent.type(screen.getByLabelText(label, { selector: 'input' }), '10')
+  }
+}
+const add = () => userEvent.click(screen.getByRole('button', { name: 'Aggiungi' }))
+
+describe('Cibo, resending', () => {
+  it('does not overwrite a line when something else is typed after a lost answer and a reload', async () => {
+    const { net, writes } = mockBackend()
+    net.down = true
+    const first = open()
+    await fillByHand('Panino')
+    await add()
+    await screen.findByRole('alert')
+    first.unmount()
+    net.down = false
+    open()
+    await userEvent.clear(screen.getByLabelText('Nome'))
+    await userEvent.type(screen.getByLabelText('Nome'), 'Mela')
+    await add()
+    await waitFor(() => expect(writes()).toHaveLength(2))
+    expect(writes()[1].path).not.toBe(writes()[0].path)
+  })
+
+  it('registers the line once when only saving the food fails, and retries just the food', async () => {
+    const { net, writes } = mockBackend()
+    net.foodsDown = true
+    open()
+    await fillByHand('Panino')
+    await userEvent.click(screen.getByLabelText('Salva tra i miei alimenti'))
+    await add()
+    expect(await screen.findByRole('alert')).toHaveTextContent('non salvato tra i tuoi alimenti')
+    expect(screen.getByLabelText('Nome')).toHaveValue('')
+    net.foodsDown = false
+    await userEvent.click(screen.getByRole('button', { name: 'Salva «Panino» tra i miei alimenti' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Salva «Panino»/ })).not.toBeInTheDocument())
+    expect(writes().map((c) => c.path.split('/')[3])).toEqual(['entries', 'foods', 'foods'])
+    expect(writes()[2].path).toBe(writes()[1].path)
+  })
+
+  it('takes a new requestId when the saved meal has changed since the failed attempt', async () => {
+    const routes = { '/api/nutrition/saved-meals': [saved] }
+    const { net, writes } = mockBackend(routes)
+    net.down = true
+    const first = open()
+    await userEvent.click(await screen.findByRole('button', { name: /Colazione solita/ }))
+    await screen.findByText(/Il backend non risponde/)
+    first.unmount()
+    clearApiCache()
+    net.down = false
+    const changed = mockBackend({ '/api/nutrition/saved-meals': [{ ...saved, items: [{ ...saved.items[0], grams: 200 }] }] })
+    open()
+    await userEvent.click(await screen.findByRole('button', { name: /Colazione solita/ }))
+    await waitFor(() => expect(changed.writes()).toHaveLength(1))
+    expect(JSON.parse(changed.writes()[0].body!).requestId).not.toBe(JSON.parse(writes()[0].body!).requestId)
+  })
+
+  it('moves to the new day when the app stays open past midnight', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      vi.setSystemTime(new Date(2026, 2, 1, 23, 59))
+      const { calls, writes } = mockBackend()
+      open()
+      await act(() => vi.advanceTimersByTimeAsync(2 * 60_000))
+      expect(calls.some((c) => c.path === '/api/nutrition/days/2026-03-02')).toBe(true)
+      expect(screen.getByRole('heading', { name: 'Oggi' })).toBeInTheDocument()
+      await userEvent.click(await screen.findByRole('button', { name: /Colazione solita/ }))
+      await waitFor(() => expect(writes()).toHaveLength(1))
+      expect(JSON.parse(writes()[0].body!).date).toBe('2026-03-02')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
 describe('Obiettivo', () => {
   const view = { goal: null, targets: null, missing: ['goal', 'activityFactor', 'sex'], notes: ['Una nota.'] }
 
@@ -151,6 +235,8 @@ describe('Obiettivo', () => {
     await userEvent.type(screen.getByLabelText('Peso (kg)'), '72,5')
     await userEvent.click(screen.getByRole('button', { name: "Salva l'obiettivo" }))
     await waitFor(() => expect(writes()).toHaveLength(1))
+    await screen.findByText('Obiettivo salvato.')
+    expect(localStorage.getItem('ghisa.draft.goal')).toBeNull()
     expect(JSON.parse(writes()[0].body!)).toEqual({
       goal: 'BULK', activityFactor: 1.55, weightKg: 72.5, manualKcal: null, manualProtein: null, manualFat: null, manualCarbs: null,
     })

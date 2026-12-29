@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Chips, Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { formatInteger } from '../lib/format'
-import { DECIMAL, MACROS, parseNumber, useDraft, type GoalInput, type GoalType, type GoalView } from '../lib/nutrition'
+import { DECIMAL, INTEGER, MACROS, parseNumber, useDraft, type GoalInput, type GoalType, type GoalView } from '../lib/nutrition'
 import { useApi } from '../lib/useApi'
 
 const GOALS: { value: GoalType; label: string }[] = [
@@ -31,7 +31,8 @@ type Form = Record<'goal' | 'activityFactor' | 'weightKg' | (typeof MANUAL)[numb
 function toForm(goal: GoalInput | null): Form {
   const text = (value: number | null | undefined) => (value == null ? '' : String(value))
   return {
-    goal: goal?.goal ?? '', activityFactor: text(goal?.activityFactor), weightKg: text(goal?.weightKg), manualKcal: text(goal?.manualKcal),
+    goal: goal?.goal ?? '', activityFactor: text(goal?.activityFactor), // With the comma: "72.125" would be read back as thousands.
+    weightKg: text(goal?.weightKg).replace('.', ','), manualKcal: text(goal?.manualKcal),
     manualProtein: text(goal?.manualProtein), manualCarbs: text(goal?.manualCarbs), manualFat: text(goal?.manualFat),
   }
 }
@@ -51,7 +52,7 @@ function GoalForm({ saved }: { saved: GoalInput | null }) {
       ...Object.fromEntries(MANUAL.map(({ key }) => [key, parseNumber(form[key])])),
     }
     sendJson<GoalView>('PUT', '/api/nutrition/goal', body)
-      .then((view) => { clear(); setForm(toForm(view.goal)); setMessage({ text: 'Obiettivo salvato.', error: false }) })
+      .then((view) => { clear(toForm(view.goal)); setMessage({ text: 'Obiettivo salvato.', error: false }) })
       .catch((e: unknown) => setMessage({ text: e instanceof Error ? e.message : 'Errore sconosciuto', error: true }))
       .finally(() => setBusy(false))
   }
@@ -76,7 +77,7 @@ function GoalForm({ saved }: { saved: GoalInput | null }) {
         <div className="food-values">
           {MANUAL.map(({ key, label }) => (
             <label className="field" key={key}>{label}
-              <input className="input" inputMode="numeric" pattern="\s*[0-9]+\s*" value={form[key]} onChange={(e) => set({ [key]: e.target.value })} />
+              <input className="input" inputMode="numeric" pattern={INTEGER} value={form[key]} onChange={(e) => set({ [key]: e.target.value })} />
             </label>
           ))}
         </div>
