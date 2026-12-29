@@ -86,17 +86,27 @@ function ExerciseActions({ exercise, onAddSet, onReplace, onRemove }: {
   exercise: LiveExercise; onAddSet: () => void
   onReplace: (template: ExerciseTemplate, lastSets: LastSets[]) => void; onRemove: () => void
 }) {
-  const [step, setStep] = useState<'idle' | 'askReplace' | 'replace' | 'askRemove'>('idle')
+  const [step, setStep] = useState<'idle' | 'replace' | 'askRemove'>('idle')
+  // The exercise chosen while there are ticked sets: it waits for a yes.
+  const [chosen, setChosen] = useState<[ExerciseTemplate, LastSets[]] | null>(null)
   const ticked = exercise.sets.some((s) => s.completedAt)
-  if (step === 'askReplace' || step === 'askRemove') {
+  const close = () => {
+    setChosen(null)
+    setStep('idle')
+  }
+  const replace = (template: ExerciseTemplate, lastSets: LastSets[]) => {
+    close()
+    onReplace(template, lastSets)
+  }
+  if (chosen || step === 'askRemove') {
     return (
       <div className="live-ask">
         <p className="state" role="status">Le serie spuntate di questo esercizio verranno tolte.</p>
         <div className="form-actions">
-          <button className="btn btn-danger" type="button" onClick={() => (step === 'askRemove' ? onRemove() : setStep('replace'))}>
-            {step === 'askRemove' ? 'Sì, toglilo' : 'Sì, sostituiscilo'}
+          <button className="btn btn-danger" type="button" onClick={() => (chosen ? replace(...chosen) : onRemove())}>
+            {chosen ? 'Sì, sostituiscilo' : 'Sì, toglilo'}
           </button>
-          <button className="btn btn-ghost" type="button" onClick={() => setStep('idle')}>Annulla</button>
+          <button className="btn btn-ghost" type="button" onClick={close}>Annulla</button>
         </div>
       </div>
     )
@@ -106,14 +116,16 @@ function ExerciseActions({ exercise, onAddSet, onReplace, onRemove }: {
       <div className="live-actions">
         <button className="btn btn-ghost" type="button" onClick={onAddSet}><Plus size={16} aria-hidden="true" />Serie</button>
         <button className="btn btn-ghost" type="button" aria-expanded={step === 'replace'}
-          onClick={() => setStep(step === 'replace' ? 'idle' : ticked ? 'askReplace' : 'replace')}>
+          onClick={() => setStep(step === 'replace' ? 'idle' : 'replace')}>
           <Repeat size={16} aria-hidden="true" />Sostituisci
         </button>
         <button className="btn btn-ghost" type="button" onClick={() => (ticked ? setStep('askRemove') : onRemove())}>
           <Trash2 size={16} aria-hidden="true" />Togli
         </button>
       </div>
-      {step === 'replace' && <Picker label="Sostituisci con" action="Scegli" onPick={onReplace} />}
+      {step === 'replace' && (
+        <Picker label="Sostituisci con" action="Scegli" onPick={(template, lastSets) => (ticked ? setChosen([template, lastSets]) : replace(template, lastSets))} />
+      )}
     </>
   )
 }

@@ -21,7 +21,7 @@ function subscribe(listener: () => void) {
 }
 
 /** Parses a key only when its text changes, so React gets the same object back. */
-function reader<T>(key: string, empty: T): () => T {
+function reader<T>(key: string, empty: T, upgrade: (stored: T) => T = (stored) => stored): () => T {
   let text: string | null = null
   let value = empty
   return () => {
@@ -34,7 +34,7 @@ function reader<T>(key: string, empty: T): () => T {
     if (now !== text) {
       text = now
       try {
-        value = now ? (JSON.parse(now) as T) : empty
+        value = now ? upgrade(JSON.parse(now) as T) : empty
       } catch {
         value = empty
       }
@@ -55,7 +55,12 @@ function write(key: string, value: unknown): boolean {
   return true
 }
 
-export const readActive = reader<LiveWorkout | null>(ACTIVE, null)
+/** A workout started before exercises had a key gets one, so that removing an exercise does not shift the fields on screen. */
+const withKeys = (workout: LiveWorkout | null) => workout && {
+  ...workout, exercises: workout.exercises.map((e, i) => (e.key ? e : { ...e, key: `old-${i}` })),
+}
+
+export const readActive = reader<LiveWorkout | null>(ACTIVE, null, withKeys)
 export const readOutbox = reader<Pending[]>(OUTBOX, [])
 export const useActiveWorkout = () => useSyncExternalStore(subscribe, readActive)
 export const useOutbox = () => useSyncExternalStore(subscribe, readOutbox)

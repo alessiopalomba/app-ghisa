@@ -1,11 +1,11 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../App'
 import { RestTimer } from '../components/RestTimer'
 import { startWorkout, changeSet } from '../lib/workout'
-import { readActive } from '../lib/workoutStore'
+import { readActive, saveActive } from '../lib/workoutStore'
 
 const set = { type: 'normal', weightKg: 40, reps: 8, repRangeStart: null, repRangeEnd: null, distanceMeters: null, durationSeconds: null, customMetric: null }
 const exercise = (templateId: string, title: string, restSeconds: number | null) => ({ templateId, title, supersetId: null, restSeconds, notes: [], sets: [set] })
@@ -53,6 +53,42 @@ describe('rest', () => {
 })
 
 describe('changes to this workout only', () => {
+  it('asks when the exercise is chosen, also for sets ticked after opening the list', async () => {
+    open()
+    await userEvent.click(await screen.findByRole('button', { name: 'Sostituisci' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Serie 1 fatta' }))
+    await userEvent.type(await screen.findByRole('searchbox', { name: 'Sostituisci con' }), 'pull')
+    await userEvent.click(screen.getByRole('button', { name: 'Scegli Pull Up' }))
+    expect(screen.getByText('Le serie spuntate di questo esercizio verranno tolte.')).toBeInTheDocument()
+    expect(readActive()!.exercises[0].templateId).toBe('T1')
+  })
+
+  it('keeps a weight typed and not ticked across a reload', async () => {
+    open()
+    const weight = await screen.findByRole('textbox', { name: 'Serie 1: peso (kg)' })
+    await userEvent.clear(weight)
+    await userEvent.type(weight, '45')
+    cleanup()
+    open()
+    expect(await screen.findByRole('textbox', { name: 'Serie 1: peso (kg)' })).toHaveValue('45')
+  })
+
+  it('gives a key to the exercises of a workout saved without', async () => {
+    const workout = startWorkout({ ...routine, exercises: [exercise('T1', 'a', 1), exercise('T2', 'b', 1)] }, [], [], 'id')
+    saveActive({ ...workout, edited: true, exercises: workout.exercises.map(({ key: _, ...rest }, i) => ({ ...rest, sets: [{ ...rest.sets[0], weightKg: 10 + i }] })) as never })
+    render(<MemoryRouter initialEntries={['/allenati/r-1']}><App /></MemoryRouter>)
+    await userEvent.click((await screen.findAllByRole('button', { name: 'Togli' }))[0])
+    expect(screen.getByRole('textbox', { name: 'Serie 1: peso (kg)' })).toHaveValue('11')
+  })
+
+  it('keeps the rest running when an older set is unticked', () => {
+    const workout = startWorkout({ ...routine, exercises: [exercise('T1', 'a', 120), exercise('T2', 'b', 60)] }, [], [], 'id')
+    const first = changeSet(workout, 0, 0, { completedAt: '2026-12-29T18:00:00.000Z' })
+    const second = changeSet(first, 1, 0, { completedAt: '2026-12-29T18:03:00.000Z' })
+    expect(changeSet(second, 0, 0, { completedAt: null }).restUntil).toBe(second.restUntil)
+    expect(changeSet(second, 1, 0, { completedAt: null }).restUntil).toBeNull()
+  })
+
   it('adds a set, replaces after a yes, adds and removes exercises without writing the routine', async () => {
     const fake = open()
     await userEvent.click(await screen.findByRole('button', { name: 'Serie' }))
@@ -61,9 +97,9 @@ describe('changes to this workout only', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Serie 1 fatta' }))
     expect(screen.getByRole('timer')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Sostituisci' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Sì, sostituiscilo' }))
     await userEvent.type(await screen.findByRole('searchbox', { name: 'Sostituisci con' }), 'pull')
     await userEvent.click(screen.getByRole('button', { name: 'Scegli Pull Up' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sì, sostituiscilo' }))
     expect(readActive()!.exercises[0]).toMatchObject({ templateId: 'T2', restSeconds: 120 })
     expect(screen.queryByRole('textbox', { name: 'Serie 1: peso (kg)' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Serie 1 fatta' })).toHaveAttribute('aria-pressed', 'false')

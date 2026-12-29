@@ -7,7 +7,7 @@ export interface Values { weightKg: number | null; reps: number | null; duration
 export interface LiveSet extends Values { type: string; completedAt: string | null; previous: Values | null; typed?: Partial<Record<keyof Values, string>> }
 export interface LiveExercise { key: string; templateId: string; title: string; kind: string | undefined; restSeconds: number | null; sets: LiveSet[] }
 /** `restUntil` is when the rest ends (ms): the time left is read from the clock, so it holds through a locked screen or a reload. */
-export interface LiveWorkout { id: string; routineId: string; title: string; exercises: LiveExercise[]; restUntil?: number | null; edited?: boolean }
+export interface LiveWorkout { id: string; routineId: string; title: string; exercises: LiveExercise[]; restUntil?: number | null; restFrom?: string; edited?: boolean }
 
 const DEFAULT_REST = 90
 
@@ -81,12 +81,20 @@ export function startWorkout(routine: RoutineEdit, templates: ExerciseTemplate[]
   }
 }
 
-/** Ticking a set starts the rest of its exercise; unticking it stops the rest. */
+/** Ticking a set starts the rest of its exercise; unticking that same set stops it. Anything typed is worth keeping. */
 export function changeSet(workout: LiveWorkout, exercise: number, set: number, changes: Partial<LiveSet>): LiveWorkout {
-  const rest = workout.exercises[exercise].restSeconds ?? DEFAULT_REST
+  const { restSeconds, sets } = workout.exercises[exercise]
+  const rest = restSeconds ?? DEFAULT_REST
+  let timer: Partial<LiveWorkout> = {}
+  if (changes.completedAt) {
+    timer = { restUntil: rest > 0 ? Date.parse(changes.completedAt) + rest * 1000 : null, restFrom: changes.completedAt }
+  } else if (changes.completedAt === null && sets[set].completedAt === workout.restFrom) {
+    timer = { restUntil: null }
+  }
   return {
     ...workout,
-    ...('completedAt' in changes && { restUntil: changes.completedAt && rest > 0 ? Date.parse(changes.completedAt) + rest * 1000 : null }),
+    ...timer,
+    ...(Object.keys(changes).some((key) => key !== 'completedAt') && { edited: true }),
     exercises: workout.exercises.map((e, i) => (i !== exercise ? e : { ...e, sets: e.sets.map((s, j) => (j === set ? { ...s, ...changes } : s)) })),
   }
 }
