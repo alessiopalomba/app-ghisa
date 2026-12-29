@@ -3,6 +3,7 @@ import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { LogoutButton } from './components/AuthGate'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { OfflineBanner } from './components/OfflineBanner'
+import { SendStatus } from './components/SendStatus'
 import { ThemeToggle } from './components/ThemeToggle'
 import { ArchivePage } from './pages/ArchivePage'
 import { ChatPage } from './pages/ChatPage'
@@ -11,6 +12,7 @@ import { ExercisesPage } from './pages/ExercisesPage'
 import { MeasurementsPage } from './pages/MeasurementsPage'
 import { MusclesPage } from './pages/MusclesPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { LiveWorkoutPage } from './pages/LiveWorkoutPage'
 import { InjuriesPage } from './pages/InjuriesPage'
 import { OverviewPage } from './pages/OverviewPage'
 import { PlanPage } from './pages/PlanPage'
@@ -52,12 +54,14 @@ export function App() {
       </nav>
       <OfflineBanner />
       <main className="main">
+        <SendStatus />
         <ErrorBoundary key={pathname}>
         <Routes>
           <Route path="/" element={<SummaryPage />} />
           <Route path="/panoramica" element={<OverviewPage />} />
           <Route path="/allenamenti" element={<WorkoutsPage />} />
           <Route path="/allenamenti/:id" element={<WorkoutPage />} />
+          <Route path="/allenati/:routineId" element={<LiveWorkoutPage />} />
           <Route path="/esercizi" element={<ExercisesPage />} />
           <Route path="/esercizi/:templateId" element={<ExercisePage />} />
           <Route path="/muscoli" element={<MusclesPage />} />

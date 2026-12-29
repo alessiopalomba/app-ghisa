@@ -3,8 +3,10 @@ import { useState } from 'react'
 import { sendJson } from '../lib/api'
 
 interface Props {
-  method: 'POST' | 'DELETE'
-  path: string
+  /** The call to make; or `action`, for what happens only on the phone. */
+  method?: 'POST' | 'DELETE'
+  path?: string
+  action?: () => void
   label: string
   icon: LucideIcon
   /** What happens, said plainly: shown with the two buttons before anything is done. */
@@ -15,13 +17,18 @@ interface Props {
 }
 
 /** A button that asks first: it says what will happen, and only the second tap does it. Used for deleting and hiding. */
-export function ConfirmAction({ method, path, label, icon: Icon, question, confirm, onDone }: Props) {
+export function ConfirmAction({ method, path, action, label, icon: Icon, question, confirm, onDone }: Props) {
   const [step, setStep] = useState<'idle' | 'confirm' | 'busy'>('idle')
   const [error, setError] = useState<string | null>(null)
   const run = () => {
+    if (action) {
+      setStep('idle')
+      action()
+      return
+    }
     setStep('busy')
     setError(null)
-    sendJson(method, path)
+    sendJson(method!, path!)
       .then(() => { setStep('idle'); onDone?.() })
       .catch((e: unknown) => { setError(e instanceof Error ? e.message : 'Errore sconosciuto'); setStep('idle') })
   }

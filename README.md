@@ -5,6 +5,8 @@
 Interfaccia web di app-ghisa (ADR 0015 del backend): React, TypeScript e Vite.
 Panoramica, allenamenti, esercizi, muscoli, piano, schede (con editor), misure del corpo, infortuni, profilo e chat con il coach.
 
+Ci si allena con «Inizia»: ogni serie spuntata resta sul telefono (`localStorage`); «Termina» invia l'allenamento al backend, e se non risponde lo tiene in coda. L'uscita dall'account cancella i dati tenuti sul telefono.
+
 ## Avvio in locale
 1. Backend acceso su `127.0.0.1:8080` (vedi il README di app-ghisa).
 2. `npm install` e `npm run dev`, poi apri http://127.0.0.1:5173

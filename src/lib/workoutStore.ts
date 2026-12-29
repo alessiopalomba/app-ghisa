@@ -1,0 +1,77 @@
+/** What the phone keeps: the workout in progress and the finished ones not yet received by the backend. */
+import { useSyncExternalStore } from 'react'
+import { toPutBody, type LiveWorkout } from './workout'
+
+/** `owner` is who finished it (null with the login off); `error` is set when the backend refused it for good. */
+export interface Pending { id: string; owner: string | null; body: ReturnType<typeof toPutBody>; error?: string }
+
+const ACTIVE = 'ghisa.workout'
+const OUTBOX = 'ghisa.outbox'
+const listeners = new Set<() => void>()
+const emit = () => listeners.forEach((listener) => listener())
+
+function subscribe(listener: () => void) {
+  listeners.add(listener)
+  window.addEventListener('storage', listener) // another tab
+  return () => {
+    listeners.delete(listener)
+    window.removeEventListener('storage', listener)
+  }
+}
+
+/** Parses a key only when its text changes, so React gets the same object back. */
+function reader<T>(key: string, empty: T): () => T {
+  let text: string | null = null
+  let value = empty
+  return () => {
+    let now: string | null = null
+    try {
+      now = localStorage.getItem(key)
+    } catch {
+      // Storage blocked: nothing kept.
+    }
+    if (now !== text) {
+      text = now
+      try {
+        value = now ? (JSON.parse(now) as T) : empty
+      } catch {
+        value = empty
+      }
+    }
+    return value
+  }
+}
+
+/** False when the phone refuses to store (full, or blocked). */
+function write(key: string, value: unknown): boolean {
+  try {
+    if (value == null) localStorage.removeItem(key)
+    else localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    return false
+  }
+  emit()
+  return true
+}
+
+export const readActive = reader<LiveWorkout | null>(ACTIVE, null)
+export const readOutbox = reader<Pending[]>(OUTBOX, [])
+export const useActiveWorkout = () => useSyncExternalStore(subscribe, readActive)
+export const useOutbox = () => useSyncExternalStore(subscribe, readOutbox)
+
+export const saveActive = (workout: LiveWorkout | null) => write(ACTIVE, workout)
+export const saveOutbox = (items: Pending[]) => write(OUTBOX, items.length > 0 ? items : null)
+
+/** Queues the workout and only then forgets it as "in progress". */
+export function finishWorkout(workout: LiveWorkout, owner: string | null, now: Date): boolean {
+  const queued = saveOutbox([...readOutbox().filter((p) => p.id !== workout.id), { id: workout.id, owner, body: toPutBody(workout, now) }])
+  if (queued) saveActive(null)
+  return queued
+}
+
+export const hasUnsent = () => readActive() != null || readOutbox().length > 0
+
+export function clearWorkouts(): void {
+  saveActive(null)
+  saveOutbox([])
+}

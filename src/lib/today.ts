@@ -24,8 +24,13 @@ export function phaseProgress(phase: PlanPhase, today: Date): PhaseProgress {
  */
 export function nextRoutine(phase: PlanPhase, routines: RoutinePlan[], workouts: WorkoutSummary[]): RoutinePlan | null {
   const candidates = phase.routineIds.map((id) => routines.find((r) => r.id === id)).filter((r): r is RoutinePlan => r != null)
+  return leastRecent(candidates, workouts)
+}
+
+/** The routine done longest ago, or never. */
+export function leastRecent(routines: RoutinePlan[], workouts: WorkoutSummary[]): RoutinePlan | null {
   const lastDone = (routine: RoutinePlan): number => workouts
     .filter((w) => w.routineId === routine.id || (w.routineId == null && w.title != null && w.title === routine.title))
     .reduce((latest, w) => Math.max(latest, new Date(w.startTime).getTime()), 0)
-  return candidates.reduce<RoutinePlan | null>((best, r) => (best == null || lastDone(r) < lastDone(best) ? r : best), null)
+  return routines.reduce<RoutinePlan | null>((best, r) => (best == null || lastDone(r) < lastDone(best) ? r : best), null)
 }
