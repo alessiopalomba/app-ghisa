@@ -1,0 +1,26 @@
+package io.github.alessiopalomba.ghisa.controller;
+
+import io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailsDto;
+import io.github.alessiopalomba.ghisa.service.OwnWorkoutService;
+import io.github.alessiopalomba.ghisa.service.StoredDataService;
+import java.util.List;
+import org.springframework.stereotype.Component;
+
+/** The one place where the metrics and the coach get the user's workouts from: imported and own (ADR 0028). */
+@Component
+public class AllWorkouts {
+
+    private final StoredDataService storedData;
+    private final HevyStoredDataReader reader;
+    private final OwnWorkoutService ownWorkouts;
+
+    public AllWorkouts(StoredDataService storedData, HevyStoredDataReader reader, OwnWorkoutService ownWorkouts) {
+        this.storedData = storedData;
+        this.reader = reader;
+        this.ownWorkouts = ownWorkouts;
+    }
+
+    public List<WorkoutDetailsDto> list() {
+        return ownWorkouts.mergedWith(reader.workouts(storedData.workoutJson()));
+    }
+}

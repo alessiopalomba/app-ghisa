@@ -41,6 +41,7 @@ class MetricsControllerTests {
 
     @BeforeEach
     void storedData() {
+        jdbc.sql("DELETE FROM workout").update();
         jdbc.sql("DELETE FROM hevy_workout_raw").update();
         jdbc.sql("DELETE FROM hevy_resource_raw").update();
         workout("w1", "2026-11-02T18:00:00Z", """

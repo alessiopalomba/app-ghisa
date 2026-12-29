@@ -1,6 +1,7 @@
 package io.github.alessiopalomba.ghisa.service;
 
 import io.github.alessiopalomba.ghisa.config.GhisaProperties;
+import io.github.alessiopalomba.ghisa.model.WorkoutSource;
 import io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineDetailsDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineExerciseDto;
@@ -25,17 +26,17 @@ final class MetricsTestData {
     static final WorkoutDetailsDto W1 = new WorkoutDetailsDto("w1", "Lower", "r1",
             Instant.parse("2026-11-02T18:00:00Z"), Instant.parse("2026-11-02T18:55:00Z"), List.of(
             set(0, SQUAT, "Squat", 0, "warmup", 40.0, 10), set(0, SQUAT, "Squat", 1, "normal", 100.0, 5),
-            set(0, SQUAT, "Squat", 2, "normal", 100.0, 5), set(1, CURL, "Leg Curl", 0, "normal", 40.0, 10)));
+            set(0, SQUAT, "Squat", 2, "normal", 100.0, 5), set(1, CURL, "Leg Curl", 0, "normal", 40.0, 10)), WorkoutSource.HEVY);
 
     /** Monday 2026-11-09: squat 105x5 and 105x4. Volume 945, 60 minutes. */
     static final WorkoutDetailsDto W2 = new WorkoutDetailsDto("w2", "Lower", "r1",
             Instant.parse("2026-11-09T18:00:00Z"), Instant.parse("2026-11-09T19:00:00Z"), List.of(
-            set(0, SQUAT, "Squat", 0, "normal", 105.0, 5), set(0, SQUAT, "Squat", 1, "normal", 105.0, 4)));
+            set(0, SQUAT, "Squat", 0, "normal", 105.0, 5), set(0, SQUAT, "Squat", 1, "normal", 105.0, 4)), WorkoutSource.HEVY);
 
     /** Monday 2026-11-23, no routine, no end time: one plank of 45 seconds. */
     static final WorkoutDetailsDto W3 = new WorkoutDetailsDto("w3", "Core", null,
             Instant.parse("2026-11-23T18:00:00Z"), null, List.of(
-            new SetDto(0, PLANK, "Plank", 0, "normal", null, null, 45, null, null)));
+            new SetDto(0, PLANK, "Plank", 0, "normal", null, null, 45, null, null, null)), WorkoutSource.HEVY);
 
     static final List<WorkoutDetailsDto> WORKOUTS = List.of(W1, W3, W2);
 
@@ -55,6 +56,6 @@ final class MetricsTestData {
 
     static SetDto set(int exercise, String template, String title, int index, String type, Double weight,
             Integer reps) {
-        return new SetDto(exercise, template, title, index, type, weight, reps, null, null, null);
+        return new SetDto(exercise, template, title, index, type, weight, reps, null, null, null, null);
     }
 }

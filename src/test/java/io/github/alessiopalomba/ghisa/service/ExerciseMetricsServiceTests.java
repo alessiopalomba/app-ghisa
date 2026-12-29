@@ -84,4 +84,18 @@ class ExerciseMetricsServiceTests {
         assertThatThrownBy(() -> service.detail("nope", WORKOUTS, TEMPLATES, ROUTINES))
                 .isInstanceOf(ResourceNotFoundException.class).hasMessage("No exercise nope in any workout");
     }
+
+    @Test
+    void lastSetsTakesEachExerciseFromItsLatestWorkout() {
+        var last = new ExerciseMetricsService(MetricsTestData.PROPERTIES).lastSets(MetricsTestData.WORKOUTS);
+
+        assertThat(last).extracting(l -> l.templateId() + " " + l.workoutId() + " " + l.sets().size())
+                .containsExactly("t-plank w3 1", "t-squat w2 2", "t-curl w1 1");
+        assertThat(last.get(1).startTime()).isEqualTo(MetricsTestData.W2.startTime());
+        var unknown = new io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailsDto("w4", "T", null,
+                MetricsTestData.W3.startTime(), null, java.util.List.of(MetricsTestData.set(0, null, "?", 0, "normal", null, 5)),
+                io.github.alessiopalomba.ghisa.model.WorkoutSource.HEVY);
+        assertThat(new ExerciseMetricsService(MetricsTestData.PROPERTIES).lastSets(java.util.List.of(unknown)))
+                .as("a set with no exercise id has no last time").isEmpty();
+    }
 }

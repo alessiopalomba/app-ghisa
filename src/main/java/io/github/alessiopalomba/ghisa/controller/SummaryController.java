@@ -21,16 +21,18 @@ public class SummaryController {
 
     private final StoredDataService storedData;
     private final HevyStoredDataReader reader;
+    private final AllWorkouts allWorkouts;
     private final InjuryService injuries;
     private final SummaryService summary;
     private final PlanService plans;
     private final Clock clock;
     private final ZoneId zone;
 
-    public SummaryController(StoredDataService storedData, HevyStoredDataReader reader, InjuryService injuries,
+    public SummaryController(StoredDataService storedData, HevyStoredDataReader reader, AllWorkouts allWorkouts, InjuryService injuries,
             SummaryService summary, PlanService plans, Clock clock, GhisaProperties properties) {
         this.storedData = storedData;
         this.reader = reader;
+        this.allWorkouts = allWorkouts;
         this.injuries = injuries;
         this.summary = summary;
         this.plans = plans;
@@ -40,7 +42,7 @@ public class SummaryController {
 
     @GetMapping("/summary")
     public SummaryDto summary() {
-        return summary.summary(reader.workouts(storedData.workoutJson()),
+        return summary.summary(allWorkouts.list(),
                 reader.exerciseTemplates(storedData.resourceJson(HevyResourceKind.EXERCISE_TEMPLATE)),
                 injuries.list(), LocalDate.now(clock.withZone(zone)), plans.active().orElse(null));
     }

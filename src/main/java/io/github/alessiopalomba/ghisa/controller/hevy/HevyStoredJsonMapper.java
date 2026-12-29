@@ -1,6 +1,7 @@
 package io.github.alessiopalomba.ghisa.controller.hevy;
 
 import io.github.alessiopalomba.ghisa.exception.HevyApiException;
+import io.github.alessiopalomba.ghisa.model.WorkoutSource;
 import io.github.alessiopalomba.ghisa.model.dto.BodyMeasurementDto;
 import io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineDetailsDto;
@@ -41,11 +42,12 @@ public class HevyStoredJsonMapper {
                 sets.add(new SetDto(exercise.path("index").asInt(0), text(exercise, "exercise_template_id"),
                         text(exercise, "title"), set.path("index").asInt(0), requiredText(set, "type"),
                         number(set, "weight_kg"), integer(set, "reps"), integer(set, "duration_seconds"),
-                        number(set, "distance_meters"), number(set, "rpe")));
+                        number(set, "distance_meters"), number(set, "rpe"), null));
             }
         }
         return new WorkoutDetailsDto(requiredText(node, "id"), text(node, "title"), text(node, "routine_id"),
-                instant(requiredText(node, "start_time")), instantOrNull(node, "end_time"), sets);
+                instant(requiredText(node, "start_time")), instantOrNull(node, "end_time"), sets,
+                WorkoutSource.HEVY);
     }
 
     public RoutineDetailsDto routine(String json) {

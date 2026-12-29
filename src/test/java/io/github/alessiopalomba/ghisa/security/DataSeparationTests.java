@@ -43,6 +43,11 @@ class DataSeparationTests {
     private static final String INJURY = "{\"bodyArea\":\"polso\",\"kind\":\"MUSCLE\",\"status\":\"ACTIVE\",\"description\":\"prova\","
             + "\"currentCondition\":\"ok\",\"muscleGroups\":[\"forearms\"],\"startedOn\":\"" + java.time.LocalDate.now().minusDays(3) + "\"}";
 
+    private static final String WORKOUT = """
+            {"title": "Prova", "startTime": "2026-11-09T18:00:00Z", "endTime": "2026-11-09T19:00:00Z", "sets": [
+              {"exerciseIndex": 0, "templateId": "t", "exerciseTitle": "Squat", "setIndex": 0, "type": "normal"}]}
+            """;
+
     @Autowired
     private MockMvc mvc;
 
@@ -52,6 +57,7 @@ class DataSeparationTests {
     @BeforeEach
     void cleanTables() {
         jdbc.sql("DELETE FROM injury").update();
+        jdbc.sql("DELETE FROM workout").update();
     }
 
     private static RequestPostProcessor as(UUID id, String role) {
@@ -97,6 +103,27 @@ class DataSeparationTests {
         mvc.perform(delete("/api/injuries/" + id).header("Host", "localhost").with(as(ALICE, "ADMIN")).with(csrf()))
                 .andExpect(status().isNoContent());
         assertThat(jdbc.sql("SELECT count(*) FROM injury").query(Long.class).single()).isZero();
+    }
+
+    @Test
+    void anotherPersonCanNeitherReadNorDeleteSomeoneElsesWorkout() throws Exception {
+        String url = "/api/workouts/" + UUID.randomUUID();
+        mvc.perform(put(url).header("Host", "localhost").with(as(ALICE, "ADMIN")).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(WORKOUT)).andExpect(status().isOk());
+
+        mvc.perform(get(url).header("Host", "localhost").with(as(BOB, "USER"))).andExpect(status().isNotFound());
+        for (String list : new String[] {"/api/workouts", "/api/workouts/export", "/api/last-sets"}) {
+            mvc.perform(get(list).header("Host", "localhost").with(as(BOB, "USER")))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        }
+        mvc.perform(delete(url).header("Host", "localhost").with(as(BOB, "USER")).with(csrf()))
+                .andExpect(status().isNotFound());
+        // The same id sent by someone else is another workout: Alice's stays as it was.
+        mvc.perform(put(url).header("Host", "localhost").with(as(BOB, "USER")).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(WORKOUT.replace("Prova", "Altra")))
+                .andExpect(status().isOk());
+        assertThat(jdbc.sql("SELECT title FROM workout WHERE user_id = ?").param(ALICE).query(String.class).single())
+                .isEqualTo("Prova");
     }
 
     @Test
