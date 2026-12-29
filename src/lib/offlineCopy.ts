@@ -19,6 +19,7 @@ export function readCopy<T>(path: string): T | undefined {
 const emailOf = (me: unknown) => (me as { email?: string | null } | undefined)?.email
 
 export function keepCopy(path: string, data: unknown): void {
+  if (path === '/api/me') forgetDraftsOfOthers(emailOf(data) ?? '')
   // Another account: what was kept for the previous one goes.
   const before = path === '/api/me' ? readCopy(path) : undefined
   if (before !== undefined && emailOf(before) !== emailOf(data)) dropCopies()
@@ -32,6 +33,17 @@ export function keepCopy(path: string, data: unknown): void {
 function forget(prefix: string): void {
   try {
     for (const key of Object.keys(localStorage)) if (key.startsWith(prefix)) localStorage.removeItem(key)
+  } catch {
+    // Storage blocked: nothing was kept.
+  }
+}
+
+/** Drafts hold health data. The owner is kept apart from the copies, which an expired session drops. */
+function forgetDraftsOfOthers(email: string): void {
+  try {
+    const before = localStorage.getItem('ghisa.account')
+    if (before !== null && before !== email) forget('ghisa.draft.')
+    localStorage.setItem('ghisa.account', email)
   } catch {
     // Storage blocked: nothing was kept.
   }

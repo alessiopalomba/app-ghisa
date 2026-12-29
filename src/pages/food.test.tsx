@@ -20,7 +20,8 @@ function mockBackend(routes: Record<string, unknown> = {}) {
   const calls: Call[] = []
   const net = { down: false, foodsDown: false }
   const all: Record<string, unknown> = {
-    [`/api/nutrition/days/${today}`]: day, '/api/nutrition/foods': [rice], '/api/nutrition/saved-meals': [saved], ...routes,
+    [`/api/nutrition/days/${today}`]: day, '/api/nutrition/foods': [rice], '/api/nutrition/saved-meals': [saved],
+    [`/api/supplements/days/${today}`]: { date: today, supplements: [] }, ...routes,
   }
   vi.stubGlobal('fetch', vi.fn((path: string, init?: RequestInit) => {
     calls.push({ method: init?.method ?? 'GET', path, body: init?.body as string | undefined })

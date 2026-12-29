@@ -7,6 +7,8 @@ Panoramica, allenamenti, esercizi, muscoli, piano, schede (con editor), misure d
 
 In Cibo il diario alimentare (ADR 0030 del backend): giorno contro obiettivo, inserimento rapido, pasti salvati. Senza rete quanto scritto resta sul telefono e si rimanda a mano.
 
+Sempre in Cibo gli integratori (ADR 0031 del backend): si segnano presi con un tocco; in «Gestisci integratori» si aggiungono, modificano, disattivano ed eliminano, con il catalogo e le sue fonti. Segnarli richiede la rete.
+
 In Schede ci sono le schede di Ghisa (creare, modificare, eliminare, «Importa da Hevy»; ADR 0029 del backend) e quelle di Hevy non ancora importate.
 
 Ci si allena con «Inizia»: ogni serie spuntata resta sul telefono (`localStorage`) e fa partire il recupero; esercizi e serie si possono cambiare per quel solo allenamento; «Termina» invia l'allenamento al backend, e se non risponde lo tiene in coda. L'uscita dall'account cancella i dati tenuti sul telefono.

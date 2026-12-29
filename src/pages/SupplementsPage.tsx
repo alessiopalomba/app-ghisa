@@ -1,0 +1,184 @@
+import { Trash2 } from 'lucide-react'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ConfirmAction } from '../components/ConfirmAction'
+import { Empty, Loaded, PageTitle, Panel } from '../components/ui'
+import { sendJson } from '../lib/api'
+import { DECIMAL, GUIDANCE, parseNumber, useDraft } from '../lib/nutrition'
+import { SUPPLEMENTS, UNITS, doseText, type CatalogEntry, type Claim, type DoseUnit, type Supplement, type SupplementInput } from '../lib/supplements'
+import { useApi } from '../lib/useApi'
+
+const messageOf = (e: unknown) => (e instanceof Error ? e.message : 'Errore sconosciuto')
+
+interface Form {
+  catalogKey: string; name: string; amount: string; unit: string; timing: string; notes: string
+  /** The id of the last attempt, reused only to send the very same thing again. */
+  sent?: { content: string; id: string }
+}
+const BLANK: Form = { catalogKey: '', name: '', amount: '', unit: '', timing: '', notes: '' }
+
+const toForm = (s: Supplement): Form => ({
+  catalogKey: s.catalogKey ?? '', name: s.name, amount: s.doseAmount == null ? '' : String(s.doseAmount).replace('.', ','),
+  unit: s.doseUnit ?? '', timing: s.timing ?? '', notes: s.notes ?? '',
+})
+
+/** Adds a supplement, or replaces `saved`. What is typed stays on the phone until the server has it. */
+function SupplementForm({ saved, catalog, onDone }: { saved?: Supplement; catalog: CatalogEntry[]; onDone?: () => void }) {
+  const [form, setForm, clear] = useDraft<Form>(saved ? `supplement.${saved.id}` : 'supplement', saved ? toForm(saved) : BLANK)
+  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const set = (over: Partial<Form>) => { setMessage(null); setForm({ ...form, ...over }) }
+  const entry = catalog.find((c) => c.key === form.catalogKey)
+
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault()
+    const amount = parseNumber(form.amount)
+    const fail = (text: string) => setMessage({ text, error: true })
+    if ((amount == null) !== (form.unit === '')) return fail('Per la dose servono sia la quantità sia l\'unità (o nessuna delle due).')
+    if (amount != null && !(amount > 0 && amount <= 100000)) return fail('La dose va da più di 0 a 100.000.')
+    const body: SupplementInput = {
+      name: form.name.trim(), catalogKey: form.catalogKey || null, doseAmount: amount, doseUnit: (form.unit || null) as DoseUnit | null,
+      timing: form.timing.trim() || null, notes: form.notes.trim() || null, active: saved?.active ?? true,
+    }
+    const content = JSON.stringify(body)
+    const id = saved?.id ?? (form.sent?.content === content ? form.sent.id : crypto.randomUUID())
+    if (!saved) setForm({ ...form, sent: { content, id } })
+    setBusy(true)
+    setMessage(null)
+    sendJson<Supplement>('PUT', `${SUPPLEMENTS}/${id}`, body)
+      .then((result) => {
+        clear()
+        if (onDone) onDone()
+        else setMessage({ text: result.warning ?? `«${result.name}» aggiunto.`, error: result.warning != null })
+      })
+      .catch((e: unknown) => fail(messageOf(e)))
+      .finally(() => setBusy(false))
+  }
+
+  return (
+    <form className="form" onSubmit={submit}>
+      <label className="field">Dal catalogo
+        <select className="input" value={form.catalogKey} onChange={(e) => {
+          const picked = catalog.find((c) => c.key === e.target.value)
+          // The name follows the choice unless the user wrote their own.
+          const own = form.name && form.name !== entry?.name
+          set({ catalogKey: e.target.value, name: own ? form.name : picked?.name ?? '' })
+        }}>
+          <option value="">Altro</option>
+          {form.catalogKey && !entry && <option value={form.catalogKey}>Voce scelta</option>}
+          {catalog.map((c) => <option key={c.key} value={c.key}>{c.name}</option>)}
+        </select>
+      </label>
+      <label className="field">Nome
+        <input className="input" required maxLength={200} value={form.name} onChange={(e) => set({ name: e.target.value })} />
+      </label>
+      <div className="food-values">
+        <label className="field">Dose al giorno
+          <input className="input" inputMode="decimal" pattern={DECIMAL} value={form.amount} onChange={(e) => set({ amount: e.target.value })} />
+        </label>
+        <label className="field">Unità
+          <select className="input" value={form.unit} onChange={(e) => set({ unit: e.target.value })}>
+            <option value="">Nessuna</option>
+            {Object.entries(UNITS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
+      </div>
+      <p className="mute fineprint">La dose è il totale del giorno{entry ? `. Conta: ${entry.measures}` : ''}.</p>
+      <label className="field">Quando
+        <input className="input" maxLength={200} placeholder="a colazione" value={form.timing} onChange={(e) => set({ timing: e.target.value })} />
+      </label>
+      <label className="field">Note
+        <textarea className="input" rows={2} maxLength={2000} value={form.notes} onChange={(e) => set({ notes: e.target.value })} />
+      </label>
+      {message && <p className={message.error ? 'state state-error' : 'state state-ok'} role="status">{message.text}</p>}
+      <div className="form-actions">
+        <button className="btn" type="submit" disabled={busy}>{saved ? 'Salva le modifiche' : 'Aggiungi'}</button>
+        {onDone && <button className="btn btn-ghost" type="button" onClick={() => { clear(); onDone() }}>Annulla</button>}
+      </div>
+    </form>
+  )
+}
+
+function Item({ supplement, catalog }: { supplement: Supplement; catalog: CatalogEntry[] }) {
+  const [editing, setEditing] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const { id, warning, ...input } = supplement
+  const toggle = () => {
+    setBusy(true)
+    setError(null)
+    sendJson('PUT', `${SUPPLEMENTS}/${id}`, { ...input, active: !input.active })
+      .catch((e: unknown) => setError(messageOf(e)))
+      .finally(() => setBusy(false))
+  }
+  if (editing) return <li><SupplementForm saved={supplement} catalog={catalog} onDone={() => setEditing(false)} /></li>
+  return (
+    <li>
+      <span><strong>{input.name}</strong>{!input.active && ' (disattivato)'}<small className="mute">{doseText(supplement)}</small></span>
+      {input.notes && <p className="mute fineprint">{input.notes}</p>}
+      {warning && <p className="state state-error dose-warning">{warning}</p>}
+      <div className="row-actions">
+        <button className="btn btn-ghost" type="button" onClick={() => setEditing(true)}>Modifica</button>
+        <button className="btn btn-ghost" type="button" disabled={busy} onClick={toggle}>{input.active ? 'Disattiva' : 'Riattiva'}</button>
+        <ConfirmAction method="DELETE" path={`${SUPPLEMENTS}/${id}`} icon={Trash2} label="Elimina" confirm="Sì, elimina"
+          question={`Elimino «${input.name}» e i giorni in cui l'hai segnato.`} />
+      </div>
+      {error && <p className="state state-error" role="alert">{error}</p>}
+    </li>
+  )
+}
+
+function Claims({ title, claims }: { title: string; claims: Claim[] }) {
+  return (
+    <>
+      <h3>{title}</h3>
+      <ul className="plain-list">
+        {claims.map((c) => (
+          <li key={c.text}>{c.text}{' '}
+            <a className="link source" href={c.sourceUrl} target="_blank" rel="noreferrer" aria-label={`Fonte: ${c.text}`}>Fonte</a>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
+export function SupplementsPage() {
+  const all = useApi<Supplement[]>(SUPPLEMENTS)
+  const catalogState = useApi<CatalogEntry[]>(`${SUPPLEMENTS}/catalog`)
+  const catalog = catalogState.status === 'ok' ? catalogState.data : []
+  return (
+    <>
+      <PageTitle title="Integratori" />
+      <Link className="link source" to="/cibo">Torna a Cibo</Link>
+      <p className="mute fineprint">{GUIDANCE}</p>
+      <Panel title="I tuoi">
+        <Loaded state={all}>
+          {(list) => list.length === 0 ? <Empty>Nessun integratore: aggiungine uno qui sotto.</Empty> : (
+            <ul className="rows supplement-rows">{list.map((s) => <Item key={s.id} supplement={s} catalog={catalog} />)}</ul>
+          )}
+        </Loaded>
+      </Panel>
+      <Panel title="Aggiungi">
+        <SupplementForm catalog={catalog} />
+      </Panel>
+      <Panel title="Catalogo">
+        <Loaded state={catalogState}>
+          {(entries) => entries.map((c) => (
+            <details key={c.key}>
+              <summary>{c.name}</summary>
+              <div className="catalog-entry">
+                <Claims title="Dose usuale" claims={[c.usualDose]} />
+                {c.maxDaily
+                  ? <Claims title={`Massimo al giorno: ${c.maxDaily.amount.toLocaleString('it-IT')} ${UNITS[c.maxDaily.unit]}`} claims={[c.maxDaily]} />
+                  : <p>Nessun massimo giornaliero verificato.</p>}
+                <Claims title="Prove" claims={c.evidence} />
+                <Claims title="Avvertenze" claims={c.cautions} />
+              </div>
+            </details>
+          ))}
+        </Loaded>
+      </Panel>
+    </>
+  )
+}
