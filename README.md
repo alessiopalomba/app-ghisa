@@ -57,7 +57,7 @@ In ascolto solo su 127.0.0.1:8080: GET /api/overview (totali, settimane, frequen
 Allenamenti registrati in Ghisa (ADR 0028): `PUT` e `DELETE /api/workouts/{id}`, `GET /api/last-sets` (le serie dell'ultima volta, per esercizio) e `GET /api/workouts/export`. Le letture uniscono i due tipi di allenamento (`source`: `GHISA` o `HEVY`).
 Schede proprie (ADR 0029): `GET /api/own-routines`, `PUT` e `DELETE /api/own-routines/{id}` e `POST /api/own-routines/import` (copia le schede di Hevy non ancora importate). Non scrivono su Hevy.
 
-Alimentazione (ADR 0030), sotto `/api/nutrition`: `GET`/`PUT goal` (obiettivo e target stimati, non un consiglio medico), `GET days/{data}`, `PUT`/`DELETE entries/{id}`, `POST days/{data}/copy-from/{altra}`, `GET foods` e `saved-meals` con `PUT`/`DELETE` per id, `POST saved-meals/{id}/log`, `GET export`. Nessun servizio esterno.
+Alimentazione (ADR 0030), sotto `/api/nutrition`: `GET`/`PUT goal` (obiettivo e target stimati, non un consiglio medico), `GET days/{data}`, `PUT`/`DELETE entries/{id}`, `POST days/{data}/copy-from/{altra}`, `GET foods` e `saved-meals` con `PUT`/`DELETE` per id, `POST saved-meals/{id}/log`, `GET export`. Nessun servizio di alimenti esterno; obiettivo, target e medie degli ultimi 7 giorni vanno però a Claude quando usi il coach.
 
 ## Docker (ADR 0025)
 Tutta l'app (backend con Claude Code, interfaccia, database locale) con `docker compose up -d --build`; poi `http://127.0.0.1:5173`. Passi della prima volta e accesso dal telefono: [docs/docker.md](docs/docker.md). **Non aprire le porte su Internet.**
