@@ -170,7 +170,7 @@ export function SupplementsPage() {
               <div className="catalog-entry">
                 <Claims title="Dose usuale" claims={[c.usualDose]} />
                 {c.maxDaily
-                  ? <Claims title={`Massimo al giorno: ${c.maxDaily.amount.toLocaleString('it-IT')} ${UNITS[c.maxDaily.unit]}`} claims={[c.maxDaily]} />
+                  ? <Claims title={`Soglia dell’avviso: ${c.maxDaily.amount.toLocaleString('it-IT')} ${UNITS[c.maxDaily.unit]}`} claims={[c.maxDaily]} />
                   : <p>Nessun massimo giornaliero verificato.</p>}
                 <Claims title="Prove" claims={c.evidence} />
                 <Claims title="Avvertenze" claims={c.cautions} />
