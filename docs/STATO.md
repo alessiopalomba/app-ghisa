@@ -1,11 +1,14 @@
 # Stato del progetto app-ghisa
 
-Ultimo aggiornamento: 2026-12-29 (ciclo 1 della squadra concluso). Regola in `CLAUDE.md`, sezione "Status file".
+Ultimo aggiornamento: 2026-12-29 (ciclo 2 unito e installato). Regola in `CLAUDE.md`, sezione "Status file".
 Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo stato attuale e fatti verificati; le ipotesi sono marcate. La storia è in `stato-storico.md`.
 
 ## Fatto (su `main`)
 - Sincronizzazione da Hevy, metriche, API, interfaccia web, login con Google, piano annuale, archivio, coach con Claude Code, profilo, memoria e conversazioni, tutto su Docker (ADR 0003-0027).
 - **Ciclo 1 (ADR 0028, accettata dal PM):** allenamenti registrati in Ghisa (V15), schermata «Allenati», apertura e registrazione senza rete, timer di recupero, aggiungi/sostituisci/togli esercizio. PR app-ghisa #139 e app-ghisa-ui #63, #64, #65, unite a check verdi.
+- **Ciclo 2 (issue #141, ADR 0029, accettata dal PM):** schede proprie (V16), API `/api/own-routines`, importazione da Hevy e interfaccia. PR app-ghisa #142 e app-ghisa-ui #67 unite.
+- **Ghisa in uso aggiornato al ciclo 2** il 2026-12-29: `/actuator/health` UP, migrazione V16. Non provato su un telefono vero.
+- Correzione sul ramo `claude/141-late-routines` (non ancora unita): la copia importata e la scheda Hevy d'origine contano come una sola nei riepiloghi e nel contesto del coach (niente falso «scheda in ritardo»).
 - Il repository `app-ghisa-ui` è pubblico.
 - CI: su `main` obbligatori `build`, `docker`, `dependency-review`; PIT solo col cron del mattino.
 
@@ -25,7 +28,6 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - **Altro:** rilascio con tag `v*` non provato; linee guida basate solo su Ousterhout e Fowler (parziali); ADR 0001 e 0002 del workspace assenti; `mvnw` assente; repository `spring-commons` non creato (mancano account e chiave per Maven Central); copertura del catalogo `free-exercise-db`.
 
 ## In corso
-- **Ciclo 2, issue #141 (ADR 0029, accettata dal PM):** schede proprie (V16), API `/api/own-routines` e importazione da Hevy sul ramo `claude/141-own-routines`, non ancora unito. L'interfaccia non è fatta.
 - Issue app-ghisa-ui#66: allenamento senza proprietario se due account usano lo stesso telefono, `sw.js` dopo un ritorno indietro, due ritocchi alla pagina Piano. Da fare prima di invitare altri.
 - Sonar: 1 segnalazione aperta precedente al ciclo (`NoteProposal.java`, S8786, regex lenta). L'interfaccia non ha un progetto Sonar.
 

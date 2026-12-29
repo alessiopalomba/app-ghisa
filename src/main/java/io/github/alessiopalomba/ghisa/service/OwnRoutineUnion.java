@@ -1,6 +1,7 @@
 package io.github.alessiopalomba.ghisa.service;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -13,6 +14,7 @@ import io.github.alessiopalomba.ghisa.model.dto.RoutineEditDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineEditExerciseDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineEditSetDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineExerciseDto;
+import io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailsDto;
 
 /** The routines the coach reads (ADR 0029): the own ones, then the Hevy ones that no own one was imported from. */
 public final class OwnRoutineUnion {
@@ -33,6 +35,16 @@ public final class OwnRoutineUnion {
         return Stream.concat(own.stream().map(r -> new RoutineEditDto(r.id().toString(), r.title(), r.updatedAt(),
                         r.exercises().stream().map(OwnRoutineUnion::edit).toList())),
                 hevy.stream().filter(r -> !imported.contains(r.id()))).toList();
+    }
+
+    /** Workouts of an imported copy count for the Hevy routine it came from, so the two are one routine. */
+    public static List<WorkoutDetailsDto> underSourceRoutine(List<OwnRoutineDto> own, List<WorkoutDetailsDto> workouts) {
+        Map<String, String> sources = own.stream().filter(r -> r.sourceHevyId() != null)
+                .collect(Collectors.toMap(r -> r.id().toString(), OwnRoutineDto::sourceHevyId));
+        return workouts.stream().map(w -> sources.containsKey(w.routineId())
+                ? new WorkoutDetailsDto(w.id(), w.title(), sources.get(w.routineId()), w.startTime(), w.endTime(), w.sets(),
+                        w.source())
+                : w).toList();
     }
 
     private static Set<String> imported(List<OwnRoutineDto> own) {

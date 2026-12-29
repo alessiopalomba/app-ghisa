@@ -42,7 +42,7 @@ public class SummaryController {
 
     @GetMapping("/summary")
     public SummaryDto summary() {
-        return summary.summary(allWorkouts.list(),
+        return summary.summary(allWorkouts.byRoutine(),
                 reader.exerciseTemplates(storedData.resourceJson(HevyResourceKind.EXERCISE_TEMPLATE)),
                 injuries.list(), LocalDate.now(clock.withZone(zone)), plans.active().orElse(null));
     }
