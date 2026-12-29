@@ -3,6 +3,7 @@ package io.github.alessiopalomba.ghisa.controller;
 import io.github.alessiopalomba.ghisa.config.GhisaProperties;
 import io.github.alessiopalomba.ghisa.model.ClaudeTask;
 import io.github.alessiopalomba.ghisa.model.HevyResourceKind;
+import io.github.alessiopalomba.ghisa.model.dto.BodyMeasurementDto;
 import io.github.alessiopalomba.ghisa.model.dto.ChatReplyDto;
 import io.github.alessiopalomba.ghisa.model.dto.ChatRequestDto;
 import io.github.alessiopalomba.ghisa.model.dto.ClaudeAnswerDto;
@@ -24,6 +25,8 @@ import io.github.alessiopalomba.ghisa.service.ConversationService;
 import io.github.alessiopalomba.ghisa.service.NoteProposal;
 import io.github.alessiopalomba.ghisa.service.InjuryAdviceParser;
 import io.github.alessiopalomba.ghisa.service.InjuryService;
+import io.github.alessiopalomba.ghisa.service.FoodDiaryService;
+import io.github.alessiopalomba.ghisa.service.NutritionGoalService;
 import io.github.alessiopalomba.ghisa.service.OwnRoutineService;
 import io.github.alessiopalomba.ghisa.service.OwnRoutineUnion;
 import io.github.alessiopalomba.ghisa.service.PlanService;
@@ -70,12 +73,17 @@ public class CoachController {
     private final Clock clock;
     private final ZoneId zone;
     private final OwnRoutineService ownRoutines;
+    private final NutritionGoalService nutritionGoals;
+    private final FoodDiaryService foodDiary;
 
     public CoachController(StoredDataService storedData, HevyStoredDataReader reader, AllWorkouts allWorkouts, InjuryService injuries, PlanService plans,
             ProfileService profiles, CoachNoteService notes, ConversationService conversations,
             ChatContextService contextService, CoachPromptService prompts, ClaudeCodeApiController claude,
             AdviceMemo advices, Clock clock,
-            GhisaProperties properties, OwnRoutineService ownRoutines) {
+            GhisaProperties properties, OwnRoutineService ownRoutines, NutritionGoalService nutritionGoals,
+            FoodDiaryService foodDiary) {
+        this.nutritionGoals = nutritionGoals;
+        this.foodDiary = foodDiary;
         this.ownRoutines = ownRoutines;
         this.storedData = storedData;
         this.reader = reader;
@@ -149,11 +157,14 @@ public class CoachController {
     private CoachDataDto data() {
         List<String> routines = storedData.resourceJson(HevyResourceKind.ROUTINE);
         List<OwnRoutineDto> own = ownRoutines.list();
+        List<BodyMeasurementDto> measurements =
+                reader.bodyMeasurements(storedData.resourceJson(HevyResourceKind.BODY_MEASUREMENT));
         return new CoachDataDto(allWorkouts.byRoutine(),
                 reader.exerciseTemplates(storedData.resourceJson(HevyResourceKind.EXERCISE_TEMPLATE)),
                 OwnRoutineUnion.details(own, reader.routines(routines)),
                 OwnRoutineUnion.loads(own, routines.stream().map(reader::routineForEdit).toList()), plans.active().orElse(null),
-                reader.bodyMeasurements(storedData.resourceJson(HevyResourceKind.BODY_MEASUREMENT)), injuries.list(),
-                LocalDate.now(clock.withZone(zone)), profiles.get(), notes.list());
+                measurements, injuries.list(),
+                LocalDate.now(clock.withZone(zone)), profiles.get(), notes.list(),
+                foodDiary.summary(nutritionGoals.view(measurements)));
     }
 }

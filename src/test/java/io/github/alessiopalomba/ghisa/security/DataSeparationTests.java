@@ -56,6 +56,7 @@ class DataSeparationTests {
 
     @BeforeEach
     void cleanTables() {
+        jdbc.sql("DELETE FROM meal_entry").update();
         jdbc.sql("DELETE FROM injury").update();
         jdbc.sql("DELETE FROM workout").update();
         jdbc.sql("DELETE FROM own_routine").update();
@@ -68,6 +69,22 @@ class DataSeparationTests {
         GhisaOidcUser user = new GhisaOidcUser(List.of(new SimpleGrantedAuthority("ROLE_" + role)), token, null, "email", id);
         Authentication auth = new TestingAuthenticationToken(user, "n", "ROLE_" + role);
         return authentication(auth);
+    }
+
+    @Test
+    void theSameDiaryIdBelongsToEachPersonSeparately() throws Exception {
+        String path = "/api/nutrition/entries/00000000-0000-0000-0000-000000000030";
+        String entry = "{\"date\":\"2026-11-09\",\"meal\":\"SNACK\",\"name\":\"prova\",\"grams\":10,"
+                + "\"kcal\":1,\"protein\":0,\"carbs\":0,\"fat\":0}";
+        mvc.perform(put(path).header("Host", "localhost").with(as(ALICE, "ADMIN")).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(entry)).andExpect(status().isOk());
+
+        mvc.perform(get("/api/nutrition/days/2026-11-09").header("Host", "localhost").with(as(BOB, "USER")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.entries.length()").value(0));
+        mvc.perform(delete(path).header("Host", "localhost").with(as(BOB, "USER")).with(csrf()))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/nutrition/export").header("Host", "localhost").with(as(BOB, "USER")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.entries.length()").value(0));
     }
 
     @Test

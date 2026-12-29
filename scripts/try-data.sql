@@ -86,3 +86,30 @@ SELECT :'user', 'try-workout-' || w,
 FROM (SELECT w, date_trunc('hour', now()) - make_interval(days => w * 3 - 2) AS start
       FROM generate_series(1, 12) AS w) AS s
 ON CONFLICT DO NOTHING;
+
+-- Nutrition (ADR 0030): a goal with its own weight, two foods, a saved meal and three days of diary.
+INSERT INTO athlete_profile (user_id, birth_year, sex, height_cm, updated_at)
+VALUES (:'user', 1990, 'MALE', 178, now())
+ON CONFLICT DO NOTHING;
+INSERT INTO nutrition_goal (user_id, goal, activity_factor, weight_kg)
+VALUES (:'user', 'MAINTAIN', 1.5, 78)
+ON CONFLICT DO NOTHING;
+INSERT INTO food (user_id, id, name, kcal, protein, carbs, fat)
+VALUES (:'user', '00000000-0000-0000-0000-000000000301', 'Invented rice', 350, 7, 78, 1),
+       (:'user', '00000000-0000-0000-0000-000000000302', 'Invented chicken', 110, 23, 0, 2)
+ON CONFLICT DO NOTHING;
+INSERT INTO saved_meal (user_id, id, name)
+VALUES (:'user', '00000000-0000-0000-0000-000000000303', 'Invented lunch')
+ON CONFLICT DO NOTHING;
+INSERT INTO saved_meal_item (user_id, meal_id, item_index, name, grams, kcal, protein, carbs, fat)
+VALUES (:'user', '00000000-0000-0000-0000-000000000303', 0, 'Invented rice', 100, 350, 7, 78, 1),
+       (:'user', '00000000-0000-0000-0000-000000000303', 1, 'Invented chicken', 150, 165, 34.5, 0, 3)
+ON CONFLICT DO NOTHING;
+INSERT INTO meal_entry (user_id, id, date, meal, name, grams, kcal, protein, carbs, fat)
+SELECT :'user', md5('try-meal-' || d || m.meal)::uuid, current_date - d, m.meal, m.name, m.grams, m.kcal, m.protein,
+       m.carbs, m.fat
+FROM generate_series(0, 2) AS d,
+     (VALUES ('BREAKFAST', 'Invented porridge', 300, 420, 20, 60, 10),
+             ('LUNCH', 'Invented rice and chicken', 250, 515, 41.5, 78, 4),
+             ('DINNER', 'Invented pasta', 350, 700, 35, 90, 20)) AS m(meal, name, grams, kcal, protein, carbs, fat)
+ON CONFLICT DO NOTHING;

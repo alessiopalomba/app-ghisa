@@ -59,6 +59,7 @@ public class ChatContextService {
         }
         text.append("\n== SCHEDE (serie x ripetizioni @ carico)\n").append(ContextSections.routines(data.routines(), data.loads()));
         if (task != ClaudeTask.INJURY_ADVICE) {
+            text.append(NutritionSection.of(data.nutrition()));
             text.append("\n== MISURE CORPOREE\n").append(ContextSections.measurements(data.measurements()));
             text.append("\n== ANDAMENTO PER MESE\n").append(MonthlyTrend.of(data.workouts(), zone));
         }

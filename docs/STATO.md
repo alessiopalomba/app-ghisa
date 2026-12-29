@@ -9,6 +9,7 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - **Ciclo 2 (issue #141, ADR 0029, accettata dal PM):** schede proprie (V16), API `/api/own-routines`, importazione da Hevy e interfaccia. PR app-ghisa #142 e app-ghisa-ui #67 unite.
 - **Ghisa in uso aggiornato al ciclo 2** il 2026-12-29: `/actuator/health` UP, migrazione V16. Non provato su un telefono vero.
 - Correzione sul ramo `claude/141-late-routines` (non ancora unita): la copia importata e la scheda Hevy d'origine contano come una sola nei riepiloghi e nel contesto del coach (niente falso «scheda in ritardo»).
+- **Ciclo 3, solo backend (issue #144, ADR 0030, ramo `claude/144-nutrition`, non unito):** obiettivo e target, diario, alimenti, pasti salvati, esportazione (V17), riassunto nel contesto del coach. Test con dati inventati; interfaccia da fare, non provato dal vivo da Claude, PIT non lanciato. Le fonti delle formule sono verificate solo in parte (vedi ADR).
 - Il repository `app-ghisa-ui` è pubblico.
 - CI: su `main` obbligatori `build`, `docker`, `dependency-review`; PIT solo col cron del mattino.
 
