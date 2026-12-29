@@ -6,7 +6,7 @@ import java.time.format.DateTimeParseException;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Reads what the nutrition endpoints receive, answering in Italian without quoting it. */
+/** Reads what the nutrition and supplement endpoints receive, answering in Italian without quoting it. */
 final class NutritionRequest {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();

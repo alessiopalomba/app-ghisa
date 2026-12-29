@@ -26,6 +26,7 @@ class CoachPromptServiceTests {
     @Test
     void theSystemPromptSaysItIsNotADoctorAndHasNoDoubleQuotesThatWindowsWouldMangle() {
         assertThat(CoachPromptService.SYSTEM_PROMPT).contains("Non sei un medico", "mai diagnosi", "farsi visitare",
+                "integratori", "malattie, farmaci o gravidanza",
                 "Non hai strumenti").doesNotContain("\"", "\n");
     }
 

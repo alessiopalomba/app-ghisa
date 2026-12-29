@@ -10,6 +10,7 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - **Ghisa in uso aggiornato al ciclo 2** il 2026-12-29: `/actuator/health` UP, migrazione V16. Non provato su un telefono vero.
 - Correzione sul ramo `claude/141-late-routines` (non ancora unita): la copia importata e la scheda Hevy d'origine contano come una sola nei riepiloghi e nel contesto del coach (niente falso «scheda in ritardo»).
 - **Ciclo 3 (issue #144, ADR 0030):** alimentazione con obiettivo stimato, diario, alimenti e pasti salvati (V17), pagina «Cibo»; PR app-ghisa #145 e app-ghisa-ui #68 unite e installate sul Ghisa in uso il 2026-12-29 (health UP). Collaudo con dati inventati in due giri. Non provato su telefono vero né con il coach dal vivo; formule verificate solo in parte (vedi ADR). Restano i punti minori in issue #146: sul ramo `claude/146-targets` (non unito, 2026-12-29) l'avviso minorenni/sottopeso anche con calorie manuali e il minimo per proteine e grassi.
+- **Ciclo 4 (issue #149, ADR 0031), sul ramo `claude/149-supplements`, non unito (2026-12-29):** integratori (V18), checklist del giorno, catalogo con fonti, riassunto per il coach. Solo backend; non provato con il coach dal vivo né con l'interfaccia; limiti delle fonti nell'ADR.
 - Il repository `app-ghisa-ui` è pubblico.
 - CI: su `main` obbligatori `build`, `docker`, `dependency-review`; PIT solo col cron del mattino.
 
