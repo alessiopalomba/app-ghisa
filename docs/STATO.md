@@ -1,6 +1,6 @@
 # Stato del progetto app-ghisa (già app-hevy-insights)
 
-Ultimo aggiornamento: 2026-12-29 (PIT con 4 thread e limite di 45 minuti; i giri superati di una PR si annullano; `docker` e `dependency-review` obbligatori su `main`. Il guadagno di tempo di PIT è ancora da misurare. PR #133 e #134 unite senza attendere `pit`, su decisione di Alessio; rilascio con tag `v*` non ancora provato). Regola in `CLAUDE.md`, sezione "Status file".
+Ultimo aggiornamento: 2026-12-29 (limite di `pit` a 45 minuti; i giri superati di una PR si annullano; `docker` e `dependency-review` obbligatori su `main`. Provati 4 thread per PIT e scartati: 25m35s contro 23m13s, stesso punteggio 93% (PR #135 e #134, un giro ciascuno). PR #133 e #134 unite senza attendere `pit`, su decisione di Alessio; rilascio con tag `v*` non ancora provato). Regola in `CLAUDE.md`, sezione "Status file".
 Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo fatti verificati; le ipotesi sono marcate.
 
 ## Fatto (su `main`)

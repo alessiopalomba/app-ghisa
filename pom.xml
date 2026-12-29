@@ -212,7 +212,6 @@
                         <configuration>
                             <!-- Narrowed on pull requests by .github/scripts/pit-scope.sh. -->
                             <targetClasses>${pit.targetClasses}</targetClasses>
-                            <threads>4</threads>
                             <targetTests>
                                 <param>io.github.alessiopalomba.ghisa.controller.hevy.*Tests</param>
                                 <param>io.github.alessiopalomba.ghisa.controller.HevyApiControllerContractTests</param>
