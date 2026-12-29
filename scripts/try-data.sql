@@ -113,3 +113,13 @@ FROM generate_series(0, 2) AS d,
              ('LUNCH', 'Invented rice and chicken', 250, 515, 41.5, 78, 4),
              ('DINNER', 'Invented pasta', 350, 700, 35, 90, 20)) AS m(meal, name, grams, kcal, protein, carbs, fat)
 ON CONFLICT DO NOTHING;
+
+-- Supplements (ADR 0031): three invented ones and a few days of the checklist.
+INSERT INTO supplement (user_id, id, name, catalog_key, dose_amount, dose_unit, timing, active)
+VALUES (:'user', '00000000-0000-0000-0000-000000000401', 'Invented creatine', 'creatine_monohydrate', 5, 'G', 'breakfast', true),
+       (:'user', '00000000-0000-0000-0000-000000000402', 'Invented caffeine', 'caffeine', 500, 'MG', 'before training', true),
+       (:'user', '00000000-0000-0000-0000-000000000403', 'Invented old vitamin D', 'vitamin_d', 1000, 'IU', NULL, false)
+ON CONFLICT DO NOTHING;
+INSERT INTO supplement_intake (user_id, supplement_id, date)
+SELECT :'user', '00000000-0000-0000-0000-000000000401', current_date - d FROM generate_series(0, 5) AS d
+ON CONFLICT DO NOTHING;

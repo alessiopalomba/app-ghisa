@@ -7,5 +7,5 @@ import java.util.List;
 public record CoachDataDto(List<WorkoutDetailsDto> workouts, List<ExerciseTemplateDto> templates,
         List<RoutineDetailsDto> routines, List<RoutineEditDto> loads, PlanDto plan, List<BodyMeasurementDto> measurements, List<InjuryDto> injuries,
         LocalDate today, AthleteProfileDto profile, List<CoachNoteDto> notes,
-        NutritionSummaryDto nutrition) {
+        NutritionSummaryDto nutrition, List<SupplementSummaryDto> supplements) {
 }

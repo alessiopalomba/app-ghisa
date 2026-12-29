@@ -35,6 +35,7 @@ import io.github.alessiopalomba.ghisa.service.PlanProposalParser;
 import io.github.alessiopalomba.ghisa.service.ProgramProposalParser;
 import io.github.alessiopalomba.ghisa.service.RoutineProposalParser;
 import io.github.alessiopalomba.ghisa.service.StoredDataService;
+import io.github.alessiopalomba.ghisa.service.SupplementIntakeService;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -73,6 +74,7 @@ public class CoachController {
     private final Clock clock;
     private final ZoneId zone;
     private final OwnRoutineService ownRoutines;
+    private final SupplementIntakeService supplementIntakes;
     private final NutritionGoalService nutritionGoals;
     private final FoodDiaryService foodDiary;
 
@@ -81,7 +83,8 @@ public class CoachController {
             ChatContextService contextService, CoachPromptService prompts, ClaudeCodeApiController claude,
             AdviceMemo advices, Clock clock,
             GhisaProperties properties, OwnRoutineService ownRoutines, NutritionGoalService nutritionGoals,
-            FoodDiaryService foodDiary) {
+            FoodDiaryService foodDiary, SupplementIntakeService supplementIntakes) {
+        this.supplementIntakes = supplementIntakes;
         this.nutritionGoals = nutritionGoals;
         this.foodDiary = foodDiary;
         this.ownRoutines = ownRoutines;
@@ -165,6 +168,7 @@ public class CoachController {
                 OwnRoutineUnion.loads(own, routines.stream().map(reader::routineForEdit).toList()), plans.active().orElse(null),
                 measurements, injuries.list(),
                 LocalDate.now(clock.withZone(zone)), profiles.get(), notes.list(),
-                foodDiary.summary(nutritionGoals.view(measurements)));
+                foodDiary.summary(nutritionGoals.view(measurements)),
+                supplementIntakes.summary());
     }
 }

@@ -59,6 +59,8 @@ Schede proprie (ADR 0029): `GET /api/own-routines`, `PUT` e `DELETE /api/own-rou
 
 Alimentazione (ADR 0030), sotto `/api/nutrition`: `GET`/`PUT goal` (obiettivo e target stimati, non un consiglio medico), `GET days/{data}`, `PUT`/`DELETE entries/{id}`, `POST days/{data}/copy-from/{altra}`, `GET foods` e `saved-meals` con `PUT`/`DELETE` per id, `POST saved-meals/{id}/log`, `GET export`. Nessun servizio di alimenti esterno; obiettivo, target e medie degli ultimi 7 giorni vanno però a Claude quando usi il coach.
 
+Integratori (ADR 0031), sotto `/api/supplements`: elenco, `GET`/`PUT`/`DELETE {id}` (dose al giorno), `GET days/{data}` con `PUT`/`DELETE days/{data}/{id}` per segnare cosa hai preso, `GET catalog` (cinque voci con fonti) e `GET export`. Informazioni generali, non un consiglio medico; gli integratori attivi e l'aderenza degli ultimi 7 giorni vanno a Claude quando usi il coach.
+
 ## Docker (ADR 0025)
 Tutta l'app (backend con Claude Code, interfaccia, database locale) con `docker compose up -d --build`; poi `http://127.0.0.1:5173`. Passi della prima volta e accesso dal telefono: [docs/docker.md](docs/docker.md). **Non aprire le porte su Internet.**
 
