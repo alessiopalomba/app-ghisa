@@ -14,7 +14,8 @@ export const NOT_FOUND = 'Non trovato'
 /** The message of a 401: the session is missing or over, the login page takes over (ADR 0021). */
 export const NEEDS_LOGIN = 'Accesso richiesto'
 
-export type ApiState<T> = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ok'; data: T }
+export type ApiState<T> = { status: 'loading' } | { status: 'error'; message: string } /** `stale`: an earlier answer, shown while (or because) the current one has not arrived. */
+  | { status: 'ok'; data: T; stale?: boolean }
 
 /**
  * The last good answer of each path. A page that was seen before opens at once with it and refreshes in the background, so
@@ -74,13 +75,18 @@ export async function load<T>(path: string, fresh = false): Promise<T> {
 export function useApi<T>(path: string, reloadKey = 0): ApiState<T> {
   const written = useSyncExternalStore(subscribe, () => writes)
   const [state, setState] = useState<ApiState<T>>(() => (cache.has(path) ? { status: 'ok', data: cache.get(path) as T } : { status: 'loading' }))
+  // Which request the data on screen answers: it differs from the current one from the very render a write is known.
+  const wanted = `${path} ${reloadKey} ${written}`
+  const [answered, setAnswered] = useState<string>()
   useEffect(() => {
     let cancelled = false
     setState(cache.has(path) ? { status: 'ok', data: cache.get(path) as T } : { status: 'loading' })
     load<T>(path)
       .then((data) => {
         cache.set(path, data)
-        if (!cancelled) setState({ status: 'ok', data })
+        if (cancelled) return
+        setState({ status: 'ok', data })
+        setAnswered(wanted)
       })
       .catch((error: unknown) => {
         // A 404 or a login request makes the old answer wrong; any other failure keeps showing what we had.
@@ -97,5 +103,5 @@ export function useApi<T>(path: string, reloadKey = 0): ApiState<T> {
       cancelled = true
     }
   }, [path, reloadKey, written])
-  return state
+  return state.status === 'ok' && answered !== wanted ? { ...state, stale: true } : state
 }

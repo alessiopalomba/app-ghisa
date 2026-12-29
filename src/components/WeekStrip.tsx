@@ -31,7 +31,7 @@ export function WeekStrip() {
         })}
       </ol>
       <p>
-        <strong>{count}</strong>{goal ? ` di ${goal}` : ''} {count === 1 ? 'allenamento' : 'allenamenti'}
+        <strong>{count}</strong>{goal ? ` di ${goal}` : ''} {(goal || count) === 1 ? 'allenamento' : 'allenamenti'}
         {goal ? (count >= goal ? ' · obiettivo raggiunto' : ` · ne mancano ${goal - count}`) : ' questa settimana'}
       </p>
       {noPlan && <p className="mute fineprint">Con un piano attivo qui vedi anche l&apos;obiettivo della settimana. <Link className="link" to="/piano">Crea il piano</Link></p>}

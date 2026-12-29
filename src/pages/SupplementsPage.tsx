@@ -5,8 +5,8 @@ import { ConfirmAction } from '../components/ConfirmAction'
 import { Empty, Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { DECIMAL, GUIDANCE, parseNumber, useDraft } from '../lib/nutrition'
-import { SUPPLEMENTS, UNITS, doseText, type CatalogEntry, type Claim, type DoseUnit, type Supplement, type SupplementInput } from '../lib/supplements'
-import { useApi } from '../lib/useApi'
+import { SUPPLEMENTS, UNCHECKED, UNITS, doseText, isDoseUnchecked, type CatalogEntry, type Claim, type DoseUnit, type Supplement, type SupplementInput } from '../lib/supplements'
+import { invalidateApi, load, useApi } from '../lib/useApi'
 
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : 'Errore sconosciuto')
 
@@ -14,6 +14,8 @@ interface Form {
   catalogKey: string; name: string; amount: string; unit: string; timing: string; notes: string
   /** The id of the last attempt, reused only to send the very same thing again. */
   sent?: { content: string; id: string }
+  /** Of an edit: the server's data it started from, to notice when they have changed since. */
+  base?: string
 }
 const BLANK: Form = { catalogKey: '', name: '', amount: '', unit: '', timing: '', notes: '' }
 
@@ -22,15 +24,20 @@ const toForm = (s: Supplement): Form => ({
   unit: s.doseUnit ?? '', timing: s.timing ?? '', notes: s.notes ?? '',
 })
 
+const contentOf = ({ sent: _sent, base: _base, ...typed }: Form) => JSON.stringify(typed)
+
 /** Adds a supplement, or replaces `saved`. What is typed stays on the phone until the server has it. */
 function SupplementForm({ saved, catalog, onDone }: { saved?: Supplement; catalog: CatalogEntry[]; onDone?: () => void }) {
   const [form, setForm, clear] = useDraft<Form>(saved ? `supplement.${saved.id}` : 'supplement', saved ? toForm(saved) : BLANK)
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
-  const set = (over: Partial<Form>) => { setMessage(null); setForm({ ...form, ...over }) }
+  const current = saved && contentOf(toForm(saved))
+  // A draft without `base` that differs from the server counts as outdated too: there is no telling.
+  const outdated = current !== undefined && (form.base ?? contentOf(form)) !== current
+  const set = (over: Partial<Form>) => { setMessage(null); setForm({ ...form, base: saved && (form.base ?? contentOf(form)), ...over }) }
   const entry = catalog.find((c) => c.key === form.catalogKey)
 
-  const submit = (event: React.FormEvent) => {
+  const submit = async (event: React.FormEvent) => {
     event.preventDefault()
     const amount = parseNumber(form.amount)
     const fail = (text: string) => setMessage({ text, error: true })
@@ -45,18 +52,42 @@ function SupplementForm({ saved, catalog, onDone }: { saved?: Supplement; catalo
     if (!saved) setForm({ ...form, sent: { content, id } })
     setBusy(true)
     setMessage(null)
-    sendJson<Supplement>('PUT', `${SUPPLEMENTS}/${id}`, body)
-      .then((result) => {
-        clear()
-        if (onDone) onDone()
-        else setMessage({ text: result.warning ?? `«${result.name}» aggiunto.`, error: result.warning != null })
-      })
-      .catch((e: unknown) => fail(messageOf(e)))
-      .finally(() => setBusy(false))
+    try {
+      if (saved) {
+        // The server is asked again: the data on screen may be older than a change made elsewhere.
+        const latest = (await load<Supplement[]>(SUPPLEMENTS, true)).find((s) => s.id === id)
+        if (!latest) return fail('Questo integratore è stato eliminato: non lo salvo.')
+        if (contentOf(toForm(latest)) !== (form.base ?? contentOf(form))) {
+          invalidateApi() // the list reloads and the form shows the choice
+          return
+        }
+        body.active = latest.active
+      }
+      const result = await sendJson<Supplement>('PUT', `${SUPPLEMENTS}/${id}`, body)
+      clear()
+      if (onDone) onDone()
+      else setMessage({ text: result.warning ?? `«${result.name}» aggiunto.`, error: result.warning != null })
+    } catch (e) {
+      // A failed read throws the network's own error, not a text for the user.
+      fail(e instanceof TypeError ? 'Il backend non risponde: controlla la connessione e riprova.' : messageOf(e))
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
     <form className="form" onSubmit={submit}>
+      {/* Locked while saving: what would be typed now would be cleared with the rest. */}
+      <fieldset className="form bare" disabled={busy}>
+      {outdated && (
+        <div className="state state-error dose-warning" role="alert">
+          <p>L'integratore è cambiato dopo l'inizio di questa bozza. Ora è: {[saved!.name, doseText(saved!), saved!.notes].filter(Boolean).join(', ')}.</p>
+          <div className="form-actions">
+            <button className="btn btn-ghost" type="button" onClick={() => clear()}>Usa i dati nuovi</button>
+            <button className="btn btn-ghost" type="button" onClick={() => setForm({ ...form, base: current })}>Tieni la mia bozza</button>
+          </div>
+        </div>
+      )}
       <label className="field">Dal catalogo
         <select className="input" value={form.catalogKey} onChange={(e) => {
           const picked = catalog.find((c) => c.key === e.target.value)
@@ -92,9 +123,10 @@ function SupplementForm({ saved, catalog, onDone }: { saved?: Supplement; catalo
       </label>
       {message && <p className={message.error ? 'state state-error' : 'state state-ok'} role="status">{message.text}</p>}
       <div className="form-actions">
-        <button className="btn" type="submit" disabled={busy}>{saved ? 'Salva le modifiche' : 'Aggiungi'}</button>
+        <button className="btn" type="submit" disabled={outdated}>{saved ? 'Salva le modifiche' : 'Aggiungi'}</button>
         {onDone && <button className="btn btn-ghost" type="button" onClick={() => { clear(); onDone() }}>Annulla</button>}
       </div>
+      </fieldset>
     </form>
   )
 }
@@ -117,6 +149,7 @@ function Item({ supplement, catalog }: { supplement: Supplement; catalog: Catalo
       <span><strong>{input.name}</strong>{!input.active && ' (disattivato)'}<small className="mute">{doseText(supplement)}</small></span>
       {input.notes && <p className="mute fineprint">{input.notes}</p>}
       {warning && <p className="state state-error dose-warning">{warning}</p>}
+      {isDoseUnchecked(supplement, catalog) && <p className="mute fineprint">{UNCHECKED}</p>}
       <div className="row-actions">
         <button className="btn btn-ghost" type="button" onClick={() => setEditing(true)}>Modifica</button>
         <button className="btn btn-ghost" type="button" disabled={busy} onClick={toggle}>{input.active ? 'Disattiva' : 'Riattiva'}</button>
