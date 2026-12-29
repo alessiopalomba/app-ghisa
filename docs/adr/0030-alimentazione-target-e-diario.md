@@ -26,9 +26,9 @@ Opzione 1. I target sono **stime generali, non un consiglio medico**.
 
 - Peso: quello dell'obiettivo, altrimenti l'ultima misura corporea. Sesso, anno di nascita e altezza vengono dal profilo. Se manca qualcosa si dice cosa e non si danno numeri; con sesso `OTHER` la formula non si applica.
 - Niente deficit con indice di massa corporea (kg/m²) sotto 18,5 (soglia del sottopeso OMS, non verificata).
-- Se proteine e grassi calcolati superano le calorie, si riducono nella stessa proporzione; i valori manuali restano (regola nostra, non verificata). Lo dice `notes`.
+- Se proteine e grassi calcolati superano le calorie, si riducono nella stessa proporzione, ma mai sotto la metà del valore normale (0,9 g/kg di proteine, 0,4 g/kg di grassi); i valori manuali restano (regola nostra, non verificata). Lo dice `notes`; se nemmeno al minimo ci stanno, `notes` dice che i valori manuali superano le calorie. Con tutti e quattro i valori manuali non c'è nulla di calcolato e il controllo non si fa.
 - Si conosce solo l'anno di nascita: niente deficit finché `anno corrente − anno di nascita <= 18`.
-- I valori manuali sostituiscono quelli calcolati; le calorie manuali sotto 1200 sono rifiutate (400); il limite del BMR vale solo per le proposte di Ghisa. Quando il deficit non si applica per l'età o il minimo alza il valore, `GET`/`PUT goal` lo spiegano in `notes`. Con tutti e quattro i valori manuali il profilo non serve.
+- I valori manuali sostituiscono quelli calcolati; le calorie manuali sotto 1200 sono rifiutate (400); il limite del BMR vale solo per le proposte di Ghisa. Quando il deficit non è consigliato (età, sottopeso) `GET`/`PUT goal` lo spiegano in `notes`, anche con calorie manuali (che restano); lo stesso quando il minimo alza il valore. Con tutti e quattro i valori manuali il profilo non serve.
 - Gli id vengono dal client. La copia di un giorno e la registrazione di un pasto salvato ricavano gli id dall'origine (la seconda da `requestId`), così ripetere non duplica.
 - Al coach: obiettivo, target e media dei giorni registrati tra i 7 precedenti a oggi (chat, schede, programma, piano; non per gli infortuni).
 
