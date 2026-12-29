@@ -8,7 +8,9 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -113,6 +115,39 @@ class MetricsControllerTests {
         JsonNode measurements = get("/api/measurements");
         assertThat(measurements.get(0).path("date").asString()).as("oldest first").isEqualTo("2026-11-03");
         assertThat(measurements.get(1).path("values").path("weight_kg").asDouble()).isEqualTo(80.1);
+    }
+
+    @Test
+    void anOwnCopyAndTheHevyRoutineItCameFromCountAsOne() throws Exception {
+        jdbc.sql("DELETE FROM hevy_workout_raw").update();
+        jdbc.sql("DELETE FROM own_routine").update();
+        Instant now = Instant.now();
+        for (int daysAgo : new int[] {28, 21}) {
+            Instant start = now.minus(daysAgo, ChronoUnit.DAYS);
+            workout("h" + daysAgo, start.toString(), """
+                    {"id": "h%d", "title": "Lower", "routine_id": "r1", "start_time": "%s", "exercises": []}
+                    """.formatted(daysAgo, start), false);
+        }
+        UUID copy = UUID.randomUUID();
+        jdbc.sql("""
+                INSERT INTO own_routine (user_id, id, title, source_hevy_id, updated_at)
+                VALUES (?, ?, 'Lower', 'r1', now())
+                """).params(userId(), copy).update();
+        jdbc.sql("""
+                INSERT INTO workout (user_id, id, title, routine_id, start_time, end_time)
+                VALUES (?, gen_random_uuid(), 'Lower', ?, now() - interval '1 day', now() - interval '1 day')
+                """).params(userId(), copy.toString()).update();
+        try {
+            assertThat(get("/api/overview").path("routines")).singleElement().satisfies(routine -> {
+                assertThat(routine.path("routineId").asString()).isEqualTo("r1");
+                assertThat(routine.path("sessions").asInt()).isEqualTo(3);
+            });
+            assertThat(get("/api/summary").path("signals")).extracting(signal -> signal.path("code").asString())
+                    .doesNotContain("ROUTINE_LATE");
+        } finally {
+            jdbc.sql("DELETE FROM workout").update();
+            jdbc.sql("DELETE FROM own_routine").update();
+        }
     }
 
     @Test

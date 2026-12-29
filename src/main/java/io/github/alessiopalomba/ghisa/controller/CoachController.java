@@ -149,7 +149,7 @@ public class CoachController {
     private CoachDataDto data() {
         List<String> routines = storedData.resourceJson(HevyResourceKind.ROUTINE);
         List<OwnRoutineDto> own = ownRoutines.list();
-        return new CoachDataDto(allWorkouts.list(),
+        return new CoachDataDto(allWorkouts.byRoutine(),
                 reader.exerciseTemplates(storedData.resourceJson(HevyResourceKind.EXERCISE_TEMPLATE)),
                 OwnRoutineUnion.details(own, reader.routines(routines)),
                 OwnRoutineUnion.loads(own, routines.stream().map(reader::routineForEdit).toList()), plans.active().orElse(null),

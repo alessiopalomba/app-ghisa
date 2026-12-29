@@ -49,7 +49,7 @@ public class MetricsController {
 
     @GetMapping("/overview")
     public OverviewDto overview() {
-        return workoutMetrics.overview(allWorkouts.list());
+        return workoutMetrics.overview(allWorkouts.byRoutine());
     }
 
     @GetMapping("/workouts")
