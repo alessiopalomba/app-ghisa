@@ -1,6 +1,6 @@
 # Stato del progetto app-ghisa (già app-hevy-insights)
 
-Ultimo aggiornamento: 2026-12-29 (`pit` solo il lunedì e a mano, non più su PR e rilasci né obbligatorio; su `main` obbligatori `build`, `docker`, `dependency-review`. PR #133 e #134 unite senza attendere `pit`, su decisione di Alessio; rilascio con tag `v*` non ancora provato). Regola in `CLAUDE.md`, sezione "Status file".
+Ultimo aggiornamento: 2026-12-29 (`pit` ogni mattina e a mano, non più su PR e rilasci né obbligatorio; su `main` obbligatori `build`, `docker`, `dependency-review`. PR #133 e #134 unite senza attendere `pit`, su decisione di Alessio; rilascio con tag `v*` non ancora provato). Regola in `CLAUDE.md`, sezione "Status file".
 Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo fatti verificati; le ipotesi sono marcate.
 
 ## Fatto (su `main`)
@@ -26,7 +26,7 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo fatti
 | ADR 0011 accettata; conferma delle classi `public` di `controller/hevy` | #45 | CI verde |
 | JaCoCo, PIT (workflow settimanale), SonarQube Cloud in CI | #47 | CI verde su `main` (run 42297385212); prima analisi Sonar riuscita (vedi Verificato) |
 | ADR 0012 (repository pubblico, configurazione GitHub) e 0013 (frontend separato, backend monolitico), template di PR e issue, `CODEOWNERS`, `SECURITY.md`, workflow `Dependency review` | #49 | CI verde su `main` (run 42303108304) |
-| Soglie bloccanti (ADR 0011, addendum): Quality Gate Sonar, JaCoCo 90% righe / 85% rami, PIT 90% (dal 2026-12-29 solo settimanale) | #51 | CI verde sulla PR (run 42313184635; PIT run 42313184648: 96 mutazioni, 92 scoperte, 96%) |
+| Soglie bloccanti (ADR 0011, addendum): Quality Gate Sonar, JaCoCo 90% righe / 85% rami, PIT 90% (dal 2026-12-29 non più sulle PR: giro giornaliero) | #51 | CI verde sulla PR (run 42313184635; PIT run 42313184648: 96 mutazioni, 92 scoperte, 96%) |
 | `pit` obbligatorio nel ruleset (tolto il 2026-12-29); merge delle PR di Claude a CI verde autorizzato da Alessio | #53 | CI verde sulla PR; ruleset riletto via API |
 | Lettura di `.env` in locale (`spring.config.import`), mai nei test | #37 | CI verde sulla PR (run 42276168661) |
 | ADR 0010 accettata: GitHub Actions pianificato + Postgres Neon gratuito | #39 | CI verde sulla PR (run 42280114727) |
@@ -100,6 +100,8 @@ ull invece di 0 quando non c'è stima, controllo dell'header Host su /api/** e s
 - Memoria del coach (ADR 0026): Claude può proporre una nota nella risposta di chat (nessuna chiamata in più); si salva solo con `POST /api/coach-notes`, al massimo 30 note di 200 caratteri, cancellabili, nel contesto. Pulsante nella chat ed elenco nel Profilo: PR app-ghisa-ui #54.
 
 - Conversazioni salvate (ADR 0026): tabelle `conversation` e `chat_message` (V14); la chat salva solo i turni con risposta; `GET/DELETE /api/conversations`. Elenco nella chat: PR app-ghisa-ui #56. Non provato con il login reale né sul telefono.
+
+- Squadra autonoma (issue #136, 2026-12-29): visione in `docs/visione.md`; il PM accetta le ADR dentro la visione (regola in `CLAUDE.md`); Ghisa di prova con dati inventati con `scripts/try.sh`.
 
 ## Decisioni in attesa di Alessio
 - ADR 0024 (Proposta, 2026-12-24, issue #117): il piano su Google Calendar, scrittura diretta scelta da Alessio. Da confermare: scope solo `calendar.app.created` (calendario «Ghisa», non tocca gli altri eventi), token cifrato con `GHISA_CALENDAR_KEY`, cosa scrivere (solo le fasi o anche gli allenamenti), e se l'app Google resta «Testing» (permesso da rifare ogni 7 giorni) o va «In produzione» (avviso «non verificata»). Nessun codice scritto. Fatti letti sulla documentazione di Google, non provati.

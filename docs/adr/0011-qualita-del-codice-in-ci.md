@@ -74,3 +74,6 @@ Deciso da Alessio il 2026-12-29: un giro completo dura ormai circa 25 minuti. Su
 
 ## Addendum: PIT una volta a settimana (2026-12-29)
 Deciso da Alessio il 2026-12-29, supera i due addendum precedenti su PIT: gira solo il lunedì e a mano, non sulle PR né ai rilasci, e non è più un check obbligatorio. La soglia del 90% resta. Un calo si vede il lunedì, a codice già su `main`.
+
+## Addendum: PIT ogni mattina (2026-12-29)
+Proposto e deciso da Alessio il 2026-12-29: il giro completo parte ogni giorno alle 03:41 UTC (oltre che a mano), e durante il giorno si sistema ciò che ha trovato. Resta fuori da PR e rilasci. Il repository è pubblico, quindi i minuti di Actions non si pagano.

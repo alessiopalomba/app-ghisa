@@ -60,7 +60,7 @@ Tutta l'app (backend con Claude Code, interfaccia, database locale) con `docker 
 
 ## Qualità del codice (ADR 0011)
 - Copertura: `mvn verify` produce il rapporto JaCoCo in `target/site/jacoco/index.html`.
-- Mutation testing: `mvn -Pmutation test-compile org.pitest:pitest-maven:mutationCoverage` (gira in CI ogni lunedì; circa 25 minuti; servono Docker e Postgres di Testcontainers), rapporto in `target/pit-reports/index.html`. Su GitHub: workflow `Mutation testing`, ogni lunedì e a mano.
+- Mutation testing: `mvn -Pmutation test-compile org.pitest:pitest-maven:mutationCoverage` (gira in CI ogni mattina; circa 25 minuti; servono Docker e Postgres di Testcontainers), rapporto in `target/pit-reports/index.html`. Su GitHub: workflow `Mutation testing`, ogni giorno e a mano.
 - SonarQube Cloud: analisi nella CI di ogni PR e di `main`, attiva quando esistono il secret `SONAR_TOKEN` e le variabili `SONAR_ORGANIZATION` e `SONAR_PROJECT_KEY` del repository.
 
 ## Struttura

@@ -11,6 +11,10 @@ target/
 .env.*
 !.env.example
 
+# Claude Code local files
+.claude/worktrees/
+.claude/settings.local.json
+
 # OS
 .DS_Store
 Thumbs.db
