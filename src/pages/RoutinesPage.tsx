@@ -1,13 +1,13 @@
 import { Archive, Download, EyeOff, Folder, Pencil, Play, Plus, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Empty, Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { formatRest } from '../lib/format'
-import { asPlans, shownOwn } from '../lib/ownRoutine'
+import { asPlans } from '../lib/ownRoutine'
 import { activeRoutines, groupByFolder, type RoutineGroup } from '../lib/routineFolders'
 import type { OwnRoutine, Plan, RoutineArchiveEntry, RoutineExercise, RoutineFolder, RoutinePlan } from '../lib/types'
-import { useApi } from '../lib/useApi'
+import { useApi, type ApiState } from '../lib/useApi'
 import { ArchiveAction } from '../components/ArchiveAction'
 import { ConfirmAction } from '../components/ConfirmAction'
 import { ExerciseName } from '../components/ExerciseName'
@@ -82,7 +82,7 @@ function sections(hevy: RoutineGroup[], own: RoutineGroup[]) {
   const all = hevy.map((g) => ({ ...g, own: [] as RoutinePlan[] }))
   for (const group of own) {
     const same = all.find((g) => g.title.toLowerCase() === group.title.toLowerCase())
-    if (same) same.own = group.routines
+    if (same) same.own = [...same.own, ...group.routines]
     else all.push({ ...group, key: `own-${group.key}`, routines: [], own: group.routines })
   }
   const last = (g: { title: string }) => Number(g.title === 'Senza cartella')
@@ -114,13 +114,23 @@ function SyncNow({ onDone }: { onDone: () => void }) {
   )
 }
 
+/**
+ * The last answer that came, so a reload after a write keeps the page as it is: an error (the 404 of "no plan" too) is not
+ * cached, and would put the list back to loading.
+ */
+function useSettled<T>(state: ApiState<T>): ApiState<T> {
+  const last = useRef(state)
+  if (state.status !== 'loading') last.current = state
+  return last.current
+}
+
 export function RoutinesPage() {
   const [reload, setReload] = useState(0)
-  const routines = useApi<RoutinePlan[]>('/api/routines', reload)
-  const folders = useApi<RoutineFolder[]>('/api/routine-folders', reload)
-  const archive = useApi<RoutineArchiveEntry[]>('/api/routine-archive', reload)
-  const planState = useApi<Plan>('/api/plans/active', reload)
-  const ownState = useApi<OwnRoutine[]>('/api/own-routines', reload)
+  const routines = useSettled(useApi<RoutinePlan[]>('/api/routines', reload))
+  const folders = useSettled(useApi<RoutineFolder[]>('/api/routine-folders', reload))
+  const archive = useSettled(useApi<RoutineArchiveEntry[]>('/api/routine-archive', reload))
+  const planState = useSettled(useApi<Plan>('/api/plans/active', reload))
+  const ownState = useSettled(useApi<OwnRoutine[]>('/api/own-routines', reload))
   const own = ownState.status === 'ok' && Array.isArray(ownState.data) ? ownState.data : []
   const imported = new Set(own.map((r) => r.sourceHevyId))
   // No plan (404), an error or an unreadable answer: every active routine shows.
@@ -131,11 +141,12 @@ export function RoutinesPage() {
   const open = plan.status === 'ok' ? plan.data.phases.find((p) => p.state !== 'ENDED') : undefined
   const inAPhase = new Set(plan.status === 'ok' ? plan.data.phases.flatMap((p) => p.routineIds) : [])
   const followed = new Set(open?.routineIds ?? [])
-  const visibleNow = (r: RoutinePlan) => plan.status !== 'ok' || followed.has(r.id) || !inAPhase.has(r.id)
+  const visibleNow = (id: string) => plan.status !== 'ok' || followed.has(id) || !inAPhase.has(id)
   const entries = archive.status === 'ok' && Array.isArray(archive.data) ? archive.data : []
   const all = routines.status === 'ok' && Array.isArray(routines.data) ? routines.data : []
-  const visible = activeRoutines(all, known, entries).filter(visibleNow)
-  const mine = asPlans(shownOwn(own, all, visible, entries))
+  const visible = activeRoutines(all, known, entries).filter((r) => visibleNow(r.id))
+  // A copy waits only when its original belongs to another phase: archived or hidden, it still holds the user's changes.
+  const mine = asPlans(own.filter((r) => r.sourceHevyId == null || visibleNow(r.sourceHevyId)))
   const shown = sections(groupByFolder(visible.filter((r) => !imported.has(r.id)), known), groupByFolder(mine.plans, mine.folders))
   return (
     <>

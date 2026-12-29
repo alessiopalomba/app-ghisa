@@ -165,7 +165,8 @@ describe('own routines, defects found by the tester', () => {
     expect(screen.getByRole('heading', { name: 'Nata qui' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Originale sparito' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Copia futura' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Copia archiviata' })).not.toBeInTheDocument()
+    // Archived but in no phase: the copy holds the user's changes, it stays.
+    expect(screen.getByRole('heading', { name: 'Copia archiviata' })).toBeInTheDocument()
   })
 
   it('has one section per folder name, and one without folder', async () => {
@@ -178,6 +179,21 @@ describe('own routines, defects found by the tester', () => {
     await screen.findByRole('heading', { name: 'Di Hevy' })
     expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual(['Rientro', 'Senza cartella'])
     expect(screen.getAllByRole('region')[0]).toHaveTextContent('2 schede')
+  })
+
+  it('keeps the routines of folders that differ only by case', async () => {
+    changed({ '/api/own-routines': [copy('o1', 'Prima', null, 'Gambe'), copy('o2', 'Seconda', null, 'gambe')] })
+    open('/schede')
+    expect(await screen.findByRole('heading', { name: 'Prima' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Seconda' })).toBeInTheDocument()
+    expect(screen.getAllByRole('region')).toHaveLength(1)
+  })
+
+  it('keeps the list on screen after a write when there is no plan', async () => {
+    online()
+    open('/schede')
+    await userEvent.click(await screen.findByRole('button', { name: 'Importa da Hevy' }))
+    expect(await screen.findByText('Schede importate: 2.')).toBeInTheDocument()
   })
 
   it('drops the values the replacing exercise does not use, and stops at 50 exercises', async () => {

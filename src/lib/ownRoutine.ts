@@ -1,7 +1,7 @@
 /** Own routines (ADR 0029) seen as the shapes the existing pages already know. */
 import { emptySet, normalize } from './routineEdit'
 import { bounded } from './workout'
-import type { OwnRoutine, RoutineArchiveEntry, RoutineEdit, RoutineFolder, RoutinePlan } from './types'
+import type { OwnRoutine, RoutineEdit, RoutineFolder, RoutinePlan } from './types'
 
 export function toEdit(own: OwnRoutine): RoutineEdit {
   return {
@@ -40,16 +40,6 @@ export function asPlans(own: OwnRoutine[]): { plans: RoutinePlan[]; folders: Rou
       exercises: r.exercises.map((e, index) => ({ index, templateId: e.templateId, title: e.title, restSeconds: e.restSeconds, notes: e.notes, plannedSets: e.sets.length })),
     })),
   }
-}
-
-/**
- * The own routines to offer: those made in Ghisa always, a copy only if its Hevy original would show (not archived,
- * hidden or waiting for its phase). A copy whose original Hevy no longer has at all stays, or it would be lost.
- */
-export function shownOwn(own: OwnRoutine[], hevy: RoutinePlan[], visible: RoutinePlan[], archive: RoutineArchiveEntry[]): OwnRoutine[] {
-  const hidden = new Set([...hevy.map((r) => r.id), ...archive.filter((a) => a.movedOnHevy || a.hiddenInGhisa).map((a) => a.routineId)])
-  for (const routine of visible) hidden.delete(routine.id)
-  return own.filter((r) => r.sourceHevyId == null || !hidden.has(r.sourceHevyId))
 }
 
 /** The Hevy routines not imported yet, then the own ones. */

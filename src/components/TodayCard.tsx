@@ -3,19 +3,13 @@ import { Link } from 'react-router-dom'
 import { Panel } from './ui'
 import { formatDay, KIND_LABEL, phaseBrief } from '../lib/plan'
 import { activeRoutines } from '../lib/routineFolders'
-import { asPlans, shownOwn, withOwn } from '../lib/ownRoutine'
+import { withOwn } from '../lib/ownRoutine'
 import { followedPhase, leastRecent, nextRoutine, phaseProgress } from '../lib/today'
 import type { OwnRoutine, Plan, RoutineArchiveEntry, RoutineFolder, RoutinePlan, WorkoutSummary } from '../lib/types'
 import { NOT_FOUND, useApi } from '../lib/useApi'
 
 function StartLink({ routine }: { routine: RoutinePlan }) {
   return <Link className="btn" to={`/allenati/${routine.id}`}><Play size={16} aria-hidden="true" />Inizia {routine.title ?? 'la scheda'}</Link>
-}
-
-/** The Hevy routines still in use and not imported, plus the own ones that may show. */
-const withOwnShown = (all: RoutinePlan[], active: RoutinePlan[], own: OwnRoutine[], archive: RoutineArchiveEntry[]) => {
-  const imported = new Set(own.map((r) => r.sourceHevyId))
-  return [...active.filter((r) => !imported.has(r.id)), ...asPlans(shownOwn(own, all, active, archive)).plans]
 }
 
 const list = <T,>(state: { status: string; data?: T[] }): T[] => (state.status === 'ok' && Array.isArray(state.data) ? state.data : [])
@@ -29,7 +23,7 @@ function QuickStart() {
   const own = useApi<OwnRoutine[]>('/api/own-routines')
   // Wait for all five, or the suggestion would change under the finger.
   if ([routines, folders, archive, workouts, own].some((s) => s.status === 'loading')) return null
-  const next = leastRecent(withOwnShown(list(routines), activeRoutines(list(routines), list(folders), list(archive)), list(own), list(archive)), list(workouts))
+  const next = leastRecent(withOwn(activeRoutines(list(routines), list(folders), list(archive)), list(own)), list(workouts))
   return next && <p><StartLink routine={next} /></p>
 }
 
