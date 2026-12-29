@@ -1,9 +1,12 @@
 name: Mutation testing
 
 # PIT changes the code on purpose and checks that some test fails (ADR 0011). A full run takes about
-# 8 minutes. Since the repository is public, Actions minutes are unlimited, so it runs on every pull
+# 25 minutes. Since the repository is public, Actions minutes are unlimited, so it runs on every pull
 # request as well as weekly and on demand (ADR 0011, addendum of 2026-11-07). It fails if fewer than 90%
 # of mutations are killed. The HTML report is attached to the run as an artifact.
+#
+# A pull request that only touches docs/ or top-level *.md files skips PIT. The job still runs and
+# succeeds, because `pit` is a required check: a workflow filtered with `paths` would never report it.
 
 on:
   pull_request:
@@ -20,15 +23,29 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2 # the merge commit and its base, to list the files of the pull request
+      - name: Look for changes beyond documentation
+        id: changes
+        shell: bash
+        run: |
+          code=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+            if ! grep -qvE '^(docs/|[^/]+\.md$)' <<<"$files"; then code=false; fi
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v6
+        if: steps.changes.outputs.code == 'true'
         with:
           distribution: temurin
           java-version: '25'
           cache: maven
       - name: Mutation testing (PIT)
+        if: steps.changes.outputs.code == 'true'
         run: mvn --batch-mode --no-transfer-progress -Pmutation test-compile org.pitest:pitest-maven:mutationCoverage
       - name: Upload PIT report
-        if: always()
+        if: always() && steps.changes.outputs.code == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: pit-report

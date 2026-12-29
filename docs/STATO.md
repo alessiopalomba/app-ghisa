@@ -1,6 +1,6 @@
 # Stato del progetto app-ghisa (già app-hevy-insights)
 
-Ultimo aggiornamento: 2026-12-24 (ADR 0021, login con Google e accesso con Tailscale). Regola in `CLAUDE.md`, sezione "Status file".
+Ultimo aggiornamento: 2026-12-29 (`pit` salta le PR di sola documentazione, addendum ADR 0011; README con badge e riassunto, PR #132). Regola in `CLAUDE.md`, sezione "Status file".
 Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo fatti verificati; le ipotesi sono marcate.
 
 ## Fatto (su `main`)

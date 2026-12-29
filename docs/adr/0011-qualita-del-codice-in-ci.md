@@ -68,3 +68,6 @@ Deciso da Alessio il 2026-11-07, sui numeri misurati sopra:
 - **JaCoCo**: `jacoco:check` in `verify`, minimo 90% delle righe e 85% dei rami. Sotto, `mvn verify` fallisce.
 - **PIT**: `mutationThreshold` 90. Sotto, il giro di PIT fallisce.
 - **PIT a ogni PR**: il repository ora è pubblico (ADR 0012) e i minuti di Actions sono illimitati, quindi il motivo per cui PIT girava solo il lunedì non vale più. Sul runner di GitHub un giro dura circa 2 minuti e mezzo (PR #51: 2m18s, 96 mutazioni, 92 scoperte, 96%). Il workflow `Mutation testing` gira anche su ogni pull request, oltre al lunedi' e a mano.
+
+## Addendum: PIT e sola documentazione (2026-12-29)
+Deciso da Alessio il 2026-12-29: se una PR cambia solo `docs/` o file `*.md` nella radice, il job `pit` parte e riesce senza eseguire PIT (il check resta obbligatorio). Un giro completo dura ormai circa 25 minuti. Lunedì e a mano gira sempre.
