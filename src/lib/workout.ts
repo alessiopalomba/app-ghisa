@@ -4,8 +4,8 @@ import type { ExerciseTemplate, LastSets, RoutineEdit, RoutineEditExercise, SetI
 
 export interface Values { weightKg: number | null; reps: number | null; durationSeconds: number | null; distanceMeters: number | null }
 /** `typed` holds the text of a field that is not a valid number: the value is empty until it is corrected. */
-export interface LiveSet extends Values { type: string; completedAt: string | null; previous: Values | null; typed?: Partial<Record<keyof Values, string>> }
-export interface LiveExercise { key: string; templateId: string; title: string; kind: string | undefined; restSeconds: number | null; sets: LiveSet[] }
+export interface LiveSet extends Values { type: string; rpe?: number | null; completedAt: string | null; previous: Values | null; typed?: Partial<Record<keyof Values, string>> }
+export interface LiveExercise { key: string; templateId: string; title: string; notes?: string[]; kind: string | undefined; restSeconds: number | null; sets: LiveSet[] }
 /** `restUntil` is when the rest ends (ms): the time left is read from the clock, so it holds through a locked screen or a reload. */
 export interface LiveWorkout { id: string; routineId: string; owner?: string | null; title: string; exercises: LiveExercise[]; restUntil?: number | null; restFrom?: string; edited?: boolean }
 
@@ -58,7 +58,7 @@ function fill(exercise: RoutineEditExercise, templates: ExerciseTemplate[], last
   const planned = exercise.sets.length > 0 ? exercise.sets : [emptySet()]
   return {
     key: crypto.randomUUID(), templateId: exercise.templateId, title: (exercise.title || exercise.templateId).slice(0, 200), kind,
-    restSeconds: exercise.restSeconds,
+    notes: exercise.notes, restSeconds: exercise.restSeconds,
     sets: planned.map((set) => {
       const id = `${exercise.templateId} ${set.type}`
       const nth = seen.get(id) ?? 0
@@ -152,7 +152,7 @@ export function toPutBody(workout: LiveWorkout, now: Date) {
     title: workout.title, routineId: workout.routineId, startTime: new Date(start).toISOString(), endTime: new Date(end).toISOString(),
     sets: done.flatMap((exercise, exerciseIndex) => exercise.sets.map((set, setIndex) => ({
       exerciseIndex, templateId: exercise.templateId, exerciseTitle: exercise.title, setIndex, type: set.type,
-      ...values(set), completedAt: new Date(Math.min(end, Date.parse(set.completedAt!))).toISOString(),
+      ...values(set), ...(set.rpe != null && { rpe: set.rpe }), completedAt: new Date(Math.min(end, Date.parse(set.completedAt!))).toISOString(),
     }))),
   }
 }

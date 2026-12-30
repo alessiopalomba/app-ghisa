@@ -177,6 +177,46 @@ describe('workout screen', () => {
     expect(await screen.findByRole('textbox', { name: 'Serie 2: peso (kg)' })).toHaveValue('1.000,5')
   })
 
+  it('keeps type and RPE through a reload, with the set still ticked, and sends them', async () => {
+    backend()
+    const first = open()
+    await userEvent.click(await screen.findByRole('button', { name: 'Serie 1 fatta' }))
+    expect(screen.getByRole('combobox', { name: 'Serie 1: tipo' }).closest('details')).not.toHaveAttribute('open')
+    await userEvent.click(screen.getByText('Serie 1', { selector: 'strong' }))
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Serie 1: tipo' }), 'Cedimento')
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Serie 1: RPE' }), '8,5')
+    first.unmount()
+
+    const fake = backend()
+    open()
+    expect(await screen.findByRole('button', { name: 'Serie 1 fatta' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('combobox', { name: 'Serie 1: tipo' })).toHaveValue('failure')
+    expect(screen.getByRole('combobox', { name: 'Serie 1: RPE' })).toHaveValue('8.5')
+    await userEvent.click(screen.getByRole('button', { name: 'Termina' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sì, termina' }))
+    await waitFor(() => expect(puts(fake)).toHaveLength(1))
+    expect(JSON.parse(puts(fake)[0][1]!.body as string).sets[0]).toMatchObject({ type: 'failure', rpe: 8.5 })
+  })
+
+  it('opens and finishes a workout saved before notes and RPE existed', async () => {
+    const fake = backend()
+    const values = { weightKg: 40, reps: 8, durationSeconds: null, distanceMeters: null }
+    saveActive({ id: 'id-old', routineId: 'r-1', owner: 'a@example.com', title: 'Spinta', exercises: [{ key: 'k', templateId: 'T1', title: 'Bench Press', kind: 'weight_reps', restSeconds: 90,
+      sets: [{ ...values, type: 'normal', completedAt: '2026-12-29T18:00:00.000Z', previous: null }] }] })
+    open()
+    await userEvent.click(await screen.findByRole('button', { name: 'Termina' }))
+    await waitFor(() => expect(puts(fake)).toHaveLength(1))
+    expect(JSON.parse(puts(fake)[0][1]!.body as string).sets[0]).toMatchObject({ weightKg: 40 })
+  })
+
+  it('shows the notes of the routine under the exercise', async () => {
+    answers['/api/routines/r-1'] = { ...routine, exercises: [{ ...routine.exercises[0], notes: ['Scapole chiuse'] }] }
+    backend()
+    open()
+    expect(await screen.findByText('Scapole chiuse')).toBeInTheDocument()
+    answers['/api/routines/r-1'] = routine
+  })
+
   it('asks before discarding', async () => {
     backend()
     open()

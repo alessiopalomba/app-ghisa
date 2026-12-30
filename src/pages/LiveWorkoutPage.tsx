@@ -1,4 +1,4 @@
-import { Check, Flag, Plus, Repeat, Trash2 } from 'lucide-react'
+import { Check, ChevronDown, Flag, Plus, Repeat, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ConfirmAction } from '../components/ConfirmAction'
@@ -30,6 +30,9 @@ const previousText = (previous: Values) => FIELDS
 
 const shownNumber = (value: number | null) => String(value ?? '').replace('.', ',')
 
+/** 1 to 10 in half points: the backend takes any number in that range. */
+const RPE = Array.from({ length: 19 }, (_, i) => 1 + i / 2)
+
 function SetLine({ number, set, kind, onChange }: { number: number; set: LiveSet; kind: string | undefined; onChange: (changes: Partial<LiveSet>) => void }) {
   const shown = fieldsFor(kind)
   const done = set.completedAt != null
@@ -37,10 +40,26 @@ function SetLine({ number, set, kind, onChange }: { number: number; set: LiveSet
   const invalid = isInvalid(set)
   return (
     <li className="live-set" data-done={done || undefined}>
-      <p className="live-before">
-        <strong>{name}</strong>{set.type !== 'normal' && ` · ${SET_TYPES[set.type] ?? set.type}`}
-        <span className="mute">{set.previous ? `prima ${previousText(set.previous)}` : 'nessun precedente'}</span>
-      </p>
+      <details className="live-more">
+        <summary className="live-before">
+          <span><strong>{name}</strong>{set.type !== 'normal' && ` · ${SET_TYPES[set.type] ?? set.type}`}{set.rpe != null && ` · RPE ${shownNumber(set.rpe)}`}</span>
+          <ChevronDown size={16} aria-hidden="true" />
+          <span className="mute">{set.previous ? `prima ${previousText(set.previous)}` : 'nessun precedente'}</span>
+        </summary>
+        <div className="live-extra">
+          <label>Tipo
+            <select className="input" aria-label={`${name}: tipo`} value={set.type} onChange={(e) => onChange({ type: e.target.value })}>
+              {Object.entries(SET_TYPES).map(([type, label]) => <option key={type} value={type}>{label}</option>)}
+            </select>
+          </label>
+          <label>RPE (facoltativo)
+            <select className="input" aria-label={`${name}: RPE`} value={set.rpe ?? ''} onChange={(e) => onChange({ rpe: e.target.value === '' ? null : Number(e.target.value) })}>
+              <option value="">–</option>
+              {RPE.map((rpe) => <option key={rpe} value={rpe}>{shownNumber(rpe)}</option>)}
+            </select>
+          </label>
+        </div>
+      </details>
       <div className="live-values">
         {FIELDS.filter(({ field }) => shown[field]).map(({ key, unit, label, mode }) => (
           <label className="live-value" key={key}>
@@ -153,6 +172,7 @@ function Live({ workout }: { workout: LiveWorkout }) {
       {failed && <p className="state state-error" role="alert">{NOT_SAVED}</p>}
       {workout.exercises.map((exercise, i) => (
         <Panel key={exercise.key} title={<ExerciseName title={exercise.title} />}>
+          {!!exercise.notes?.length && <p className="mute live-notes">{exercise.notes.join('\n')}</p>}
           <ul className="live-sets">
             {exercise.sets.map((set, j) => (
               <SetLine key={j} number={j + 1} set={set} kind={exercise.kind}
