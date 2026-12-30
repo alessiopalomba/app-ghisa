@@ -1,6 +1,6 @@
 import { Sparkles, X } from 'lucide-react'
 import { useState } from 'react'
-import { SaveBar } from '../components/Save'
+import { reveal, SaveBar } from '../components/Save'
 import { Chips, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { KIND_LABEL, MAX_PHASE_WEEKS, MAX_PHASES, MAX_TOTAL_WEEKS, weeksText } from '../lib/plan'
@@ -69,7 +69,7 @@ export function NewPlan({ onCreated, onCancel }: { onCreated: (plan: Plan) => vo
   return (
     <>
       <Panel title="Un piano nuovo">
-        <form className="form" onSubmit={ask}>
+        <form className="form reveal" ref={onCancel ? reveal : undefined} onSubmit={ask}>
           <div className="field">
             Giorni a settimana
             <Chips

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useIsAdmin } from '../components/AuthGate'
 import { ConfirmAction } from '../components/ConfirmAction'
 import { DeleteAccount } from '../components/DeleteAccount'
-import { ReadView, SaveBar, SaveStatus, StaleDraft } from '../components/Save'
+import { ReadView, reveal, SaveBar, SaveStatus, StaleDraft } from '../components/Save'
 import { Loaded, PageTitle } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { dropDraft, hasDraft, useDraft } from '../lib/nutrition'
@@ -114,7 +114,7 @@ function ProfileSection({ initial }: { initial: Profile }) {
   }
 
   return (
-    <form className="form" onSubmit={submit}>
+    <form className="form reveal" ref={reveal} onSubmit={submit}>
       {stale && <StaleDraft onDrop={() => clear()} onKeep={() => setDraft({ form, base })} />}
       <div className="food-values">
         {NUMBERS.map(({ key, label, min, max }) => (

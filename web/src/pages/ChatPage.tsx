@@ -1,7 +1,6 @@
 import { Send, SquarePen } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { NoteOffer } from '../components/NoteOffer'
-import { SaveStatus } from '../components/Save'
 import { PageTitle } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { loadChat, loadChatId, saveChat } from '../lib/chatMemory'
@@ -116,7 +115,9 @@ export function ChatPage() {
           </li>
         )}
       </ol>
-      <SaveStatus saved={!busy && history.length > 0 && loadChatId() != null && 'La conversazione si salva da sola.'} />
+      {!busy && history.length > 0 && loadChatId() != null && (
+        <p className="mute fineprint">La conversazione si salva da sola.</p>
+      )}
       {note && <NoteOffer key={note} note={note} onClose={() => setNote(null)} />}
       {error && (
         <p className="state state-error" role="alert">

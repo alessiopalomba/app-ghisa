@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useIsAdmin } from '../components/AuthGate'
 import { Guidance } from '../components/Guidance'
-import { ReadView, SaveBar, SaveStatus } from '../components/Save'
+import { ReadView, reveal, SaveBar, SaveStatus } from '../components/Save'
 import { Chips, Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { formatInteger } from '../lib/format'
@@ -125,7 +125,7 @@ function GoalForm({ saved }: { saved: GoalInput | null }) {
     )
   }
   return (
-    <form className="form" onSubmit={submit}>
+    <form className="form reveal" ref={saved ? reveal : undefined} onSubmit={submit}>
       <Chips label="Obiettivo" options={GOALS} value={form.goal as GoalType} onChange={(goal) => set({ goal })} />
       <label className="field">
         Quanto ti muovi

@@ -277,3 +277,77 @@ describe('an unreadable answer', () => {
     await expect(sendJson('PUT', '/api/profile', {})).rejects.toThrow('Ghisa ha risposto in modo illeggibile')
   })
 })
+
+describe('a form opened by a tap', () => {
+  it('is brought into view with its first field focused', async () => {
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    backend({ '/api/injuries': [injury('a', 'spalla')] })
+    at('/infortuni', <InjuriesPage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifica' }))
+    expect(screen.getByLabelText('Zona del corpo')).toHaveFocus()
+    expect(scroll).toHaveBeenCalled()
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+  })
+})
+
+describe('the confirmation of a save', () => {
+  it('is put over the page, not where the form was', async () => {
+    backend({ '/api/profile': { goal: 'forza' } })
+    at('/profilo', <ProfilePage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifica' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Salva il profilo' }))
+    expect((await screen.findByText('Profilo salvato.')).parentElement).toBe(document.body)
+  })
+})
+
+describe('an injury draft', () => {
+  it('goes when the user leaves after being asked, or cancels', async () => {
+    backend({ '/api/injuries': [injury('a', 'spalla'), injury('b', 'ginocchio')] })
+    at('/infortuni', <InjuriesPage />)
+    const edits = await screen.findAllByRole('button', { name: 'Modifica' })
+    await userEvent.click(edits[0])
+    await userEvent.type(screen.getByLabelText('Zona del corpo'), ' destra')
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    await userEvent.click(edits[1])
+    expect(localStorage.getItem('ghisa.draft.injury.a')).toBeNull()
+
+    await userEvent.type(screen.getByLabelText('Zona del corpo'), ' sinistro')
+    await userEvent.click(screen.getByRole('button', { name: 'Annulla' }))
+    expect(localStorage.getItem('ghisa.draft.injury.b')).toBeNull()
+  })
+})
+
+describe('the routine editor', () => {
+  it('keeps an exercise open while a wrong value is written again', async () => {
+    const two = { ...own, exercises: [own.exercises[0], { ...own.exercises[0], title: 'Panca' }] }
+    backend({ '/api/own-routines': [two] })
+    at('/schede/mie/own-1', editor)
+    const squat = within(await screen.findByRole('region', { name: 'Squat' }))
+    const toggle = squat.getByRole('button', { name: /serie/ })
+    await userEvent.click(toggle)
+    const rest = squat.getByLabelText('Recupero (secondi)')
+    await userEvent.clear(rest)
+    await userEvent.type(rest, '5000')
+    await userEvent.clear(rest)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('has nothing to save until something changes', async () => {
+    backend({ '/api/own-routines': [own] })
+    at('/schede/mie/own-1', editor)
+    const save = await screen.findByRole('button', { name: 'Salva scheda' })
+    expect(save).toBeDisabled()
+    expect(screen.getByText('Nessuna modifica')).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Nome della scheda'), ' B')
+    expect(save).toBeEnabled()
+  })
+
+  it('offers the reload of a changed routine in the save bar', async () => {
+    backend({ '/api/own-routines': [own] }, async () => new Response('{"message":"Cambiata."}', { status: 409 }))
+    at('/schede/mie/own-1', editor)
+    await userEvent.type(await screen.findByLabelText('Nome della scheda'), ' B')
+    await userEvent.click(screen.getByRole('button', { name: 'Salva scheda' }))
+    expect((await screen.findByRole('button', { name: /Ricarica la scheda/ })).closest('.save-bar')).not.toBeNull()
+  })
+})

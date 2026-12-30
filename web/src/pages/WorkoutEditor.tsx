@@ -1,7 +1,7 @@
 import { Plus, Save } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { ExerciseName } from '../components/ExerciseName'
-import { SaveBar, StaleDraft } from '../components/Save'
+import { reveal, SaveBar, StaleDraft } from '../components/Save'
 import { PageTitle, Panel } from '../components/ui'
 import { csrfHeaders } from '../lib/csrf'
 import { formatDate } from '../lib/format'
@@ -132,7 +132,7 @@ export function WorkoutEditor({
       })
   }
   return (
-    <div className="stack" data-no-swipe>
+    <div className="stack reveal" ref={reveal} data-no-swipe>
       <PageTitle title={summary.title ?? 'Allenamento'} subtitle={`Modifica · ${formatDate(summary.startTime)}`} />
       {stale && <StaleDraft onDrop={() => clear()} onKeep={() => setDraft({ exercises, base })} />}
       {exercises.map((exercise) => (
@@ -168,13 +168,19 @@ export function WorkoutEditor({
           </div>
         </Panel>
       ))}
-      {sets.length === 0 && (
-        <p className="state state-error">
-          Senza serie non si salva: per togliere l&apos;allenamento usa «Elimina allenamento».
-        </p>
-      )}
-      {wrong && <p className="state state-error">Correggi i valori segnalati prima di salvare.</p>}
-      <SaveBar dirty={dirty} saving={saving} error={error}>
+      {/* What blocks the save is said in the bar, which would cover it anywhere else. */}
+      <SaveBar
+        dirty={dirty}
+        saving={saving}
+        error={
+          error ??
+          (wrong
+            ? 'Correggi i valori segnalati prima di salvare.'
+            : sets.length === 0
+              ? 'Senza serie non si salva: per togliere l’allenamento usa «Elimina allenamento».'
+              : null)
+        }
+      >
         <button className="btn" type="button" disabled={saving || wrong || stale || sets.length === 0} onClick={save}>
           <Save size={16} aria-hidden="true" />
           Salva

@@ -113,6 +113,7 @@ export function InjuriesPage() {
   }
   const deleted = (id: string) => {
     dropDraft(`injury.${id}`)
+    setDone(false)
     if (editing === id) close()
     reloadList()
   }
@@ -137,7 +138,7 @@ export function InjuriesPage() {
           Aggiungi un infortunio
         </button>
       )}
-      <SaveStatus saved={done} />
+      <SaveStatus key={reload} saved={done} />
       <Loaded state={injuries}>
         {(list) => {
           const open = list.filter((i) => i.status !== 'RESOLVED')

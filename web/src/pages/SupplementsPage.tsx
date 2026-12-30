@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ConfirmAction } from '../components/ConfirmAction'
 import { Guidance } from '../components/Guidance'
-import { SaveBar, SaveStatus } from '../components/Save'
+import { reveal, SaveBar, SaveStatus } from '../components/Save'
 import { Empty, Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { DECIMAL, hasDraft, parseNumber, useDraft } from '../lib/nutrition'
@@ -119,7 +119,7 @@ function SupplementForm({
   }
 
   return (
-    <form className="form" onSubmit={submit}>
+    <form className="form reveal" ref={saved ? reveal : undefined} onSubmit={submit}>
       {/* Locked while saving: what would be typed now would be cleared with the rest. */}
       <fieldset className="form bare" disabled={busy}>
         {outdated && (

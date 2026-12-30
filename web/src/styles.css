@@ -2042,7 +2042,7 @@ body {
   gap: 8px;
 }
 .saved-meal > .btn {
-  flex: 1;
+  flex: 1 1 12rem;
 }
 details > summary {
   min-height: 44px;
@@ -2245,7 +2245,33 @@ html:has(.sheet-backdrop) body {
   flex: none;
 }
 .save-done {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(var(--tabbar, 0px) + env(safe-area-inset-bottom) + 12px);
+  z-index: 25;
+  max-width: 420px;
+  margin-inline: auto;
+  padding: 12px 16px;
+  border: 1px solid var(--good);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
   color: var(--good);
+  pointer-events: none;
+  animation: toast-away 0s 4s forwards;
+}
+@keyframes toast-away {
+  to {
+    visibility: hidden;
+  }
+}
+/* A form just opened: its title stays visible under the top bar. */
+.reveal {
+  scroll-margin-top: calc(var(--bar, 56px) + env(safe-area-inset-top) + 72px);
+}
+.new-plan {
+  margin-top: 16px;
 }
 /* Fixed above the tab bar while its form is on screen; sticky, so the keyboard and the page never fight it. */
 .save-bar {
@@ -2261,15 +2287,23 @@ html:has(.sheet-backdrop) body {
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
 }
 .save-bar .form-actions {
-  flex-wrap: nowrap;
   gap: 8px;
 }
 .save-bar .form-actions .btn {
   flex: 1 1 0;
   padding-inline: 12px;
 }
+.save-bar .form-actions .btn-wide {
+  flex-basis: 100%;
+}
 .save-bar .state {
   margin: 0;
+  padding-block: 8px;
+  font-size: 15px;
+}
+/* While «Termina» asks, the question has the bar to itself: the timer goes on unseen. */
+.live-bar:has(.confirming) .rest {
+  display: none;
 }
 /* The finish bar of a workout: the rest timer and the button, one above the other. */
 .live-bar {
@@ -2319,6 +2353,9 @@ html:has(.sheet-backdrop) body {
 }
 .live-set {
   scroll-margin-block: 160px;
+}
+.live-error {
+  scroll-margin-block: 160px 260px;
 }
 /* A focused field stops above the fixed bar, not under it. */
 .form .input {
@@ -2396,6 +2433,7 @@ html:has(.sheet-backdrop) body {
 }
 .set-values {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   min-width: 0;
@@ -2408,7 +2446,8 @@ html:has(.sheet-backdrop) body {
   display: none;
 }
 .set-values .input {
-  flex: 1;
+  flex: 1 1 44px;
+  min-width: 44px;
   max-width: none;
   text-align: center;
 }

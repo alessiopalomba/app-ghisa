@@ -110,7 +110,7 @@ export function PlanPage() {
                   ))}
                 </ol>
                 {admin && !creating && (
-                  <div className="form-actions">
+                  <div className="form-actions new-plan">
                     <button
                       className="btn btn-ghost"
                       type="button"

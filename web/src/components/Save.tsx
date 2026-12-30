@@ -1,12 +1,20 @@
 /** The one way the app shows where the data stands: read, unsaved, saving, saved or failed. */
 import { Check, Pencil } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+
+/** A form opened by a tap may be far down the page: brought into view, on its first field. As a `ref` of the form. */
+export function reveal(form: HTMLElement | null): void {
+  form?.scrollIntoView?.({ block: 'start' })
+  form?.querySelector<HTMLElement>('input, select, textarea')?.focus({ preventScroll: true })
+}
 
 export function SaveStatus({
   dirty,
   saving,
   saved,
   error,
+  idle,
 }: {
   /** Changes not saved yet; a text says it in other words. */
   dirty?: boolean | string
@@ -15,6 +23,8 @@ export function SaveStatus({
   saved?: boolean | string | null
   /** What failed. What was typed stays in the form. */
   error?: string | null
+  /** What to say when there is nothing to save. */
+  idle?: string | false
 }) {
   if (saving)
     return (
@@ -34,13 +44,16 @@ export function SaveStatus({
         {dirty === true ? 'Modifiche non salvate' : dirty}
       </p>
     )
+  // Over the page, above the tab bar: seen wherever the user has scrolled. It goes by itself.
   if (saved)
-    return (
+    return createPortal(
       <p className="save-status save-done" role="status">
         <Check size={16} aria-hidden="true" />
         {saved === true ? 'Salvato.' : saved}
-      </p>
+      </p>,
+      document.body,
     )
+  if (idle) return <p className="save-status mute">{idle}</p>
   return null
 }
 

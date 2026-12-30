@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { SaveBar, StaleDraft } from '../components/Save'
+import { reveal, SaveBar, StaleDraft } from '../components/Save'
 import { sendJson } from '../lib/api'
 import { INJURY_KINDS, INJURY_STATUSES, MUSCLE_KEYS, muscleLabel } from '../lib/labels'
 import { useDraft } from '../lib/nutrition'
@@ -74,7 +74,8 @@ export function InjuryForm({
   const stale = initial != null && dirty && draft != null && draft.base !== base
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  useUnsaved(dirty, saving)
+  // Leaving after being asked throws the draft away, or the next visit would open it again.
+  useUnsaved(dirty, saving, clear)
 
   const set = (patch: Partial<typeof opened>) => {
     const next = { ...form, ...patch }
@@ -104,7 +105,7 @@ export function InjuryForm({
   }
 
   return (
-    <form className="form" onSubmit={submit}>
+    <form className="form reveal" ref={reveal} onSubmit={submit}>
       {stale && <StaleDraft onDrop={() => clear()} onKeep={() => setDraft({ form, base })} />}
       <label className="field">
         Zona del corpo

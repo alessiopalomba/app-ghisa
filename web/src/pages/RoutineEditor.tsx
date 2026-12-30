@@ -81,6 +81,8 @@ export function RoutineEditor({
     }
   }, [])
   const invalid = draft.exercises.some((e) => exerciseErrors(e).length > 0)
+  // A routine of Ghisa already saved and not touched: there is nothing to send.
+  const unchanged = own && !!original.updatedAt && !dirty
   const report = useRef(onChange)
   report.current = onChange
   useEffect(() => {
@@ -144,7 +146,7 @@ export function RoutineEditor({
               Torna alle modifiche
             </button>
             {error && onReload && (
-              <button className="btn btn-ghost" type="button" onClick={onReload}>
+              <button className="btn btn-ghost btn-wide" type="button" onClick={onReload}>
                 Ricarica la scheda da Hevy
               </button>
             )}
@@ -220,14 +222,9 @@ export function RoutineEditor({
         )}
       </Panel>
       {own && conflict && onReload && (
-        <>
-          <p className="mute">
-            Quello che hai scritto è ancora qui. Se avevi già premuto «Salva» senza risposta, forse è già salvato.
-          </p>
-          <button className="btn btn-ghost" type="button" onClick={onReload}>
-            Ricarica la scheda (perdi le modifiche)
-          </button>
-        </>
+        <p className="mute">
+          Quello che hai scritto è ancora qui. Se avevi già premuto «Salva» senza risposta, forse è già salvato.
+        </p>
       )}
       {!hideActions && missing.length > 0 && (
         <p className="mute" id="routine-missing">
@@ -238,13 +235,18 @@ export function RoutineEditor({
       {hideActions ? (
         <SaveStatus dirty="Bozza non salvata" />
       ) : (
-        <SaveBar saving={saving} error={own ? error : null} dirty={(creating || dirty) && 'Modifiche non salvate'}>
+        <SaveBar
+          saving={saving}
+          error={own ? error : null}
+          dirty={(creating || dirty) && 'Modifiche non salvate'}
+          idle={unchanged && 'Nessuna modifica'}
+        >
           {own ? (
             <button
               className="btn"
               type="button"
               aria-describedby={missing.length > 0 ? 'routine-missing' : undefined}
-              disabled={saving || invalid || missing.length > 0}
+              disabled={saving || invalid || unchanged || missing.length > 0}
               onClick={save}
             >
               Salva scheda
@@ -263,6 +265,11 @@ export function RoutineEditor({
           <Link className="btn btn-ghost" to="/schede" onClick={() => dropDraft()}>
             Annulla
           </Link>
+          {own && conflict && onReload && (
+            <button className="btn btn-ghost btn-wide" type="button" onClick={onReload}>
+              Ricarica la scheda (perdi le modifiche)
+            </button>
+          )}
         </SaveBar>
       )}
     </div>

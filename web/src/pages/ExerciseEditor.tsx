@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, ChevronDown, Plus, Repeat, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ExerciseName } from '../components/ExerciseName'
 import {
   addSet,
@@ -60,8 +60,13 @@ export function ExerciseEditor({
   const fields = fieldsFor(template?.type)
   const columns = [fields.weight && 'Kg', fields.reps && 'Rip.', fields.duration && 'Sec.', fields.distance && 'Metri']
   // A value to correct keeps its exercise open.
+  // Opened for good: it must not fold while the field is emptied to write it again.
   const errors = exerciseErrors(exercise)
-  const shown = open || errors.length > 0
+  const wrong = errors.length > 0
+  const shown = open || wrong
+  useEffect(() => {
+    if (wrong && !open) onToggle()
+  }, [wrong, open])
   return (
     <section className="exercise-editor" aria-label={name}>
       <div className="panel-head">

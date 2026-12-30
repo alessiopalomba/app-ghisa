@@ -56,6 +56,9 @@ const previousText = (previous: Values) =>
 
 const shownNumber = (value: number | null) => String(value ?? '').replace('.', ',')
 
+/** An error that appears under the fixed bar is brought out from there (styles.css gives the margins). */
+const inView = (error: HTMLElement | null) => error?.scrollIntoView?.({ block: 'nearest' })
+
 /** 1 to 10 in half points: the backend takes any number in that range. */
 const RPE = Array.from({ length: 19 }, (_, i) => 1 + i / 2)
 
@@ -168,7 +171,7 @@ export function SetLine({
         )}
       </div>
       {FIELDS.filter(({ key }) => set.typed?.[key] != null).map(({ key, label }) => (
-        <p className="live-error" role="alert" key={key}>
+        <p className="live-error" role="alert" key={key} ref={inView}>
           {name}, {label}: scrivi {readValue(key, set.typed![key]!).error}.
         </p>
       ))}
@@ -396,12 +399,12 @@ function Live({ workout }: { workout: LiveWorkout }) {
         </Panel>
       )}
       {done === 0 && <p className="mute">Spunta almeno una serie per terminare.</p>}
-      {wrong && <p className="state state-error">Correggi i valori segnalati prima di terminare.</p>}
       <p className="mute fineprint">Entra nel diario quando tocchi «Termina allenamento».</p>
       <div className="save-bar live-bar">
         {workout.restUntil != null && (
           <RestTimer until={workout.restUntil} onChange={(restUntil) => keep({ ...workout, restUntil })} />
         )}
+        {wrong && <p className="state state-error">Correggi i valori segnalati prima di terminare.</p>}
         {finishButton}
       </div>
       <ConfirmAction
