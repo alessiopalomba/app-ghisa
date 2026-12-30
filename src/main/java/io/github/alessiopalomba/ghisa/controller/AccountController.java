@@ -1,5 +1,6 @@
 package io.github.alessiopalomba.ghisa.controller;
 
+import io.github.alessiopalomba.ghisa.model.dto.AccountDataDto;
 import io.github.alessiopalomba.ghisa.model.dto.ResetDto;
 import io.github.alessiopalomba.ghisa.service.AccountService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -25,8 +26,17 @@ public class AccountController {
 
     private final AccountService accounts;
 
-    public AccountController(AccountService accounts) {
+    private final HevySyncController hevySync;
+
+    public AccountController(AccountService accounts, HevySyncController hevySync) {
         this.accounts = accounts;
+        this.hevySync = hevySync;
+    }
+
+    /** Whether there is any data at all. */
+    @GetMapping("/data")
+    public AccountDataDto data() {
+        return accounts.data();
     }
 
     /** All the data of who is asking, as a JSON file to keep. */
@@ -42,7 +52,8 @@ public class AccountController {
     @PostMapping(path = "/reset", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void reset(@RequestBody ResetDto request) {
-        accounts.reset(request.confirm());
+        // A sync under way would write its restart point back after the reset, and the history would not return.
+        hevySync.exclusively(() -> accounts.reset(request.confirm()));
     }
 
     /** Deletes the account and all its data, then ends this session. */

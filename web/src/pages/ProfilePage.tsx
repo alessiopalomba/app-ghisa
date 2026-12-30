@@ -1,4 +1,4 @@
-import { HeartPulse, Trash2 } from 'lucide-react'
+import { ChevronDown, HeartPulse, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LogoutButton, useIsAdmin } from '../components/AuthGate'
@@ -47,6 +47,17 @@ const NUMBERS = [
 
 const SEX = { MALE: 'Uomo', FEMALE: 'Donna', OTHER: 'Altro' } as const
 
+/** What the guided setup needs to call the profile done, and how it names it. */
+export const NEEDED = {
+  birthYear: 'anno di nascita',
+  sex: 'sesso',
+  heightCm: 'altezza',
+  trainingYears: 'anni di allenamento',
+  equipment: 'attrezzatura',
+} as const
+
+const isNeeded = ({ key }: { key: string }) => key in NEEDED
+
 const toForm = (profile: Profile): Record<string, string> =>
   Object.fromEntries(Object.entries(profile).map(([key, value]) => [key, value == null ? '' : String(value)]))
 
@@ -54,7 +65,16 @@ const snapshot = (form: Record<string, string>) =>
   JSON.stringify(['sex', ...TEXTS.map((t) => t.key), ...NUMBERS.map((n) => n.key)].map((key) => form[key] ?? ''))
 
 /** The saved profile as text; «Modifica» turns it into the form, saving or «Annulla» turns it back. */
-export function ProfileSection({ initial, open = false }: { initial: Profile; open?: boolean }) {
+export function ProfileSection({
+  initial,
+  open = false,
+  guided = false,
+}: {
+  initial: Profile
+  open?: boolean
+  /** In the guided setup: what is needed comes first and is marked, the rest is folded away. */
+  guided?: boolean
+}) {
   // What this page saved wins over `initial` until the reload brings it.
   const [sent, setSent] = useState<Profile | null>(null)
   const current = sent ?? initial
@@ -74,11 +94,27 @@ export function ProfileSection({ initial, open = false }: { initial: Profile; op
     clear()
     setEditing(false)
   }
+  const lacking = Object.entries(NEEDED)
+    .filter(([key]) => !(editing ? form[key] : stored[key])?.trim())
+    .map(([, name]) => name)
+  const note = guided && lacking.length > 0 && (
+    <p className="mute" role="status">
+      Per completare il passo mancano: {lacking.join(', ')}.
+    </p>
+  )
+  const mark = (key: string) =>
+    guided && key in NEEDED ? (
+      <span className="needed" title="necessario">
+        {' '}
+        *
+      </span>
+    ) : null
 
   if (!editing) {
     return (
       <>
         <SaveStatus saved={done && 'Profilo salvato.'} />
+        {note}
         <ReadView
           onEdit={() => {
             setDone(false)
@@ -119,49 +155,88 @@ export function ProfileSection({ initial, open = false }: { initial: Profile; op
       .finally(() => setSaving(false))
   }
 
+  const number = ({ key, label, min, max }: (typeof NUMBERS)[number]) => (
+    <label className="field" key={key}>
+      <span>
+        {label}
+        {mark(key)}
+      </span>
+      <input
+        className="input"
+        type="number"
+        inputMode="numeric"
+        min={min}
+        max={max}
+        value={form[key] ?? ''}
+        onChange={(e) => set(key, e.target.value)}
+      />
+    </label>
+  )
+  const sex = (
+    <label className="field">
+      <span>
+        Sesso
+        {mark('sex')}
+      </span>
+      <select className="input" value={form.sex ?? ''} onChange={(e) => set('sex', e.target.value)}>
+        <option value="">Non indicato</option>
+        {Object.entries(SEX).map(([value, label]) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+  const text = ({ key, label, max, hint }: (typeof TEXTS)[number]) => (
+    <label className="field" key={key}>
+      <span>
+        {label}
+        {mark(key)}
+      </span>
+      <textarea
+        className="input"
+        rows={2}
+        maxLength={max}
+        placeholder={hint}
+        value={form[key] ?? ''}
+        onChange={(e) => set(key, e.target.value)}
+      />
+    </label>
+  )
+
   return (
     <form className="form reveal" ref={open ? undefined : reveal} onSubmit={submit}>
       {stale && <StaleDraft onDrop={() => clear()} onKeep={() => setDraft({ form, base })} />}
-      <div className="food-values">
-        {NUMBERS.map(({ key, label, min, max }) => (
-          <label className="field" key={key}>
-            {label}
-            <input
-              className="input"
-              type="number"
-              inputMode="numeric"
-              min={min}
-              max={max}
-              value={form[key] ?? ''}
-              onChange={(e) => set(key, e.target.value)}
-            />
-          </label>
-        ))}
-        <label className="field">
-          Sesso
-          <select className="input" value={form.sex ?? ''} onChange={(e) => set('sex', e.target.value)}>
-            <option value="">Non indicato</option>
-            {Object.entries(SEX).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      {TEXTS.map(({ key, label, max, hint }) => (
-        <label className="field" key={key}>
-          {label}
-          <textarea
-            className="input"
-            rows={2}
-            maxLength={max}
-            placeholder={hint}
-            value={form[key] ?? ''}
-            onChange={(e) => set(key, e.target.value)}
-          />
-        </label>
-      ))}
+      {note}
+      {guided ? (
+        <>
+          <p className="mute fineprint">I campi con * servono a completare il passo.</p>
+          <div className="food-values">
+            {NUMBERS.filter(isNeeded).map(number)}
+            {sex}
+          </div>
+          {TEXTS.filter(isNeeded).map(text)}
+          <details>
+            <summary>
+              Altro (facoltativo)
+              <ChevronDown className="chevron" size={16} aria-hidden="true" />
+            </summary>
+            <div className="stack">
+              <div className="food-values">{NUMBERS.filter((f) => !isNeeded(f)).map(number)}</div>
+              {TEXTS.filter((f) => !isNeeded(f)).map(text)}
+            </div>
+          </details>
+        </>
+      ) : (
+        <>
+          <div className="food-values">
+            {NUMBERS.map(number)}
+            {sex}
+          </div>
+          {TEXTS.map(text)}
+        </>
+      )}
       <SaveBar dirty={dirty} saving={saving} error={error}>
         <button className="btn" type="submit" disabled={saving || stale}>
           Salva il profilo

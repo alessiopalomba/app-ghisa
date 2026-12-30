@@ -1,6 +1,6 @@
-import { CalendarCheck, ChevronLeft, Plus } from 'lucide-react'
+import { CalendarCheck, ChevronDown, ChevronLeft, Plus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useIsAdmin } from '../components/AuthGate'
 import { DayTimes } from '../components/DayTimes'
 import { HevyActions } from '../components/HevyActions'
@@ -15,16 +15,20 @@ import { hhmm, zoned } from '../lib/week'
 import { InjuriesPage } from './InjuriesPage'
 import { MorningPage } from './MorningPage'
 import { NutritionGoalPage } from './NutritionGoalPage'
-import { type Profile, ProfileSection } from './ProfilePage'
+import { NEEDED, type Profile, ProfileSection } from './ProfilePage'
 import { SupplementsPage } from './SupplementsPage'
 import { WeekPage } from './WeekPage'
+
+type Needed = keyof typeof NEEDED
 
 function ProfileStep() {
   const profile = useApi<Profile>('/api/profile')
   return (
     <Panel>
       <Loaded state={profile}>
-        {(data) => <ProfileSection initial={data} open={Object.values(data).every((value) => value == null)} />}
+        {(data) => (
+          <ProfileSection initial={data} guided open={Object.keys(NEEDED).some((key) => data[key as Needed] == null)} />
+        )}
       </Loaded>
     </Panel>
   )
@@ -35,10 +39,17 @@ function TrainingStep() {
   const admin = useIsAdmin()
   const routines = useApi<unknown[]>('/api/own-routines')
   const count = routines.status === 'ok' && Array.isArray(routines.data) ? routines.data.length : 0
+  // Back from «Salva scheda»: it says so, and what to do next.
+  const saved = (useLocation().state as { saved?: string } | null)?.saved
   return (
     <>
       <Panel title="1. Una scheda">
         <div className="stack">
+          {saved && (
+            <p className="state state-ok" role="status">
+              {saved} Ora mettila in un giorno, qui sotto in «Giorni e orari».
+            </p>
+          )}
           <p>
             {count === 0
               ? 'La scheda è la lista degli esercizi di un allenamento. Creane una, poi torni qui.'
@@ -50,7 +61,15 @@ function TrainingStep() {
             <Plus size={16} aria-hidden="true" />
             Crea una scheda
           </Link>
-          {admin && <HevyActions />}
+          {admin && (
+            <details>
+              <summary>
+                Hai già Hevy?
+                <ChevronDown className="chevron" size={16} aria-hidden="true" />
+              </summary>
+              <HevyActions />
+            </details>
+          )}
         </div>
       </Panel>
       <h2 className="setup-part">2. Giorni e orari</h2>
@@ -153,12 +172,17 @@ export function SetupPage() {
   const navigate = useNavigate()
   const { status, loading } = useSetup()
   const top = useRef<HTMLDivElement>(null)
+  const title = useRef<HTMLHeadingElement>(null)
+  const { search } = useLocation()
+  const erased = new URLSearchParams(search).has('azzerato')
   const index = STEPS.findIndex((s) => s.id === passo)
   const step = STEPS[index]
   useEffect(() => {
     if (passo !== 'fine' && index < 0) return
     writeFlag(STEP_KEY, passo === 'fine' ? 'done' : passo!)
     top.current?.scrollIntoView?.({ block: 'start' })
+    // A new step: said by the screen reader, and where the keyboard goes on from.
+    title.current?.focus({ preventScroll: true })
   }, [passo, index])
 
   if (passo === 'fine')
@@ -172,7 +196,7 @@ export function SetupPage() {
     const stopped = STEPS.find((s) => s.id === readFlag(STEP_KEY))
     if (!stopped && loading) return <p className="state">Carico…</p>
     const to = stopped ?? STEPS.find((s) => !status?.done[s.id]) ?? STEPS[0]
-    return <Navigate to={`/guida/${to.id}`} replace />
+    return <Navigate to={`/guida/${to.id}${search}`} replace />
   }
 
   const go = (to: string) => {
@@ -205,7 +229,14 @@ export function SetupPage() {
             />
           ))}
         </nav>
-        <h1>{step.title}</h1>
+        {erased && (
+          <p className="state state-ok" role="status">
+            Tutti i dati sono stati cancellati.
+          </p>
+        )}
+        <h1 ref={title} tabIndex={-1}>
+          {step.title}
+        </h1>
         <p>{step.why}</p>
         {index === 0 && <p className="mute">Puoi saltare ogni passo e riprendere quando vuoi.</p>}
       </div>

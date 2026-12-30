@@ -63,6 +63,7 @@ class DayTimeControllerTests {
         for (String body : List.of(
                 "{}",
                 "{\"meals\": [null]}",
+                "{\"meals\": [{\"name\": \"a\\u0000\", \"time\": \"10:00\"}]}",
                 "{\"meals\": [{\"name\": \"  \", \"time\": \"10:00\"}]}",
                 "{\"meals\": [{\"name\": \"a\"}]}",
                 "{\"meals\": [{\"name\": \"a\", \"time\": \"25:00\"}]}",

@@ -1,6 +1,6 @@
 import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useIsAdmin } from '../components/AuthGate'
 import { Guidance } from '../components/Guidance'
 import { ReadView, reveal, SaveBar, SaveStatus, StaleDraft } from '../components/Save'
@@ -17,6 +17,7 @@ import {
   parseNumber,
   useDraft,
 } from '../lib/nutrition'
+import { useUnsaved } from '../lib/unsaved'
 import { useApi } from '../lib/useApi'
 
 const GOALS: { value: GoalType; label: string }[] = [
@@ -83,6 +84,9 @@ function GoalForm({ saved }: { saved: GoalInput | null }) {
   const stale = dirty && draft != null && draft.base !== base
   // Nothing saved yet, or a draft left from before: straight to the form.
   const [editing, setEditing] = useState(saved == null || dirty)
+  // In the guide «Salta per ora» looks like giving up: it asks. Elsewhere the draft waits in silence.
+  const guided = useLocation().pathname.startsWith('/guida')
+  useUnsaved(guided && editing && dirty, busy)
   const set = (over: Partial<Form>) => {
     setError(null)
     setDone(false)

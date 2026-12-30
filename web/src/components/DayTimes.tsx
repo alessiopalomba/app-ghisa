@@ -92,6 +92,7 @@ function TimesForm({ saved, open }: { saved: Times; open: boolean }) {
   return (
     <form className="form" onSubmit={submit}>
       {stale && <StaleDraft onDrop={() => clear()} onKeep={() => keep({ form, base })} />}
+      {empty && <p className="mute">Orari proposti: correggili e premi «Salva gli orari».</p>}
       <label className="field">
         Sveglia
         <input

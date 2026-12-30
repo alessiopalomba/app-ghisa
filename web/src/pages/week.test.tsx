@@ -300,7 +300,7 @@ describe('morning page', () => {
     const user = userEvent.setup()
     const view = show(<MorningPage />)
 
-    await user.click(await screen.findByRole('button', { name: 'Modifica' }))
+    await user.click(await screen.findByRole('button', { name: 'Aggiungi un esercizio' }))
     await user.type(screen.getByLabelText('Esercizio'), 'Plank')
     await user.selectOptions(screen.getByLabelText('Si conta in'), 'seconds')
     await user.click(screen.getByRole('button', { name: 'Salva' }))

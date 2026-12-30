@@ -63,6 +63,18 @@ public class UserDataRepository {
                 .single();
     }
 
+    /** Whether the person has any row at all; the public exercises a reset leaves behind do not count. */
+    public boolean hasData(UUID user) {
+        return TABLES.stream().anyMatch(table -> {
+            String sql = "SELECT EXISTS (SELECT 1 FROM " + table + " WHERE user_id = ?"
+                    + ("hevy_resource_raw".equals(table) ? PERSONAL_RESOURCES : "") + ")";
+            return jdbc.sql(sql) // NOSONAR S2077: constants of this class
+                    .param(user)
+                    .query(Boolean.class)
+                    .single();
+        });
+    }
+
     /** The data and the account. Call inside a transaction: all or nothing. */
     public void deleteEverythingOf(UUID user) {
         TABLES.forEach(table -> delete(table, "", user));

@@ -2725,8 +2725,26 @@ a[href="/privacy"] {
   max-width: 640px;
   padding-top: calc(env(safe-area-inset-top) + 12px);
 }
+/* The confirmation on top: at the bottom it would cover «Avanti». */
 :root:has(.main.setup) .save-done {
-  --tabbar: 0px;
+  top: calc(env(safe-area-inset-top) + 8px);
+  bottom: auto;
+}
+.main.setup :focus-visible {
+  outline-color: var(--hue-ink);
+}
+.setup-head h1:focus {
+  outline: none;
+}
+/* In a grid the gap already spaces the lines: no margins on top of it. */
+.main.setup .form > p {
+  margin: 0;
+}
+.needed {
+  color: var(--bad);
+}
+fieldset.panel.week-edit {
+  padding: 16px;
 }
 .setup-head h1 {
   margin: 8px 0;
@@ -2747,16 +2765,16 @@ a[href="/privacy"] {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  white-space: nowrap;
 }
 /* One segment for each step, tall enough to tap: filled when done, ink around the one on screen. */
 .setup-progress {
   display: flex;
-  gap: 4px;
 }
 .setup-progress button {
   flex: 1;
   height: 44px;
-  padding: 0;
+  padding: 0 2px;
   border: 0;
   background: none;
   cursor: pointer;
@@ -2769,7 +2787,7 @@ a[href="/privacy"] {
   background: var(--hairline);
 }
 .setup-progress button[data-done]::before {
-  background: var(--accent);
+  background: var(--hue);
 }
 .setup-progress button[aria-current="step"]::before {
   height: 14px;
@@ -2792,6 +2810,8 @@ a[href="/privacy"] {
 .setup-nav .btn {
   flex: 1;
   min-height: 48px;
+  padding-inline: 12px;
+  white-space: nowrap;
 }
 .meal-time {
   display: grid;
@@ -2809,6 +2829,15 @@ a[href="/privacy"] {
 .meal-time .icon-btn {
   width: 44px;
   height: 48px;
+}
+/* Narrow phones: the name of a meal on its own line, or it is cut. */
+@media (max-width: 420px) {
+  .meal-time {
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+  .meal-time label:first-of-type {
+    grid-column: 1 / -1;
+  }
 }
 .setup-row {
   display: flex;

@@ -40,7 +40,9 @@ public class DayTimeService {
             if (meal == null
                     || meal.name() == null
                     || meal.name().isBlank()
-                    || meal.name().strip().length() > MAX_NAME) {
+                    || meal.name().strip().length() > MAX_NAME
+                    // Postgres cannot store it: better a 400 than a 500.
+                    || meal.name().indexOf('\0') >= 0) {
                 throw new InvalidRequestException("Ogni pasto ha un nome di al massimo " + MAX_NAME + " caratteri");
             }
             if (meal.time() == null) {

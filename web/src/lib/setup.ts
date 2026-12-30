@@ -61,11 +61,14 @@ export const isOptional = (step: Step): boolean => 'optional' in step
 export const STEP_KEY = 'ghisa.setup.step'
 export const HIDDEN_KEY = 'ghisa.setup.hidden'
 
+/** What the phone refused to keep, for as long as the page lives: else «Esci dalla guida» would come straight back. */
+const unkept = new Map<string, string>()
+
 export function readFlag(key: string): string | null {
   try {
-    return localStorage.getItem(key)
+    return localStorage.getItem(key) ?? unkept.get(key) ?? null
   } catch {
-    return null
+    return unkept.get(key) ?? null
   }
 }
 
@@ -73,7 +76,7 @@ export function writeFlag(key: string, value: string): void {
   try {
     localStorage.setItem(key, value)
   } catch {
-    // Storage blocked: the setup starts from the first thing missing.
+    unkept.set(key, value)
   }
 }
 
@@ -103,10 +106,10 @@ export function useSetup(): { status: SetupStatus | null; loading: boolean } {
   const morning = useList('/api/week/morning', 'exercises')
   const injuries = useList('/api/injuries')
   const supplements = useList(SUPPLEMENTS)
-  const workouts = useList('/api/workouts')
-  const routines = useList('/api/own-routines')
-  const lists = [sessions, morning, injuries, supplements, workouts, routines]
-  const loading = [profile, goal, times].some((s) => s.status === 'loading') || lists.some((l) => l.loading)
+  // The server says whether there is any data at all: every table counts.
+  const account = useApi<{ empty?: boolean }>('/api/account/data')
+  const lists = [sessions, morning, injuries, supplements]
+  const loading = [profile, goal, times, account].some((s) => s.status === 'loading') || lists.some((l) => l.loading)
   const about = profile.status === 'ok' ? profile.data : undefined
   const aim = goal.status === 'ok' ? goal.data : undefined
   const day = times.status === 'ok' ? times.data : undefined
@@ -121,11 +124,6 @@ export function useSetup(): { status: SetupStatus | null; loading: boolean } {
     orari: day.wakeTime != null && day.meals.length > 0,
     integratori: supplements.list!.length > 0,
   }
-  const fresh =
-    Object.values(about).every((value) => value == null) &&
-    aim.goal == null &&
-    day.wakeTime == null &&
-    day.meals.length === 0 &&
-    [sessions, morning, injuries, supplements, workouts, routines].every((l) => l.list!.length === 0)
+  const fresh = account.status === 'ok' && account.data.empty === true
   return { status: { done, missing: STEPS.filter((s) => !isOptional(s) && !done[s.id]), fresh }, loading }
 }

@@ -3,6 +3,7 @@ package io.github.alessiopalomba.ghisa.service;
 import io.github.alessiopalomba.ghisa.config.GhisaProperties;
 import io.github.alessiopalomba.ghisa.exception.InvalidRequestException;
 import io.github.alessiopalomba.ghisa.model.UserRole;
+import io.github.alessiopalomba.ghisa.model.dto.AccountDataDto;
 import io.github.alessiopalomba.ghisa.repository.AppUserRepository;
 import io.github.alessiopalomba.ghisa.repository.UserDataRepository;
 import io.github.alessiopalomba.ghisa.security.CurrentUser;
@@ -41,6 +42,11 @@ public class AccountService {
             throw new InvalidRequestException("Per confermare scrivi " + CONFIRM_RESET);
         }
         data.deleteDataOf(currentUser.id());
+    }
+
+    @Transactional(readOnly = true)
+    public AccountDataDto data() {
+        return new AccountDataDto(!data.hasData(currentUser.id()));
     }
 
     /** One snapshot of everything, not rows of different moments. */

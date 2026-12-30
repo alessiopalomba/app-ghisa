@@ -3,12 +3,20 @@ import { useState } from 'react'
 import { sendJson } from '../lib/api'
 import { dayKey } from '../lib/calendar'
 import { forgetPersonalData } from '../lib/offlineCopy'
-import { confirmLeave } from '../lib/unsaved'
+import { abandonUnsaved, confirmLeave } from '../lib/unsaved'
 import { hasUnsent } from '../lib/workoutStore'
 import { useIsAdmin, useMe } from './AuthGate'
 import { Panel } from './ui'
 
 const WORD = 'CANCELLA'
+const RESET_KEY = 'ghisa.reset'
+
+// Another tab of this browser reset everything: what is open here would write the old data back.
+window.addEventListener('storage', (e) => {
+  if (e.key !== RESET_KEY || !e.newValue) return
+  abandonUnsaved()
+  window.location.assign('/')
+})
 
 /**
  * Downloads everything as one file. Two taps on purpose: an iPhone app opens the share sheet only right after one, and a
@@ -79,7 +87,13 @@ export function ResetData() {
     sendJson('POST', '/api/account/reset', { confirm: WORD })
       .then(() => {
         forgetPersonalData(me?.email)
-        window.location.assign('/')
+        try {
+          // Said to the other tabs, after the clearing that would take it away.
+          localStorage.setItem(RESET_KEY, String(Date.now()))
+        } catch {
+          // Storage blocked: the other tabs share nothing anyway.
+        }
+        window.location.assign('/guida?azzerato')
       })
       .catch((e: unknown) => {
         setError(e instanceof Error ? e.message : 'Errore sconosciuto')

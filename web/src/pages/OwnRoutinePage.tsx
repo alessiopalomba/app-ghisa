@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useIsAdmin } from '../components/AuthGate'
+import { HevyActions } from '../components/HevyActions'
 import { ErrorState, Loaded, PageTitle } from '../components/ui'
 import { dropDraft } from '../lib/nutrition'
 import { toEdit } from '../lib/ownRoutine'
@@ -17,6 +18,7 @@ export function OwnRoutinePage() {
   const navigate = useNavigate()
   // Where one came from to make it: the guided setup asks to come back.
   const back = (useLocation().state as { back?: string } | null)?.back ?? '/schede'
+  const guided = back.startsWith('/guida')
   const [newId] = useState(() => crypto.randomUUID())
   const [reload, setReload] = useState(0)
   const [fetched, setFetched] = useState<{ all: OwnRoutine[]; version: number } | null>(null)
@@ -50,7 +52,7 @@ export function OwnRoutinePage() {
     <>
       <PageTitle
         title={creating ? 'Nuova scheda' : 'Modifica scheda'}
-        subtitle={admin ? 'Resta in Ghisa: Hevy non cambia' : undefined}
+        subtitle={guided ? 'Guida, passo 3' : admin ? 'Resta in Ghisa: Hevy non cambia' : undefined}
       />
       {failed && !creating && !fetched && (
         <ErrorState
@@ -82,8 +84,22 @@ export function OwnRoutinePage() {
                   Torna alle schede
                 </Link>
               </>
+            ) : creating && list.length === 0 ? (
+              <div className="stack">
+                <p className="mute" role="status">
+                  L'elenco degli esercizi è ancora vuoto, quindi non si possono creare schede.{' '}
+                  {admin
+                    ? 'Scaricalo da Hevy, poi torna qui.'
+                    : "Lo scarica l'amministratore: chiediglielo, poi torna qui. Intanto puoi andare avanti."}
+                </p>
+                {admin && <HevyActions />}
+                <Link className="btn btn-ghost" to={back}>
+                  {guided ? 'Torna alla guida' : 'Torna alle schede'}
+                </Link>
+              </div>
             ) : (
               <RoutineEditor
+                cancelTo={back}
                 key={creating ? id : `${id}-${fetched?.version}`}
                 mode="own"
                 templates={list}

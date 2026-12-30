@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DayTimes } from '../components/DayTimes'
 import { ResetData } from '../components/ResetData'
 import { SetupCard, SetupRow } from '../components/Setup'
+import { OwnRoutinePage } from './OwnRoutinePage'
 import { SetupPage } from './SetupPage'
 
 const profile = {
@@ -33,6 +34,7 @@ function backend(over: Record<string, unknown> = {}) {
     '/api/supplements': [],
     '/api/workouts': [],
     '/api/own-routines': [],
+    '/api/account/data': { empty: true },
     ...over,
   }
   const fetch = vi.fn((path: string, init?: RequestInit) => {
@@ -52,7 +54,11 @@ function Where() {
   return <p data-testid="where">{useLocation().pathname}</p>
 }
 
-const open = (at: string, element: React.ReactNode = <SetupPage />, path = '/guida/:passo?') =>
+const open = (
+  at: string | { pathname: string; state: unknown },
+  element: React.ReactNode = <SetupPage />,
+  path = '/guida/:passo?',
+) =>
   render(
     <MemoryRouter initialEntries={[at]}>
       <Routes>
@@ -80,7 +86,7 @@ describe('first start', () => {
   })
 
   it('shows one line that can be closed to a user with data, who is not taken away', async () => {
-    backend({ '/api/workouts': [{ id: 'w' }] })
+    backend({ '/api/account/data': { empty: false } })
     const user = userEvent.setup()
     const first = open('/', <SetupRow />, '/')
     expect(await screen.findByText('Mancano 4 passi')).toBeInTheDocument()
@@ -121,7 +127,7 @@ describe('the card on Profilo', () => {
       '/api/day-times': { wakeTime: '07:00', meals: [{ name: 'Pranzo', time: '13:00' }] },
     })
     open('/profilo', <SetupCard />, '/profilo')
-    await waitFor(() => expect(fetch.mock.calls.length).toBeGreaterThanOrEqual(9))
+    await waitFor(() => expect(fetch.mock.calls.length).toBeGreaterThanOrEqual(8))
     expect(screen.queryByText('Completa il profilo')).not.toBeInTheDocument()
   })
 })
@@ -150,7 +156,7 @@ describe('the guided setup', () => {
     const { sent } = backend()
     const user = userEvent.setup()
     open('/guida/profilo')
-    await user.type(await screen.findByLabelText('Altezza (cm)'), '175')
+    await user.type(await screen.findByLabelText(/Altezza/), '175')
     await user.click(screen.getByRole('button', { name: 'Salva il profilo' }))
     await waitFor(() => expect(sent('PUT', '/api/profile')).toHaveLength(1))
   })
@@ -219,6 +225,115 @@ describe('meal times on Profilo', () => {
   })
 })
 
+describe('guidance inside the steps', () => {
+  it('marks what the profile needs, says what is missing and folds the rest away', async () => {
+    backend({ '/api/profile': { ...filled, equipment: null } })
+    const user = userEvent.setup()
+    open('/guida/profilo')
+    expect(await screen.findByText('Per completare il passo mancano: attrezzatura.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Preferenze')).not.toBeVisible()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+    await user.type(screen.getByLabelText(/Attrezzatura/), 'manubri')
+    expect(screen.queryByText(/Per completare il passo/)).not.toBeInTheDocument()
+  })
+
+  it('confirms the saved routine and keeps Hevy folded', async () => {
+    backend({ '/api/own-routines': [{ id: 'r', title: 'A' }] })
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/guida/allenamento', state: { saved: 'Scheda «A» salvata.' } }]}>
+        <Routes>
+          <Route path="/guida/:passo?" element={<SetupPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(await screen.findByText(/Scheda «A» salvata. Ora mettila in un giorno/)).toBeInTheDocument()
+    expect(screen.getByText('Hai già Hevy?')).toBeInTheDocument()
+  })
+
+  it('has the only routine already chosen for a new session', async () => {
+    backend({ '/api/own-routines': [{ id: 'r', title: 'Spinta', exercises: [] }], '/api/routines': [] })
+    const user = userEvent.setup()
+    open('/guida/allenamento')
+    await user.click(await screen.findByRole('button', { name: 'Aggiungi il primo allenamento' }))
+    expect(screen.getByLabelText('Quale scheda')).toHaveValue('r')
+  })
+
+  it('comes back to the step after a new routine, also with «Annulla»', async () => {
+    backend({ '/api/exercise-templates': [{ id: 't', title: 'Squat', custom: false }] })
+    const user = userEvent.setup()
+    open(
+      { pathname: '/schede/mie/nuova', state: { back: '/guida/allenamento' } },
+      <OwnRoutinePage />,
+      '/schede/mie/:id',
+    )
+    expect(await screen.findByText('Guida, passo 3')).toBeInTheDocument()
+    await user.click(await screen.findByRole('link', { name: 'Annulla' }))
+    expect(where()).toBe('/guida/allenamento')
+  })
+
+  it('says why no routine can be made while there are no exercises', async () => {
+    backend({ '/api/exercise-templates': [] })
+    open(
+      { pathname: '/schede/mie/nuova', state: { back: '/guida/allenamento' } },
+      <OwnRoutinePage />,
+      '/schede/mie/:id',
+    )
+    expect(await screen.findByText(/elenco degli esercizi è ancora vuoto/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Torna alla guida' })).toHaveAttribute('href', '/guida/allenamento')
+  })
+
+  it('invites to add the first morning exercise', async () => {
+    backend()
+    open('/guida/mattino')
+    expect(await screen.findByRole('button', { name: 'Aggiungi un esercizio' })).toBeInTheDocument()
+  })
+
+  it.each([
+    ['obiettivo', 'Peso (kg)'],
+    ['integratori', 'Nome'],
+  ])('asks before skipping «%s» with something typed', async (step, field) => {
+    backend({ '/api/supplements/catalog': [] })
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const user = userEvent.setup()
+    open(`/guida/${step}`)
+    await user.type(await screen.findByLabelText(field), '7')
+    await user.click(screen.getByRole('button', { name: 'Salta per ora' }))
+    expect(confirm).toHaveBeenCalled()
+    expect(where()).toBe(`/guida/${step}`)
+    confirm.mockRestore()
+  })
+
+  it('says after a reset that everything is gone', async () => {
+    backend()
+    open('/guida?azzerato')
+    expect(await screen.findByText('Tutti i dati sono stati cancellati.')).toBeInTheDocument()
+  })
+
+  it('lets one leave even when the phone keeps nothing', async () => {
+    backend()
+    const blocked = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    const first = open('/guida/profilo')
+    await screen.findByRole('heading', { level: 1 })
+    first.unmount()
+    open('/', <SetupRow />, '/')
+    expect(await screen.findByText('Completa il profilo')).toBeInTheDocument()
+    expect(where()).toBe('/')
+    blocked.mockRestore()
+  })
+})
+
+describe('another tab', () => {
+  it('starts again when the data were reset elsewhere', () => {
+    const assign = vi.fn()
+    vi.stubGlobal('location', { ...window.location, assign })
+    window.dispatchEvent(new StorageEvent('storage', { key: 'ghisa.reset', newValue: '1' }))
+    window.dispatchEvent(new StorageEvent('storage', { key: 'theme', newValue: 'dark' }))
+    expect(assign).toHaveBeenCalledExactlyOnceWith('/')
+  })
+})
+
 describe('starting over', () => {
   it('lists what is lost, offers the export and needs the word typed', async () => {
     const { sent } = backend({ '/api/account/export': { food: [] } })
@@ -244,7 +359,7 @@ describe('starting over', () => {
     await user.type(screen.getByLabelText(/Per confermare/), 'a')
     await user.click(confirm)
 
-    await waitFor(() => expect(assign).toHaveBeenCalledWith('/'))
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('/guida?azzerato'))
     expect(sent('POST', '/api/account/reset')).toEqual([JSON.stringify({ confirm: 'CANCELLA' })])
     expect(localStorage.getItem('ghisa.draft.week')).toBeNull()
     expect(localStorage.getItem('theme')).toBe('dark')

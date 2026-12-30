@@ -390,7 +390,8 @@ export function WeekPage() {
     keep(next)
   }
   const add = (over: Partial<Draft> = {}) => {
-    const session = newSession(over)
+    // With one routine only there is nothing to choose.
+    const session = newSession({ routineId: choices.length === 1 ? choices[0].id : '', ...over })
     change([...(draft ?? fromStored()), session])
     setOpen((ids) => [...ids, session.id])
     setAdded(session.id)

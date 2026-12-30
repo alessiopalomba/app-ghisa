@@ -1,6 +1,15 @@
 {
   "components" : {
     "schemas" : {
+      "AccountDataDto" : {
+        "properties" : {
+          "empty" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "empty" ],
+        "type" : "object"
+      },
       "AgendaDto" : {
         "properties" : {
           "items" : {
@@ -2655,6 +2664,24 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        },
+        "tags" : [ "account-controller" ]
+      }
+    },
+    "/api/account/data" : {
+      "get" : {
+        "operationId" : "data",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountDataDto"
+                }
+              }
+            },
+            "description" : "OK"
           }
         },
         "tags" : [ "account-controller" ]

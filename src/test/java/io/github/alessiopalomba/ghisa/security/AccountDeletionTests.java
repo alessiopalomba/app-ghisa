@@ -1,6 +1,7 @@
 package io.github.alessiopalomba.ghisa.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -12,9 +13,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import io.github.alessiopalomba.ghisa.TestcontainersConfiguration;
+import io.github.alessiopalomba.ghisa.controller.HevySyncController;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -93,6 +99,9 @@ class AccountDeletionTests {
 
     @Autowired
     private JdbcClient jdbc;
+
+    @Autowired
+    private HevySyncController hevySync;
 
     private static RequestPostProcessor as(UUID id, String role) {
         OidcIdToken token = OidcIdToken.withTokenValue("t")
@@ -248,6 +257,63 @@ class AccountDeletionTests {
                         .query(String.class)
                         .list())
                 .containsExactly("public");
+    }
+
+    private boolean empty(UUID id) throws Exception {
+        return mvc.perform(get("/api/account/data").header("Host", "localhost").with(as(id, "USER")))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString()
+                .contains("true");
+    }
+
+    @Test
+    void anyDataAtAllMakesTheAccountNotEmpty() throws Exception {
+        jdbc.sql("INSERT INTO hevy_resource_raw (user_id, kind, hevy_id, payload, synced_at)"
+                        + " VALUES (?, 'EXERCISE_TEMPLATE', 'e', '{}', now())")
+                .param(BOB)
+                .update();
+        assertThat(empty(BOB)).as("public exercises only").isTrue();
+
+        jdbc.sql("INSERT INTO run (user_id, id, date, kind, duration_seconds)"
+                        + " VALUES (?, gen_random_uuid(), current_date, 'EASY', 60)")
+                .param(BOB)
+                .update();
+
+        assertThat(empty(BOB)).isFalse();
+        assertThat(empty(CAROL)).isTrue();
+    }
+
+    @Test
+    void startingOverWaitsForASynchronizationUnderWay() throws Exception {
+        seedEveryTable(ADMIN);
+        CompletableFuture<Void> reset;
+        CountDownLatch release = new CountDownLatch(1);
+        CountDownLatch held = new CountDownLatch(1);
+        CompletableFuture<Void> sync = CompletableFuture.runAsync(() -> hevySync.exclusively(() -> {
+            held.countDown();
+            try {
+                release.await();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }));
+        held.await();
+        reset = CompletableFuture.runAsync(() -> {
+            try {
+                reset(ADMIN, "ADMIN", "{\"confirm\": \"CANCELLA\"}").andExpect(status().isNoContent());
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        });
+
+        assertThatThrownBy(() -> reset.get(1, TimeUnit.SECONDS)).isInstanceOf(TimeoutException.class);
+        assertThat(rows("hevy_sync_state", ADMIN)).isPositive();
+        release.countDown();
+        sync.get(10, TimeUnit.SECONDS);
+        reset.get(10, TimeUnit.SECONDS);
+        assertThat(rows("hevy_sync_state", ADMIN)).isZero();
     }
 
     @Test
