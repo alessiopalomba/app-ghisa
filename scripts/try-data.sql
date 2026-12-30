@@ -33,8 +33,8 @@ ON CONFLICT DO NOTHING;
 
 -- A routine made in Ghisa (ADR 0029).
 INSERT INTO own_routine (user_id, id, title, folder, updated_at)
-VALUES (:'user', '00000000-0000-0000-0000-000000000029', 'Forza', 'Demo', now())
-ON CONFLICT DO NOTHING;
+VALUES (:'user', '00000000-0000-0000-0000-000000000029', 'Gambe e spinta', 'Demo', now())
+ON CONFLICT (user_id, id) DO UPDATE SET title = excluded.title;
 INSERT INTO own_routine_exercise (user_id, routine_id, exercise_index, template_id, title, rest_seconds, notes)
 VALUES (:'user', '00000000-0000-0000-0000-000000000029', 0, 'try-squat', 'Squat (Barbell)', 150, NULL),
        (:'user', '00000000-0000-0000-0000-000000000029', 1, 'try-bench', 'Bench Press (Barbell)', 120, 'Scapole chiuse, piedi a terra'),

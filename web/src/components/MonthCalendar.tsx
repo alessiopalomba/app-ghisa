@@ -83,7 +83,11 @@ export function MonthCalendar() {
           const count = done.get(day.key)?.length ?? 0
           const runCount = ran.filter((r) => r.date === day.key).length
           const missed = agenda.some((i) => i.date === day.key && (i.status === 'SKIPPED' || i.status === 'MOVED'))
-          const label = `${longDay(day.key)}${count ? `, ${count === 1 ? '1 allenamento' : `${count} allenamenti`}` : ''}${runCount ? `, ${runCount === 1 ? '1 corsa' : `${runCount} corse`}` : ''}${missed ? ', qualcosa è saltato' : ''}${phase ? `, fase ${phase.name}` : ''}`
+          // The morning routine is planned every day: it would mark them all.
+          const toDo = agenda.some(
+            (i) => i.date === day.key && i.status === 'PENDING' && ['ROUTINE', 'RUN'].includes(i.session.kind),
+          )
+          const label = `${longDay(day.key)}${count ? `, ${count === 1 ? '1 allenamento' : `${count} allenamenti`}` : ''}${runCount ? `, ${runCount === 1 ? '1 corsa' : `${runCount} corse`}` : ''}${missed ? ', qualcosa è saltato' : ''}${toDo ? ', in programma' : ''}${phase ? `, fase ${phase.name}` : ''}`
           return (
             <button
               key={day.key}
@@ -102,6 +106,7 @@ export function MonthCalendar() {
                   <i key={i} />
                 ))}
                 {missed && <i className="cal-missed" />}
+                {toDo && <i className="cal-planned" />}
               </span>
             </button>
           )
@@ -120,6 +125,20 @@ export function MonthCalendar() {
           ))}
         </ul>
       )}
+      <ul className="cal-legend" aria-label="Segni del calendario">
+        <li>
+          <i className="cal-key" aria-hidden="true" />
+          fatto
+        </li>
+        <li>
+          <i className="cal-key cal-missed" aria-hidden="true" />
+          saltato
+        </li>
+        <li>
+          <i className="cal-key cal-planned" aria-hidden="true" />
+          in programma
+        </li>
+      </ul>
       <div className="cal-detail" aria-live="polite">
         <h3>{longDay(selected)}</h3>
         {selectedPhase && <p className="mute">Fase «{selectedPhase.name}»</p>}

@@ -114,13 +114,13 @@ describe('today plan', () => {
     const user = userEvent.setup()
     show(<TodayPlan />)
 
-    await user.click(await screen.findByRole('button', { name: 'Salto: Routine del mattino' }))
+    await user.click(await screen.findByRole('button', { name: 'La salto: Routine del mattino' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Non salvato')
-    await user.click(screen.getByRole('button', { name: 'Fatta' }))
+    await user.click(screen.getByRole('button', { name: 'Segna fatta' }))
 
     expect(screen.getByText('Fatta', { selector: 'p' })).toBeInTheDocument()
     expect(readOutbox()[0].path).toContain(`/api/week/morning/days/${today}`)
-    await user.click(screen.getByRole('button', { name: 'Annulla' }))
+    await user.click(screen.getByRole('button', { name: "Non l'ho fatta" }))
     expect(readOutbox()).toEqual([])
     expect(calls.some((c) => c.method === 'DELETE')).toBe(false)
   })
@@ -134,42 +134,79 @@ describe('today plan', () => {
 })
 
 describe('week page', () => {
-  it('reads the program, adds the routine asked for and saves the whole of it', async () => {
-    const calls = backend({
-      '/api/week/schedule': { sessions: [morning] },
-      '/api/own-routines': [{ id: 'r-1', title: 'Spinta', sourceHevyId: null, exercises: [] }],
-    })
+  const routines = { '/api/own-routines': [{ id: 'r-1', title: 'Spinta', sourceHevyId: null, exercises: [] }] }
+  const save = () => screen.getByRole('button', { name: 'Salva' })
+
+  it('adds the routine asked for, also to a draft already open, and saves the whole week', async () => {
+    localStorage.setItem(
+      'ghisa.draft.week',
+      JSON.stringify([
+        {
+          id: 'k',
+          weekday: '1',
+          time: '08:00',
+          kind: 'REST',
+          routineId: '',
+          runKind: 'EASY',
+          minutes: '',
+          km: '',
+          notes: '',
+        },
+      ]),
+    )
+    const calls = backend({ '/api/week/schedule': { sessions: [morning] }, ...routines })
     const user = userEvent.setup()
     show(<WeekPage />, '/piano/settimana?routine=r-1')
 
-    await user.selectOptions(await screen.findByDisplayValue('Lunedì'), '3')
-    await user.click(screen.getByRole('button', { name: 'Salva' }))
+    expect(await screen.findByText('Aggiunta: controlla giorno e ora, poi Salva.')).toBeInTheDocument()
+    const added = screen.getByRole('button', { name: 'Lunedì 18:00 · Spinta' })
+    expect(added).toHaveFocus()
+    expect(added).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('button', { name: 'Lunedì 08:00 · Riposo' })).toHaveAttribute('aria-expanded', 'false')
+    await user.selectOptions(screen.getByLabelText('Giorno'), '3')
+    await user.click(save())
 
     await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true))
     const sent = calls.find((c) => c.method === 'PUT')?.body as { sessions: Session[] }
     expect(sent.sessions).toEqual([
-      expect.objectContaining({ kind: 'MORNING', weekday: null, time: '07:00' }),
+      expect.objectContaining({ kind: 'REST', weekday: 1 }),
       expect.objectContaining({ kind: 'ROUTINE', weekday: 3, time: '18:00', routineId: 'r-1' }),
     ])
     expect(await screen.findByText('Programma salvato.')).toBeInTheDocument()
   })
 
-  it('refuses a strength session without a routine and discards on cancel', async () => {
+  it('guides the first use, shows the error on its session and discards on cancel', async () => {
     backend({ '/api/week/schedule': { sessions: [] } })
     const user = userEvent.setup()
     show(<WeekPage />)
 
-    await user.click(await screen.findByRole('button', { name: 'Modifica' }))
-    await user.click(screen.getByRole('button', { name: 'Aggiungi una sessione' }))
-    await user.click(screen.getByRole('button', { name: 'Salva' }))
-    expect(screen.getByRole('alert')).toHaveTextContent('Scegli la scheda')
+    await user.click(await screen.findByRole('button', { name: 'Aggiungi il primo allenamento' }))
+    await user.click(screen.getByRole('button', { name: 'Lunedì 18:00 · Scheda da scegliere' }))
+    await user.click(save())
+    const day = screen.getByRole('region', { name: 'Lunedì' })
+    expect(within(day).getByRole('alert')).toHaveTextContent('Scegli la scheda')
     await user.selectOptions(screen.getByLabelText('Cosa'), 'RUN')
     await user.type(screen.getByLabelText('Chilometri'), '0')
-    await user.click(screen.getByRole('button', { name: 'Salva' }))
-    expect(screen.getByRole('alert')).toHaveTextContent('Chilometri')
+    await user.click(save())
+    expect(within(day).getByRole('alert')).toHaveTextContent('Chilometri')
+    await user.click(screen.getByRole('button', { name: 'Aggiungi a venerdì' }))
+    expect(screen.getByRole('button', { name: 'Venerdì 18:00 · Scheda da scegliere' })).toHaveFocus()
     await user.click(screen.getByRole('button', { name: 'Annulla' }))
 
-    expect(screen.getByRole('button', { name: 'Modifica' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Aggiungi il primo allenamento' })).toBeInTheDocument()
+  })
+
+  it('calls the changes unsaved only once there are any, and reads only the days with something', async () => {
+    backend({ '/api/week/schedule': { sessions: [morning] } })
+    const user = userEvent.setup()
+    show(<WeekPage />)
+
+    await user.click(await screen.findByRole('button', { name: 'Modifica' }))
+    expect(screen.queryByText('Modifiche non salvate')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Aggiungi a lunedì' }))
+    expect(screen.getByText('Modifiche non salvate')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Annulla' }))
+    expect(screen.queryByText('Niente')).not.toBeInTheDocument()
   })
 })
 
@@ -211,10 +248,12 @@ describe('morning page', () => {
     const exercise = await screen.findByRole('button', { name: /Gatto/ })
     await user.click(exercise)
     expect(exercise).toHaveAttribute('aria-pressed', 'true')
-    await user.click(screen.getByRole('button', { name: 'Segna come fatta' }))
+    // The tick is kept on the phone for the day.
+    expect(Object.keys(localStorage).some((k) => k.startsWith('ghisa.draft.morning-ticks.'))).toBe(true)
+    await user.click(screen.getByRole('button', { name: 'Segna fatta' }))
     expect(screen.getByText('Fatta per oggi.')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Annulla' }))
-    expect(screen.getByRole('button', { name: 'Segna come fatta' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: "Non l'ho fatta" }))
+    expect(screen.getByRole('button', { name: 'Segna fatta' })).toBeInTheDocument()
   })
 
   it('knows a routine out of the program was done, after a reload too', async () => {
@@ -225,7 +264,7 @@ describe('morning page', () => {
     const user = userEvent.setup()
     show(<MorningPage />)
 
-    await user.click(await screen.findByRole('button', { name: 'Annulla' }))
+    await user.click(await screen.findByRole('button', { name: "Non l'ho fatta" }))
 
     expect(calls.find((c) => c.method === 'DELETE')?.path).toBe(`/api/week/morning/days/${today}`)
   })
@@ -234,12 +273,12 @@ describe('morning page', () => {
     backend({ '/api/week/morning': { exercises: [{ name: 'Gatto', sets: 1, reps: 10, seconds: null }] } })
     const user = userEvent.setup()
     show(<MorningPage />)
-    await screen.findByRole('button', { name: 'Segna come fatta' })
+    await screen.findByRole('button', { name: 'Segna fatta' })
     const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('full')
     })
 
-    await user.click(screen.getByRole('button', { name: 'Segna come fatta' }))
+    await user.click(screen.getByRole('button', { name: 'Segna fatta' }))
 
     expect(screen.getByRole('alert')).toHaveTextContent('non riesce a salvare')
     expect(screen.queryByText('Fatta per oggi.')).not.toBeInTheDocument()
@@ -306,6 +345,34 @@ describe('run page', () => {
     await user.click(screen.getByRole('button', { name: 'Salva la corsa' }))
     expect(screen.getByRole('alert')).toHaveTextContent('minuti o quanti chilometri')
     expect(await screen.findByText(/5:00 \/km · sforzo 4 · bene/)).toBeInTheDocument()
+  })
+})
+
+describe('after a «No»', () => {
+  it('lists the next strength sessions, and keeps one full button', async () => {
+    const missed = item({ date: addDays(today, -1), status: 'MOVED', recoverOn: today, recover: false })
+    backend({
+      '/api/week/agenda': { today, items: [missed, item({}), item({ date: addDays(today, 1), title: 'Gambe' })] },
+    })
+    show(<TodayPlan />)
+
+    const next = await screen.findByRole('list', { name: 'I prossimi allenamenti' })
+    expect(
+      within(next)
+        .getAllByRole('listitem')
+        .map((l) => l.textContent),
+    ).toEqual(['oggi: Spinta', 'domani: Gambe'])
+    expect(screen.getByRole('link', { name: 'Inizia: Spinta' })).not.toHaveClass('btn-ghost')
+  })
+
+  it('says on its row that a skip did not go through', async () => {
+    backend({ '/api/week/agenda': { today, items: [item({})] } }, true)
+    const user = userEvent.setup()
+    show(<TodayPlan />)
+
+    await user.click(await screen.findByRole('button', { name: 'La salto: Spinta' }))
+
+    expect(await within(screen.getByRole('listitem')).findByRole('alert')).toHaveTextContent('Non salvato')
   })
 })
 

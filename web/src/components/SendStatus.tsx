@@ -20,7 +20,7 @@ export function SendStatus() {
   const owner = useMe()?.email ?? null
   const outbox = useOutbox().filter((p) => p.owner === owner) // another account's stay on the phone, unseen
   const waiting = outbox.filter((p) => !p.error).length
-  const [result, setResult] = useState<SendResult>({ sent: 0, needsLogin: false })
+  const [result, setResult] = useState<SendResult>({ sent: 0, workouts: 0, needsLogin: false })
   const send = useCallback(() => {
     void sendWorkouts().then((sent) => {
       setResult(sent)
@@ -63,9 +63,10 @@ export function SendStatus() {
           )}
         </div>
       )}
-      {waiting === 0 && result.sent > 0 && (
+      {/* Runs and the morning routine say it on their own page: one message is enough. */}
+      {waiting === 0 && result.workouts > 0 && (
         <p className="state state-ok" role="status">
-          Inviato.
+          Allenamento inviato.
         </p>
       )}
       {outbox

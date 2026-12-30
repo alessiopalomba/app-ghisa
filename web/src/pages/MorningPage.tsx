@@ -1,5 +1,6 @@
 import { Check, Circle, CircleCheck, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { BackToToday } from '../components/BackToToday'
 import { reveal, SaveBar, SaveStatus } from '../components/Save'
 import { NOT_KEPT, useMorningDone } from '../components/TodayPlan'
 import { Loaded, PageTitle, Panel } from '../components/ui'
@@ -7,6 +8,7 @@ import { sendJson } from '../lib/api'
 import { dayKey } from '../lib/calendar'
 import { parseNumber, useDraft } from '../lib/nutrition'
 import type { Morning, MorningExercise } from '../lib/types'
+import { useUnsaved } from '../lib/unsaved'
 import { useApi } from '../lib/useApi'
 import { useOutbox } from '../lib/workoutStore'
 
@@ -57,7 +59,8 @@ function Today({ exercises }: { exercises: MorningExercise[] }) {
   const recorded = days.status === 'ok' && Array.isArray(days.data) && days.data.includes(today)
   const queued = useOutbox().some((p) => p.id === `morning-${today}`)
   const [tapped, setTapped] = useState(false)
-  const [ticked, setTicked] = useState<number[]>([])
+  // Kept on the phone for the day: leaving the page half way loses nothing.
+  const [ticked, setTicked] = useDraft<number[]>(`morning-ticks.${today}`, [])
   const [error, setError] = useState<string | null>(null)
   const done = recorded || queued || tapped
   const undo = () => {
@@ -96,7 +99,7 @@ function Today({ exercises }: { exercises: MorningExercise[] }) {
             Fatta per oggi.
           </p>
           <button className="btn btn-ghost" type="button" onClick={undo}>
-            Annulla
+            Non l'ho fatta
           </button>
         </>
       ) : (
@@ -110,7 +113,7 @@ function Today({ exercises }: { exercises: MorningExercise[] }) {
           }}
         >
           <Check size={16} aria-hidden="true" />
-          Segna come fatta
+          Segna fatta
         </button>
       )}
       <SaveStatus error={error} />
@@ -132,6 +135,12 @@ export function MorningPage() {
     setError(null)
     clear()
   }
+  // Keys are made anew each time: they are not a change.
+  const content = (list: Draft[]) => JSON.stringify(list.map(({ key, ...rest }) => rest))
+  const stored = routine.status === 'ok' ? (routine.data.exercises ?? []) : null
+  const dirty =
+    draft != null && stored != null && content(draft) !== content(stored.length ? stored.map(toDraft) : [blank()])
+  useUnsaved(dirty, saving, () => clear())
   const save = () => {
     const exercises = draft!.map(toExercise)
     const wrong = exercises.find((e) => typeof e === 'string')
@@ -149,6 +158,7 @@ export function MorningPage() {
   const set = (i: number, over: Partial<Draft>) => change(draft!.map((d, j) => (j === i ? { ...d, ...over } : d)))
   return (
     <>
+      <BackToToday />
       <PageTitle title="Routine del mattino" subtitle="Da fare appena sveglio" />
       <SaveStatus saved={saved && 'Routine salvata.'} />
       <Loaded state={routine}>
@@ -219,7 +229,7 @@ export function MorningPage() {
                 <Plus size={16} aria-hidden="true" />
                 Aggiungi un esercizio
               </button>
-              <SaveBar dirty saving={saving} error={error}>
+              <SaveBar dirty={dirty} saving={saving} error={error}>
                 <button className="btn btn-ghost" type="button" onClick={cancel}>
                   Annulla
                 </button>

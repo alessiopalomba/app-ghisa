@@ -244,6 +244,19 @@ class AgendaTests {
         assertThat(line(days)).containsExactly("6 A PENDING", "9 B PENDING", "11 C PENDING");
     }
 
+    @Test
+    void aRoutineDoneOutOfTurnGivesItsNextPlaceToTheOneStillWaiting() {
+        List<SessionVersionDto> twice = List.of(
+                version(session(2, 2, "18:00", SessionKind.ROUTINE, "A"), START, null),
+                version(session(5, 5, "18:00", SessionKind.ROUTINE, "B"), START, null));
+        workouts.put(day(8), List.of("B"));
+
+        List<AgendaItemDto> days = Agenda.of(twice, done(), day(11), day(13), day(20), Map.of(), Set.of());
+
+        // A was never done, so it stays next; B was done on the Sunday, so its turn on the 17th is A again.
+        assertThat(line(days)).containsExactly("13 A PENDING", "17 A PENDING", "20 B PENDING");
+    }
+
     private static LocalDate day(int ofNovember) {
         return LocalDate.of(2026, 11, ofNovember);
     }

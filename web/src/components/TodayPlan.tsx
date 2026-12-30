@@ -8,6 +8,7 @@ import { useApi } from '../lib/useApi'
 import { AGENDA, amounts, dayName, hhmm, sessionName, withQueued, zoned } from '../lib/week'
 import { queuePut, readOutbox, saveOutbox, useOutbox } from '../lib/workoutStore'
 import { useMe } from './AuthGate'
+import { useUnderWay } from './ResumeCard'
 import { SaveStatus } from './Save'
 import { Panel } from './ui'
 
@@ -42,7 +43,20 @@ export function useMorningDone() {
 type Run = (action: () => unknown) => void
 
 /** The missed strength session: whether it can be made up, or the others move on. The answer can be changed. */
-function Recovery({ item, busy, run }: { item: AgendaItem; busy: boolean; run: Run }) {
+function Recovery({
+  item,
+  next,
+  primary,
+  busy,
+  run,
+}: {
+  item: AgendaItem
+  /** The strength sessions to come, told after a «No». */
+  next: AgendaItem[]
+  primary: boolean
+  busy: boolean
+  run: Run
+}) {
   const day = dayName(item.recoverOn!)
   const name = sessionName(item.session, item.title)
   const answer = (on: string | null) =>
@@ -55,6 +69,15 @@ function Recovery({ item, busy, run }: { item: AgendaItem; busy: boolean; run: R
             ? `Recuperi «${name}» ${day}: il resto della settimana non si sposta.`
             : `Niente recupero: «${name}» ${item.movedTo ? `passa a ${dayName(item.movedTo)}` : 'passa avanti'} e le altre scalano.`}
         </p>
+        {!item.recover && next.length > 0 && (
+          <ul className="plain-list today-next" aria-label="I prossimi allenamenti">
+            {next.map((i) => (
+              <li key={`${i.date}-${i.session.id}`}>
+                {dayName(i.date)}: {sessionName(i.session, i.title)}
+              </li>
+            ))}
+          </ul>
+        )}
         <button
           className="btn btn-ghost"
           type="button"
@@ -71,7 +94,12 @@ function Recovery({ item, busy, run }: { item: AgendaItem; busy: boolean; run: R
         <strong>Riesci a recuperare {day}?</strong> «{name}», prevista {dayName(item.date)}, è saltata.
       </p>
       <div className="form-actions">
-        <button className="btn" type="button" disabled={busy} onClick={() => answer(item.recoverOn)}>
+        <button
+          className={primary ? 'btn' : 'btn btn-ghost'}
+          type="button"
+          disabled={busy}
+          onClick={() => answer(item.recoverOn)}
+        >
           Sì, la recupero {day}
         </button>
         <button className="btn btn-ghost" type="button" disabled={busy} onClick={() => answer(null)}>
@@ -94,7 +122,23 @@ function startOf(item: AgendaItem): string | null {
   return `/corsa?${query}`
 }
 
-function Session({ item, busy, run }: { item: AgendaItem; busy: boolean; run: Run }) {
+/** Runs a write and keeps what went wrong, to say it where the tap was. */
+function useAction(): { busy: boolean; error: string | null; run: Run } {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const run: Run = (action) => {
+    setBusy(true)
+    setError(null)
+    Promise.resolve()
+      .then(action)
+      .catch((e: unknown) => setError(e instanceof Error ? `Non salvato. ${e.message}` : 'Non salvato.'))
+      .finally(() => setBusy(false))
+  }
+  return { busy, error, run }
+}
+
+function Session({ item, primary }: { item: AgendaItem; primary: boolean }) {
+  const { busy, error, run } = useAction()
   const morning = useMorningDone()
   const { session, status } = item
   const name = sessionName(session, item.title)
@@ -121,7 +165,7 @@ function Session({ item, busy, run }: { item: AgendaItem; busy: boolean; run: Ru
       </div>
       <div className="form-actions">
         {status === 'PENDING' && start && (
-          <Link className="btn" to={start} aria-label={`Inizia: ${name}`}>
+          <Link className={primary ? 'btn' : 'btn btn-ghost'} to={start} aria-label={`Inizia: ${name}`}>
             <Play size={16} aria-hidden="true" />
             Inizia
           </Link>
@@ -136,8 +180,7 @@ function Session({ item, busy, run }: { item: AgendaItem; busy: boolean; run: Ru
               })
             }
           >
-            <Check size={16} aria-hidden="true" />
-            Fatta
+            Segna fatta
           </button>
         )}
         {status === 'PENDING' && session.kind !== 'REST' && (
@@ -145,10 +188,10 @@ function Session({ item, busy, run }: { item: AgendaItem; busy: boolean; run: Ru
             className="btn btn-ghost"
             type="button"
             disabled={busy}
-            aria-label={`Salto: ${name}`}
+            aria-label={`La salto: ${name}`}
             onClick={() => run(() => sendJson('PUT', zoned(`${path}/skip`), {}))}
           >
-            Salto
+            La salto
           </button>
         )}
         {status === 'SKIPPED' && (
@@ -168,10 +211,11 @@ function Session({ item, busy, run }: { item: AgendaItem; busy: boolean; run: Ru
             disabled={busy}
             onClick={() => run(() => morning.undo(item.date))}
           >
-            Annulla
+            Non l'ho fatta
           </button>
         )}
       </div>
+      <SaveStatus saving={busy} error={error} />
     </li>
   )
 }
@@ -179,16 +223,9 @@ function Session({ item, busy, run }: { item: AgendaItem; busy: boolean; run: Ru
 /** On "Oggi": what is planned today in order of time, what slid, and the question about a missed strength session. */
 export function TodayPlan() {
   const items = useAgenda()
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const run: Run = (action) => {
-    setBusy(true)
-    setError(null)
-    Promise.resolve()
-      .then(action)
-      .catch((e: unknown) => setError(e instanceof Error ? `Non salvato. ${e.message}` : 'Non salvato.'))
-      .finally(() => setBusy(false))
-  }
+  const { busy, error, run } = useAction()
+  // A workout under way has the only full button of the page.
+  const underWay = useUnderWay() != null
   if (!items) return null
   if (items.length === 0)
     return (
@@ -215,6 +252,12 @@ export function TodayPlan() {
   const slips = [
     ...new Set(moved.map((i) => `«${sessionName(i.session, i.title)}» spostata a ${dayName(i.movedTo!)}.`)),
   ]
+  const next = items
+    .filter((i) => i.session.kind === 'ROUTINE' && i.status === 'PENDING' && i.date >= today)
+    .slice(0, 3)
+  // One full button: the first question, else the first thing to start.
+  const question = underWay ? undefined : asked.find((i) => i.recover == null)
+  const first = underWay || question ? undefined : ofDay.find((i) => i.status === 'PENDING' && startOf(i) != null)
   return (
     <Panel
       title="Il programma di oggi"
@@ -226,7 +269,14 @@ export function TodayPlan() {
     >
       <div className="stack">
         {asked.map((item) => (
-          <Recovery key={`${item.date}-${item.session.id}`} item={item} busy={busy} run={run} />
+          <Recovery
+            key={`${item.date}-${item.session.id}`}
+            item={item}
+            next={next}
+            primary={item === question}
+            busy={busy}
+            run={run}
+          />
         ))}
         {slips.map((text) => (
           <p className="state" role="status" key={text}>
@@ -238,7 +288,7 @@ export function TodayPlan() {
         ) : (
           <ul className="today-sessions">
             {ofDay.map((item) => (
-              <Session key={`${item.session.id}-${item.recovery}`} item={item} busy={busy} run={run} />
+              <Session key={`${item.session.id}-${item.recovery}`} item={item} primary={item === first} />
             ))}
           </ul>
         )}
