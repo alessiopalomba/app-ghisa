@@ -26,11 +26,14 @@ import io.github.alessiopalomba.ghisa.security.CurrentUser;
 @Service
 public class OwnRoutineService {
 
+    private final RowQuota quota;
     private final OwnRoutineRepository routines;
     private final CurrentUser currentUser;
     private final Clock clock;
 
-    public OwnRoutineService(OwnRoutineRepository routines, CurrentUser currentUser, Clock clock) {
+    public OwnRoutineService(OwnRoutineRepository routines, CurrentUser currentUser, Clock clock,
+            RowQuota quota) {
+        this.quota = quota;
         this.routines = routines;
         this.currentUser = currentUser;
         this.clock = clock;
@@ -52,6 +55,9 @@ public class OwnRoutineService {
         if (expected != null && (stored == null || !expected.equals(stored.updatedAt()))) {
             throw new RoutineConflictException(
                     "La scheda è stata modificata o eliminata nel frattempo: ricaricala e rifai le modifiche.");
+        }
+        if (stored == null) {
+            quota.requireRoomFor(RowQuota.Kind.ROUTINES);
         }
         OwnRoutine routine = stored == null ? new OwnRoutine(key, null) : stored;
         routine.replace(content, now());

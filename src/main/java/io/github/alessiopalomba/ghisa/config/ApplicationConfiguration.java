@@ -11,7 +11,7 @@ import org.springframework.context.annotation.Configuration;
  */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties({GhisaProperties.class, SecurityProperties.class, ClaudeProperties.class,
-        WriteProperties.class})
+        WriteProperties.class, LimitProperties.class})
 public class ApplicationConfiguration {
 
     @Bean

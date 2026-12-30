@@ -59,6 +59,7 @@ public class RoutineController {
     private static final Duration DUPLICATE_WINDOW = Duration.ofMinutes(2);
     private static final String ID = "{id:[A-Za-z0-9_-]{1,64}}";
 
+    private final ExerciseCatalog catalog;
     private final HevyApiController hevyApi;
     private final HevyStoredDataReader reader;
     private final StoredDataService storedData;
@@ -72,7 +73,8 @@ public class RoutineController {
     private Instant lastCreatedAt;
 
     public RoutineController(HevyApiController hevyApi, HevyStoredDataReader reader, StoredDataService storedData,
-            HevyResourceSyncService resourceSync, HevyWriteAuditService audit, WriteProperties write, Clock clock) {
+            HevyResourceSyncService resourceSync, HevyWriteAuditService audit, WriteProperties write, Clock clock, ExerciseCatalog catalog) {
+        this.catalog = catalog;
         this.clock = clock;
         this.hevyApi = hevyApi;
         this.reader = reader;
@@ -99,7 +101,7 @@ public class RoutineController {
     /** Every exercise a routine can use: the picker of the editor. */
     @GetMapping("/exercise-templates")
     public List<ExerciseTemplateDto> templates() {
-        return reader.exerciseTemplates(storedData.resourceJson(HevyResourceKind.EXERCISE_TEMPLATE));
+        return catalog.list();
     }
 
     @PutMapping(path = "/routines/" + ID, consumes = MediaType.APPLICATION_JSON_VALUE)

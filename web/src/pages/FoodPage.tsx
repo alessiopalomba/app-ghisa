@@ -1,3 +1,4 @@
+import { Guidance } from '../components/Guidance'
 import { ChevronLeft, ChevronRight, Copy, Target, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -6,7 +7,7 @@ import { Chips, Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { formatInteger, formatNumber, toDate } from '../lib/format'
 import {
-  DECIMAL, GUIDANCE, MACROS, MEALS, parseNumber, per100, portionOf, shiftDate, useDraft,
+  DECIMAL, MACROS, MEALS, parseNumber, per100, portionOf, shiftDate, useDraft,
   type Day, type Entry, type Food, type MealType, type Portion, type SavedMeal,
 } from '../lib/nutrition'
 import { HttpError, useApi } from '../lib/useApi'
@@ -318,7 +319,7 @@ export function FoodPage() {
   return (
     <>
       <PageTitle title="Cibo" />
-      <p className="mute fineprint">{GUIDANCE}</p>
+      <Guidance />
       <div className="day-nav">
         <button className="btn btn-ghost btn-icon" type="button" aria-label="Giorno precedente" onClick={() => go(-1)}><ChevronLeft aria-hidden="true" /></button>
         <h2 aria-live="polite">{title}</h2>

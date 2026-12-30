@@ -1,3 +1,4 @@
+import { useIsAdmin } from './AuthGate'
 import { Play } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Panel } from './ui'
@@ -21,10 +22,19 @@ function QuickStart() {
   const archive = useApi<RoutineArchiveEntry[]>('/api/routine-archive')
   const workouts = useApi<WorkoutSummary[]>('/api/workouts')
   const own = useApi<OwnRoutine[]>('/api/own-routines')
+  const admin = useIsAdmin()
   // Wait for all five, or the suggestion would change under the finger.
   if ([routines, folders, archive, workouts, own].some((s) => s.status === 'loading')) return null
   const next = leastRecent(withOwn(activeRoutines(list(routines), list(folders), list(archive)), list(own)), list(workouts))
-  return next && <p><StartLink routine={next} /></p>
+  if (next) return <p><StartLink routine={next} /></p>
+  // Someone new, with no routine yet: the way in. Not when the list just could not be read.
+  if (admin || own.status !== 'ok') return null
+  return (
+    <Panel title="La tua prima scheda">
+      <p>Non hai ancora schede: creane una e da qui la avvii con un tocco.</p>
+      <Link className="btn" to="/schede/mie/nuova">Crea la prima scheda</Link>
+    </Panel>
+  )
 }
 
 /** The day's picture on "Oggi": the phase being followed with its progress, the routine to do next, and a nudge when something is missing. */
@@ -33,7 +43,9 @@ export function TodayCard() {
   const routines = useApi<RoutinePlan[]>('/api/routines')
   const workouts = useApi<WorkoutSummary[]>('/api/workouts')
   const own = useApi<OwnRoutine[]>('/api/own-routines')
+  const admin = useIsAdmin()
   if (plan.status === 'error' && plan.message === NOT_FOUND) {
+    if (!admin) return <QuickStart />
     return (
       <Panel title="Il tuo piano">
         <p>Non hai un piano attivo. Con un piano Ghisa ti dice in che fase sei e cosa fare oggi.</p>
@@ -73,7 +85,7 @@ export function TodayCard() {
       {phase.routineIds.length === 0 ? (
         <>
           <p>Questa fase non ha ancora schede.</p>
-          <Link className="btn" to={`/schede/programma?plan=${plan.data.id}&phase=${phase.id}`} state={{ brief }}>Crea le schede</Link>
+          {admin && <Link className="btn" to={`/schede/programma?plan=${plan.data.id}&phase=${phase.id}`} state={{ brief }}>Crea le schede</Link>}
         </>
       ) : next ? (
         <>
@@ -81,7 +93,7 @@ export function TodayCard() {
           <StartLink routine={next} />
         </>
       ) : own.status === 'loading' ? null : (
-        <p className="mute">Le schede della fase non sono ancora tra quelle sincronizzate: <Link className="link" to="/schede">apri Schede</Link> e sincronizza.</p>
+        <p className="mute">Le schede della fase non sono ancora tra quelle sincronizzate: <Link className="link" to="/schede">apri Schede</Link>{admin && ' e sincronizza'}.</p>
       )}
     </Panel>
   )

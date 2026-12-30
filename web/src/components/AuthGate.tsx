@@ -1,8 +1,10 @@
 import { LogOut } from 'lucide-react'
 import { createContext, useContext, type ReactNode } from 'react'
 import { csrfHeaders } from '../lib/csrf'
+import { PageTitle } from './ui'
 import { NEEDS_LOGIN, useApi } from '../lib/useApi'
-import { forgetPersonalData } from '../lib/offlineCopy'
+import { forgetPersonalData, wasLoggedIn } from '../lib/offlineCopy'
+import { PrivacyPage } from '../pages/PrivacyPage'
 import { hasUnsent } from '../lib/workoutStore'
 
 type Me = { login: boolean; email: string | null; name: string | null; role: string | null }
@@ -14,8 +16,30 @@ export function useMe(): Me | null {
   return useContext(MeContext)
 }
 
+/** Claude and Hevy are the administrator's: the others do not get their buttons (the backend refuses them anyway). With the login off, everything shows. */
+export function useIsAdmin(): boolean {
+  const me = useMe()
+  return !me?.login || me.role === 'ADMIN'
+}
+
+/** A page that needs Claude or Hevy: the others get a line that says why it is not there. */
+export function AdminOnly({ title, children }: { title: string; children: ReactNode }) {
+  if (useIsAdmin()) return children
+  return (
+    <>
+      <PageTitle title={title} />
+      <p className="state">Questa pagina usa Claude o Hevy, che sono collegati solo all'account dell'amministratore. Il resto di Ghisa è tuo.</p>
+    </>
+  )
+}
+
 /** Shows the login page until the backend knows who is using the app (ADR 0021); then the app. */
 export function AuthGate({ children }: { children: ReactNode }) {
+  // Readable before logging in, and while the backend is down.
+  return window.location.pathname === '/privacy' ? <PrivacyPage /> : <LoginGate>{children}</LoginGate>
+}
+
+function LoginGate({ children }: { children: ReactNode }) {
   const me = useApi<Me>('/api/me')
   if (me.status === 'loading') return <p className="gate-note">Carico…</p>
   if (me.status === 'error') return <LoginPage message={me.message} offerLogin={me.message === NEEDS_LOGIN} />
@@ -28,12 +52,19 @@ function LoginPage({ message, offerLogin }: { message: string; offerLogin: boole
     <main className="gate">
       <h1 className="brand">GHISA</h1>
       <p>I tuoi allenamenti, in un posto solo.</p>
-      {denied && <p role="alert" className="gate-error">Questo account Google non è tra quelli invitati.</p>}
+      {denied && <p role="alert" className="gate-error">Accesso non riuscito. Serve un account Google con l&apos;email verificata; se le registrazioni sono chiuse o i posti sono finiti entrano solo gli account già registrati.</p>}
+      {!denied && offerLogin && wasLoggedIn() && (
+        <p role="status">La sessione è scaduta o è stata chiusa: accedi di nuovo per continuare.</p>
+      )}
       {offerLogin ? (
-        <a className="btn" href="/api/auth/google">Accedi con Google</a>
+        <>
+          <a className="btn" href="/api/auth/google">Accedi con Google</a>
+          <p>La prima volta l&apos;account si crea da solo, con il tuo account Google.</p>
+        </>
       ) : (
         <p role="alert" className="gate-error">{message}</p>
       )}
+      <a className="link" href="/privacy">Privacy: quali dati tiene Ghisa</a>
     </main>
   )
 }
@@ -43,11 +74,11 @@ export function LogoutButton() {
   const me = useMe()
   if (!me?.login) return null
   const logout = () => {
-    if (hasUnsent() && !window.confirm('Hai un allenamento non ancora inviato: uscendo lo cancello dal telefono. Esco?')) return
+    if (hasUnsent(me.email) && !window.confirm('Hai un allenamento non ancora inviato: uscendo lo cancello dal telefono. Esco?')) return
     void fetch('/api/logout', { method: 'POST', headers: csrfHeaders() })
       // Only once the session is really over: offline the user stays logged in, and keeps the workouts.
       .then((response) => {
-        if (response.ok || response.status === 401) forgetPersonalData()
+        if (response.ok || response.status === 401) forgetPersonalData(me.email)
         window.location.assign('/')
       })
       .catch(() => window.alert('Per uscire serve la connessione: sei ancora dentro.'))

@@ -33,10 +33,14 @@ export const MORE: Section[] = ['/panoramica', '/esercizi', '/corpo', '/cibo', '
 /** The order a swipe walks through: the tabs first, then the sections behind "Altro". */
 const SWIPE_ORDER = [...TABS, ...MORE].map((s) => s.to)
 
+/** Sections that are only the administrator's: the others do not see them in the bars. */
+export const ADMIN_SECTIONS = ['/chiedi']
+
 /** Where a swipe goes from this page: step 1 = next, -1 = previous; null at the ends and on pages that are not a section. */
-export function swipeTarget(pathname: string, step: 1 | -1): string | null {
-  const index = SWIPE_ORDER.indexOf(SECTIONS.find((s) => s.to === pathname || s.also?.includes(pathname))?.to ?? pathname)
-  return index < 0 ? null : (SWIPE_ORDER[index + step] ?? null)
+export function swipeTarget(pathname: string, step: 1 | -1, admin = true): string | null {
+  const order = admin ? SWIPE_ORDER : SWIPE_ORDER.filter((to) => !ADMIN_SECTIONS.includes(to))
+  const index = order.indexOf(SECTIONS.find((s) => s.to === pathname || s.also?.includes(pathname))?.to ?? pathname)
+  return index < 0 ? null : (order[index + step] ?? null)
 }
 
 /** The section a page belongs to (itself, a sub-view or a detail page), if any. */

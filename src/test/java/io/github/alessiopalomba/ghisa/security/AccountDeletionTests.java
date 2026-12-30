@@ -1,0 +1,196 @@
+package io.github.alessiopalomba.ghisa.security;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import io.github.alessiopalomba.ghisa.TestcontainersConfiguration;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.core.oidc.OidcIdToken;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+/** Deleting the account: every row of that person goes, nobody else's, and their other sessions are over (ADR 0021). */
+@SpringBootTest(properties = {
+        "ghisa.security.login=true",
+        "ghisa.security.google-client-id=test-id",
+        "ghisa.security.google-client-secret=test-secret"})
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+class AccountDeletionTests {
+
+    private static final UUID ADMIN = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
+    private static final UUID BOB = UUID.fromString("00000000-0000-0000-0000-0000000000b2");
+    private static final UUID CAROL = UUID.fromString("00000000-0000-0000-0000-0000000000c3");
+
+    /** One row in each table, parents first; {@code :u} is the person, {@code :x} and {@code :y} ids for them. */
+    private static final List<String> ROWS = List.of(
+            "athlete_profile (user_id, updated_at) VALUES (:u, now())",
+            "coach_note (id, user_id, text, created_at) VALUES (:x, :u, 'n', now())",
+            "conversation (id, user_id, title, updated_at) VALUES (:x, :u, 't', now())",
+            "chat_message (user_id, conversation_id, role, content) VALUES (:u, :x, 'user', 'c')",
+            "workout (user_id, id, title, start_time, end_time) VALUES (:u, :x, 't', now(), now())",
+            "workout_set (user_id, workout_id, exercise_index, set_index, template_id, exercise_title, type)"
+                    + " VALUES (:u, :x, 0, 0, 't', 'e', 'normal')",
+            "own_routine (user_id, id, title, updated_at) VALUES (:u, :x, 't', now())",
+            "own_routine_exercise (user_id, routine_id, exercise_index, template_id, title) VALUES (:u, :x, 0, 't', 'e')",
+            "own_routine_set (user_id, routine_id, exercise_index, set_index, type) VALUES (:u, :x, 0, 0, 'normal')",
+            "nutrition_goal (user_id, goal, activity_factor) VALUES (:u, 'MAINTAIN', 1.5)",
+            "food (user_id, id, name, kcal, protein, carbs, fat) VALUES (:u, :x, 'f', 1, 0, 0, 0)",
+            "meal_entry (user_id, id, date, meal, name, grams, kcal, protein, carbs, fat)"
+                    + " VALUES (:u, :x, current_date, 'SNACK', 'm', 1, 1, 0, 0, 0)",
+            "saved_meal (user_id, id, name) VALUES (:u, :x, 's')",
+            "saved_meal_item (user_id, meal_id, item_index, name, grams, kcal, protein, carbs, fat)"
+                    + " VALUES (:u, :x, 0, 'i', 1, 1, 0, 0, 0)",
+            "supplement (user_id, id, name, active) VALUES (:u, :x, 's', true)",
+            "supplement_intake (user_id, supplement_id, date) VALUES (:u, :x, current_date)",
+            "training_plan (id, user_id, name, days_per_week, starts_on, status, created_at, updated_at)"
+                    + " VALUES (:x, :u, 'p', 3, current_date, 'ACTIVE', now(), now())",
+            "plan_phase (id, plan_id, user_id, position, kind, name, weeks) VALUES (:y, :x, :u, 0, 'k', 'n', 1)",
+            "routine_archive (id, user_id, routine_id, title, payload, archived_at) VALUES (:x, :u, 'r', 't', '{}', now())",
+            "injury (id, user_id, body_area, kind, status, started_on, created_at, updated_at)"
+                    + " VALUES (:x, :u, 'a', 'MUSCLE', 'ACTIVE', current_date, now(), now())",
+            "hevy_write_audit (id, user_id, resource_kind, resource_id, attempted_at, previous_payload, sent_payload)"
+                    + " VALUES (:x, :u, 'ROUTINE', 'r', now(), '{}', '{}')",
+            "hevy_resource_raw (user_id, kind, hevy_id, payload, synced_at) VALUES (:u, 'ROUTINE', 'r', '{}', now())",
+            "hevy_workout_raw (user_id, hevy_workout_id, payload, hevy_updated_at) VALUES (:u, 'w', '{}', now())",
+            "hevy_sync_state (user_id, last_sync_started_at) VALUES (:u, now())");
+
+    @Autowired
+    private MockMvc mvc;
+
+    @Autowired
+    private JdbcClient jdbc;
+
+    private static RequestPostProcessor as(UUID id, String role) {
+        OidcIdToken token = OidcIdToken.withTokenValue("t").subject("s-" + id).issuedAt(Instant.now())
+                .expiresAt(Instant.now().plusSeconds(60)).claim("email", id + "@example.com").build();
+        GhisaOidcUser user = new GhisaOidcUser(List.of(new SimpleGrantedAuthority("ROLE_" + role)), token, null, "email", id);
+        return authentication(new TestingAuthenticationToken(user, "n", "ROLE_" + role));
+    }
+
+    private void account(UUID id, String role) {
+        jdbc.sql("INSERT INTO app_user (id, email, role, created_at) VALUES (?, ?, ?, now())")
+                .params(id, id + "@example.com", role).update();
+    }
+
+    /** The tables that hold data of a person, as the database itself says. */
+    private List<String> userTables() {
+        return jdbc.sql("""
+                SELECT table_name FROM information_schema.columns
+                WHERE table_schema = current_schema() AND column_name = 'user_id' ORDER BY table_name
+                """).query(String.class).list();
+    }
+
+    private long rows(String table, UUID user) {
+        return jdbc.sql("SELECT count(*) FROM " + table + " WHERE user_id = ?").param(user).query(Long.class).single();
+    }
+
+    /** A row for the person in every table. A new table with a user_id needs a row in {@link #ROWS}. */
+    private void seedEveryTable(UUID person) {
+        UUID own = UUID.randomUUID();
+        UUID other = UUID.randomUUID();
+        for (String row : ROWS) {
+            var statement = jdbc.sql("INSERT INTO " + row).param("u", person);
+            if (row.contains(":x")) {
+                statement = statement.param("x", own);
+            }
+            if (row.contains(":y")) {
+                statement = statement.param("y", other);
+            }
+            statement.update();
+        }
+    }
+
+    @BeforeEach
+    void threeAccounts() {
+        for (String row : ROWS.reversed()) {
+            jdbc.sql("DELETE FROM " + row.substring(0, row.indexOf(' '))).update();
+        }
+        jdbc.sql("DELETE FROM app_user").update();
+        account(ADMIN, "ADMIN");
+        account(BOB, "USER");
+        account(CAROL, "USER");
+    }
+
+    private void deleteAccountAs(UUID id, String role) throws Exception {
+        mvc.perform(delete("/api/account").header("Host", "localhost").with(as(id, role)).with(csrf()))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void everyRowOfThePersonGoesAndNobodyElses() throws Exception {
+        seedEveryTable(BOB);
+        seedEveryTable(CAROL);
+        for (String table : userTables()) {
+            assertThat(rows(table, BOB)).as("the test seeds " + table).isPositive();
+        }
+
+        deleteAccountAs(BOB, "USER");
+
+        for (String table : userTables()) {
+            assertThat(rows(table, BOB)).as(table).isZero();
+            assertThat(rows(table, CAROL)).as(table + " of someone else").isPositive();
+        }
+        assertThat(jdbc.sql("SELECT id FROM app_user").query(UUID.class).list()).containsExactlyInAnyOrder(ADMIN, CAROL);
+    }
+
+    @Test
+    void theAdministratorIsRefusedAndKeepsEverything() throws Exception {
+        seedEveryTable(ADMIN);
+
+        mvc.perform(delete("/api/account").header("Host", "localhost").with(as(ADMIN, "ADMIN")).with(csrf()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("amministratore")));
+
+        assertThat(rows("workout", ADMIN)).isPositive();
+        assertThat(jdbc.sql("SELECT count(*) FROM app_user").query(Long.class).single()).isEqualTo(3);
+    }
+
+    @Test
+    void withoutTheCsrfTokenNothingIsDeleted() throws Exception {
+        mvc.perform(delete("/api/account").header("Host", "localhost").with(as(BOB, "USER")))
+                .andExpect(status().isForbidden());
+
+        assertThat(jdbc.sql("SELECT count(*) FROM app_user").query(Long.class).single()).isEqualTo(3);
+    }
+
+    @Test
+    void theSessionThatDeletesIsClosedAndOtherSessionsCanNeitherReadNorWrite() throws Exception {
+        MockHttpSession here = new MockHttpSession();
+        MockHttpSession elsewhere = new MockHttpSession();
+
+        mvc.perform(delete("/api/account").header("Host", "localhost").session(here).with(as(BOB, "USER")).with(csrf()))
+                .andExpect(status().isNoContent());
+        assertThat(here.isInvalid()).isTrue();
+
+        mvc.perform(get("/api/workouts").header("Host", "localhost").session(elsewhere).with(as(BOB, "USER")))
+                .andExpect(status().isUnauthorized());
+        assertThat(elsewhere.isInvalid()).isTrue();
+        mvc.perform(put("/api/workouts/" + UUID.randomUUID()).header("Host", "localhost").with(as(BOB, "USER")).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"title": "Prova", "startTime": "2026-11-09T18:00:00Z", "endTime": "2026-11-09T19:00:00Z", "sets": [
+                          {"exerciseIndex": 0, "templateId": "t", "exerciseTitle": "Squat", "setIndex": 0, "type": "normal"}]}
+                        """))
+                .andExpect(status().isUnauthorized());
+        assertThat(rows("workout", BOB)).isZero();
+    }
+}

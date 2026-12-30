@@ -1,10 +1,12 @@
 # Accesso dal cellulare (ADR 0021)
 
+Chiunque abbia un account Google verificato crea il proprio account al primo accesso (`GHISA_SIGNUP_OPEN`, predefinito `true`; con `false` entrano solo quelli già registrati). Claude e Hevy restano dell'amministratore. Imposta `GHISA_ADMIN_EMAIL` **prima** del primo accesso: con l'email di un account ordinario già creato l'app non parte. Al massimo `GHISA_MAX_USERS` account (50).
+
 Come provare Ghisa dal telefono, senza aprire porte sul router. Due cose le fai tu: il client Google e Tailscale.
 
 ## 1. Client OAuth su Google (una volta)
 1. Vai su Google Cloud Console, crea un progetto «Ghisa» (gratuito).
-2. «API e servizi» → «Schermata di consenso OAuth»: tipo **Esterno**, stato **In test**, aggiungi la tua email tra gli **utenti di prova**. Basta l'ambito base (email, profilo).
+2. «API e servizi» → «Schermata di consenso OAuth»: tipo **Esterno**, stato **In test**, aggiungi la tua email tra gli **utenti di prova** (in questo stato Google fa entrare solo loro: per altre persone aggiungile lì). Basta l'ambito base (email, profilo).
 3. «Credenziali» → «Crea credenziali» → «ID client OAuth» → tipo **Applicazione web**.
    - Origini JavaScript autorizzate: non servono.
    - URI di reindirizzamento autorizzati, uno per ogni indirizzo da cui entri:

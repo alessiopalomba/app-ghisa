@@ -1,10 +1,11 @@
+import { Guidance } from '../components/Guidance'
 import { Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ConfirmAction } from '../components/ConfirmAction'
 import { Empty, Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
-import { DECIMAL, GUIDANCE, parseNumber, useDraft } from '../lib/nutrition'
+import { DECIMAL, parseNumber, useDraft } from '../lib/nutrition'
 import { SUPPLEMENTS, UNCHECKED, UNITS, doseText, isDoseUnchecked, type CatalogEntry, type Claim, type DoseUnit, type Supplement, type SupplementInput } from '../lib/supplements'
 import { invalidateApi, load, useApi } from '../lib/useApi'
 
@@ -184,7 +185,7 @@ export function SupplementsPage() {
     <>
       <PageTitle title="Integratori" />
       <Link className="link source" to="/cibo">Torna a Cibo</Link>
-      <p className="mute fineprint">{GUIDANCE}</p>
+      <Guidance />
       <Panel title="I tuoi">
         <Loaded state={all}>
           {(list) => list.length === 0 ? <Empty>Nessun integratore: aggiungine uno qui sotto.</Empty> : (

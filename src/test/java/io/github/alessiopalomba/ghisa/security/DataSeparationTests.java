@@ -62,6 +62,12 @@ class DataSeparationTests {
         jdbc.sql("DELETE FROM workout").update();
         jdbc.sql("DELETE FROM own_routine").update();
         jdbc.sql("DELETE FROM hevy_resource_raw").update();
+        // A session without its account is ended (deleted accounts): both people have one.
+        jdbc.sql("DELETE FROM app_user").update();
+        for (UUID id : new UUID[] {ALICE, BOB}) {
+            jdbc.sql("INSERT INTO app_user (id, email, role, created_at) VALUES (?, ?, 'USER', now())")
+                    .params(id, id + "@example.com").update();
+        }
     }
 
     private static RequestPostProcessor as(UUID id, String role) {

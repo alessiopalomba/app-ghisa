@@ -1,5 +1,7 @@
 package io.github.alessiopalomba.ghisa.service;
 
+import io.github.alessiopalomba.ghisa.config.LimitProperties;
+import io.github.alessiopalomba.ghisa.config.SecurityProperties;
 import io.github.alessiopalomba.ghisa.model.AppUser;
 import io.github.alessiopalomba.ghisa.model.UserRole;
 import io.github.alessiopalomba.ghisa.repository.AppUserRepository;
@@ -9,15 +11,21 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Who may log in (ADR 0021): the invited people, matched by a verified Google email and Google's stable id. */
+/** Who may log in (ADR 0021): a verified Google email, matched with Google's stable id; new people join if signup is open. */
 @Service
 public class AppUserService {
 
     private final AppUserRepository users;
     private final Clock clock;
 
-    public AppUserService(AppUserRepository users, Clock clock) {
+    private final SecurityProperties security;
+
+    private final LimitProperties limits;
+
+    public AppUserService(AppUserRepository users, Clock clock, SecurityProperties security, LimitProperties limits) {
+        this.limits = limits;
         this.users = users;
+        this.security = security;
         this.clock = clock;
     }
 
@@ -30,6 +38,11 @@ public class AppUserService {
         String normalized = AppUser.normalize(email);
         Optional<AppUser> byEmail = users.findByEmail(normalized);
         if (byEmail.isPresent()) {
+            if (byEmail.get().role() != UserRole.ADMIN) {
+                // Not promoted: the stored data belongs to another id.
+                throw new IllegalStateException("GHISA_ADMIN_EMAIL belongs to an ordinary account. Use another address, "
+                        + "or start with the previous one, delete that account from Profilo, then set this address again.");
+            }
             return byEmail.get();
         }
         AppUser existing = users.findById(id).orElse(null);
@@ -41,8 +54,9 @@ public class AppUserService {
     }
 
     /**
-     * The person who just logged in with Google, if the app lets them in: the email must be verified by Google, be on
-     * the list, and match the Google id once it is known. Anything else gives nothing, without saying which rule failed.
+     * The person who just logged in with Google, if the app lets them in: the email must be verified by Google and the
+     * Google id must match once known. Someone unknown gets a new USER account if signup is open. Anything else gives
+     * nothing, without saying which rule failed.
      */
     @Transactional
     public Optional<AppUser> signIn(String email, String googleSub, boolean emailVerified) {
@@ -52,7 +66,12 @@ public class AppUserService {
         }
         AppUser user = users.findByEmail(normalized).orElse(null);
         if (user == null) {
-            return Optional.empty();
+            // A Google id already in use means the address changed at Google: never a second account for one person.
+            if (!security.signupOpen() || users.count() >= limits.users() || users.findByGoogleSub(googleSub).isPresent()) {
+                return Optional.empty();
+            }
+            // Two first logins at the same instant: the unique email makes one fail, and trying again works.
+            user = users.save(new AppUser(UUID.randomUUID(), normalized, UserRole.USER, clock.instant()));
         }
         if (user.googleSub() == null) {
             if (users.findByGoogleSub(googleSub).isPresent()) {
@@ -64,6 +83,11 @@ public class AppUserService {
         }
         user.loggedInAt(clock.instant());
         return Optional.of(user);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean exists(UUID id) {
+        return users.existsById(id);
     }
 
     @Transactional(readOnly = true)

@@ -18,11 +18,14 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class FoodService {
 
+    private final RowQuota quota;
     private final FoodRepository foods;
     private final SavedMealRepository meals;
     private final CurrentUser currentUser;
 
-    public FoodService(FoodRepository foods, SavedMealRepository meals, CurrentUser currentUser) {
+    public FoodService(FoodRepository foods, SavedMealRepository meals, CurrentUser currentUser,
+            RowQuota quota) {
+        this.quota = quota;
         this.foods = foods;
         this.meals = meals;
         this.currentUser = currentUser;
@@ -38,7 +41,10 @@ public class FoodService {
         NutritionValidator.validate(content);
         UserItemId key = key(id);
         foods.lock("food/" + key.userId() + "/" + key.id());
-        Food food = foods.findById(key).orElseGet(() -> new Food(key));
+        Food food = foods.findById(key).orElseGet(() -> {
+            quota.requireRoomFor(RowQuota.Kind.FOODS);
+            return new Food(key);
+        });
         food.apply(content);
         return foods.save(food).toDto();
     }
@@ -63,7 +69,10 @@ public class FoodService {
         NutritionValidator.validate(content);
         UserItemId key = key(id);
         meals.lock("saved-meal/" + key.userId() + "/" + key.id());
-        SavedMeal meal = meals.findById(key).orElseGet(() -> new SavedMeal(key));
+        SavedMeal meal = meals.findById(key).orElseGet(() -> {
+            quota.requireRoomFor(RowQuota.Kind.SAVED_MEALS);
+            return new SavedMeal(key);
+        });
         meal.apply(content);
         return meals.save(meal).toDto();
     }

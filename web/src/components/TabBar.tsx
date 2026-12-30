@@ -1,11 +1,13 @@
 import { Ellipsis } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { MORE, TABS, isInMore, isInSection } from '../lib/sections'
+import { ADMIN_SECTIONS, MORE, TABS, isInMore, isInSection } from '../lib/sections'
+import { useIsAdmin } from './AuthGate'
 
 /** The bottom bar of the phone, like an iPhone app: four tabs and "Altro", which opens a sheet with the other sections. Hidden on wide screens. */
 export function TabBar() {
   const { pathname } = useLocation()
+  const admin = useIsAdmin()
   const [open, setOpen] = useState(false)
   useEffect(() => setOpen(false), [pathname])
   useEffect(() => {
@@ -18,7 +20,7 @@ export function TabBar() {
   return (
     <>
       <nav className="tabbar" aria-label="Schede principali">
-        {TABS.map((tab) => (
+        {TABS.filter((tab) => admin || !ADMIN_SECTIONS.includes(tab.to)).map((tab) => (
           <NavLink key={tab.to} to={tab.to} end={tab.to === '/'}>
             <tab.icon size={24} aria-hidden="true" />
             <span>{tab.label}</span>

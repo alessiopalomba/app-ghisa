@@ -1,9 +1,10 @@
+import { Guidance } from '../components/Guidance'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Chips, Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { formatInteger } from '../lib/format'
-import { DECIMAL, GUIDANCE, INTEGER, MACROS, parseNumber, useDraft, type GoalInput, type GoalType, type GoalView } from '../lib/nutrition'
+import { DECIMAL, INTEGER, MACROS, parseNumber, useDraft, type GoalInput, type GoalType, type GoalView } from '../lib/nutrition'
 import { useApi } from '../lib/useApi'
 
 const GOALS: { value: GoalType; label: string }[] = [
@@ -96,7 +97,7 @@ export function NutritionGoalPage() {
     <>
       <PageTitle title="Obiettivo" subtitle="Quanto mangiare in un giorno" />
       <Link className="link" to="/cibo">Torna al diario</Link>
-      <p className="mute fineprint">{GUIDANCE}</p>
+      <Guidance />
       <Loaded state={view}>
         {({ goal, targets, missing, notes }) => (
           <>

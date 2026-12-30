@@ -1,6 +1,7 @@
 package io.github.alessiopalomba.ghisa.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.alessiopalomba.ghisa.TestcontainersConfiguration;
 import io.github.alessiopalomba.ghisa.model.AppUser;
@@ -14,8 +15,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** Who may log in, against a real database (ADR 0021). */
-@SpringBootTest
+/** Who may log in with signup closed, against a real database (ADR 0021). */
+@SpringBootTest(properties = "ghisa.security.signup-open=false")
 @Import(TestcontainersConfiguration.class)
 class AppUserServiceTests {
 
@@ -91,6 +92,16 @@ class AppUserServiceTests {
         users.signIn("alessio@example.com", "sub-1", true);
 
         assertThat(users.signIn("friend@example.com", "sub-1", true)).isEmpty();
+    }
+
+    @Test
+    void theApplicationDoesNotStartWithTheAdministratorsAddressOnAnOrdinaryAccount() {
+        jdbc.sql("INSERT INTO app_user (id, email, role, created_at) VALUES (:id, 'friend@example.com', 'USER', now())")
+                .param("id", UUID.randomUUID()).update();
+
+        assertThatThrownBy(() -> users.ensureAdmin("friend@example.com", ADMIN_ID))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("GHISA_ADMIN_EMAIL");
+        assertThat(column("role", "friend@example.com")).isEqualTo("USER");
     }
 
     @Test

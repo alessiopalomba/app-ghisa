@@ -31,13 +31,16 @@ public class FoodDiaryService {
 
     private static final int SUMMARY_DAYS = 7;
 
+    private final RowQuota quota;
     private final MealEntryRepository entries;
     private final CurrentUser currentUser;
     private final Clock clock;
     private final GhisaProperties properties;
 
     public FoodDiaryService(MealEntryRepository entries, CurrentUser currentUser, Clock clock,
-            GhisaProperties properties) {
+            GhisaProperties properties,
+            RowQuota quota) {
+        this.quota = quota;
         this.entries = entries;
         this.currentUser = currentUser;
         this.clock = clock;
@@ -57,7 +60,10 @@ public class FoodDiaryService {
     public MealEntryDto save(UUID id, MealEntryDto content) {
         NutritionValidator.validate(content, today());
         UserItemId key = locked(id);
-        MealEntry entry = entries.findById(key).orElseGet(() -> new MealEntry(key));
+        MealEntry entry = entries.findById(key).orElseGet(() -> {
+            quota.requireRoomFor(RowQuota.Kind.MEAL_ENTRIES);
+            return new MealEntry(key);
+        });
         entry.apply(content);
         return entries.save(entry).toDto();
     }
@@ -118,6 +124,7 @@ public class FoodDiaryService {
     private void add(String seed, MealEntryDto content) {
         UserItemId key = new UserItemId(currentUser.id(), UUID.nameUUIDFromBytes(seed.getBytes(StandardCharsets.UTF_8)));
         if (!entries.existsById(key)) {
+            quota.requireRoomFor(RowQuota.Kind.MEAL_ENTRIES);
             MealEntry entry = new MealEntry(key);
             entry.apply(content);
             entries.save(entry);

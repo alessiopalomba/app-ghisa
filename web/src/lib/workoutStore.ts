@@ -84,7 +84,10 @@ export const isUnderWay = (workout: LiveWorkout | null): workout is LiveWorkout 
 /** A workout started before the owner was stored belongs to whoever is here. */
 export const isOwn = (workout: LiveWorkout, owner: string | null) => workout.owner === undefined || workout.owner === owner
 
-export const hasUnsent = () => isUnderWay(readActive()) || readOutbox().length > 0
+export function hasUnsent(owner: string | null): boolean {
+  const active = readActive()
+  return (isUnderWay(active) && isOwn(active, owner)) || readOutbox().some((p) => p.owner === owner || p.owner === null)
+}
 
 export function clearWorkouts(): void {
   saveActive(null)

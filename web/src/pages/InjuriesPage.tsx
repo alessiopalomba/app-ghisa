@@ -1,5 +1,6 @@
 import { CircleCheck, HeartPulse, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { useIsAdmin } from '../components/AuthGate'
 import { ConfirmAction } from '../components/ConfirmAction'
 import { Empty, Loaded, PageTitle, Panel } from '../components/ui'
 import { formatDate } from '../lib/format'
@@ -21,6 +22,7 @@ export function estimateLine(injury: Injury): string {
 }
 
 function InjuryCard({ injury, onEdit, onSaved }: { injury: Injury; onEdit: () => void; onSaved: () => void }) {
+  const admin = useIsAdmin()
   return (
     <li className={`signal ${injury.status === 'RESOLVED' ? 'signal-good' : 'signal-warn'}`}>
       <div className="signal-head">
@@ -36,7 +38,7 @@ function InjuryCard({ injury, onEdit, onSaved }: { injury: Injury; onEdit: () =>
       <button className="btn btn-ghost" type="button" onClick={onEdit}><Pencil size={16} aria-hidden="true" />Modifica</button>
       <ConfirmAction method="DELETE" path={`/api/injuries/${injury.id}`} icon={Trash2} label="Cancella" onDone={onSaved}
         question={`Cancello l'infortunio «${injury.bodyArea}» da Ghisa. Non si può recuperare.`} confirm="Sì, cancella" />
-      {injury.status !== 'RESOLVED' && <AdvicePanel injury={injury} onSaved={onSaved} />}
+      {admin && injury.status !== 'RESOLVED' && <AdvicePanel injury={injury} onSaved={onSaved} />}
     </li>
   )
 }

@@ -49,12 +49,42 @@ function forgetDraftsOfOthers(email: string): void {
   }
 }
 
+/** True if someone logged in from this browser and has not logged out: the login page then says why it is back. */
+export function wasLoggedIn(): boolean {
+  try {
+    return Boolean(localStorage.getItem('ghisa.account'))
+  } catch {
+    return false
+  }
+}
+
 export const dropCopy = (path: string) => forget(PREFIX + path)
 export const dropCopies = () => forget(PREFIX)
 
+/** On a shared phone: the workouts another account has not sent yet. They are theirs, not for this logout to drop. */
+function othersUnsent(email: string): [string, string][] {
+  const another = (item: { owner?: string | null } | null) => typeof item?.owner === 'string' && item.owner !== email
+  const kept: [string, string][] = []
+  try {
+    const outbox = (JSON.parse(localStorage.getItem('ghisa.outbox') ?? '[]') as { owner?: string | null }[]).filter(another)
+    if (outbox.length > 0) kept.push(['ghisa.outbox', JSON.stringify(outbox)])
+    const active = localStorage.getItem('ghisa.workout')
+    if (active && another(JSON.parse(active) as { owner?: string | null })) kept.push(['ghisa.workout', active])
+  } catch {
+    // Unreadable or blocked: nothing to keep.
+  }
+  return kept
+}
+
 /** At logout: everything about the user (copies, workouts, chat). The theme stays. */
-export function forgetPersonalData(): void {
+export function forgetPersonalData(email?: string | null): void {
+  const others = email ? othersUnsent(email) : []
   forget('ghisa.')
+  try {
+    for (const [key, value] of others) localStorage.setItem(key, value)
+  } catch {
+    // No room: they were there a moment ago.
+  }
   try {
     sessionStorage.clear()
   } catch {

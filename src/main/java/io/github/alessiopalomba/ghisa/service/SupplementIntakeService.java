@@ -24,6 +24,7 @@ public class SupplementIntakeService {
 
     private static final int SUMMARY_DAYS = 7;
 
+    private final RowQuota quota;
     private final SupplementIntakeRepository intakes;
     private final SupplementService supplements;
     private final CurrentUser currentUser;
@@ -31,7 +32,9 @@ public class SupplementIntakeService {
     private final GhisaProperties properties;
 
     public SupplementIntakeService(SupplementIntakeRepository intakes, SupplementService supplements,
-            CurrentUser currentUser, Clock clock, GhisaProperties properties) {
+            CurrentUser currentUser, Clock clock, GhisaProperties properties,
+            RowQuota quota) {
+        this.quota = quota;
         this.intakes = intakes;
         this.supplements = supplements;
         this.currentUser = currentUser;
@@ -53,7 +56,11 @@ public class SupplementIntakeService {
     public void take(LocalDate date, UUID supplementId) {
         NutritionValidator.date(date, today());
         supplements.lockExisting(supplementId);
-        intakes.save(new SupplementIntake(key(date, supplementId)));
+        SupplementIntakeId id = key(date, supplementId);
+        if (!intakes.existsById(id)) {
+            quota.requireRoomFor(RowQuota.Kind.SUPPLEMENT_INTAKES);
+        }
+        intakes.save(new SupplementIntake(id));
     }
 
     @Transactional

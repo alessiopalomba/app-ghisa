@@ -34,7 +34,7 @@ final class ActivitySignals {
         List<SignalDto> signals = new ArrayList<>();
         if (workouts.isEmpty()) {
             signals.add(new SignalDto("NO_DATA", SignalLevel.INFO, "Nessun allenamento ancora",
-                    "Appena la sincronizzazione con Hevy trova allenamenti, qui compare il riepilogo.", null));
+                    "Appena hai degli allenamenti, qui compare il riepilogo.", null));
             return signals;
         }
         if (workouts.size() < MIN_WORKOUTS) {
