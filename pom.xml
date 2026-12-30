@@ -44,7 +44,7 @@
             <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
             <version>${springdoc.version}</version>
         </dependency>
-        <!-- Login with Google, invited users only (ADR 0021). Versions from the Boot BOM. -->
+        <!-- Login with Google, open sign-up by default (ADR 0021). Versions from the Boot BOM. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
