@@ -41,7 +41,7 @@ jobs:
       # In the same job as the backend, so the required check "build" covers the web app too.
       - name: Web tests and build
         working-directory: web
-        run: npm ci && npm test && npm run build
+        run: npm ci --ignore-scripts && npm test && npm run build
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
