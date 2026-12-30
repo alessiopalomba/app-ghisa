@@ -51,7 +51,7 @@ Put new classes in the package of their type; do not create other top-level pack
 ## Data rules
 - Every table has a `user_id` column from day one.
 - The Hevy API key comes from the environment variable `HEVY_API_KEY`. It is equivalent to a password: never log it, never commit it, never put it in test fixtures.
-- Hevy access is read-only everywhere except the local UI write path (ADR 0015, supersedes ADR 0003 on this point): writes only when `ghisa.write.enabled=true` (off by default, never in the `Hevy sync` workflow), always after a diff preview and explicit confirmation, with the previous version stored in the audit table, aborting if `updated_at` changed on Hevy, never retrying creations, never deleting. Do not call create/update endpoints from anywhere else. Real writes in tests: never; in manual checks only on a test routine Alessio created.
+- Hevy access is read-only everywhere except the local UI write path (ADR 0015, supersedes ADR 0003 on this point): writes only when `ghisa.write.enabled=true` (off by default, only on this machine), always after a diff preview and explicit confirmation, with the previous version stored in the audit table, aborting if `updated_at` changed on Hevy, never retrying creations, never deleting. Do not call create/update endpoints from anywhere else. Real writes in tests: never; in manual checks only on a test routine Alessio created.
 - Metric definitions: ADR 0014 (accepted 2026-12-23). "Recovery" is only the planned `rest_seconds` of the routine, labelled as planned.
 
 ## Testing
@@ -63,7 +63,7 @@ Put new classes in the package of their type; do not create other top-level pack
 ## Open points (do not decide alone)
 - How Claude is integrated (MCP server, Anthropic API, or chat only): a later ADR.
 - Frontend: a separate application calling the REST API; the backend stays a monolith, no gateway, no microservices for now (ADR 0013). Its technology and hosting are a later ADR.
-- Where it runs: locally for development; with the PC off, the sync runs on a scheduled GitHub Actions workflow (`.github/workflows/hevy-sync.yml`) against a Neon free Postgres (ADR 0010). Where a future REST API runs: a later ADR.
+- Where it runs: on this machine (Docker, ADR 0025). The cloud sync with the PC off (ADR 0010, Neon) was removed on 2026-12-30. Where a future REST API runs: a later ADR.
 
 ## Claude context (non-negotiable, asked by Alessio 2026-12-28)
 The coach only knows what `ChatContextService` writes for it. Every feature or data that concerns the user's training or health must, in the same PR, reach that context (with a test) or the PR must say why not. Keep it compact: it costs tokens on every request; what must never be cut goes first. A new kind of request to Claude is a new `ClaudeTask`, with the smallest model and effort that are enough.

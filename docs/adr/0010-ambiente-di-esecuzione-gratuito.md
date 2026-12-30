@@ -46,3 +46,6 @@ Deciso da Alessio il 2026-11-06: **opzione 2**, GitHub Actions pianificato + Pos
 - Verificato in locale con lo stesso comando del workflow, contro un Postgres temporaneo e un finto server Hevy: primo carico ed eventi escono con 0, un errore 500 di Hevy esce con 1; il processo termina da solo.
 - L'ora di inizio della sync si tronca al secondo: la spec di Hevy mostra `since` solo in quella forma.
 - Da verificare al primo giro vero: minuti consumati, connessione a Neon, risposta di Hevy sui dati reali.
+
+## Aggiunta del 2026-12-30: superato
+Alessio ha deciso di spegnere la sync su Neon: Ghisa in uso tiene i dati nel Postgres di casa e niente leggeva la copia in cloud. Workflow e `HevySyncOnceRunner` sono stati rimossi.

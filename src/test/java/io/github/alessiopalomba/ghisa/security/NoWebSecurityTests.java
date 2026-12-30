@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.security.web.SecurityFilterChain;
 
-/** The scheduled Hevy sync starts the app with no web server and no Google credentials: security must not get in the way. */
+/** Started with no web server and no Google credentials, the app must not be stopped by security. */
 class NoWebSecurityTests {
 
     private final ApplicationContextRunner nonWebApp = new ApplicationContextRunner();
