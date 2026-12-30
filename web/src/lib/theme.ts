@@ -14,7 +14,9 @@ function stored(): Theme | null {
 }
 
 function system(): Theme {
-  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches
+    ? 'dark'
+    : 'light'
 }
 
 /** The theme in use: what the user chose, else what the system prefers. index.html applies the same rule before the first paint. */

@@ -5,9 +5,12 @@
 import { csrfHeaders } from './csrf'
 import { dropCopies } from './offlineCopy'
 import { invalidateApi } from './useApi'
-import { readOutbox, saveOutbox, type Pending } from './workoutStore'
+import { type Pending, readOutbox, saveOutbox } from './workoutStore'
 
-export interface SendResult { sent: number; needsLogin: boolean }
+export interface SendResult {
+  sent: number
+  needsLogin: boolean
+}
 
 const REFUSED: Record<number, string> = {
   400: 'Il server non accetta i dati di questo allenamento.',
@@ -18,7 +21,9 @@ let running: Promise<SendResult> | null = null
 
 /** One run at a time: a second call gets the run already going. */
 export function sendWorkouts(): Promise<SendResult> {
-  running ??= run().finally(() => { running = null })
+  running ??= run().finally(() => {
+    running = null
+  })
   return running
 }
 
@@ -39,7 +44,9 @@ async function run(): Promise<SendResult> {
     for (let item = next(); item; item = next()) {
       tried.add(item.id)
       const response = await fetch(`/api/workouts/${item.id}`, {
-        method: 'PUT', headers: { 'Content-Type': 'application/json', ...csrfHeaders() }, body: JSON.stringify(item.body),
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
+        body: JSON.stringify(item.body),
       })
       if (response.ok) {
         if (!saveOutbox(readOutbox().filter((p) => p.id !== item.id))) break

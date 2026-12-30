@@ -37,7 +37,10 @@ export function useSwipeTabs(admin = true): void {
     let start: { x: number; y: number; at: number } | null = null
     const onStart = (e: TouchEvent) => {
       const t = e.touches[0]
-      start = e.touches.length === 1 && canSwipeFrom(e.target, t.clientX) ? { x: t.clientX, y: t.clientY, at: Date.now() } : null
+      start =
+        e.touches.length === 1 && canSwipeFrom(e.target, t.clientX)
+          ? { x: t.clientX, y: t.clientY, at: Date.now() }
+          : null
     }
     const onEnd = (e: TouchEvent) => {
       if (!start) return
@@ -50,7 +53,9 @@ export function useSwipeTabs(admin = true): void {
       navigate(to)
       window.setTimeout(() => delete document.documentElement.dataset.swipe, 500)
     }
-    const cancel = () => { start = null }
+    const cancel = () => {
+      start = null
+    }
     document.addEventListener('touchstart', onStart, { passive: true })
     document.addEventListener('touchend', onEnd, { passive: true })
     document.addEventListener('touchcancel', cancel, { passive: true })

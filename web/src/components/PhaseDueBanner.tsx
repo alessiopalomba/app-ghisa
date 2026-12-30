@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { ArchiveAction } from './ArchiveAction'
-import { Panel } from './ui'
 import type { Plan } from '../lib/types'
 import { useApi } from '../lib/useApi'
+import { ArchiveAction } from './ArchiveAction'
+import { Panel } from './ui'
 
 const key = (phaseId: string) => `ghisa.phaseDue.${phaseId}`
 const today = () => new Date().toISOString().slice(0, 10)
@@ -21,11 +21,26 @@ export function PhaseDueBanner() {
   const next = plan.data.phases.find((p) => p.position === due.position + 1)
   return (
     <Panel title={`La fase «${due.name}» è finita secondo le date`}>
-      <p>{next ? `Passi a «${next.name}»?` : 'È l\'ultima fase: concludi il piano?'} Le schede di questa fase vanno in archivio e vedrai solo quelle che segui.</p>
-      <ArchiveAction advance path={`/api/plans/${plan.data.id}/advance`} count={due.routineIds.length}
-        label={next ? 'Passa alla fase successiva' : 'Concludi il piano'} onDone={() => setReload((n) => n + 1)} />
+      <p>
+        {next ? `Passi a «${next.name}»?` : "È l'ultima fase: concludi il piano?"} Le schede di questa fase vanno in
+        archivio e vedrai solo quelle che segui.
+      </p>
+      <ArchiveAction
+        advance
+        path={`/api/plans/${plan.data.id}/advance`}
+        count={due.routineIds.length}
+        label={next ? 'Passa alla fase successiva' : 'Concludi il piano'}
+        onDone={() => setReload((n) => n + 1)}
+      />
       <div className="form-actions">
-        <button className="btn btn-ghost" type="button" onClick={() => { localStorage.setItem(key(due.id), today()); setSnoozed((n) => n + 1) }}>
+        <button
+          className="btn btn-ghost"
+          type="button"
+          onClick={() => {
+            localStorage.setItem(key(due.id), today())
+            setSnoozed((n) => n + 1)
+          }}
+        >
           Non ancora
         </button>
       </div>

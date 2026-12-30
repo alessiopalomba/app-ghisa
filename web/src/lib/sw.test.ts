@@ -5,14 +5,29 @@ import source from '../../public/sw.js?raw'
 function worker(network: () => Promise<Response>, stored: Record<string, Response>) {
   const listeners: Record<string, (event: unknown) => void> = {}
   const cache = (name: string) => ({
-    match: (key: string) => Promise.resolve(stored[`${name} ${key}`]?.clone()), put: () => Promise.resolve(), keys: () => Promise.resolve([]),
+    match: (key: string) => Promise.resolve(stored[`${name} ${key}`]?.clone()),
+    put: () => Promise.resolve(),
+    keys: () => Promise.resolve([]),
   })
   new Function('self', 'caches', 'fetch', source)(
-    { addEventListener: (type: string, listener: (event: unknown) => void) => { listeners[type] = listener }, location: { origin: 'http://app' } },
-    { open: (name: string) => Promise.resolve(cache(name)) }, vi.fn(network))
+    {
+      addEventListener: (type: string, listener: (event: unknown) => void) => {
+        listeners[type] = listener
+      },
+      location: { origin: 'http://app' },
+    },
+    { open: (name: string) => Promise.resolve(cache(name)) },
+    vi.fn(network),
+  )
   return (path: string, mode = 'navigate') => {
     let answer: Promise<Response> | null = null
-    listeners.fetch({ request: { url: `http://app${path}`, method: 'GET', mode }, respondWith: (r: Promise<Response>) => { answer = r }, waitUntil: () => {} })
+    listeners.fetch({
+      request: { url: `http://app${path}`, method: 'GET', mode },
+      respondWith: (r: Promise<Response>) => {
+        answer = r
+      },
+      waitUntil: () => {},
+    })
     return answer as Promise<Response> | null
   }
 }

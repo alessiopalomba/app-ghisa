@@ -2,9 +2,9 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, vi } from 'vitest'
 import { App } from '../App'
-import { clearApiCache } from '../lib/useApi'
-import { forgetPersonalData } from '../lib/offlineCopy'
 import { guidance } from '../lib/nutrition'
+import { forgetPersonalData } from '../lib/offlineCopy'
+import { clearApiCache } from '../lib/useApi'
 import { hasUnsent } from '../lib/workoutStore'
 import { AuthGate } from './AuthGate'
 import { DeleteAccount } from './DeleteAccount'
@@ -13,14 +13,27 @@ const person = (role: string) => ({ login: true, email: 'a@example.com', name: n
 
 /** `/api/me` answers with the given person; a DELETE with 204; everything else is an empty list. */
 function backend(me: unknown, status = 200) {
-  const fetch = vi.fn((path: string, init?: RequestInit) => Promise.resolve(
-    init?.method === 'DELETE' ? new Response(null, { status: 204 })
-      : path === '/api/me' ? new Response(JSON.stringify(me), { status }) : new Response('[]', { status: 200 })))
+  const fetch = vi.fn((path: string, init?: RequestInit) =>
+    Promise.resolve(
+      init?.method === 'DELETE'
+        ? new Response(null, { status: 204 })
+        : path === '/api/me'
+          ? new Response(JSON.stringify(me), { status })
+          : new Response('[]', { status: 200 }),
+    ),
+  )
   vi.stubGlobal('fetch', fetch)
   return fetch
 }
 
-const app = (path: string) => render(<MemoryRouter initialEntries={[path]}><AuthGate><App /></AuthGate></MemoryRouter>)
+const app = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AuthGate>
+        <App />
+      </AuthGate>
+    </MemoryRouter>,
+  )
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -32,7 +45,11 @@ afterEach(() => {
 describe('login page', () => {
   it('says the account is made at the first login and links the privacy page', async () => {
     backend({}, 401)
-    render(<AuthGate><p>app</p></AuthGate>)
+    render(
+      <AuthGate>
+        <p>app</p>
+      </AuthGate>,
+    )
     expect(await screen.findByText(/si crea da solo/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Privacy/ })).toHaveAttribute('href', '/privacy')
     expect(screen.queryByText(/sessione è scaduta/)).toBeNull()
@@ -41,14 +58,24 @@ describe('login page', () => {
   it('says why it is back when someone was logged in from this browser', async () => {
     localStorage.setItem('ghisa.account', 'a@example.com')
     backend({}, 401)
-    render(<AuthGate><p>app</p></AuthGate>)
+    render(
+      <AuthGate>
+        <p>app</p>
+      </AuthGate>,
+    )
     expect(await screen.findByText(/sessione è scaduta/)).toBeInTheDocument()
   })
 
   it('shows the privacy page without asking who you are', () => {
     const fetch = backend({}, 401)
     window.history.pushState({}, '', '/privacy')
-    render(<MemoryRouter initialEntries={['/privacy']}><AuthGate><p>app</p></AuthGate></MemoryRouter>)
+    render(
+      <MemoryRouter initialEntries={['/privacy']}>
+        <AuthGate>
+          <p>app</p>
+        </AuthGate>
+      </MemoryRouter>,
+    )
     expect(screen.getByRole('heading', { name: 'Privacy' })).toBeInTheDocument()
     expect(fetch).not.toHaveBeenCalled()
   })
@@ -80,7 +107,12 @@ describe('an ordinary user', () => {
 })
 
 describe('deleting the account', () => {
-  const show = () => render(<AuthGate><DeleteAccount /></AuthGate>)
+  const show = () =>
+    render(
+      <AuthGate>
+        <DeleteAccount />
+      </AuthGate>,
+    )
 
   it('warns about unsent workouts, deletes, and clears the phone', async () => {
     localStorage.setItem('ghisa.outbox', JSON.stringify([{ id: '1', owner: 'a@example.com', body: {} }]))
@@ -107,14 +139,23 @@ describe('deleting the account', () => {
 
 describe('a new ordinary user on Oggi', () => {
   it('is invited to make the first routine and offered no plan', async () => {
-    const fetch = vi.fn((path: string) => Promise.resolve(
-      path === '/api/me' ? new Response(JSON.stringify(person('USER')))
-        : path === '/api/plans/active' ? new Response('{}', { status: 404 })
-          : path === '/api/summary' ? new Response(JSON.stringify({ lastWorkoutOn: null, daysSinceLastWorkout: null, signals: [] }))
-            : new Response('[]')))
+    const fetch = vi.fn((path: string) =>
+      Promise.resolve(
+        path === '/api/me'
+          ? new Response(JSON.stringify(person('USER')))
+          : path === '/api/plans/active'
+            ? new Response('{}', { status: 404 })
+            : path === '/api/summary'
+              ? new Response(JSON.stringify({ lastWorkoutOn: null, daysSinceLastWorkout: null, signals: [] }))
+              : new Response('[]'),
+      ),
+    )
     vi.stubGlobal('fetch', fetch)
     app('/')
-    expect(await screen.findByRole('link', { name: 'Crea la prima scheda' })).toHaveAttribute('href', '/schede/mie/nuova')
+    expect(await screen.findByRole('link', { name: 'Crea la prima scheda' })).toHaveAttribute(
+      'href',
+      '/schede/mie/nuova',
+    )
     expect(await screen.findByRole('heading', { name: 'Questa settimana' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Crea il piano/ })).toBeNull()
   })
@@ -127,7 +168,13 @@ describe('a new ordinary user on Oggi', () => {
 
 describe('a shared phone', () => {
   it('keeps the unsent workouts of the other account', () => {
-    localStorage.setItem('ghisa.outbox', JSON.stringify([{ id: '1', owner: 'a@example.com' }, { id: '2', owner: 'b@example.com' }]))
+    localStorage.setItem(
+      'ghisa.outbox',
+      JSON.stringify([
+        { id: '1', owner: 'a@example.com' },
+        { id: '2', owner: 'b@example.com' },
+      ]),
+    )
     localStorage.setItem('ghisa.workout', JSON.stringify({ id: '3', owner: 'b@example.com', exercises: [] }))
     localStorage.setItem('ghisa.draft.x', 'mine')
 

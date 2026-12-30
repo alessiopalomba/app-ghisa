@@ -23,9 +23,15 @@ export function OwnRoutinePage() {
     let cancelled = false
     setFailed(false)
     load<OwnRoutine[]>('/api/own-routines', true)
-      .then((all) => { if (!cancelled) setFetched({ all, version: reload }) })
-      .catch(() => { if (!cancelled) setFailed(true) })
-    return () => { cancelled = true }
+      .then((all) => {
+        if (!cancelled) setFetched({ all, version: reload })
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true)
+      })
+    return () => {
+      cancelled = true
+    }
   }, [reload])
   // A new routine needs the list only to suggest folders: it can be written without.
   const all = fetched?.all ?? (creating && failed ? [] : null)
@@ -35,20 +41,41 @@ export function OwnRoutinePage() {
       <PageTitle title={creating ? 'Nuova scheda' : 'Modifica scheda'} subtitle="Resta in Ghisa: Hevy non cambia" />
       {failed && !creating && (
         <>
-          <p className="state state-error" role="alert">Non riesco a scaricare la scheda: controlla la connessione.</p>
+          <p className="state state-error" role="alert">
+            Non riesco a scaricare la scheda: controlla la connessione.
+          </p>
           {/* With the editor on screen its own button retries. */}
-          {!fetched && <button className="btn btn-ghost" type="button" onClick={() => setReload((n) => n + 1)}>Riprova</button>}
+          {!fetched && (
+            <button className="btn btn-ghost" type="button" onClick={() => setReload((n) => n + 1)}>
+              Riprova
+            </button>
+          )}
         </>
       )}
-      {!all && !failed && <p className="state" role="status">Scarico la scheda…</p>}
+      {!all && !failed && (
+        <p className="state" role="status">
+          Scarico la scheda…
+        </p>
+      )}
       {all && (
         <Loaded state={templates}>
-          {(list) => !creating && !found ? <p className="state state-error" role="alert">Scheda non trovata.</p> : (
-            <RoutineEditor key={creating ? id : `${id}-${fetched?.version}`} mode="own" templates={list}
-              original={found ? toEdit(found) : { id: newId, title: '', folder: null, updatedAt: '', exercises: [] }}
-              folders={[...new Set(all.flatMap((r) => (r.folder ? [r.folder] : [])))]}
-              onReload={() => setReload((n) => n + 1)} onSaved={() => navigate('/schede')} />
-          )}
+          {(list) =>
+            !creating && !found ? (
+              <p className="state state-error" role="alert">
+                Scheda non trovata.
+              </p>
+            ) : (
+              <RoutineEditor
+                key={creating ? id : `${id}-${fetched?.version}`}
+                mode="own"
+                templates={list}
+                original={found ? toEdit(found) : { id: newId, title: '', folder: null, updatedAt: '', exercises: [] }}
+                folders={[...new Set(all.flatMap((r) => (r.folder ? [r.folder] : [])))]}
+                onReload={() => setReload((n) => n + 1)}
+                onSaved={() => navigate('/schede')}
+              />
+            )
+          }
         </Loaded>
       )}
     </>

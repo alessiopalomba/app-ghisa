@@ -16,13 +16,16 @@ Ci si allena con «Inizia»: ogni serie spuntata resta sul telefono (`localStora
 Senza rete (dopo almeno un'apertura con la rete) un service worker scritto a mano (`public/sw.js`, mai su `/api`) apre l'app e il telefono usa la sua copia di schede, ultime serie ed esercizi. Funziona solo nella build (`npm run build` e `npx vite preview`) e servita in HTTPS o su 127.0.0.1.
 
 ## Avvio in locale
+
 1. Backend acceso su `127.0.0.1:8080` (vedi il README principale).
 2. `npm install` e `npm run dev`, poi apri http://127.0.0.1:5173
    Le chiamate a `/api` passano da un proxy di Vite verso il backend: stessa origine, niente CORS.
 
 ## Comandi
+
 - `npm test`: test con Vitest e dati inventati.
 - `npm run build`: controllo dei tipi e build in `dist/`.
 
 ## Sicurezza
+
 Nessun segreto: la UI non conosce la chiave di Hevy, parla solo con il backend locale. Non esporla in rete prima dell'ADR su login e HTTPS.

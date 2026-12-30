@@ -44,7 +44,11 @@ export function formatRest(seconds: number): string {
 }
 
 /** "8 × 92,5 kg", "45 s", or "–" for a set with neither. */
-export function formatSet(set: { weightKg: number | null; reps: number | null; durationSeconds: number | null }): string {
+export function formatSet(set: {
+  weightKg: number | null
+  reps: number | null
+  durationSeconds: number | null
+}): string {
   if (set.weightKg != null && set.reps != null) return `${set.reps} × ${formatKg(set.weightKg)}`
   if (set.reps != null) return `${set.reps} rip.`
   if (set.durationSeconds != null) return `${set.durationSeconds} s`

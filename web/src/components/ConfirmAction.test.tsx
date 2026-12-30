@@ -7,9 +7,21 @@ import { ConfirmAction } from './ConfirmAction'
 afterEach(() => vi.unstubAllGlobals())
 
 function setup(status = 204, onDone = vi.fn()) {
-  const fetchMock = vi.fn(() => Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve({ message: 'No' }) } as Response))
+  const fetchMock = vi.fn(() =>
+    Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve({ message: 'No' }) } as Response),
+  )
   vi.stubGlobal('fetch', fetchMock)
-  render(<ConfirmAction method="DELETE" path="/api/injuries/1" icon={Trash2} label="Cancella" question="Cancello l'infortunio." confirm="Sì, cancella" onDone={onDone} />)
+  render(
+    <ConfirmAction
+      method="DELETE"
+      path="/api/injuries/1"
+      icon={Trash2}
+      label="Cancella"
+      question="Cancello l'infortunio."
+      confirm="Sì, cancella"
+      onDone={onDone}
+    />,
+  )
   return { fetchMock, onDone }
 }
 

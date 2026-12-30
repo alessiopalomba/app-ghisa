@@ -1,17 +1,21 @@
+import { renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { sendJson } from './api'
 import { useApi } from './useApi'
-import { renderHook, waitFor } from '@testing-library/react'
 
 afterEach(() => vi.unstubAllGlobals())
 
-const answer = (status: number, body: unknown) => Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(body) } as Response)
+const answer = (status: number, body: unknown) =>
+  Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(body) } as Response)
 
 describe('sendJson', () => {
   it('makes the pages on screen reload after a write, but not after asking Claude', async () => {
     let name = 'prima'
     const fetchMock = vi.fn((url: string, init?: RequestInit) => {
-      if (init?.method === 'PUT') { name = 'dopo'; return answer(200, {}) }
+      if (init?.method === 'PUT') {
+        name = 'dopo'
+        return answer(200, {})
+      }
       if (url === '/api/chat') return answer(200, { reply: 'ok' })
       return answer(200, { name })
     })
@@ -31,6 +35,9 @@ describe('sendJson', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     await expect(sendJson('DELETE', '/api/injuries/1')).resolves.toBeUndefined()
-    expect(fetchMock).toHaveBeenCalledWith('/api/injuries/1', expect.objectContaining({ method: 'DELETE', body: undefined }))
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/injuries/1',
+      expect.objectContaining({ method: 'DELETE', body: undefined }),
+    )
   })
 })

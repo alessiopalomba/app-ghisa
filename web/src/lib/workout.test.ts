@@ -1,22 +1,59 @@
 import { describe, expect, it } from 'vitest'
-import type { ExerciseTemplate, LastSets, RoutineEdit, SetItem } from './types'
 import { emptySet } from './routineEdit'
-import { addLiveSet, bounded, changeSet, countSets, readValue, replaceExercise, startWorkout, toPutBody } from './workout'
+import type { ExerciseTemplate, LastSets, RoutineEdit, SetItem } from './types'
+import {
+  addLiveSet,
+  bounded,
+  changeSet,
+  countSets,
+  readValue,
+  replaceExercise,
+  startWorkout,
+  toPutBody,
+} from './workout'
 
 const template = (id: string, type: string) => ({ id, title: id, type }) as ExerciseTemplate
-const exercise = (templateId: string, sets: RoutineEdit['exercises'][number]['sets']) =>
-  ({ templateId, title: templateId, supersetId: null, restSeconds: 90, notes: [], sets })
+const exercise = (templateId: string, sets: RoutineEdit['exercises'][number]['sets']) => ({
+  templateId,
+  title: templateId,
+  supersetId: null,
+  restSeconds: 90,
+  notes: [],
+  sets,
+})
 const routine: RoutineEdit = {
-  id: 'r-1', title: 'Spinta', updatedAt: '', exercises: [
-    exercise('panca', [{ ...emptySet('warmup'), weightKg: 20, reps: 10 }, { ...emptySet(), weightKg: 50, repRangeStart: 6, repRangeEnd: 8 }, { ...emptySet(), weightKg: 50, reps: 8 }]),
+  id: 'r-1',
+  title: 'Spinta',
+  updatedAt: '',
+  exercises: [
+    exercise('panca', [
+      { ...emptySet('warmup'), weightKg: 20, reps: 10 },
+      { ...emptySet(), weightKg: 50, repRangeStart: 6, repRangeEnd: 8 },
+      { ...emptySet(), weightKg: 50, reps: 8 },
+    ]),
     exercise('plank', [{ ...emptySet(), durationSeconds: 30, weightKg: 5 }]),
     exercise('trazioni', []),
   ],
 }
-const done = (setIndex: number, over: Partial<SetItem>) => ({ exerciseIndex: 0, setIndex, type: 'normal', weightKg: null, reps: null,
-  durationSeconds: null, distanceMeters: null, ...over }) as SetItem
-const last: LastSets[] = [{ templateId: 'panca', workoutId: 'w', startTime: '', sets: [done(0, { weightKg: 60, reps: 7 })] }]
-const templates = [template('panca', 'weight_reps'), template('plank', 'duration'), template('trazioni', 'bodyweight_reps')]
+const done = (setIndex: number, over: Partial<SetItem>) =>
+  ({
+    exerciseIndex: 0,
+    setIndex,
+    type: 'normal',
+    weightKg: null,
+    reps: null,
+    durationSeconds: null,
+    distanceMeters: null,
+    ...over,
+  }) as SetItem
+const last: LastSets[] = [
+  { templateId: 'panca', workoutId: 'w', startTime: '', sets: [done(0, { weightKg: 60, reps: 7 })] },
+]
+const templates = [
+  template('panca', 'weight_reps'),
+  template('plank', 'duration'),
+  template('trazioni', 'bodyweight_reps'),
+]
 const started = () => startWorkout(routine, templates, last, 'id-1')
 
 describe('live workout', () => {
@@ -30,9 +67,17 @@ describe('live workout', () => {
   })
 
   it('matches last time by position, keeping apart only the warmups', () => {
-    const sets = [done(0, { type: 'warmup', weightKg: 25, reps: 10 }), done(1, { weightKg: 60, reps: 8 }), done(2, { type: 'failure', weightKg: 62.5, reps: 6 })]
+    const sets = [
+      done(0, { type: 'warmup', weightKg: 25, reps: 10 }),
+      done(1, { weightKg: 60, reps: 8 }),
+      done(2, { type: 'failure', weightKg: 62.5, reps: 6 }),
+    ]
     const [panca] = startWorkout(routine, templates, [{ ...last[0], sets }], 'id-3').exercises
-    expect(panca.sets.map((s) => [s.type, s.weightKg, s.reps])).toEqual([['warmup', 25, 10], ['normal', 60, 8], ['normal', 62.5, 6]])
+    expect(panca.sets.map((s) => [s.type, s.weightKg, s.reps])).toEqual([
+      ['warmup', 25, 10],
+      ['normal', 60, 8],
+      ['normal', 62.5, 6],
+    ])
   })
 
   it('sends only the ticked sets, numbered without gaps', () => {
@@ -40,8 +85,16 @@ describe('live workout', () => {
     workout = changeSet(workout, 2, 0, { reps: 9, completedAt: '2026-12-29T18:10:00.000Z' })
     expect(countSets(workout)).toEqual({ done: 2, total: 5 })
     const body = toPutBody(workout, new Date('2026-12-29T18:30:00Z'))
-    expect(body).toMatchObject({ title: 'Spinta', routineId: 'r-1', startTime: '2026-12-29T18:05:00.000Z', endTime: '2026-12-29T18:30:00.000Z' })
-    expect(body.sets.map((s) => [s.exerciseIndex, s.setIndex, s.templateId])).toEqual([[0, 0, 'panca'], [1, 0, 'trazioni']])
+    expect(body).toMatchObject({
+      title: 'Spinta',
+      routineId: 'r-1',
+      startTime: '2026-12-29T18:05:00.000Z',
+      endTime: '2026-12-29T18:30:00.000Z',
+    })
+    expect(body.sets.map((s) => [s.exerciseIndex, s.setIndex, s.templateId])).toEqual([
+      [0, 0, 'panca'],
+      [1, 0, 'trazioni'],
+    ])
     expect(body.sets[1]).toMatchObject({ reps: 9, weightKg: null, completedAt: '2026-12-29T18:10:00.000Z' })
     expect(body.sets[0]).not.toHaveProperty('previous')
   })
@@ -54,7 +107,11 @@ describe('live workout', () => {
     workout = changeSet(workout, 0, 2, { completedAt: '2026-12-29T18:05:00.000Z' })
     workout = changeSet(workout, 0, 2, { type: 'failure', rpe: 9.5 })
     expect(workout).toMatchObject({ edited: true })
-    expect(toPutBody(workout, new Date('2026-12-29T18:30:00Z')).sets[0]).toMatchObject({ type: 'failure', rpe: 9.5, completedAt: '2026-12-29T18:05:00.000Z' })
+    expect(toPutBody(workout, new Date('2026-12-29T18:30:00Z')).sets[0]).toMatchObject({
+      type: 'failure',
+      rpe: 9.5,
+      completedAt: '2026-12-29T18:05:00.000Z',
+    })
     expect(addLiveSet(workout, 0).exercises[0].sets[3]).toMatchObject({ type: 'failure', completedAt: null })
     expect(addLiveSet(workout, 0).exercises[0].sets[3].rpe).toBeUndefined()
     expect(replaceExercise(workout, 0, templates[2], []).exercises[0].notes).toEqual([])
@@ -75,12 +132,19 @@ describe('live workout', () => {
   })
 
   it('refuses what is not a number it can keep, instead of guessing', () => {
-    for (const text of ['abc', '1.000,5', '1.000', '-5', '1001']) expect(readValue('weightKg', text)).toMatchObject({ value: null, error: expect.any(String) })
+    for (const text of ['abc', '1.000,5', '1.000', '-5', '1001'])
+      expect(readValue('weightKg', text)).toMatchObject({ value: null, error: expect.any(String) })
     expect(readValue('reps', '8,5').error).toBeDefined()
-    expect([readValue('weightKg', '62,').value, readValue('weightKg', '62,5').value, readValue('reps', '').value]).toEqual([62, 62.5, null])
+    expect([
+      readValue('weightKg', '62,').value,
+      readValue('weightKg', '62,5').value,
+      readValue('reps', '').value,
+    ]).toEqual([62, 62.5, null])
   })
 
   it('keeps the numbers of the server inside its limits, whole where asked', () => {
-    expect([bounded('weightKg', 1200.5), bounded('reps', 8.6), bounded('reps', -1), bounded('weightKg', null)]).toEqual([1000, 9, 0, null])
+    expect([bounded('weightKg', 1200.5), bounded('reps', 8.6), bounded('reps', -1), bounded('weightKg', null)]).toEqual(
+      [1000, 9, 0, null],
+    )
   })
 })

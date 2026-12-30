@@ -9,8 +9,8 @@ import { SavedChats } from './SavedChats'
 
 export const STARTERS = [
   'Come sto andando e cosa dovrei migliorare?',
-  'Come riprendo dopo l\'infortunio?',
-  'Proponimi una settimana di allenamento che tenga conto dell\'infortunio.',
+  "Come riprendo dopo l'infortunio?",
+  "Proponimi una settimana di allenamento che tenga conto dell'infortunio.",
   'Quali esercizi sono fermi da troppo?',
 ]
 
@@ -56,25 +56,49 @@ export function ChatPage() {
     <>
       <PageTitle title="Chiedi a Claude" subtitle="Il tuo coach, con davanti i tuoi dati" />
       <p className="mute fineprint">
-        Claude vede profilo, note, piano, allenamenti, schede, misure e infortuni salvati qui, e risponde dal tuo Claude Code su
-        questo computer. Non è un medico: per gli infortuni dà indicazioni generali e ti rimanda alla visita.
+        Claude vede profilo, note, piano, allenamenti, schede, misure e infortuni salvati qui, e risponde dal tuo Claude
+        Code su questo computer. Non è un medico: per gli infortuni dà indicazioni generali e ti rimanda alla visita.
       </p>
       {history.length === 0 && (
         <div className="chips" role="group" aria-label="Domande di partenza">
           {STARTERS.map((starter) => (
-            <button key={starter} type="button" className="chip" onClick={() => send(starter)}>{starter}</button>
+            <button key={starter} type="button" className="chip" onClick={() => send(starter)}>
+              {starter}
+            </button>
           ))}
         </div>
       )}
       {history.length > 0 && !busy && (
-        <button className="btn btn-ghost" type="button" onClick={() => { setHistory([]); saveChat([]); setError(null); setNote(null) }}>
-          <SquarePen size={16} aria-hidden="true" />Nuova conversazione
+        <button
+          className="btn btn-ghost"
+          type="button"
+          onClick={() => {
+            setHistory([])
+            saveChat([])
+            setError(null)
+            setNote(null)
+          }}
+        >
+          <SquarePen size={16} aria-hidden="true" />
+          Nuova conversazione
         </button>
       )}
       {!busy && (
         <SavedChats
-          onOpen={(id, messages) => { setHistory(messages); saveChat(messages, id); setError(null); setNote(null) }}
-          onDeleted={(id) => { if (id === null || id === loadChatId()) { setHistory([]); saveChat([]); setNote(null) } }} />
+          onOpen={(id, messages) => {
+            setHistory(messages)
+            saveChat(messages, id)
+            setError(null)
+            setNote(null)
+          }}
+          onDeleted={(id) => {
+            if (id === null || id === loadChatId()) {
+              setHistory([])
+              saveChat([])
+              setNote(null)
+            }
+          }}
+        />
       )}
       <ol className="chat" aria-live="polite">
         {history.map((m, i) => (
@@ -83,16 +107,47 @@ export function ChatPage() {
             <p>{m.content}</p>
           </li>
         ))}
-        {busy && <li className="bubble bubble-assistant" role="status"><p>Claude sta pensando… (10-60 secondi)</p></li>}
+        {busy && (
+          <li className="bubble bubble-assistant" role="status">
+            <p>Claude sta pensando… (10-60 secondi)</p>
+          </li>
+        )}
       </ol>
       {note && <NoteOffer key={note} note={note} onClose={() => setNote(null)} />}
-      {error && <p className="state state-error" role="alert">{error}</p>}
-      <form className="chat-form" onSubmit={(e) => { e.preventDefault(); send(text) }}>
-        <label className="sr-only" htmlFor="chat-text">Il tuo messaggio</label>
-        <textarea id="chat-text" className="input" rows={2} maxLength={4000} value={text} placeholder="Scrivi a Claude…"
+      {error && (
+        <p className="state state-error" role="alert">
+          {error}
+        </p>
+      )}
+      <form
+        className="chat-form"
+        onSubmit={(e) => {
+          e.preventDefault()
+          send(text)
+        }}
+      >
+        <label className="sr-only" htmlFor="chat-text">
+          Il tuo messaggio
+        </label>
+        <textarea
+          id="chat-text"
+          className="input"
+          rows={2}
+          maxLength={4000}
+          value={text}
+          placeholder="Scrivi a Claude…"
           onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(text) } }} />
-        <button className="btn" type="submit" disabled={busy || !text.trim()}><Send size={16} aria-hidden="true" />Invia</button>
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault()
+              send(text)
+            }
+          }}
+        />
+        <button className="btn" type="submit" disabled={busy || !text.trim()}>
+          <Send size={16} aria-hidden="true" />
+          Invia
+        </button>
       </form>
       <div ref={end} />
     </>

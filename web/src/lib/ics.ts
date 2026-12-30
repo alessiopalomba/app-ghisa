@@ -3,7 +3,8 @@ import { KIND_LABEL } from './plan'
 import type { Plan } from './types'
 
 /** Text values in iCalendar escape backslash, semicolon, comma and line breaks (RFC 5545, 3.3.11). */
-const escapeText = (text: string): string => text.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
+const escapeText = (text: string): string =>
+  text.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
 
 const compact = (day: string): string => day.replaceAll('-', '')
 
@@ -29,13 +30,30 @@ function fold(line: string): string {
  * its kind and the plan name go in: no notes, no injuries, nothing about health. `DTEND` of an all-day event is the day after the last.
  */
 export function planToIcs(plan: Plan, now: Date): string {
-  const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z')
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ghisa//Piano//IT', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
-    `X-WR-CALNAME:${escapeText(`Ghisa - ${plan.name}`)}`]
+  const stamp = now
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d{3}Z$/, 'Z')
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Ghisa//Piano//IT',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    `X-WR-CALNAME:${escapeText(`Ghisa - ${plan.name}`)}`,
+  ]
   for (const [index, phase] of plan.phases.entries()) {
-    lines.push('BEGIN:VEVENT', `UID:${phase.id}@ghisa`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${compact(phase.startsOn)}`,
-      `DTEND;VALUE=DATE:${compact(addDays(phase.endsOn, 1))}`, `SUMMARY:${escapeText(`Ghisa: ${phase.name} (${KIND_LABEL[phase.kind]})`)}`,
-      `DESCRIPTION:${escapeText(`Piano «${plan.name}», fase ${index + 1} di ${plan.phases.length}`)}`, 'TRANSP:TRANSPARENT', 'END:VEVENT')
+    lines.push(
+      'BEGIN:VEVENT',
+      `UID:${phase.id}@ghisa`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART;VALUE=DATE:${compact(phase.startsOn)}`,
+      `DTEND;VALUE=DATE:${compact(addDays(phase.endsOn, 1))}`,
+      `SUMMARY:${escapeText(`Ghisa: ${phase.name} (${KIND_LABEL[phase.kind]})`)}`,
+      `DESCRIPTION:${escapeText(`Piano «${plan.name}», fase ${index + 1} di ${plan.phases.length}`)}`,
+      'TRANSP:TRANSPARENT',
+      'END:VEVENT',
+    )
   }
   lines.push('END:VCALENDAR')
   return lines.map(fold).join('\r\n') + '\r\n'

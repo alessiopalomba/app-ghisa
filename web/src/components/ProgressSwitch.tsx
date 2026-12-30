@@ -6,7 +6,9 @@ export function ProgressSwitch() {
   return (
     <nav className="chips" aria-label="Progressi">
       {PROGRESS_VIEWS.map((view) => (
-        <NavLink key={view.to} to={view.to} className="chip">{view.label}</NavLink>
+        <NavLink key={view.to} to={view.to} className="chip">
+          {view.label}
+        </NavLink>
       ))}
     </nav>
   )

@@ -22,14 +22,16 @@ async function keepPage(response) {
 }
 
 self.addEventListener('install', (event) => {
-  event.waitUntil((async () => {
-    if (!((await training()) && (await keptPage()))) {
-      const response = await fetch('/', { cache: 'reload' })
-      if (!response.ok) throw new Error(`page ${response.status}`)
-      await keepPage(response)
-    }
-    await (await caches.open(CACHE)).addAll(STATIC)
-  })())
+  event.waitUntil(
+    (async () => {
+      if (!((await training()) && (await keptPage()))) {
+        const response = await fetch('/', { cache: 'reload' })
+        if (!response.ok) throw new Error(`page ${response.status}`)
+        await keepPage(response)
+      }
+      await (await caches.open(CACHE)).addAll(STATIC)
+    })(),
+  )
 })
 
 /** The page: from the network, else the kept one. During a workout the kept one, so the version does not change under it. */
@@ -53,7 +55,13 @@ async function page(event) {
 self.addEventListener('fetch', (event) => {
   const { request } = event
   const url = new URL(request.url)
-  if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname === '/api' || url.pathname.startsWith('/api/')) return
+  if (
+    request.method !== 'GET' ||
+    url.origin !== self.location.origin ||
+    url.pathname === '/api' ||
+    url.pathname.startsWith('/api/')
+  )
+    return
   if (request.mode === 'navigate') event.respondWith(page(event))
   else event.respondWith(caches.match(request, { ignoreVary: true }).then((kept) => kept ?? fetch(request)))
 })

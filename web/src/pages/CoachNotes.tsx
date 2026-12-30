@@ -10,17 +10,27 @@ export function CoachNotes() {
   return (
     <Panel title="Cose che il coach ricorda">
       <Loaded state={notes}>
-        {(list) => list.length === 0 ? <Empty>Ancora niente: te lo proporrà Claude in chat.</Empty> : (
-          <ul className="signals">
-            {list.map((n) => (
-              <li key={n.id} className="signal">
-                <p>{n.text}</p>
-                <ConfirmAction method="DELETE" path={`/api/coach-notes/${n.id}`} icon={Trash2} label="Dimentica"
-                  question={`Il coach dimentica «${n.text}».`} confirm="Sì, dimentica" />
-              </li>
-            ))}
-          </ul>
-        )}
+        {(list) =>
+          list.length === 0 ? (
+            <Empty>Ancora niente: te lo proporrà Claude in chat.</Empty>
+          ) : (
+            <ul className="signals">
+              {list.map((n) => (
+                <li key={n.id} className="signal">
+                  <p>{n.text}</p>
+                  <ConfirmAction
+                    method="DELETE"
+                    path={`/api/coach-notes/${n.id}`}
+                    icon={Trash2}
+                    label="Dimentica"
+                    question={`Il coach dimentica «${n.text}».`}
+                    confirm="Sì, dimentica"
+                  />
+                </li>
+              ))}
+            </ul>
+          )
+        }
       </Loaded>
     </Panel>
   )

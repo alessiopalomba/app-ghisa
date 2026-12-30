@@ -24,25 +24,47 @@ function List({ onOpen, onDeleted }: Props) {
   }
   return (
     <Loaded state={chats}>
-      {(list) => list.length === 0 ? <Empty>Nessuna conversazione salvata.</Empty> : (
-        <>
-          {error && <p className="state state-error" role="alert">{error}</p>}
-          <ul className="signals">
-            {list.map((c) => (
-              <li key={c.id} className="signal">
-                <button className="btn btn-ghost" type="button" onClick={() => open(c.id)}>{c.title}</button>
-                <p className="mute fineprint">{formatDate(c.updatedAt.slice(0, 10))}</p>
-                <ConfirmAction method="DELETE" path={`/api/conversations/${c.id}`} icon={Trash2} label="Cancella"
-                  question={`Cancello la conversazione «${c.title}». Non si può recuperare.`} confirm="Sì, cancella"
-                  onDone={() => onDeleted(c.id)} />
-              </li>
-            ))}
-          </ul>
-          <ConfirmAction method="DELETE" path="/api/conversations" icon={Trash2} label="Cancella tutte"
-            question="Cancello tutte le conversazioni salvate. Non si possono recuperare." confirm="Sì, cancella tutte"
-            onDone={() => onDeleted(null)} />
-        </>
-      )}
+      {(list) =>
+        list.length === 0 ? (
+          <Empty>Nessuna conversazione salvata.</Empty>
+        ) : (
+          <>
+            {error && (
+              <p className="state state-error" role="alert">
+                {error}
+              </p>
+            )}
+            <ul className="signals">
+              {list.map((c) => (
+                <li key={c.id} className="signal">
+                  <button className="btn btn-ghost" type="button" onClick={() => open(c.id)}>
+                    {c.title}
+                  </button>
+                  <p className="mute fineprint">{formatDate(c.updatedAt.slice(0, 10))}</p>
+                  <ConfirmAction
+                    method="DELETE"
+                    path={`/api/conversations/${c.id}`}
+                    icon={Trash2}
+                    label="Cancella"
+                    question={`Cancello la conversazione «${c.title}». Non si può recuperare.`}
+                    confirm="Sì, cancella"
+                    onDone={() => onDeleted(c.id)}
+                  />
+                </li>
+              ))}
+            </ul>
+            <ConfirmAction
+              method="DELETE"
+              path="/api/conversations"
+              icon={Trash2}
+              label="Cancella tutte"
+              question="Cancello tutte le conversazioni salvate. Non si possono recuperare."
+              confirm="Sì, cancella tutte"
+              onDone={() => onDeleted(null)}
+            />
+          </>
+        )
+      }
     </Loaded>
   )
 }
@@ -55,7 +77,15 @@ export function SavedChats(props: Props) {
       <button className="btn btn-ghost" type="button" aria-expanded={shown} onClick={() => setShown((s) => !s)}>
         Conversazioni salvate
       </button>
-      {shown && <List {...props} onOpen={(id, messages) => { setShown(false); props.onOpen(id, messages) }} />}
+      {shown && (
+        <List
+          {...props}
+          onOpen={(id, messages) => {
+            setShown(false)
+            props.onOpen(id, messages)
+          }}
+        />
+      )}
     </div>
   )
 }

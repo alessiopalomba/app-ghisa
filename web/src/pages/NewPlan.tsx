@@ -27,16 +27,30 @@ export function NewPlan({ onCreated }: { onCreated: (plan: Plan) => void }) {
     event.preventDefault()
     setAsking(true)
     setError(null)
-    sendJson<PlanProposal>('POST', '/api/plan-proposals', { daysPerWeek: Number(days), months: Number(months), goal, request })
-      .then((data) => { setProposal(data); setPhases(data.phases); setName(data.title) })
+    sendJson<PlanProposal>('POST', '/api/plan-proposals', {
+      daysPerWeek: Number(days),
+      months: Number(months),
+      goal,
+      request,
+    })
+      .then((data) => {
+        setProposal(data)
+        setPhases(data.phases)
+        setName(data.title)
+      })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Errore sconosciuto'))
       .finally(() => setAsking(false))
   }
 
   const total = phases.reduce((sum, phase) => sum + phase.weeks, 0)
-  const change = (i: number, patch: Partial<PhaseInput>) => setPhases(phases.map((phase, j) => (j === i ? { ...phase, ...patch } : phase)))
-  const invalid = name.trim() === '' || phases.length === 0 || phases.length > MAX_PHASES || total > MAX_TOTAL_WEEKS
-    || phases.some((p) => p.name.trim() === '' || !Number.isInteger(p.weeks) || p.weeks < 1 || p.weeks > MAX_PHASE_WEEKS)
+  const change = (i: number, patch: Partial<PhaseInput>) =>
+    setPhases(phases.map((phase, j) => (j === i ? { ...phase, ...patch } : phase)))
+  const invalid =
+    name.trim() === '' ||
+    phases.length === 0 ||
+    phases.length > MAX_PHASES ||
+    total > MAX_TOTAL_WEEKS ||
+    phases.some((p) => p.name.trim() === '' || !Number.isInteger(p.weeks) || p.weeks < 1 || p.weeks > MAX_PHASE_WEEKS)
 
   const create = () => {
     setSaving(true)
@@ -51,22 +65,53 @@ export function NewPlan({ onCreated }: { onCreated: (plan: Plan) => void }) {
     <>
       <Panel title="Un piano nuovo">
         <form className="form" onSubmit={ask}>
-          <div className="field">Giorni a settimana
-            <Chips label="Giorni a settimana" options={DAYS.map((v) => ({ value: v, label: v }))} value={days} onChange={setDays} />
+          <div className="field">
+            Giorni a settimana
+            <Chips
+              label="Giorni a settimana"
+              options={DAYS.map((v) => ({ value: v, label: v }))}
+              value={days}
+              onChange={setDays}
+            />
           </div>
-          <div className="field">Per quanti mesi
-            <Chips label="Mesi" options={MONTHS.map((v) => ({ value: v, label: v }))} value={months} onChange={setMonths} />
+          <div className="field">
+            Per quanti mesi
+            <Chips
+              label="Mesi"
+              options={MONTHS.map((v) => ({ value: v, label: v }))}
+              value={months}
+              onChange={setMonths}
+            />
           </div>
-          <label className="field">Obiettivo (facoltativo)
-            <input className="input" maxLength={200} value={goal} placeholder="Per esempio: massa, ricomposizione, rientro dall'infortunio" onChange={(e) => setGoal(e.target.value)} />
+          <label className="field">
+            Obiettivo (facoltativo)
+            <input
+              className="input"
+              maxLength={200}
+              value={goal}
+              placeholder="Per esempio: massa, ricomposizione, rientro dall'infortunio"
+              onChange={(e) => setGoal(e.target.value)}
+            />
           </label>
-          <label className="field">Altre indicazioni (facoltativo)
-            <textarea className="input" rows={2} maxLength={1000} value={request} onChange={(e) => setRequest(e.target.value)} />
+          <label className="field">
+            Altre indicazioni (facoltativo)
+            <textarea
+              className="input"
+              rows={2}
+              maxLength={1000}
+              value={request}
+              onChange={(e) => setRequest(e.target.value)}
+            />
           </label>
-          {!proposal && error && <p className="state state-error" role="alert">{error}</p>}
+          {!proposal && error && (
+            <p className="state state-error" role="alert">
+              {error}
+            </p>
+          )}
           <div className="form-actions">
             <button className="btn" type="submit" disabled={asking}>
-              <Sparkles size={16} aria-hidden="true" />{asking ? 'Claude sta pensando…' : proposal ? 'Chiedi un altro piano' : 'Chiedi a Claude'}
+              <Sparkles size={16} aria-hidden="true" />
+              {asking ? 'Claude sta pensando…' : proposal ? 'Chiedi un altro piano' : 'Chiedi a Claude'}
             </button>
           </div>
         </form>
@@ -75,24 +120,44 @@ export function NewPlan({ onCreated }: { onCreated: (plan: Plan) => void }) {
         <Panel title="La proposta di Claude">
           <p>{proposal.rationale}</p>
           <p className="mute fineprint">
-            È una bozza di un assistente basata sui dati che ha (pochi), non un consiglio medico né di un allenatore: cambiala come ti serve.
-            Nulla è salvato finché non premi «Crea il piano».
+            È una bozza di un assistente basata sui dati che ha (pochi), non un consiglio medico né di un allenatore:
+            cambiala come ti serve. Nulla è salvato finché non premi «Crea il piano».
           </p>
-          <label className="field">Nome del piano
+          <label className="field">
+            Nome del piano
             <input className="input" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
           </label>
-          <label className="field">Inizia il
+          <label className="field">
+            Inizia il
             <input className="input" type="date" value={startsOn} onChange={(e) => setStartsOn(e.target.value)} />
           </label>
           <ol className="phase-list">
             {phases.map((phase, i) => (
               <li key={i} className="phase-row">
                 <span className="chip-static">{KIND_LABEL[phase.kind]}</span>
-                <input className="input" aria-label={`Nome fase ${i + 1}`} maxLength={80} value={phase.name} onChange={(e) => change(i, { name: e.target.value })} />
-                <input className="input input-small" aria-label={`Settimane fase ${i + 1}`} type="number" min={1} max={MAX_PHASE_WEEKS} value={phase.weeks}
-                  onChange={(e) => change(i, { weeks: Number(e.target.value) })} />
+                <input
+                  className="input"
+                  aria-label={`Nome fase ${i + 1}`}
+                  maxLength={80}
+                  value={phase.name}
+                  onChange={(e) => change(i, { name: e.target.value })}
+                />
+                <input
+                  className="input input-small"
+                  aria-label={`Settimane fase ${i + 1}`}
+                  type="number"
+                  min={1}
+                  max={MAX_PHASE_WEEKS}
+                  value={phase.weeks}
+                  onChange={(e) => change(i, { weeks: Number(e.target.value) })}
+                />
                 <span className="mute">sett.</span>
-                <button className="btn btn-ghost" type="button" aria-label={`Togli la fase ${i + 1}`} onClick={() => setPhases(phases.filter((_, j) => j !== i))}>
+                <button
+                  className="btn btn-ghost"
+                  type="button"
+                  aria-label={`Togli la fase ${i + 1}`}
+                  onClick={() => setPhases(phases.filter((_, j) => j !== i))}
+                >
                   <X size={16} aria-hidden="true" />
                 </button>
                 {phase.notes && <p className="mute fineprint phase-notes">{phase.notes}</p>}
@@ -100,11 +165,18 @@ export function NewPlan({ onCreated }: { onCreated: (plan: Plan) => void }) {
             ))}
           </ol>
           <p className={total > MAX_TOTAL_WEEKS ? 'state state-error' : 'mute'}>
-            In tutto {weeksText(total)}{total > MAX_TOTAL_WEEKS ? `: al massimo ${MAX_TOTAL_WEEKS}` : ''}.
+            In tutto {weeksText(total)}
+            {total > MAX_TOTAL_WEEKS ? `: al massimo ${MAX_TOTAL_WEEKS}` : ''}.
           </p>
-          {error && <p className="state state-error" role="alert">{error}</p>}
+          {error && (
+            <p className="state state-error" role="alert">
+              {error}
+            </p>
+          )}
           <div className="form-actions">
-            <button className="btn" type="button" disabled={saving || invalid} onClick={create}>{saving ? 'Salvo…' : 'Crea il piano'}</button>
+            <button className="btn" type="button" disabled={saving || invalid} onClick={create}>
+              {saving ? 'Salvo…' : 'Crea il piano'}
+            </button>
           </div>
         </Panel>
       )}

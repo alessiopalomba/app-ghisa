@@ -3,10 +3,30 @@ import { addDays, dayKey, monthGrid, parseDay, phaseOn, shiftMonth, weekDays, wo
 import type { Plan, PlanPhase, WorkoutSummary } from './types'
 
 const phase = (over: Partial<PlanPhase>): PlanPhase => ({
-  id: 'f', position: 0, kind: 'ACCUMULATION', name: 'Volume', weeks: 4, notes: null, startsOn: '2026-12-01', endsOn: '2026-12-28',
-  state: 'CURRENT', daysLeft: 4, routineIds: [], ...over,
+  id: 'f',
+  position: 0,
+  kind: 'ACCUMULATION',
+  name: 'Volume',
+  weeks: 4,
+  notes: null,
+  startsOn: '2026-12-01',
+  endsOn: '2026-12-28',
+  state: 'CURRENT',
+  daysLeft: 4,
+  routineIds: [],
+  ...over,
 })
-const plan = (phases: PlanPhase[]) => ({ id: 'p', name: 'Anno', goal: null, daysPerWeek: 4, startsOn: '2026-12-01', endsOn: '2027-01-04', status: 'ACTIVE', phases }) as Plan
+const plan = (phases: PlanPhase[]) =>
+  ({
+    id: 'p',
+    name: 'Anno',
+    goal: null,
+    daysPerWeek: 4,
+    startsOn: '2026-12-01',
+    endsOn: '2027-01-04',
+    status: 'ACTIVE',
+    phases,
+  }) as Plan
 const workout = (id: string, startTime: string) => ({ id, title: id, routineId: null, startTime }) as WorkoutSummary
 
 describe('days', () => {
@@ -55,15 +75,34 @@ describe('shiftMonth', () => {
 
 describe('weekDays', () => {
   it('is Monday to Sunday around the day, also over a month boundary and from a Sunday', () => {
-    expect(weekDays(new Date(2026, 11, 24))).toEqual(['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27'])
+    expect(weekDays(new Date(2026, 11, 24))).toEqual([
+      '2026-12-21',
+      '2026-12-22',
+      '2026-12-23',
+      '2026-12-24',
+      '2026-12-25',
+      '2026-12-26',
+      '2026-12-27',
+    ])
     expect(weekDays(new Date(2026, 11, 27))[0]).toBe('2026-12-21')
-    expect(weekDays(new Date(2026, 11, 31))).toEqual(['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03'])
+    expect(weekDays(new Date(2026, 11, 31))).toEqual([
+      '2026-12-28',
+      '2026-12-29',
+      '2026-12-30',
+      '2026-12-31',
+      '2027-01-01',
+      '2027-01-02',
+      '2027-01-03',
+    ])
   })
 })
 
 describe('phaseOn', () => {
   it('finds the phase with inclusive dates, also when it spans two months', () => {
-    const p = plan([phase({ id: 'a', startsOn: '2026-12-01', endsOn: '2026-12-28' }), phase({ id: 'b', startsOn: '2026-12-29', endsOn: '2027-01-04' })])
+    const p = plan([
+      phase({ id: 'a', startsOn: '2026-12-01', endsOn: '2026-12-28' }),
+      phase({ id: 'b', startsOn: '2026-12-29', endsOn: '2027-01-04' }),
+    ])
 
     expect(phaseOn(p, '2026-12-01')?.id).toBe('a')
     expect(phaseOn(p, '2026-12-28')?.id).toBe('a')

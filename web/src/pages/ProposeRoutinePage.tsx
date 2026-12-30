@@ -31,24 +31,45 @@ export function ProposeRoutinePage() {
 
   return (
     <>
-      <PageTitle title="Nuova scheda con Claude" subtitle="Claude propone una bozza, tu la rivedi e decidi se crearla su Hevy" />
+      <PageTitle
+        title="Nuova scheda con Claude"
+        subtitle="Claude propone una bozza, tu la rivedi e decidi se crearla su Hevy"
+      />
       <Panel title="Cosa ti serve?">
         <form className="form" onSubmit={ask}>
-          <label className="field">La tua richiesta
-            <textarea className="input" rows={3} maxLength={1000} required value={request} onChange={(e) => setRequest(e.target.value)} />
+          <label className="field">
+            La tua richiesta
+            <textarea
+              className="input"
+              rows={3}
+              maxLength={1000}
+              required
+              value={request}
+              onChange={(e) => setRequest(e.target.value)}
+            />
           </label>
-          {error && <p className="state state-error" role="alert">{error}</p>}
+          {error && (
+            <p className="state state-error" role="alert">
+              {error}
+            </p>
+          )}
           <div className="form-actions">
             <button className="btn" type="submit" disabled={asking || request.trim() === ''}>
-              <Sparkles size={16} aria-hidden="true" />{asking ? 'Claude sta pensando…' : proposal ? 'Chiedi un\'altra proposta' : 'Chiedi a Claude'}
+              <Sparkles size={16} aria-hidden="true" />
+              {asking ? 'Claude sta pensando…' : proposal ? "Chiedi un'altra proposta" : 'Chiedi a Claude'}
             </button>
-            <Link className="btn btn-ghost" to="/schede">Torna alle schede</Link>
+            <Link className="btn btn-ghost" to="/schede">
+              Torna alle schede
+            </Link>
           </div>
         </form>
       </Panel>
       {created && (
         <p className="state state-ok" role="status">
-          Scheda «{created.title}» creata anche su Hevy. <Link className="link" to="/schede">Vai alle schede</Link>
+          Scheda «{created.title}» creata anche su Hevy.{' '}
+          <Link className="link" to="/schede">
+            Vai alle schede
+          </Link>
         </p>
       )}
       {proposal && !created && (
@@ -57,19 +78,24 @@ export function ProposeRoutinePage() {
             <p>{proposal.data.rationale}</p>
             {proposal.data.unmatched.length > 0 && (
               <p className="state" role="status">
-                Claude ha nominato esercizi che non trovo nell'elenco e che ho lasciato fuori: {proposal.data.unmatched.join(', ')}.
-                Cercali e aggiungili a mano qui sotto.
+                Claude ha nominato esercizi che non trovo nell'elenco e che ho lasciato fuori:{' '}
+                {proposal.data.unmatched.join(', ')}. Cercali e aggiungili a mano qui sotto.
               </p>
             )}
             <p className="mute fineprint">
-              È una bozza di un assistente, non un consiglio medico: controllala, soprattutto se hai un infortunio. Nulla è
-              salvato finché non premi «Crea su Hevy».
+              È una bozza di un assistente, non un consiglio medico: controllala, soprattutto se hai un infortunio.
+              Nulla è salvato finché non premi «Crea su Hevy».
             </p>
           </Panel>
           <Loaded state={templates}>
             {(list) => (
-              <RoutineEditor key={proposal.id} mode="create" templates={list} onSaved={setCreated}
-                original={{ id: '', title: proposal.data.title, updatedAt: '', exercises: proposal.data.exercises }} />
+              <RoutineEditor
+                key={proposal.id}
+                mode="create"
+                templates={list}
+                onSaved={setCreated}
+                original={{ id: '', title: proposal.data.title, updatedAt: '', exercises: proposal.data.exercises }}
+              />
             )}
           </Loaded>
         </>

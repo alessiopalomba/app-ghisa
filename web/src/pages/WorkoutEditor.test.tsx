@@ -7,9 +7,30 @@ import { clearApiCache } from '../lib/useApi'
 import { clearWorkouts, readActive, readOutbox, saveActive, saveOutbox } from '../lib/workoutStore'
 
 const times = { startTime: '2026-12-29T18:00:00Z', endTime: '2026-12-29T19:00:00Z' }
-const summary = (source = 'GHISA') => ({ id: 'w-1', title: 'Spinta', routineId: 'r-1', ...times, durationMinutes: 60, exercises: 2, sets: 3, volumeKg: 800, source })
-const set = (exerciseIndex: number, setIndex: number, completedAt: string) => ({ exerciseIndex, templateId: `T${exerciseIndex}`, exerciseTitle: `Esercizio ${exerciseIndex}`,
-  setIndex, type: 'normal', weightKg: 40, reps: 8, durationSeconds: null, distanceMeters: null, rpe: null, completedAt })
+const summary = (source = 'GHISA') => ({
+  id: 'w-1',
+  title: 'Spinta',
+  routineId: 'r-1',
+  ...times,
+  durationMinutes: 60,
+  exercises: 2,
+  sets: 3,
+  volumeKg: 800,
+  source,
+})
+const set = (exerciseIndex: number, setIndex: number, completedAt: string) => ({
+  exerciseIndex,
+  templateId: `T${exerciseIndex}`,
+  exerciseTitle: `Esercizio ${exerciseIndex}`,
+  setIndex,
+  type: 'normal',
+  weightKg: 40,
+  reps: 8,
+  durationSeconds: null,
+  distanceMeters: null,
+  rpe: null,
+  completedAt,
+})
 const sets = [set(0, 0, '2026-12-29T18:05:00Z'), set(0, 1, '2026-12-29T18:10:00Z'), set(1, 0, '2026-12-29T18:20:00Z')]
 
 /** `put` is the status of the PUT; null means no network for anything once `down` is called. */
@@ -17,20 +38,43 @@ function backend(put = 200, source = 'GHISA') {
   let offline = false
   const fake = vi.fn((url: string, init?: RequestInit) => {
     if (offline) return Promise.reject(new TypeError('offline'))
-    if (init?.method === 'PUT') return Promise.resolve(new Response(JSON.stringify(put === 200 ? {} : { message: 'Rifiutato.' }), { status: put }))
-    const answer = url === '/api/workouts/w-1' ? { summary: summary(source), sets }
-      : url === '/api/exercise-templates' ? [{ id: 'T0', type: 'weight_reps' }, { id: 'T1', type: 'weight_reps' }] : []
+    if (init?.method === 'PUT')
+      return Promise.resolve(
+        new Response(JSON.stringify(put === 200 ? {} : { message: 'Rifiutato.' }), { status: put }),
+      )
+    const answer =
+      url === '/api/workouts/w-1'
+        ? { summary: summary(source), sets }
+        : url === '/api/exercise-templates'
+          ? [
+              { id: 'T0', type: 'weight_reps' },
+              { id: 'T1', type: 'weight_reps' },
+            ]
+          : []
     return Promise.resolve(new Response(JSON.stringify(answer), { status: 200 }))
   })
   vi.stubGlobal('fetch', fake)
-  return Object.assign(fake, { down: () => { offline = true } })
+  return Object.assign(fake, {
+    down: () => {
+      offline = true
+    },
+  })
 }
-const open = () => render(<MemoryRouter initialEntries={['/allenamenti/w-1']}><App /></MemoryRouter>)
+const open = () =>
+  render(
+    <MemoryRouter initialEntries={['/allenamenti/w-1']}>
+      <App />
+    </MemoryRouter>,
+  )
 const puts = (fake: ReturnType<typeof backend>) => fake.mock.calls.filter(([, init]) => init?.method === 'PUT')
 const tap = async (name: string) => userEvent.click(await screen.findByRole('button', { name }))
 const weight = () => screen.getAllByRole('textbox', { name: 'Serie 1: peso (kg)' })[0]
 
-afterEach(() => { clearWorkouts(); clearApiCache(); vi.unstubAllGlobals() })
+afterEach(() => {
+  clearWorkouts()
+  clearApiCache()
+  vi.unstubAllGlobals()
+})
 
 describe('editing a finished workout', () => {
   it('sends the same workout with the changes, keeping times and ticks, and leaves the phone alone', async () => {
@@ -54,10 +98,18 @@ describe('editing a finished workout', () => {
     expect(puts(fake)[0][0]).toBe('/api/workouts/w-1')
     const body = JSON.parse(puts(fake)[0][1]!.body as string)
     expect(body).toMatchObject({ title: 'Spinta', routineId: 'r-1', ...times })
-    expect(body.sets.map((s: ReturnType<typeof set>) => [s.exerciseIndex, s.setIndex, s.weightKg, s.rpe, s.completedAt])).toEqual([
-      [0, 0, 42.5, 9, '2026-12-29T18:05:00Z'], [0, 1, 40, null, '2026-12-29T18:10:00Z'], [0, 2, 40, null, '2026-12-29T18:10:00Z'],
+    expect(
+      body.sets.map((s: ReturnType<typeof set>) => [s.exerciseIndex, s.setIndex, s.weightKg, s.rpe, s.completedAt]),
+    ).toEqual([
+      [0, 0, 42.5, 9, '2026-12-29T18:05:00Z'],
+      [0, 1, 40, null, '2026-12-29T18:10:00Z'],
+      [0, 2, 40, null, '2026-12-29T18:10:00Z'],
     ])
-    await waitFor(() => expect(fake.mock.calls.slice(before).map(([url]) => url)).toEqual(expect.arrayContaining(['/api/workouts/w-1', '/api/last-sets'])))
+    await waitFor(() =>
+      expect(fake.mock.calls.slice(before).map(([url]) => url)).toEqual(
+        expect.arrayContaining(['/api/workouts/w-1', '/api/last-sets']),
+      ),
+    )
     expect(readActive()).toEqual(live)
     expect(readOutbox().map((p) => p.id)).toEqual(['id-queued'])
   })
@@ -104,7 +156,13 @@ describe('editing a finished workout', () => {
 
   it.each([
     ['another account', '/api/me', { email: 'b@example.com' }, 200, /altro account/],
-    ['changed meanwhile', '/api/workouts/w-1', { summary: summary(), sets: sets.slice(1) }, 200, /cambiato nel frattempo/],
+    [
+      'changed meanwhile',
+      '/api/workouts/w-1',
+      { summary: summary(), sets: sets.slice(1) },
+      200,
+      /cambiato nel frattempo/,
+    ],
     ['deleted meanwhile', '/api/workouts/w-1', {}, 404, /non esiste più/],
   ])('does not send and keeps the text: %s', async (_, path, answer, status, message) => {
     const fake = backend()
@@ -113,7 +171,9 @@ describe('editing a finished workout', () => {
     await userEvent.clear(weight())
     await userEvent.type(weight(), '45')
     const usual = fake.getMockImplementation()!
-    fake.mockImplementation((url, init) => (url === path ? Promise.resolve(new Response(JSON.stringify(answer), { status })) : usual(url, init)))
+    fake.mockImplementation((url, init) =>
+      url === path ? Promise.resolve(new Response(JSON.stringify(answer), { status })) : usual(url, init),
+    )
     await tap('Salva')
     expect(await screen.findByText(message)).toBeInTheDocument()
     expect(weight()).toHaveValue('45')
@@ -127,8 +187,13 @@ describe('editing a finished workout', () => {
     const late = new AbortController()
     const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(late.signal)
     const usual = fake.getMockImplementation()!
-    fake.mockImplementation((url, init) => (init?.method === 'PUT'
-      ? new Promise((_, reject) => init.signal!.addEventListener('abort', () => reject(new DOMException('', 'TimeoutError')))) : usual(url, init)))
+    fake.mockImplementation((url, init) =>
+      init?.method === 'PUT'
+        ? new Promise((_, reject) =>
+            init.signal!.addEventListener('abort', () => reject(new DOMException('', 'TimeoutError'))),
+          )
+        : usual(url, init),
+    )
     await tap('Salva')
     await waitFor(() => expect(puts(fake)).toHaveLength(1))
     late.abort()
@@ -138,7 +203,10 @@ describe('editing a finished workout', () => {
     timeout.mockRestore()
   })
 
-  it.each([[404, /non esiste più/], [401, /Sessione scaduta/]])('says why it cannot open the editor: %s', async (status, message) => {
+  it.each([
+    [404, /non esiste più/],
+    [401, /Sessione scaduta/],
+  ])('says why it cannot open the editor: %s', async (status, message) => {
     const fake = backend()
     open()
     await screen.findByRole('button', { name: 'Modifica' })

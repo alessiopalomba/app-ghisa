@@ -10,16 +10,34 @@ export function NoteOffer({ note, onClose }: { note: string; onClose: () => void
     setError(null)
     sendJson('POST', '/api/coach-notes', { text: note })
       .then(() => setState('saved'))
-      .catch((e: unknown) => { setError(e instanceof Error ? e.message : 'Errore sconosciuto'); setState('ask') })
+      .catch((e: unknown) => {
+        setError(e instanceof Error ? e.message : 'Errore sconosciuto')
+        setState('ask')
+      })
   }
-  if (state === 'saved') return <p className="mute" role="status">Me lo ricordo. Le note si gestiscono nel Profilo.</p>
+  if (state === 'saved')
+    return (
+      <p className="mute" role="status">
+        Me lo ricordo. Le note si gestiscono nel Profilo.
+      </p>
+    )
   return (
     <div className="stack" role="group" aria-label="Nota proposta">
-      <p>Vuoi che me lo ricordi? <strong>«{note}»</strong></p>
-      {error && <p className="state state-error" role="alert">{error}</p>}
+      <p>
+        Vuoi che me lo ricordi? <strong>«{note}»</strong>
+      </p>
+      {error && (
+        <p className="state state-error" role="alert">
+          {error}
+        </p>
+      )}
       <div className="form-actions">
-        <button className="btn" type="button" disabled={state === 'busy'} onClick={save}>Ricordalo</button>
-        <button className="btn btn-ghost" type="button" onClick={onClose}>No, lascia</button>
+        <button className="btn" type="button" disabled={state === 'busy'} onClick={save}>
+          Ricordalo
+        </button>
+        <button className="btn btn-ghost" type="button" onClick={onClose}>
+          No, lascia
+        </button>
       </div>
     </div>
   )

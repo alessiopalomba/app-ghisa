@@ -16,8 +16,10 @@ export function estimateLine(injury: Injury): string {
     return 'Nessuna stima dei tempi: chiedila al medico.'
   }
   const who = injury.estimateSource ? ESTIMATE_SOURCES[injury.estimateSource] : 'Stima'
-  const left = injury.daysLeft < 0 ? `data passata da ${-injury.daysLeft} giorni: fai il punto con il medico`
-    : `tra ${injury.daysLeft} giorni`
+  const left =
+    injury.daysLeft < 0
+      ? `data passata da ${-injury.daysLeft} giorni: fai il punto con il medico`
+      : `tra ${injury.daysLeft} giorni`
   return `${who}: ${injury.estimatedRecoveryDays} giorni dal ${formatDate(injury.estimateSetOn!)}, rientro previsto il ${formatDate(injury.expectedReturnOn)} (${left})`
 }
 
@@ -26,18 +28,43 @@ function InjuryCard({ injury, onEdit, onSaved }: { injury: Injury; onEdit: () =>
   return (
     <li className={`signal ${injury.status === 'RESOLVED' ? 'signal-good' : 'signal-warn'}`}>
       <div className="signal-head">
-        <span className="badge">{injury.status === 'RESOLVED' ? <CircleCheck size={18} aria-hidden="true" /> : <HeartPulse size={18} aria-hidden="true" />}</span>
-        <span className="signal-tag">{INJURY_STATUSES[injury.status]} · {INJURY_KINDS[injury.kind]}</span>
+        <span className="badge">
+          {injury.status === 'RESOLVED' ? (
+            <CircleCheck size={18} aria-hidden="true" />
+          ) : (
+            <HeartPulse size={18} aria-hidden="true" />
+          )}
+        </span>
+        <span className="signal-tag">
+          {INJURY_STATUSES[injury.status]} · {INJURY_KINDS[injury.kind]}
+        </span>
       </div>
       <h3>{injury.bodyArea}</h3>
       {injury.muscleGroups.length > 0 && <p className="mute">{injury.muscleGroups.map(muscleLabel).join(' · ')}</p>}
       {injury.description && <p>{injury.description}</p>}
-      {injury.currentCondition && <p><strong>Ora:</strong> {injury.currentCondition}</p>}
-      <p className="mute">Dal {formatDate(injury.startedOn)}{injury.resolvedOn ? `, risolto il ${formatDate(injury.resolvedOn)}` : ''}</p>
+      {injury.currentCondition && (
+        <p>
+          <strong>Ora:</strong> {injury.currentCondition}
+        </p>
+      )}
+      <p className="mute">
+        Dal {formatDate(injury.startedOn)}
+        {injury.resolvedOn ? `, risolto il ${formatDate(injury.resolvedOn)}` : ''}
+      </p>
       {injury.status !== 'RESOLVED' && <p>{estimateLine(injury)}</p>}
-      <button className="btn btn-ghost" type="button" onClick={onEdit}><Pencil size={16} aria-hidden="true" />Modifica</button>
-      <ConfirmAction method="DELETE" path={`/api/injuries/${injury.id}`} icon={Trash2} label="Cancella" onDone={onSaved}
-        question={`Cancello l'infortunio «${injury.bodyArea}» da Ghisa. Non si può recuperare.`} confirm="Sì, cancella" />
+      <button className="btn btn-ghost" type="button" onClick={onEdit}>
+        <Pencil size={16} aria-hidden="true" />
+        Modifica
+      </button>
+      <ConfirmAction
+        method="DELETE"
+        path={`/api/injuries/${injury.id}`}
+        icon={Trash2}
+        label="Cancella"
+        onDone={onSaved}
+        question={`Cancello l'infortunio «${injury.bodyArea}» da Ghisa. Non si può recuperare.`}
+        confirm="Sì, cancella"
+      />
       {admin && injury.status !== 'RESOLVED' && <AdvicePanel injury={injury} onSaved={onSaved} />}
     </li>
   )
@@ -56,30 +83,42 @@ export function InjuriesPage() {
     <>
       <PageTitle title="Infortuni" subtitle="Come stai e quando puoi tornare a spingere" />
       <p className="mute fineprint">
-        Non è una diagnosi: il grado e i tempi li stabilisce il medico. Le segnalazioni di Ghisa servono solo a tenerne conto
-        negli allenamenti.
+        Non è una diagnosi: il grado e i tempi li stabilisce il medico. Le segnalazioni di Ghisa servono solo a tenerne
+        conto negli allenamenti.
       </p>
       {editing ? (
         <Panel title={editing === 'new' ? 'Nuovo infortunio' : `Modifica: ${editing.bodyArea}`}>
           <InjuryForm initial={editing === 'new' ? null : editing} onSaved={saved} onCancel={close} />
         </Panel>
       ) : (
-        <button className="btn" type="button" onClick={() => setEditing('new')}>Aggiungi un infortunio</button>
+        <button className="btn" type="button" onClick={() => setEditing('new')}>
+          Aggiungi un infortunio
+        </button>
       )}
       <Loaded state={injuries}>
         {(list) => {
           const open = list.filter((i) => i.status !== 'RESOLVED')
           const done = list.filter((i) => i.status === 'RESOLVED')
-          return list.length === 0 ? <Empty>Nessun infortunio registrato.</Empty> : (
+          return list.length === 0 ? (
+            <Empty>Nessun infortunio registrato.</Empty>
+          ) : (
             <>
               {open.length > 0 && (
                 <Panel title="In corso">
-                  <ul className="signals">{open.map((i) => <InjuryCard key={i.id} injury={i} onEdit={() => setEditing(i)} onSaved={saved} />)}</ul>
+                  <ul className="signals">
+                    {open.map((i) => (
+                      <InjuryCard key={i.id} injury={i} onEdit={() => setEditing(i)} onSaved={saved} />
+                    ))}
+                  </ul>
                 </Panel>
               )}
               {done.length > 0 && (
                 <Panel title="Risolti">
-                  <ul className="signals">{done.map((i) => <InjuryCard key={i.id} injury={i} onEdit={() => setEditing(i)} onSaved={saved} />)}</ul>
+                  <ul className="signals">
+                    {done.map((i) => (
+                      <InjuryCard key={i.id} injury={i} onEdit={() => setEditing(i)} onSaved={saved} />
+                    ))}
+                  </ul>
                 </Panel>
               )}
             </>

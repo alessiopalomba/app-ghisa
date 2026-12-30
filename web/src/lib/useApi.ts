@@ -3,7 +3,10 @@ import { dropCopies, dropCopy, isKept, keepCopy, readCopy } from './offlineCopy'
 
 /** The backend answered, but with an error: unlike a network failure, no hint about the backend being off. */
 export class HttpError extends Error {
-  constructor(message: string, readonly status: number) {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
     super(message)
   }
 }
@@ -14,7 +17,12 @@ export const NOT_FOUND = 'Non trovato'
 /** The message of a 401: the session is missing or over, the login page takes over (ADR 0021). */
 export const NEEDS_LOGIN = 'Accesso richiesto'
 
-export type ApiState<T> = { status: 'loading' } | { status: 'error'; message: string } /** `stale`: an earlier answer, shown while (or because) the current one has not arrived. */
+export type ApiState<T> =
+  | { status: 'loading' }
+  | {
+      status: 'error'
+      message: string
+    } /** `stale`: an earlier answer, shown while (or because) the current one has not arrived. */
   | { status: 'ok'; data: T; stale?: boolean }
 
 /**
@@ -28,7 +36,9 @@ let writes = 0
 const listeners = new Set<() => void>()
 const subscribe = (listener: () => void) => {
   listeners.add(listener)
-  return () => { listeners.delete(listener) }
+  return () => {
+    listeners.delete(listener)
+  }
 }
 
 /** Tells every page on screen that something was written: they reload in the background and keep showing the old data until the new arrives. */
@@ -56,7 +66,11 @@ export async function load<T>(path: string, fresh = false): Promise<T> {
   try {
     const response = await (copy === undefined ? fetch(path) : fetch(path, { signal: AbortSignal.timeout(SLOW_MS) }))
     if (response.status === 401) throw new HttpError(NEEDS_LOGIN, 401)
-    if (!response.ok) throw new HttpError(response.status === 404 ? NOT_FOUND : `Errore del server (${response.status})`, response.status)
+    if (!response.ok)
+      throw new HttpError(
+        response.status === 404 ? NOT_FOUND : `Errore del server (${response.status})`,
+        response.status,
+      )
     const data = (await response.json()) as T
     if (kept) keepCopy(path, data)
     return data
@@ -74,7 +88,9 @@ export async function load<T>(path: string, fresh = false): Promise<T> {
 /** GET a JSON path of the backend; shows the last answer for it (if any) while it reloads, and reloads when the path or reloadKey changes. */
 export function useApi<T>(path: string, reloadKey = 0): ApiState<T> {
   const written = useSyncExternalStore(subscribe, () => writes)
-  const [state, setState] = useState<ApiState<T>>(() => (cache.has(path) ? { status: 'ok', data: cache.get(path) as T } : { status: 'loading' }))
+  const [state, setState] = useState<ApiState<T>>(() =>
+    cache.has(path) ? { status: 'ok', data: cache.get(path) as T } : { status: 'loading' },
+  )
   // Which request the data on screen answers: it differs from the current one from the very render a write is known.
   const wanted = `${path} ${reloadKey} ${written}`
   const [answered, setAnswered] = useState<string>()
@@ -90,12 +106,18 @@ export function useApi<T>(path: string, reloadKey = 0): ApiState<T> {
       })
       .catch((error: unknown) => {
         // A 404 or a login request makes the old answer wrong; any other failure keeps showing what we had.
-        const stale = error instanceof Error && (error.message === NOT_FOUND || error.message === NEEDS_LOGIN) ? false : cache.has(path)
+        const stale =
+          error instanceof Error && (error.message === NOT_FOUND || error.message === NEEDS_LOGIN)
+            ? false
+            : cache.has(path)
         if (!stale) cache.delete(path)
         if (!cancelled && !stale) {
           setState({
             status: 'error',
-            message: error instanceof HttpError ? error.message : 'Il backend non risponde: controlla la connessione e riprova.',
+            message:
+              error instanceof HttpError
+                ? error.message
+                : 'Il backend non risponde: controlla la connessione e riprova.',
           })
         }
       })

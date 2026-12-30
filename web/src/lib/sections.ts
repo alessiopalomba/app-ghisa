@@ -1,4 +1,16 @@
-import { CalendarRange, ClipboardList, Dumbbell, HeartPulse, LayoutDashboard, Ruler, Sparkles, Sun, UserRound, Utensils, type LucideIcon } from 'lucide-react'
+import {
+  CalendarRange,
+  ClipboardList,
+  Dumbbell,
+  HeartPulse,
+  LayoutDashboard,
+  type LucideIcon,
+  Ruler,
+  Sparkles,
+  Sun,
+  UserRound,
+  Utensils,
+} from 'lucide-react'
 
 /** `also` lists the other pages that belong to the section (its sub-views): they light it up and swipe from it like the page itself. */
 export type Section = { to: string; label: string; icon: LucideIcon; also?: string[] }
@@ -27,7 +39,12 @@ export const SECTIONS: Section[] = [
 const section = (to: string): Section => SECTIONS.find((s) => s.to === to)!
 
 /** The tab bar of the phone: four sections, plus "Altro" for the rest (iOS shows five tabs at most). */
-export const TABS: Section[] = [section('/'), section('/piano'), section('/schede'), { ...section('/chiedi'), label: 'Claude' }]
+export const TABS: Section[] = [
+  section('/'),
+  section('/piano'),
+  section('/schede'),
+  { ...section('/chiedi'), label: 'Claude' },
+]
 export const MORE: Section[] = ['/panoramica', '/esercizi', '/corpo', '/cibo', '/infortuni', '/profilo'].map(section)
 
 /** The order a swipe walks through: the tabs first, then the sections behind "Altro". */
@@ -55,5 +72,7 @@ export function isInMore(pathname: string): boolean {
 
 /** True when the page is the section, one of its sub-views, or a detail page of either (a workout, an exercise). */
 export function isInSection(section: Section, pathname: string): boolean {
-  return [section.to, ...(section.also ?? [])].some((to) => pathname === to || (to !== '/' && pathname.startsWith(`${to}/`)))
+  return [section.to, ...(section.also ?? [])].some(
+    (to) => pathname === to || (to !== '/' && pathname.startsWith(`${to}/`)),
+  )
 }

@@ -5,19 +5,40 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ProfilePage } from './ProfilePage'
 
 const empty = {
-  goal: null, birthYear: null, sex: null, heightCm: null, trainingYears: null, daysPerWeek: null,
-  minutesPerSession: null, equipment: null, healthNotes: null, preferences: null,
+  goal: null,
+  birthYear: null,
+  sex: null,
+  heightCm: null,
+  trainingYears: null,
+  daysPerWeek: null,
+  minutesPerSession: null,
+  equipment: null,
+  healthNotes: null,
+  preferences: null,
 }
 
 afterEach(() => vi.unstubAllGlobals())
 
 describe('ProfilePage', () => {
   it('shows what is saved and sends numbers as numbers and blanks as null', async () => {
-    const fetch = vi.fn((path: string, init?: RequestInit) => Promise.resolve(new Response(
-      path === '/api/coach-notes' ? '[]' : init?.body ? String(init.body) : JSON.stringify({ ...empty, goal: 'forza' }))))
+    const fetch = vi.fn((path: string, init?: RequestInit) =>
+      Promise.resolve(
+        new Response(
+          path === '/api/coach-notes'
+            ? '[]'
+            : init?.body
+              ? String(init.body)
+              : JSON.stringify({ ...empty, goal: 'forza' }),
+        ),
+      ),
+    )
     vi.stubGlobal('fetch', fetch)
     const user = userEvent.setup()
-    render(<MemoryRouter><ProfilePage /></MemoryRouter>)
+    render(
+      <MemoryRouter>
+        <ProfilePage />
+      </MemoryRouter>,
+    )
 
     expect(await screen.findByLabelText('Obiettivo')).toHaveValue('forza')
     await user.type(screen.getByLabelText('Altezza (cm)'), '180')
@@ -31,14 +52,21 @@ describe('ProfilePage', () => {
 
   it('empties the form after deleting the profile', async () => {
     let saved: object = { ...empty, goal: 'forza' }
-    vi.stubGlobal('fetch', vi.fn((path: string, init?: RequestInit) => {
-      if (path === '/api/coach-notes') return Promise.resolve(new Response('[]'))
-      if (init?.method !== 'DELETE') return Promise.resolve(new Response(JSON.stringify(saved)))
-      saved = empty
-      return Promise.resolve(new Response(null, { status: 204 }))
-    }))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((path: string, init?: RequestInit) => {
+        if (path === '/api/coach-notes') return Promise.resolve(new Response('[]'))
+        if (init?.method !== 'DELETE') return Promise.resolve(new Response(JSON.stringify(saved)))
+        saved = empty
+        return Promise.resolve(new Response(null, { status: 204 }))
+      }),
+    )
     const user = userEvent.setup()
-    render(<MemoryRouter><ProfilePage /></MemoryRouter>)
+    render(
+      <MemoryRouter>
+        <ProfilePage />
+      </MemoryRouter>,
+    )
     expect(await screen.findByLabelText('Obiettivo')).toHaveValue('forza')
 
     await user.click(screen.getByRole('button', { name: 'Cancella il profilo' }))
@@ -50,17 +78,26 @@ describe('ProfilePage', () => {
   it('lists what the coach remembers and forgets it after asking', async () => {
     let notes = [{ id: 'n1', text: 'spalla delicata', createdAt: '2026-12-01T10:00:00Z' }]
     const fetch = vi.fn((path: string, init?: RequestInit) => {
-      if (init?.method === 'DELETE') { notes = []; return Promise.resolve(new Response(null, { status: 204 })) }
+      if (init?.method === 'DELETE') {
+        notes = []
+        return Promise.resolve(new Response(null, { status: 204 }))
+      }
       return Promise.resolve(new Response(JSON.stringify(path === '/api/coach-notes' ? notes : empty)))
     })
     vi.stubGlobal('fetch', fetch)
     const user = userEvent.setup()
-    render(<MemoryRouter><ProfilePage /></MemoryRouter>)
+    render(
+      <MemoryRouter>
+        <ProfilePage />
+      </MemoryRouter>,
+    )
 
     await user.click(await screen.findByRole('button', { name: 'Dimentica' }))
     await user.click(screen.getByRole('button', { name: 'Sì, dimentica' }))
 
     expect(await screen.findByText(/Ancora niente/)).toBeInTheDocument()
-    expect(fetch.mock.calls.some(([path, init]) => path === '/api/coach-notes/n1' && init?.method === 'DELETE')).toBe(true)
+    expect(fetch.mock.calls.some(([path, init]) => path === '/api/coach-notes/n1' && init?.method === 'DELETE')).toBe(
+      true,
+    )
   })
 })

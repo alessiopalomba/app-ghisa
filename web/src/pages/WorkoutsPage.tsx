@@ -1,6 +1,6 @@
-import { ProgressSwitch } from '../components/ProgressSwitch'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { ProgressSwitch } from '../components/ProgressSwitch'
 import { Chips, Empty, Loaded, PageTitle } from '../components/ui'
 import { formatDate, formatDuration, formatVolume } from '../lib/format'
 import type { WorkoutSummary } from '../lib/types'
@@ -16,30 +16,51 @@ export function WorkoutsPage() {
     <>
       <PageTitle title="Allenamenti" subtitle="Tutte le sedute, dalla più recente" />
       <ProgressSwitch />
-      <Loaded state={workouts}>
-        {(list) => <WorkoutList list={list} title={title} onTitle={setTitle} />}
-      </Loaded>
+      <Loaded state={workouts}>{(list) => <WorkoutList list={list} title={title} onTitle={setTitle} />}</Loaded>
     </>
   )
 }
 
-function WorkoutList({ list, title, onTitle }: { list: WorkoutSummary[]; title: string; onTitle: (value: string) => void }) {
+function WorkoutList({
+  list,
+  title,
+  onTitle,
+}: {
+  list: WorkoutSummary[]
+  title: string
+  onTitle: (value: string) => void
+}) {
   const titles = useMemo(() => [...new Set(list.map((w) => w.title ?? 'Senza nome'))], [list])
   const shown = list.filter((w) => title === ALL || (w.title ?? 'Senza nome') === title)
   if (list.length === 0) return <Empty>Nessun allenamento ancora.</Empty>
   return (
     <>
-      <Chips label="Filtra per scheda" value={title} onChange={onTitle}
-        options={[{ value: ALL, label: 'Tutti' }, ...titles.map((t) => ({ value: t, label: t }))]} />
+      <Chips
+        label="Filtra per scheda"
+        value={title}
+        onChange={onTitle}
+        options={[{ value: ALL, label: 'Tutti' }, ...titles.map((t) => ({ value: t, label: t }))]}
+      />
       <table className="table table-stats">
         <thead>
-          <tr><th>Data</th><th>Scheda</th><th>Durata</th><th>Esercizi</th><th>Serie</th><th className="num">Volume</th></tr>
+          <tr>
+            <th>Data</th>
+            <th>Scheda</th>
+            <th>Durata</th>
+            <th>Esercizi</th>
+            <th>Serie</th>
+            <th className="num">Volume</th>
+          </tr>
         </thead>
         <tbody>
           {shown.map((workout) => (
             <tr key={workout.id}>
               <td>{formatDate(workout.startTime)}</td>
-              <td><Link className="link" to={`/allenamenti/${workout.id}`}>{workout.title ?? 'Senza nome'}</Link></td>
+              <td>
+                <Link className="link" to={`/allenamenti/${workout.id}`}>
+                  {workout.title ?? 'Senza nome'}
+                </Link>
+              </td>
               <td>{formatDuration(workout.durationMinutes)}</td>
               <td>{workout.exercises}</td>
               <td>{workout.sets}</td>

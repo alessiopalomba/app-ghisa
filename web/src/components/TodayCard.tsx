@@ -1,19 +1,25 @@
-import { useIsAdmin } from './AuthGate'
 import { Play } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { Panel } from './ui'
+import { withOwn } from '../lib/ownRoutine'
 import { formatDay, KIND_LABEL, phaseBrief } from '../lib/plan'
 import { activeRoutines } from '../lib/routineFolders'
-import { withOwn } from '../lib/ownRoutine'
 import { followedPhase, leastRecent, nextRoutine, phaseProgress } from '../lib/today'
 import type { OwnRoutine, Plan, RoutineArchiveEntry, RoutineFolder, RoutinePlan, WorkoutSummary } from '../lib/types'
 import { NOT_FOUND, useApi } from '../lib/useApi'
+import { useIsAdmin } from './AuthGate'
+import { Panel } from './ui'
 
 function StartLink({ routine }: { routine: RoutinePlan }) {
-  return <Link className="btn" to={`/allenati/${routine.id}`}><Play size={16} aria-hidden="true" />Inizia {routine.title ?? 'la scheda'}</Link>
+  return (
+    <Link className="btn" to={`/allenati/${routine.id}`}>
+      <Play size={16} aria-hidden="true" />
+      Inizia {routine.title ?? 'la scheda'}
+    </Link>
+  )
 }
 
-const list = <T,>(state: { status: string; data?: T[] }): T[] => (state.status === 'ok' && Array.isArray(state.data) ? state.data : [])
+const list = <T,>(state: { status: string; data?: T[] }): T[] =>
+  state.status === 'ok' && Array.isArray(state.data) ? state.data : []
 
 /** Without a plan to follow: the routine done longest ago, ready to start. */
 function QuickStart() {
@@ -25,14 +31,24 @@ function QuickStart() {
   const admin = useIsAdmin()
   // Wait for all five, or the suggestion would change under the finger.
   if ([routines, folders, archive, workouts, own].some((s) => s.status === 'loading')) return null
-  const next = leastRecent(withOwn(activeRoutines(list(routines), list(folders), list(archive)), list(own)), list(workouts))
-  if (next) return <p><StartLink routine={next} /></p>
+  const next = leastRecent(
+    withOwn(activeRoutines(list(routines), list(folders), list(archive)), list(own)),
+    list(workouts),
+  )
+  if (next)
+    return (
+      <p>
+        <StartLink routine={next} />
+      </p>
+    )
   // Someone new, with no routine yet: the way in. Not when the list just could not be read.
   if (admin || own.status !== 'ok') return null
   return (
     <Panel title="La tua prima scheda">
       <p>Non hai ancora schede: creane una e da qui la avvii con un tocco.</p>
-      <Link className="btn" to="/schede/mie/nuova">Crea la prima scheda</Link>
+      <Link className="btn" to="/schede/mie/nuova">
+        Crea la prima scheda
+      </Link>
     </Panel>
   )
 }
@@ -49,7 +65,9 @@ export function TodayCard() {
     return (
       <Panel title="Il tuo piano">
         <p>Non hai un piano attivo. Con un piano Ghisa ti dice in che fase sei e cosa fare oggi.</p>
-        <Link className="btn btn-ghost" to="/piano">Crea il piano</Link>
+        <Link className="btn btn-ghost" to="/piano">
+          Crea il piano
+        </Link>
         <QuickStart />
       </Panel>
     )
@@ -64,7 +82,14 @@ export function TodayCard() {
   const done = workouts.status === 'ok' && Array.isArray(workouts.data) ? workouts.data : []
   // The phase links Hevy routines: an imported one is done with its own copy. Wait for the list, or "Inizia" would change under the finger.
   const mine = list(own)
-  const next = own.status === 'loading' ? null : nextRoutine({ ...phase, routineIds: phase.routineIds.map((id) => mine.find((r) => r.sourceHevyId === id)?.id ?? id) }, withOwn(known, mine), done)
+  const next =
+    own.status === 'loading'
+      ? null
+      : nextRoutine(
+          { ...phase, routineIds: phase.routineIds.map((id) => mine.find((r) => r.sourceHevyId === id)?.id ?? id) },
+          withOwn(known, mine),
+          done,
+        )
   const brief = phaseBrief(phase.name, phase.kind, phase.weeks, phase.notes)
   return (
     <Panel title={phase.name} actions={<span className="chip-static">{KIND_LABEL[phase.kind]}</span>}>
@@ -74,10 +99,20 @@ export function TodayCard() {
         <>
           <p className="mute">
             Settimana {progress.week} di {progress.weeks}
-            {phase.state === 'DUE' ? ' · le settimane previste sono finite'
-              : phase.daysLeft === 0 ? " · l'ultimo giorno è oggi" : ` · restano ${phase.daysLeft} giorni`}
+            {phase.state === 'DUE'
+              ? ' · le settimane previste sono finite'
+              : phase.daysLeft === 0
+                ? " · l'ultimo giorno è oggi"
+                : ` · restano ${phase.daysLeft} giorni`}
           </p>
-          <div className="progress" role="progressbar" aria-label="Avanzamento della fase" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.percent}>
+          <div
+            className="progress"
+            role="progressbar"
+            aria-label="Avanzamento della fase"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progress.percent}
+          >
             <div className="progress-fill" style={{ width: `${progress.percent}%` }} />
           </div>
         </>
@@ -85,15 +120,30 @@ export function TodayCard() {
       {phase.routineIds.length === 0 ? (
         <>
           <p>Questa fase non ha ancora schede.</p>
-          {admin && <Link className="btn" to={`/schede/programma?plan=${plan.data.id}&phase=${phase.id}`} state={{ brief }}>Crea le schede</Link>}
+          {admin && (
+            <Link className="btn" to={`/schede/programma?plan=${plan.data.id}&phase=${phase.id}`} state={{ brief }}>
+              Crea le schede
+            </Link>
+          )}
         </>
       ) : next ? (
         <>
-          <p>Prossima scheda: <Link className="link" to="/schede"><strong>{next.title ?? 'Senza nome'}</strong></Link></p>
+          <p>
+            Prossima scheda:{' '}
+            <Link className="link" to="/schede">
+              <strong>{next.title ?? 'Senza nome'}</strong>
+            </Link>
+          </p>
           <StartLink routine={next} />
         </>
       ) : own.status === 'loading' ? null : (
-        <p className="mute">Le schede della fase non sono ancora tra quelle sincronizzate: <Link className="link" to="/schede">apri Schede</Link>{admin && ' e sincronizza'}.</p>
+        <p className="mute">
+          Le schede della fase non sono ancora tra quelle sincronizzate:{' '}
+          <Link className="link" to="/schede">
+            apri Schede
+          </Link>
+          {admin && ' e sincronizza'}.
+        </p>
       )}
     </Panel>
   )

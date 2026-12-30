@@ -1,15 +1,15 @@
-import { Info, TrendingUp, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { Info, type LucideIcon, TrendingUp, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useIsAdmin } from '../components/AuthGate'
-import { Empty, Kpi, Loaded, PageTitle } from '../components/ui'
 import { PhaseDueBanner } from '../components/PhaseDueBanner'
 import { ResumeCard } from '../components/ResumeCard'
 import { TodayCard } from '../components/TodayCard'
+import { Empty, Kpi, Loaded, PageTitle } from '../components/ui'
 import { WeekStrip } from '../components/WeekStrip'
-import { CoachPanel } from './CoachPanel'
-import { formatDaysAgo, formatDateCompact } from '../lib/format'
+import { formatDateCompact, formatDaysAgo } from '../lib/format'
 import type { Signal, SignalLevel, Summary } from '../lib/types'
 import { useApi } from '../lib/useApi'
+import { CoachPanel } from './CoachPanel'
 
 const LEVEL_LABEL: Record<SignalLevel, string> = { WARN: 'Da guardare', INFO: 'Da sapere', GOOD: 'Va bene' }
 const LEVEL_ICON: Record<SignalLevel, LucideIcon> = { WARN: TriangleAlert, INFO: Info, GOOD: TrendingUp }
@@ -19,14 +19,28 @@ export function SignalCard({ signal }: { signal: Signal }) {
   return (
     <li className={`signal signal-${signal.level.toLowerCase()}`}>
       <div className="signal-head">
-        <span className="badge"><Icon size={18} aria-hidden="true" /></span>
+        <span className="badge">
+          <Icon size={18} aria-hidden="true" />
+        </span>
         <span className="signal-tag">{LEVEL_LABEL[signal.level]}</span>
       </div>
       <h3>{signal.title}</h3>
       <p>{signal.detail}</p>
-      {signal.templateId && <Link className="link" to={`/esercizi/${signal.templateId}`}>Apri l'esercizio</Link>}
-      {(signal.code.startsWith('PHASE_') || signal.code.startsWith('PLAN_')) && <Link className="link" to="/piano">Apri il piano</Link>}
-      {signal.code.startsWith('INJURY') && <Link className="link" to="/infortuni">Apri gli infortuni</Link>}
+      {signal.templateId && (
+        <Link className="link" to={`/esercizi/${signal.templateId}`}>
+          Apri l'esercizio
+        </Link>
+      )}
+      {(signal.code.startsWith('PHASE_') || signal.code.startsWith('PLAN_')) && (
+        <Link className="link" to="/piano">
+          Apri il piano
+        </Link>
+      )}
+      {signal.code.startsWith('INJURY') && (
+        <Link className="link" to="/infortuni">
+          Apri gli infortuni
+        </Link>
+      )}
     </li>
   )
 }
@@ -45,16 +59,24 @@ export function SummaryPage() {
         {(data) => (
           <>
             <div className="kpis">
-              <Kpi label="Ultimo allenamento" value={data.lastWorkoutOn ? formatDateCompact(data.lastWorkoutOn) : '–'}
-                hint={data.daysSinceLastWorkout == null ? undefined : formatDaysAgo(data.daysSinceLastWorkout)} />
-              <Kpi label="Da guardare" value={String(data.signals.filter((s) => s.level === 'WARN').length)}
-                hint={`su ${data.signals.length} segnalazioni`} />
+              <Kpi
+                label="Ultimo allenamento"
+                value={data.lastWorkoutOn ? formatDateCompact(data.lastWorkoutOn) : '–'}
+                hint={data.daysSinceLastWorkout == null ? undefined : formatDaysAgo(data.daysSinceLastWorkout)}
+              />
+              <Kpi
+                label="Da guardare"
+                value={String(data.signals.filter((s) => s.level === 'WARN').length)}
+                hint={`su ${data.signals.length} segnalazioni`}
+              />
             </div>
             {data.signals.length === 0 ? (
               <Empty>Nessuna segnalazione: con i dati che ho non c'è niente da correggere.</Empty>
             ) : (
               <ul className="signals">
-                {data.signals.map((signal) => <SignalCard key={`${signal.code}-${signal.title}`} signal={signal} />)}
+                {data.signals.map((signal) => (
+                  <SignalCard key={`${signal.code}-${signal.title}`} signal={signal} />
+                ))}
               </ul>
             )}
             {admin && <CoachPanel />}

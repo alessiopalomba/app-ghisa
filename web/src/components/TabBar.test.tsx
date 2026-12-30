@@ -3,7 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { TabBar } from './TabBar'
 
-const renderAt = (path: string) => render(<MemoryRouter initialEntries={[path]}><TabBar /></MemoryRouter>)
+const renderAt = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <TabBar />
+    </MemoryRouter>,
+  )
 
 describe('TabBar', () => {
   it('shows four tabs and Altro, with the current one marked', () => {

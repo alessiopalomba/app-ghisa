@@ -7,7 +7,11 @@ export function PageTitle({ title, subtitle }: { title: ReactNode; subtitle?: st
   const Icon = sectionOf(useLocation().pathname)?.icon
   return (
     <header className="page-title">
-      {Icon && <span className="title-icon" aria-hidden="true"><Icon size={26} /></span>}
+      {Icon && (
+        <span className="title-icon" aria-hidden="true">
+          <Icon size={26} />
+        </span>
+      )}
       <h1>{title}</h1>
       {subtitle && <p>{subtitle}</p>}
     </header>
@@ -38,10 +42,18 @@ export function Panel({ title, children, actions }: { title?: ReactNode; childre
   )
 }
 
-export interface ChipOption<T extends string> { value: T; label: string }
+export interface ChipOption<T extends string> {
+  value: T
+  label: string
+}
 
 /** A row of pill buttons, one of them active: the filter chips. */
-export function Chips<T extends string>({ options, value, onChange, label }: {
+export function Chips<T extends string>({
+  options,
+  value,
+  onChange,
+  label,
+}: {
   options: ChipOption<T>[]
   value: T
   onChange: (value: T) => void
@@ -50,8 +62,13 @@ export function Chips<T extends string>({ options, value, onChange, label }: {
   return (
     <div className="chips" role="group" aria-label={label}>
       {options.map((option) => (
-        <button key={option.value} type="button" className="chip" aria-pressed={option.value === value}
-          onClick={() => onChange(option.value)}>
+        <button
+          key={option.value}
+          type="button"
+          className="chip"
+          aria-pressed={option.value === value}
+          onClick={() => onChange(option.value)}
+        >
           {option.label}
         </button>
       ))}
@@ -65,12 +82,18 @@ export function Loaded<T>({ state, children }: { state: ApiState<T>; children: (
     return (
       <div className="skeleton" role="status" aria-busy="true">
         <span className="sr-only">Caricamento…</span>
-        <div className="skeleton-line skeleton-wide" /><div className="skeleton-line" /><div className="skeleton-line skeleton-short" />
+        <div className="skeleton-line skeleton-wide" />
+        <div className="skeleton-line" />
+        <div className="skeleton-line skeleton-short" />
       </div>
     )
   }
   if (state.status === 'error') {
-    return <p className="state state-error" role="alert">{state.message}</p>
+    return (
+      <p className="state state-error" role="alert">
+        {state.message}
+      </p>
+    )
   }
   return <>{children(state.data)}</>
 }

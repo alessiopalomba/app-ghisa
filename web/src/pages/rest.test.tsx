@@ -4,31 +4,64 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../App'
 import { RestTimer } from '../components/RestTimer'
-import { startWorkout, changeSet } from '../lib/workout'
+import { changeSet, startWorkout } from '../lib/workout'
 import { readActive, saveActive } from '../lib/workoutStore'
 
-const set = { type: 'normal', weightKg: 40, reps: 8, repRangeStart: null, repRangeEnd: null, distanceMeters: null, durationSeconds: null, customMetric: null }
-const exercise = (templateId: string, title: string, restSeconds: number | null) => ({ templateId, title, supersetId: null, restSeconds, notes: [], sets: [set] })
+const set = {
+  type: 'normal',
+  weightKg: 40,
+  reps: 8,
+  repRangeStart: null,
+  repRangeEnd: null,
+  distanceMeters: null,
+  durationSeconds: null,
+  customMetric: null,
+}
+const exercise = (templateId: string, title: string, restSeconds: number | null) => ({
+  templateId,
+  title,
+  supersetId: null,
+  restSeconds,
+  notes: [],
+  sets: [set],
+})
 const routine = { id: 'r-1', title: 'Spinta', updatedAt: '', exercises: [exercise('T1', 'Bench Press', 120)] }
 const answers: Record<string, unknown> = {
   '/api/me': { login: false, email: null, name: null, role: null },
   '/api/routines/r-1': routine,
-  '/api/exercise-templates': [{ id: 'T1', title: 'Bench Press', type: 'weight_reps' }, { id: 'T2', title: 'Pull Up', type: 'reps_only' }],
+  '/api/exercise-templates': [
+    { id: 'T1', title: 'Bench Press', type: 'weight_reps' },
+    { id: 'T2', title: 'Pull Up', type: 'reps_only' },
+  ],
   '/api/last-sets': [],
 }
 
 function open() {
-  const fake = vi.fn((url: string, _init?: RequestInit) => Promise.resolve(new Response(JSON.stringify(answers[url] ?? []), { status: 200 })))
+  const fake = vi.fn((url: string, _init?: RequestInit) =>
+    Promise.resolve(new Response(JSON.stringify(answers[url] ?? []), { status: 200 })),
+  )
   vi.stubGlobal('fetch', fake)
-  render(<MemoryRouter initialEntries={['/allenati/r-1']}><App /></MemoryRouter>)
+  render(
+    <MemoryRouter initialEntries={['/allenati/r-1']}>
+      <App />
+    </MemoryRouter>,
+  )
   return fake
 }
 
-afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+})
 
 describe('rest', () => {
   it('lasts as the routine says, 90 seconds when it says nothing, and stops on untick', () => {
-    const workout = startWorkout({ ...routine, exercises: [exercise('T1', 'a', 120), exercise('T2', 'b', null)] }, [], [], 'id')
+    const workout = startWorkout(
+      { ...routine, exercises: [exercise('T1', 'a', 120), exercise('T2', 'b', null)] },
+      [],
+      [],
+      'id',
+    )
     const at = '2026-12-29T18:00:00.000Z'
     expect(changeSet(workout, 0, 0, { completedAt: at }).restUntil).toBe(Date.parse(at) + 120_000)
     const second = changeSet(workout, 1, 0, { completedAt: at })
@@ -42,11 +75,18 @@ describe('rest', () => {
     const until = Date.now() + 100_000
     render(<RestTimer until={until} onChange={change} />)
     expect(screen.getByRole('timer')).toHaveTextContent('1:40')
-    act(() => { vi.setSystemTime(Date.now() + 70_000); vi.advanceTimersByTime(250) })
+    act(() => {
+      vi.setSystemTime(Date.now() + 70_000)
+      vi.advanceTimersByTime(250)
+    })
     expect(screen.getByRole('timer')).toHaveTextContent('0:30')
-    act(() => { screen.getByRole('button', { name: 'Recupero: 15 secondi in meno' }).click() })
+    act(() => {
+      screen.getByRole('button', { name: 'Recupero: 15 secondi in meno' }).click()
+    })
     expect(change).toHaveBeenCalledWith(until - 15_000)
-    act(() => { vi.advanceTimersByTime(40_000) })
+    act(() => {
+      vi.advanceTimersByTime(40_000)
+    })
     expect(screen.getByRole('timer')).toHaveTextContent('Vai!')
     expect(screen.getByText('A schermo bloccato non avvisa.')).toBeInTheDocument()
   })
@@ -74,15 +114,36 @@ describe('changes to this workout only', () => {
   })
 
   it('gives a key to the exercises of a workout saved without', async () => {
-    const workout = startWorkout({ ...routine, exercises: [exercise('T1', 'a', 1), exercise('T2', 'b', 1)] }, [], [], 'id')
-    saveActive({ ...workout, edited: true, exercises: workout.exercises.map(({ key: _, ...rest }, i) => ({ ...rest, sets: [{ ...rest.sets[0], weightKg: 10 + i }] })) as never })
-    render(<MemoryRouter initialEntries={['/allenati/r-1']}><App /></MemoryRouter>)
+    const workout = startWorkout(
+      { ...routine, exercises: [exercise('T1', 'a', 1), exercise('T2', 'b', 1)] },
+      [],
+      [],
+      'id',
+    )
+    saveActive({
+      ...workout,
+      edited: true,
+      exercises: workout.exercises.map(({ key: _, ...rest }, i) => ({
+        ...rest,
+        sets: [{ ...rest.sets[0], weightKg: 10 + i }],
+      })) as never,
+    })
+    render(
+      <MemoryRouter initialEntries={['/allenati/r-1']}>
+        <App />
+      </MemoryRouter>,
+    )
     await userEvent.click((await screen.findAllByRole('button', { name: 'Togli' }))[0])
     expect(screen.getByRole('textbox', { name: 'Serie 1: peso (kg)' })).toHaveValue('11')
   })
 
   it('keeps the rest running when an older set is unticked', () => {
-    const workout = startWorkout({ ...routine, exercises: [exercise('T1', 'a', 120), exercise('T2', 'b', 60)] }, [], [], 'id')
+    const workout = startWorkout(
+      { ...routine, exercises: [exercise('T1', 'a', 120), exercise('T2', 'b', 60)] },
+      [],
+      [],
+      'id',
+    )
     const first = changeSet(workout, 0, 0, { completedAt: '2026-12-29T18:00:00.000Z' })
     const second = changeSet(first, 1, 0, { completedAt: '2026-12-29T18:03:00.000Z' })
     expect(changeSet(second, 0, 0, { completedAt: null }).restUntil).toBe(second.restUntil)
