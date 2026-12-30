@@ -2389,7 +2389,9 @@ html:has(.sheet-backdrop) body {
 .set-line select.input {
   padding: 0 14px 0 8px;
   font-size: 15px;
-  background-position: calc(100% - 10px) 50%, calc(100% - 5px) 50%;
+  background-position:
+    calc(100% - 10px) 50%,
+    calc(100% - 5px) 50%;
   text-overflow: ellipsis;
 }
 .set-values {
