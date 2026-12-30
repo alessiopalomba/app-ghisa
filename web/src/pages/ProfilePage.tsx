@@ -3,9 +3,12 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LogoutButton, useIsAdmin } from '../components/AuthGate'
 import { ConfirmAction } from '../components/ConfirmAction'
+import { DayTimes } from '../components/DayTimes'
 import { DeleteAccount } from '../components/DeleteAccount'
 import { HevyActions } from '../components/HevyActions'
+import { ResetData } from '../components/ResetData'
 import { ReadView, reveal, SaveBar, SaveStatus, StaleDraft } from '../components/Save'
+import { SetupCard } from '../components/Setup'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
@@ -51,13 +54,13 @@ const snapshot = (form: Record<string, string>) =>
   JSON.stringify(['sex', ...TEXTS.map((t) => t.key), ...NUMBERS.map((n) => n.key)].map((key) => form[key] ?? ''))
 
 /** The saved profile as text; «Modifica» turns it into the form, saving or «Annulla» turns it back. */
-function ProfileSection({ initial }: { initial: Profile }) {
+export function ProfileSection({ initial, open = false }: { initial: Profile; open?: boolean }) {
   // What this page saved wins over `initial` until the reload brings it.
   const [sent, setSent] = useState<Profile | null>(null)
   const current = sent ?? initial
   // What is typed stays on the phone, with the data it started from, until saved or cancelled.
   const [draft, setDraft, clear] = useDraft<{ form: Record<string, string>; base: string } | null>('profile', null)
-  const [editing, setEditing] = useState(() => hasDraft('profile'))
+  const [editing, setEditing] = useState(() => open || hasDraft('profile'))
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [done, setDone] = useState(false)
@@ -117,7 +120,7 @@ function ProfileSection({ initial }: { initial: Profile }) {
   }
 
   return (
-    <form className="form reveal" ref={reveal} onSubmit={submit}>
+    <form className="form reveal" ref={open ? undefined : reveal} onSubmit={submit}>
       {stale && <StaleDraft onDrop={() => clear()} onKeep={() => setDraft({ form, base })} />}
       <div className="food-values">
         {NUMBERS.map(({ key, label, min, max }) => (
@@ -181,7 +184,7 @@ export function ProfilePage() {
         title="Profilo"
         subtitle={admin ? 'Quello che il coach deve sempre sapere di te' : 'Le tue informazioni e il tuo account'}
       />
-      {/* «Completa il profilo» (the guided setup) goes here. */}
+      <SetupCard />
       <Panel title="I tuoi dati">
         <div className="stack">
           <p className="mute fineprint">
@@ -204,6 +207,9 @@ export function ProfilePage() {
             confirm="Sì, elimina"
           />
         </div>
+      </Panel>
+      <Panel title="Orari di sveglia e pasti">
+        <DayTimes />
       </Panel>
       {admin && <CoachNotes />}
       <Panel title="Infortuni">
@@ -232,6 +238,7 @@ export function ProfilePage() {
           <DeleteAccount />
         </div>
       </Panel>
+      <ResetData />
     </>
   )
 }

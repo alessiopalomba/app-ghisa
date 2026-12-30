@@ -353,7 +353,7 @@ export function SupplementsPage() {
       <Panel title="Aggiungi">
         <SupplementForm catalog={catalog} />
       </Panel>
-      <Panel title="Catalogo">
+      <Panel title="Catalogo" className="setup-hide">
         <Loaded state={catalogState}>
           {(entries) =>
             entries.map((c) => (

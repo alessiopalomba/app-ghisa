@@ -345,7 +345,7 @@ function FirstUse({ hasRoutines, onStart }: { hasRoutines: boolean; onStart: () 
           <Plus size={16} aria-hidden="true" />
           Aggiungi il primo allenamento
         </button>
-        <ol className="week-steps">
+        <ol className="week-steps setup-hide">
           <li>
             <Link className="link" to="/schede">
               Le schede
@@ -544,7 +544,7 @@ export function WeekPage() {
           )
         }
       </Loaded>
-      <div className="panel-actions">
+      <div className="panel-actions setup-hide">
         <Link className="btn btn-ghost" to="/mattino">
           <Sunrise size={16} aria-hidden="true" />
           Routine del mattino

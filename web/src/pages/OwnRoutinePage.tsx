@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useIsAdmin } from '../components/AuthGate'
 import { ErrorState, Loaded, PageTitle } from '../components/ui'
 import { dropDraft } from '../lib/nutrition'
@@ -15,6 +15,8 @@ import { RoutineEditor } from './RoutineEditor'
 export function OwnRoutinePage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
+  // Where one came from to make it: the guided setup asks to come back.
+  const back = (useLocation().state as { back?: string } | null)?.back ?? '/schede'
   const [newId] = useState(() => crypto.randomUUID())
   const [reload, setReload] = useState(0)
   const [fetched, setFetched] = useState<{ all: OwnRoutine[]; version: number } | null>(null)
@@ -91,7 +93,7 @@ export function OwnRoutinePage() {
                   discard.current = true
                   setReload((n) => n + 1)
                 }}
-                onSaved={(routine) => navigate('/schede', { state: { saved: `Scheda «${routine.title}» salvata.` } })}
+                onSaved={(routine) => navigate(back, { state: { saved: `Scheda «${routine.title}» salvata.` } })}
               />
             )
           }

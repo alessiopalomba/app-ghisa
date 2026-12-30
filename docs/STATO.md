@@ -1,6 +1,6 @@
 # Stato del progetto app-ghisa
 
-Ultimo aggiornamento: 2026-12-30 (#169 unita e installata; navigazione della #167 sul ramo, non unita).
+Ultimo aggiornamento: 2026-12-30 (#169 e #170 unite e installate; fetta 3 della #167 sul ramo, non unita).
 Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo stato attuale e fatti verificati; le ipotesi sono marcate. La storia è in `stato-storico.md`.
 
 ## Fatto (su `main`)
@@ -35,10 +35,12 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 ## In corso
 - **2026-12-30, programma settimanale (issue #167, ADR 0033, V19)**, PR #169 **unita e installata** (V18 → V19, copia del database fatta, health UP): pagina `/piano/settimana`, routine del mattino, corsa a mano, recupero delle schede saltate, calendario e contesto del coach. Non provato su iPhone.
 - **Issue #167, fetta 1 (con #164)**, PR #168 unita e installata il 2026-12-30: «Modifica» sui dati salvati, stati di salvataggio, avviso sui moduli non salvati, bozze sul telefono. Non provato su iPhone vero.
-- **Issue #167, navigazione**, ramo `claude/167-navigation-v2`, non unito né pubblicato: cinque voci uguali per tutti (Oggi, Allenamento, Cibo, Progressi, Profilo), viste e «Indietro» nelle sezioni, nuovo «Oggi», «Chiedi» nell'intestazione (solo admin), Hevy, tema, uscita e privacy in Profilo; coda della mattina separata per account. Lint, test e build del web verdi; non provato su iPhone.
+- **Issue #167, navigazione**, PR #170 **unita e installata** il 2026-12-30 (copia del database fatta, health UP): cinque voci uguali per tutti, nuovo «Oggi», «Chiedi» nell'intestazione (solo admin). Non provata su iPhone vero.
+- **Issue #167, fetta 3 (ADR 0034, V20)**, ramo `claude/167-guided-setup`, non unita né pubblicata: procedura guidata in 7 passi (`/guida`), orari di sveglia e pasti (anche al coach), «Ricomincia da zero» con esportazione completa. `mvn verify`, lint, test e build del web verdi; giro in WebKit a 390 e 320 px sull'ambiente di prova (senza scorrimento orizzontale). Non provata su iPhone vero (foglio di condivisione compreso), con il login acceso nel browser né con il coach dal vivo.
+- **Da chiedere al proprietario:** spostare una sola seduta per una sola settimana. Restano le fette 4 (dati collegati) e 5 (coach ai pasti).
 - **Adeguamento al template (issue #159, ADR 0032), unito e installato il 2026-12-30:** un solo repository (#160), registrazione aperta con tetti e cancellazione dell'account (#162), controlli del template (#163), revisione grafica (#165). CI verde; revisione finale senza «blocca».
 - **Ghisa in uso aggiornato** il 2026-12-30: copia cifrata del database fatta, immagini precedenti salvate come `:precedente`, `/actuator/health` UP, `/` e `/privacy` 200, `/api/me` senza accesso 401. Non provato: accesso con un vero account Google, iPhone, ritorno all'immagine precedente.
-- **Prima di far entrare altre persone:** in `/privacy` mancano titolare e contatto, consenso per i dati sulla salute, tempi di conservazione, esportazione completa; gli utenti nuovi vedono i nomi del catalogo preso da Hevy (termini da verificare).
+- **Prima di far entrare altre persone:** in `/privacy` mancano titolare e contatto, consenso per i dati sulla salute, tempi di conservazione (l’esportazione completa arriva con la fetta 3 della #167); gli utenti nuovi vedono i nomi del catalogo preso da Hevy (termini da verificare).
 - Minori aperti: app-ghisa#151 (integratori), app-ghisa-ui#77 (modifica allenamento, moduli infortunio e piano).
 - Sonar: 1 segnalazione aperta precedente (`NoteProposal.java`, S8786, regex lenta). L'interfaccia non ha un progetto Sonar.
 

@@ -2,6 +2,7 @@ import { useIsAdmin } from '../components/AuthGate'
 import { FoodRow } from '../components/FoodRow'
 import { PhaseDueBanner } from '../components/PhaseDueBanner'
 import { ResumeCard } from '../components/ResumeCard'
+import { SetupRow } from '../components/Setup'
 import { TopSignal } from '../components/Signals'
 import { TodayPlan } from '../components/TodayPlan'
 import { PageTitle } from '../components/ui'
@@ -15,6 +16,7 @@ export function SummaryPage() {
     <>
       <PageTitle title="Oggi" subtitle={date.charAt(0).toUpperCase() + date.slice(1)} />
       <ResumeCard />
+      <SetupRow />
       {admin && <PhaseDueBanner />}
       <TodayPlan />
       <FoodRow />

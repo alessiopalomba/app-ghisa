@@ -237,7 +237,7 @@ export function NutritionGoalPage() {
                 <>
                   <p>Per calcolarli manca: {missing.map((key) => MISSING[key] ?? key).join(', ')}.</p>
                   {missing.some((key) => IN_PROFILE.includes(key)) && (
-                    <Link className="btn btn-ghost" to="/profilo">
+                    <Link className="btn btn-ghost setup-hide" to="/profilo">
                       Completa il Profilo
                     </Link>
                   )}

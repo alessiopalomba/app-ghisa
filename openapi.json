@@ -272,6 +272,26 @@
         "required" : [ "id", "title", "updatedAt" ],
         "type" : "object"
       },
+      "DayTimesDto" : {
+        "properties" : {
+          "meals" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MealTimeDto"
+            },
+            "type" : "array"
+          },
+          "wakeTime" : {
+            "anyOf" : [ {
+              "format" : "time-local",
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "meals", "wakeTime" ],
+        "type" : "object"
+      },
       "ExerciseDetailDto" : {
         "properties" : {
           "history" : {
@@ -777,6 +797,19 @@
           }
         },
         "required" : [ "carbs", "fat", "grams", "kcal", "name", "protein" ],
+        "type" : "object"
+      },
+      "MealTimeDto" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "time" : {
+            "format" : "time-local",
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "time" ],
         "type" : "object"
       },
       "MessageDto" : {
@@ -1497,6 +1530,15 @@
           }
         },
         "required" : [ "daysPerWeek", "goal", "request" ],
+        "type" : "object"
+      },
+      "ResetDto" : {
+        "properties" : {
+          "confirm" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "confirm" ],
         "type" : "object"
       },
       "RoutineArchiveDto" : {
@@ -2618,6 +2660,45 @@
         "tags" : [ "account-controller" ]
       }
     },
+    "/api/account/export" : {
+      "get" : {
+        "operationId" : "export_4",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "account-controller" ]
+      }
+    },
+    "/api/account/reset" : {
+      "post" : {
+        "operationId" : "reset",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ResetDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "account-controller" ]
+      }
+    },
     "/api/chat" : {
       "post" : {
         "operationId" : "chat",
@@ -2789,6 +2870,51 @@
           }
         },
         "tags" : [ "conversation-controller" ]
+      }
+    },
+    "/api/day-times" : {
+      "get" : {
+        "operationId" : "get_3",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DayTimesDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "day-time-controller" ]
+      },
+      "put" : {
+        "operationId" : "save_4",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "format" : "byte",
+                "type" : "string"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DayTimesDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "day-time-controller" ]
       }
     },
     "/api/exercise-templates" : {

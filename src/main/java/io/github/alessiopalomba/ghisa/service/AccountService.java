@@ -8,11 +8,18 @@ import io.github.alessiopalomba.ghisa.repository.UserDataRepository;
 import io.github.alessiopalomba.ghisa.security.CurrentUser;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Deletes the account of who is asking, with everything they own (ADR 0021, addendum). */
+/**
+ * The account of who is asking: deleting it with everything it owns (ADR 0021, addendum), starting over while keeping it,
+ * and downloading all its data (ADR 0034).
+ */
 @Service
 public class AccountService {
+
+    /** What must be typed to start over. */
+    static final String CONFIRM_RESET = "CANCELLA";
 
     private final AppUserRepository users;
     private final UserDataRepository data;
@@ -25,6 +32,21 @@ public class AccountService {
         this.data = data;
         this.currentUser = currentUser;
         this.properties = properties;
+    }
+
+    /** All the data goes, account and sign-in stay; the administrator too. Hevy is not touched. */
+    @Transactional
+    public void reset(String confirm) {
+        if (!CONFIRM_RESET.equals(confirm)) {
+            throw new InvalidRequestException("Per confermare scrivi " + CONFIRM_RESET);
+        }
+        data.deleteDataOf(currentUser.id());
+    }
+
+    /** One snapshot of everything, not rows of different moments. */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public String export() {
+        return data.exportOf(currentUser.id());
     }
 
     @Transactional
