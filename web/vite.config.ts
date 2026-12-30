@@ -17,6 +17,17 @@ export default defineConfig(({ mode }) => {
       allowedHosts: uiHost ? [uiHost] : [],
       proxy: { '/api': env.GHISA_API_URL || 'http://127.0.0.1:8080' }, // GHISA_API_URL: another backend, for tries
     },
-    test: { globals: true, environment: 'jsdom', setupFiles: ['./src/setupTests.ts'], css: false },
+    test: {
+      globals: true,
+      environment: 'jsdom',
+      setupFiles: ['./src/setupTests.ts'],
+      css: false,
+      coverage: {
+        include: ['src/**/*.{ts,tsx}'],
+        exclude: ['src/main.tsx', 'src/**/*.d.ts', 'src/**/*.test.{ts,tsx}'],
+        // Lines as in template-app; branches were at 84.5% on 2026-12-30: raise it to 85 when tests get there.
+        thresholds: { lines: 90, branches: 84 },
+      },
+    },
   }
 })
