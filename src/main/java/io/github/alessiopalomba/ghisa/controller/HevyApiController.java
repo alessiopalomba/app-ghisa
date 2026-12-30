@@ -69,12 +69,14 @@ public class HevyApiController {
 
     /** Every routine folder of the user, all pages. */
     public List<HevyResourceDto> fetchAllRoutineFolders() {
-        return pageWalker.fetchAll(HEVY_ROUTINE_FOLDERS_PATH, Map.of(), HEVY_PAGE_SIZE, responseMapper::routineFoldersPage);
+        return pageWalker.fetchAll(
+                HEVY_ROUTINE_FOLDERS_PATH, Map.of(), HEVY_PAGE_SIZE, responseMapper::routineFoldersPage);
     }
 
     /** Creates a routine folder and returns it. Sent once, like a routine creation. */
     public HevyResourceDto createRoutineFolder(String body) {
-        return responseMapper.routineFolder(HEVY_ROUTINE_FOLDERS_PATH, httpClient.post(HEVY_ROUTINE_FOLDERS_PATH, body));
+        return responseMapper.routineFolder(
+                HEVY_ROUTINE_FOLDERS_PATH, httpClient.post(HEVY_ROUTINE_FOLDERS_PATH, body));
     }
 
     public String routineFolderBody(String title) {
@@ -107,13 +109,16 @@ public class HevyApiController {
 
     /** Every body measurement of the user, all pages. */
     public List<HevyResourceDto> fetchAllBodyMeasurements() {
-        return pageWalker.fetchAll(HEVY_BODY_MEASUREMENTS_PATH, Map.of(), HEVY_PAGE_SIZE,
-                responseMapper::bodyMeasurementsPage);
+        return pageWalker.fetchAll(
+                HEVY_BODY_MEASUREMENTS_PATH, Map.of(), HEVY_PAGE_SIZE, responseMapper::bodyMeasurementsPage);
     }
 
     /** Every exercise template available to the user (Hevy's own and the custom ones), all pages. */
     public List<HevyResourceDto> fetchAllExerciseTemplates() {
-        return pageWalker.fetchAll(HEVY_EXERCISE_TEMPLATES_PATH, Map.of(), HEVY_TEMPLATES_PAGE_SIZE,
+        return pageWalker.fetchAll(
+                HEVY_EXERCISE_TEMPLATES_PATH,
+                Map.of(),
+                HEVY_TEMPLATES_PAGE_SIZE,
                 responseMapper::exerciseTemplatesPage);
     }
 
@@ -122,7 +127,10 @@ public class HevyApiController {
      * them (documented as newest first).
      */
     public List<HevyWorkoutEventDto> fetchWorkoutEventsSince(Instant since) {
-        return pageWalker.fetchAll(HEVY_WORKOUT_EVENTS_PATH, Map.of("since", since.toString()), HEVY_PAGE_SIZE,
+        return pageWalker.fetchAll(
+                HEVY_WORKOUT_EVENTS_PATH,
+                Map.of("since", since.toString()),
+                HEVY_PAGE_SIZE,
                 responseMapper::workoutEventsPage);
     }
 }

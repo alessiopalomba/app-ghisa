@@ -9,9 +9,9 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import io.github.alessiopalomba.ghisa.TestcontainersConfiguration;
+import io.github.alessiopalomba.ghisa.config.GhisaProperties;
 import io.github.alessiopalomba.ghisa.config.HevyApiConfiguration;
 import io.github.alessiopalomba.ghisa.config.HevyApiProperties;
-import io.github.alessiopalomba.ghisa.config.GhisaProperties;
 import io.github.alessiopalomba.ghisa.exception.HevyApiException;
 import io.github.alessiopalomba.ghisa.model.HevyResourceKind;
 import io.github.alessiopalomba.ghisa.model.dto.HevyResourceDto;
@@ -81,10 +81,14 @@ class HevySyncIntegrationTests {
         sync.synchronize();
 
         server.verify();
-        assertThat(jdbc.sql("SELECT hevy_workout_id FROM hevy_workout_raw ORDER BY 1").query(String.class).list())
+        assertThat(jdbc.sql("SELECT hevy_workout_id FROM hevy_workout_raw ORDER BY 1")
+                        .query(String.class)
+                        .list())
                 .containsExactly("w-0001", "w-0002");
         assertThat(jdbc.sql("SELECT payload ->> 'title' FROM hevy_workout_raw WHERE hevy_workout_id = 'w-0001'")
-                .query(String.class).single()).isEqualTo("Invented push day");
+                        .query(String.class)
+                        .single())
+                .isEqualTo("Invented push day");
         assertThat(lastSyncStart()).contains(FIRST_SYNC);
     }
 
@@ -106,7 +110,10 @@ class HevySyncIntegrationTests {
         assertThat(deletedAt("w-0002")).isEmpty();
         assertThat(deletedAt("w-0001")).contains(Instant.parse("2026-10-02T12:00:00Z"));
         assertThat(jdbc.sql("SELECT count(*) FROM hevy_workout_raw WHERE hevy_workout_id = 'w-0000'")
-                .query(Long.class).single()).as("deletion of a workout never stored").isZero();
+                        .query(Long.class)
+                        .single())
+                .as("deletion of a workout never stored")
+                .isZero();
         assertThat(lastSyncStart()).contains(SECOND_SYNC);
     }
 
@@ -158,7 +165,9 @@ class HevySyncIntegrationTests {
         sync.synchronize();
 
         assertThat(jdbc.sql("SELECT payload ->> 'title' FROM hevy_workout_raw WHERE hevy_workout_id = 'w-1'")
-                .query(String.class).single()).isEqualTo("new");
+                        .query(String.class)
+                        .single())
+                .isEqualTo("new");
     }
 
     @Test
@@ -193,18 +202,34 @@ class HevySyncIntegrationTests {
         server.verify();
         assertThat(resourceIds("ROUTINE")).containsExactly("r-0001");
         assertThat(resourceIds("ROUTINE_FOLDER")).containsExactly("11", "12");
-        assertThat(jdbc.sql("SELECT payload ->> 'title' FROM hevy_resource_raw WHERE kind = 'ROUTINE_FOLDER' AND hevy_id = '11'")
-                .query(String.class).single()).isEqualTo("Invented block");
-        assertThat(jdbc.sql("SELECT count(*) FROM hevy_resource_raw WHERE kind = 'ROUTINE_FOLDER' AND hevy_updated_at IS NULL")
-                .query(Long.class).single()).as("Hevy gives no update time for one of them").isEqualTo(1);
+        assertThat(jdbc.sql(
+                                "SELECT payload ->> 'title' FROM hevy_resource_raw WHERE kind = 'ROUTINE_FOLDER' AND hevy_id = '11'")
+                        .query(String.class)
+                        .single())
+                .isEqualTo("Invented block");
+        assertThat(jdbc.sql(
+                                "SELECT count(*) FROM hevy_resource_raw WHERE kind = 'ROUTINE_FOLDER' AND hevy_updated_at IS NULL")
+                        .query(Long.class)
+                        .single())
+                .as("Hevy gives no update time for one of them")
+                .isEqualTo(1);
         assertThat(resourceIds("BODY_MEASUREMENT")).containsExactly("2026-10-03", "2026-10-10");
         assertThat(resourceIds("EXERCISE_TEMPLATE")).containsExactly("tmpl-bench", "tmpl-squat");
-        assertThat(jdbc.sql("SELECT payload -> 'exercises' -> 0 ->> 'rest_seconds' FROM hevy_resource_raw WHERE kind = 'ROUTINE'")
-                .query(String.class).single()).isEqualTo("150");
+        assertThat(jdbc.sql(
+                                "SELECT payload -> 'exercises' -> 0 ->> 'rest_seconds' FROM hevy_resource_raw WHERE kind = 'ROUTINE'")
+                        .query(String.class)
+                        .single())
+                .isEqualTo("150");
         assertThat(jdbc.sql("SELECT hevy_updated_at FROM hevy_resource_raw WHERE kind = 'ROUTINE'")
-                .query(OffsetDateTime.class).single().toInstant()).isEqualTo(Instant.parse("2026-10-05T08:00:00Z"));
-        assertThat(jdbc.sql("SELECT count(*) FROM hevy_resource_raw WHERE kind NOT IN ('ROUTINE', 'ROUTINE_FOLDER') AND hevy_updated_at IS NOT NULL")
-                .query(Long.class).single()).isZero();
+                        .query(OffsetDateTime.class)
+                        .single()
+                        .toInstant())
+                .isEqualTo(Instant.parse("2026-10-05T08:00:00Z"));
+        assertThat(jdbc.sql(
+                                "SELECT count(*) FROM hevy_resource_raw WHERE kind NOT IN ('ROUTINE', 'ROUTINE_FOLDER') AND hevy_updated_at IS NOT NULL")
+                        .query(Long.class)
+                        .single())
+                .isZero();
     }
 
     @Test
@@ -230,11 +255,19 @@ class HevySyncIntegrationTests {
         server.verify();
         // The service stamps with the application clock (the real one here), not with the controller's test clock.
         assertThat(jdbc.sql("SELECT count(*) FROM hevy_resource_raw WHERE kind = 'ROUTINE' AND deleted_at IS NOT NULL")
-                .query(Long.class).single()).isEqualTo(1);
-        assertThat(jdbc.sql("SELECT count(*) FROM hevy_resource_raw WHERE kind = 'BODY_MEASUREMENT' AND deleted_at IS NOT NULL")
-                .query(Long.class).single()).isZero();
-        assertThat(jdbc.sql("SELECT count(*) FROM hevy_resource_raw WHERE kind = 'EXERCISE_TEMPLATE' AND deleted_at IS NOT NULL")
-                .query(Long.class).single()).isEqualTo(2);
+                        .query(Long.class)
+                        .single())
+                .isEqualTo(1);
+        assertThat(jdbc.sql(
+                                "SELECT count(*) FROM hevy_resource_raw WHERE kind = 'BODY_MEASUREMENT' AND deleted_at IS NOT NULL")
+                        .query(Long.class)
+                        .single())
+                .isZero();
+        assertThat(jdbc.sql(
+                                "SELECT count(*) FROM hevy_resource_raw WHERE kind = 'EXERCISE_TEMPLATE' AND deleted_at IS NOT NULL")
+                        .query(Long.class)
+                        .single())
+                .isEqualTo(2);
     }
 
     @Test
@@ -245,21 +278,30 @@ class HevySyncIntegrationTests {
         first.synchronize();
         resourceSync.replaceAll(HevyResourceKind.ROUTINE, List.of());
         assertThat(jdbc.sql("SELECT count(*) FROM hevy_resource_raw WHERE kind = 'ROUTINE' AND deleted_at IS NOT NULL")
-                .query(Long.class).single()).isEqualTo(1);
+                        .query(Long.class)
+                        .single())
+                .isEqualTo(1);
 
-        resourceSync.replaceAll(HevyResourceKind.ROUTINE,
-                List.of(new HevyResourceDto("r-0001", FIRST_SYNC, "{\"title\": \"back\"}")));
+        resourceSync.replaceAll(
+                HevyResourceKind.ROUTINE, List.of(new HevyResourceDto("r-0001", FIRST_SYNC, "{\"title\": \"back\"}")));
 
         assertThat(jdbc.sql("SELECT deleted_at FROM hevy_resource_raw WHERE kind = 'ROUTINE'")
-                .query(OffsetDateTime.class).optional()).isEmpty();
+                        .query(OffsetDateTime.class)
+                        .optional())
+                .isEmpty();
         assertThat(jdbc.sql("SELECT payload ->> 'title' FROM hevy_resource_raw WHERE kind = 'ROUTINE'")
-                .query(String.class).single()).isEqualTo("back");
+                        .query(String.class)
+                        .single())
+                .isEqualTo("back");
     }
 
     private List<String> resourceIds(String kind) {
         return jdbc.sql("SELECT hevy_id FROM hevy_resource_raw WHERE kind = ? ORDER BY 1")
-                .param(kind).query(String.class).list();
+                .param(kind)
+                .query(String.class)
+                .list();
     }
+
     private static HevyApiProperties hevyProperties(String apiKey) {
         return new HevyApiProperties(URI.create(BASE), apiKey, ATTEMPTS);
     }
@@ -269,8 +311,9 @@ class HevySyncIntegrationTests {
         HevyApiProperties hevyProperties = hevyProperties(apiKey);
         RestClient.Builder builder = HevyApiConfiguration.restClientBuilder(hevyProperties);
         server = MockRestServiceServer.bindTo(builder).build();
-        HevyApiController hevyApi = new HevyApiController(builder.build(), delay -> { }, ATTEMPTS);
-        return new HevySyncController(hevyApi, syncService, resourceSync, hevyProperties, Clock.fixed(now, ZoneOffset.UTC));
+        HevyApiController hevyApi = new HevyApiController(builder.build(), delay -> {}, ATTEMPTS);
+        return new HevySyncController(
+                hevyApi, syncService, resourceSync, hevyProperties, Clock.fixed(now, ZoneOffset.UTC));
     }
 
     private void expectWorkoutPages() {
@@ -292,6 +335,7 @@ class HevySyncIntegrationTests {
         server.expect(requestTo(BASE + "/v1/exercise_templates?page=2&pageSize=100"))
                 .andRespond(withSuccess(fixture("exercise-templates-page-2.json"), MediaType.APPLICATION_JSON));
     }
+
     private static String eventsUrl(Instant since) {
         return BASE + "/v1/workouts/events?page=1&pageSize=10&since=" + since;
     }
@@ -306,29 +350,40 @@ class HevySyncIntegrationTests {
 
     private Optional<Instant> lastSyncStart() {
         return jdbc.sql("SELECT last_sync_started_at FROM hevy_sync_state WHERE user_id = ?")
-                .param(userId()).query(OffsetDateTime.class).optional().map(OffsetDateTime::toInstant);
+                .param(userId())
+                .query(OffsetDateTime.class)
+                .optional()
+                .map(OffsetDateTime::toInstant);
     }
 
     private void recordLastSyncStart(Instant at) {
         jdbc.sql("INSERT INTO hevy_sync_state (user_id, last_sync_started_at) VALUES (?, ?)")
-                .params(userId(), at.atOffset(ZoneOffset.UTC)).update();
+                .params(userId(), at.atOffset(ZoneOffset.UTC))
+                .update();
     }
 
     private void insertWorkout(String workoutId, String json, Instant hevyUpdatedAt) {
         jdbc.sql("""
                 INSERT INTO hevy_workout_raw (user_id, hevy_workout_id, payload, hevy_updated_at)
                 VALUES (?, ?, CAST(? AS jsonb), ?)
-                """).params(userId(), workoutId, json, hevyUpdatedAt.atOffset(ZoneOffset.UTC)).update();
+                """)
+                .params(userId(), workoutId, json, hevyUpdatedAt.atOffset(ZoneOffset.UTC))
+                .update();
     }
 
     private Instant hevyUpdatedAt(String workoutId) {
         return jdbc.sql("SELECT hevy_updated_at FROM hevy_workout_raw WHERE hevy_workout_id = ?")
-                .param(workoutId).query(OffsetDateTime.class).single().toInstant();
+                .param(workoutId)
+                .query(OffsetDateTime.class)
+                .single()
+                .toInstant();
     }
 
     private Optional<Instant> deletedAt(String workoutId) {
         return jdbc.sql("SELECT deleted_at FROM hevy_workout_raw WHERE hevy_workout_id = ?")
-                .param(workoutId).query((rs, row) -> Optional.ofNullable(rs.getObject(1, OffsetDateTime.class)))
-                .single().map(OffsetDateTime::toInstant);
+                .param(workoutId)
+                .query((rs, row) -> Optional.ofNullable(rs.getObject(1, OffsetDateTime.class)))
+                .single()
+                .map(OffsetDateTime::toInstant);
     }
 }

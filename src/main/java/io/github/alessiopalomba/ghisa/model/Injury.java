@@ -2,10 +2,10 @@ package io.github.alessiopalomba.ghisa.model;
 
 import io.github.alessiopalomba.ghisa.model.dto.InjuryInputDto;
 import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
-import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -71,8 +71,7 @@ public class Injury {
     private Instant updatedAt;
 
     /** For JPA only. */
-    protected Injury() {
-    }
+    protected Injury() {}
 
     public Injury(UUID id, UUID userId, InjuryInputDto input, LocalDate today, Instant now) {
         this.id = Objects.requireNonNull(id);

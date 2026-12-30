@@ -29,10 +29,12 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 /** Deleting the account: every row of that person goes, nobody else's, and their other sessions are over (ADR 0021). */
-@SpringBootTest(properties = {
-        "ghisa.security.login=true",
-        "ghisa.security.google-client-id=test-id",
-        "ghisa.security.google-client-secret=test-secret"})
+@SpringBootTest(
+        properties = {
+            "ghisa.security.login=true",
+            "ghisa.security.google-client-id=test-id",
+            "ghisa.security.google-client-secret=test-secret"
+        })
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class AccountDeletionTests {
@@ -81,15 +83,21 @@ class AccountDeletionTests {
     private JdbcClient jdbc;
 
     private static RequestPostProcessor as(UUID id, String role) {
-        OidcIdToken token = OidcIdToken.withTokenValue("t").subject("s-" + id).issuedAt(Instant.now())
-                .expiresAt(Instant.now().plusSeconds(60)).claim("email", id + "@example.com").build();
-        GhisaOidcUser user = new GhisaOidcUser(List.of(new SimpleGrantedAuthority("ROLE_" + role)), token, null, "email", id);
+        OidcIdToken token = OidcIdToken.withTokenValue("t")
+                .subject("s-" + id)
+                .issuedAt(Instant.now())
+                .expiresAt(Instant.now().plusSeconds(60))
+                .claim("email", id + "@example.com")
+                .build();
+        GhisaOidcUser user =
+                new GhisaOidcUser(List.of(new SimpleGrantedAuthority("ROLE_" + role)), token, null, "email", id);
         return authentication(new TestingAuthenticationToken(user, "n", "ROLE_" + role));
     }
 
     private void account(UUID id, String role) {
         jdbc.sql("INSERT INTO app_user (id, email, role, created_at) VALUES (?, ?, ?, now())")
-                .params(id, id + "@example.com", role).update();
+                .params(id, id + "@example.com", role)
+                .update();
     }
 
     /** The tables that hold data of a person, as the database itself says. */
@@ -101,7 +109,10 @@ class AccountDeletionTests {
     }
 
     private long rows(String table, UUID user) {
-        return jdbc.sql("SELECT count(*) FROM " + table + " WHERE user_id = ?").param(user).query(Long.class).single();
+        return jdbc.sql("SELECT count(*) FROM " + table + " WHERE user_id = ?")
+                .param(user)
+                .query(Long.class)
+                .single();
     }
 
     /** A row for the person in every table. A new table with a user_id needs a row in {@link #ROWS}. */
@@ -132,7 +143,10 @@ class AccountDeletionTests {
     }
 
     private void deleteAccountAs(UUID id, String role) throws Exception {
-        mvc.perform(delete("/api/account").header("Host", "localhost").with(as(id, role)).with(csrf()))
+        mvc.perform(delete("/api/account")
+                        .header("Host", "localhost")
+                        .with(as(id, role))
+                        .with(csrf()))
                 .andExpect(status().isNoContent());
     }
 
@@ -150,19 +164,24 @@ class AccountDeletionTests {
             assertThat(rows(table, BOB)).as(table).isZero();
             assertThat(rows(table, CAROL)).as(table + " of someone else").isPositive();
         }
-        assertThat(jdbc.sql("SELECT id FROM app_user").query(UUID.class).list()).containsExactlyInAnyOrder(ADMIN, CAROL);
+        assertThat(jdbc.sql("SELECT id FROM app_user").query(UUID.class).list())
+                .containsExactlyInAnyOrder(ADMIN, CAROL);
     }
 
     @Test
     void theAdministratorIsRefusedAndKeepsEverything() throws Exception {
         seedEveryTable(ADMIN);
 
-        mvc.perform(delete("/api/account").header("Host", "localhost").with(as(ADMIN, "ADMIN")).with(csrf()))
+        mvc.perform(delete("/api/account")
+                        .header("Host", "localhost")
+                        .with(as(ADMIN, "ADMIN"))
+                        .with(csrf()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("amministratore")));
 
         assertThat(rows("workout", ADMIN)).isPositive();
-        assertThat(jdbc.sql("SELECT count(*) FROM app_user").query(Long.class).single()).isEqualTo(3);
+        assertThat(jdbc.sql("SELECT count(*) FROM app_user").query(Long.class).single())
+                .isEqualTo(3);
     }
 
     @Test
@@ -170,7 +189,8 @@ class AccountDeletionTests {
         mvc.perform(delete("/api/account").header("Host", "localhost").with(as(BOB, "USER")))
                 .andExpect(status().isForbidden());
 
-        assertThat(jdbc.sql("SELECT count(*) FROM app_user").query(Long.class).single()).isEqualTo(3);
+        assertThat(jdbc.sql("SELECT count(*) FROM app_user").query(Long.class).single())
+                .isEqualTo(3);
     }
 
     @Test
@@ -178,15 +198,26 @@ class AccountDeletionTests {
         MockHttpSession here = new MockHttpSession();
         MockHttpSession elsewhere = new MockHttpSession();
 
-        mvc.perform(delete("/api/account").header("Host", "localhost").session(here).with(as(BOB, "USER")).with(csrf()))
+        mvc.perform(delete("/api/account")
+                        .header("Host", "localhost")
+                        .session(here)
+                        .with(as(BOB, "USER"))
+                        .with(csrf()))
                 .andExpect(status().isNoContent());
         assertThat(here.isInvalid()).isTrue();
 
-        mvc.perform(get("/api/workouts").header("Host", "localhost").session(elsewhere).with(as(BOB, "USER")))
+        mvc.perform(get("/api/workouts")
+                        .header("Host", "localhost")
+                        .session(elsewhere)
+                        .with(as(BOB, "USER")))
                 .andExpect(status().isUnauthorized());
         assertThat(elsewhere.isInvalid()).isTrue();
-        mvc.perform(put("/api/workouts/" + UUID.randomUUID()).header("Host", "localhost").with(as(BOB, "USER")).with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content("""
+        mvc.perform(put("/api/workouts/" + UUID.randomUUID())
+                        .header("Host", "localhost")
+                        .with(as(BOB, "USER"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
                         {"title": "Prova", "startTime": "2026-11-09T18:00:00Z", "endTime": "2026-11-09T19:00:00Z", "sets": [
                           {"exerciseIndex": 0, "templateId": "t", "exerciseTitle": "Squat", "setIndex": 0, "type": "normal"}]}
                         """))

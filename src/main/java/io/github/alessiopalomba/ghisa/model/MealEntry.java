@@ -29,8 +29,7 @@ public class MealEntry {
     private double fat;
 
     /** For JPA only. */
-    protected MealEntry() {
-    }
+    protected MealEntry() {}
 
     public MealEntry(UserItemId id) {
         this.id = id;

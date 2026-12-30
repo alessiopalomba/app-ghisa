@@ -5,7 +5,11 @@ import { ProgressSwitch } from './ProgressSwitch'
 
 describe('progress switch', () => {
   it('links the three views and marks the one being looked at', () => {
-    render(<MemoryRouter initialEntries={['/allenamenti']}><ProgressSwitch /></MemoryRouter>)
+    render(
+      <MemoryRouter initialEntries={['/allenamenti']}>
+        <ProgressSwitch />
+      </MemoryRouter>,
+    )
 
     expect(screen.getByRole('link', { name: 'Panoramica' })).toHaveAttribute('href', '/panoramica')
     expect(screen.getByRole('link', { name: 'Allenamenti' })).toHaveAttribute('aria-current', 'page')

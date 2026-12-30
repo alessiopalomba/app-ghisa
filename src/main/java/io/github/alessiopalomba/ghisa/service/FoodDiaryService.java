@@ -37,7 +37,10 @@ public class FoodDiaryService {
     private final Clock clock;
     private final GhisaProperties properties;
 
-    public FoodDiaryService(MealEntryRepository entries, CurrentUser currentUser, Clock clock,
+    public FoodDiaryService(
+            MealEntryRepository entries,
+            CurrentUser currentUser,
+            Clock clock,
             GhisaProperties properties,
             RowQuota quota) {
         this.quota = quota;
@@ -50,8 +53,10 @@ public class FoodDiaryService {
     @Transactional(readOnly = true)
     public NutritionDayDto day(LocalDate date, NutritionTargetsDto targets) {
         NutritionValidator.date(date, today());
-        List<MealEntryDto> day = entries.findByIdUserIdAndDateOrderByNameAscIdIdAsc(currentUser.id(), date)
-                .stream().map(MealEntry::toDto).sorted(Comparator.comparing(MealEntryDto::meal)).toList();
+        List<MealEntryDto> day = entries.findByIdUserIdAndDateOrderByNameAscIdIdAsc(currentUser.id(), date).stream()
+                .map(MealEntry::toDto)
+                .sorted(Comparator.comparing(MealEntryDto::meal))
+                .toList();
         return new NutritionDayDto(date, day, total(day, 1), targets);
     }
 
@@ -70,8 +75,8 @@ public class FoodDiaryService {
 
     @Transactional
     public void delete(UUID id) {
-        MealEntry entry = entries.findById(locked(id))
-                .orElseThrow(() -> new ResourceNotFoundException("No diary entry " + id));
+        MealEntry entry =
+                entries.findById(locked(id)).orElseThrow(() -> new ResourceNotFoundException("No diary entry " + id));
         entries.delete(entry);
     }
 
@@ -87,8 +92,10 @@ public class FoodDiaryService {
         entries.lock("nutrition-add/" + user);
         for (MealEntry source : entries.findByIdUserIdAndDateOrderByNameAscIdIdAsc(user, from)) {
             MealEntryDto e = source.toDto();
-            add(to + "/" + e.id(), new MealEntryDto(null, to, e.meal(), e.name(), e.grams(), e.kcal(), e.protein(),
-                    e.carbs(), e.fat()));
+            add(
+                    to + "/" + e.id(),
+                    new MealEntryDto(
+                            null, to, e.meal(), e.name(), e.grams(), e.kcal(), e.protein(), e.carbs(), e.fat()));
         }
     }
 
@@ -102,27 +109,43 @@ public class FoodDiaryService {
         entries.lock("nutrition-add/" + currentUser.id());
         for (int i = 0; i < items.size(); i++) {
             MealItemDto item = items.get(i);
-            add(request.requestId() + "/" + mealId + "/" + i, new MealEntryDto(null, request.date(), request.meal(),
-                    item.name(), item.grams(), item.kcal(), item.protein(), item.carbs(), item.fat()));
+            add(
+                    request.requestId() + "/" + mealId + "/" + i,
+                    new MealEntryDto(
+                            null,
+                            request.date(),
+                            request.meal(),
+                            item.name(),
+                            item.grams(),
+                            item.kcal(),
+                            item.protein(),
+                            item.carbs(),
+                            item.fat()));
         }
     }
 
     @Transactional(readOnly = true)
     public List<MealEntryDto> all() {
-        return entries.findByIdUserIdOrderByDateAscIdIdAsc(currentUser.id()).stream().map(MealEntry::toDto).toList();
+        return entries.findByIdUserIdOrderByDateAscIdIdAsc(currentUser.id()).stream()
+                .map(MealEntry::toDto)
+                .toList();
     }
 
     /** Today is left out: it is not over yet. */
     @Transactional(readOnly = true)
     public NutritionSummaryDto summary(NutritionGoalViewDto goal) {
-        List<MealEntryDto> week = entries.findByIdUserIdAndDateBetween(currentUser.id(),
-                today().minusDays(SUMMARY_DAYS), today().minusDays(1)).stream().map(MealEntry::toDto).toList();
+        List<MealEntryDto> week = entries
+                .findByIdUserIdAndDateBetween(currentUser.id(), today().minusDays(SUMMARY_DAYS), today().minusDays(1))
+                .stream()
+                .map(MealEntry::toDto)
+                .toList();
         int days = (int) week.stream().map(MealEntryDto::date).distinct().count();
         return new NutritionSummaryDto(goal, days, total(week, Math.max(1, days)));
     }
 
     private void add(String seed, MealEntryDto content) {
-        UserItemId key = new UserItemId(currentUser.id(), UUID.nameUUIDFromBytes(seed.getBytes(StandardCharsets.UTF_8)));
+        UserItemId key =
+                new UserItemId(currentUser.id(), UUID.nameUUIDFromBytes(seed.getBytes(StandardCharsets.UTF_8)));
         if (!entries.existsById(key)) {
             quota.requireRoomFor(RowQuota.Kind.MEAL_ENTRIES);
             MealEntry entry = new MealEntry(key);
@@ -133,8 +156,11 @@ public class FoodDiaryService {
 
     /** The sum divided by {@code days}, to one decimal. */
     private static MacrosDto total(List<MealEntryDto> list, int days) {
-        return new MacrosDto(sum(list, MealEntryDto::kcal, days), sum(list, MealEntryDto::protein, days),
-                sum(list, MealEntryDto::carbs, days), sum(list, MealEntryDto::fat, days));
+        return new MacrosDto(
+                sum(list, MealEntryDto::kcal, days),
+                sum(list, MealEntryDto::protein, days),
+                sum(list, MealEntryDto::carbs, days),
+                sum(list, MealEntryDto::fat, days));
     }
 
     private static double sum(List<MealEntryDto> list, ToDoubleFunction<MealEntryDto> value, int days) {

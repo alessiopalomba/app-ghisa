@@ -22,16 +22,16 @@ import io.github.alessiopalomba.ghisa.service.ChatContextService;
 import io.github.alessiopalomba.ghisa.service.CoachNoteService;
 import io.github.alessiopalomba.ghisa.service.CoachPromptService;
 import io.github.alessiopalomba.ghisa.service.ConversationService;
-import io.github.alessiopalomba.ghisa.service.NoteProposal;
+import io.github.alessiopalomba.ghisa.service.FoodDiaryService;
 import io.github.alessiopalomba.ghisa.service.InjuryAdviceParser;
 import io.github.alessiopalomba.ghisa.service.InjuryService;
-import io.github.alessiopalomba.ghisa.service.FoodDiaryService;
+import io.github.alessiopalomba.ghisa.service.NoteProposal;
 import io.github.alessiopalomba.ghisa.service.NutritionGoalService;
 import io.github.alessiopalomba.ghisa.service.OwnRoutineService;
 import io.github.alessiopalomba.ghisa.service.OwnRoutineUnion;
+import io.github.alessiopalomba.ghisa.service.PlanProposalParser;
 import io.github.alessiopalomba.ghisa.service.PlanService;
 import io.github.alessiopalomba.ghisa.service.ProfileService;
-import io.github.alessiopalomba.ghisa.service.PlanProposalParser;
 import io.github.alessiopalomba.ghisa.service.ProgramProposalParser;
 import io.github.alessiopalomba.ghisa.service.RoutineProposalParser;
 import io.github.alessiopalomba.ghisa.service.StoredDataService;
@@ -79,12 +79,26 @@ public class CoachController {
     private final NutritionGoalService nutritionGoals;
     private final FoodDiaryService foodDiary;
 
-    public CoachController(StoredDataService storedData, HevyStoredDataReader reader, AllWorkouts allWorkouts, InjuryService injuries, PlanService plans,
-            ProfileService profiles, CoachNoteService notes, ConversationService conversations,
-            ChatContextService contextService, CoachPromptService prompts, ClaudeCodeApiController claude,
-            AdviceMemo advices, Clock clock,
-            GhisaProperties properties, OwnRoutineService ownRoutines, NutritionGoalService nutritionGoals,
-            FoodDiaryService foodDiary, SupplementIntakeService supplementIntakes, ExerciseCatalog catalog) {
+    public CoachController(
+            StoredDataService storedData,
+            HevyStoredDataReader reader,
+            AllWorkouts allWorkouts,
+            InjuryService injuries,
+            PlanService plans,
+            ProfileService profiles,
+            CoachNoteService notes,
+            ConversationService conversations,
+            ChatContextService contextService,
+            CoachPromptService prompts,
+            ClaudeCodeApiController claude,
+            AdviceMemo advices,
+            Clock clock,
+            GhisaProperties properties,
+            OwnRoutineService ownRoutines,
+            NutritionGoalService nutritionGoals,
+            FoodDiaryService foodDiary,
+            SupplementIntakeService supplementIntakes,
+            ExerciseCatalog catalog) {
         this.catalog = catalog;
         this.supplementIntakes = supplementIntakes;
         this.nutritionGoals = nutritionGoals;
@@ -111,8 +125,8 @@ public class CoachController {
         String prompt = prompts.chatPrompt(contextService.context(data()), request.messages());
         ClaudeAnswerDto answer = claude.ask(ClaudeTask.CHAT, CoachPromptService.SYSTEM_PROMPT, prompt);
         NoteProposal reply = NoteProposal.from(answer.text());
-        UUID conversation = conversations.save(request.conversationId(), request.messages().getLast().content().strip(),
-                reply.text());
+        UUID conversation = conversations.save(
+                request.conversationId(), request.messages().getLast().content().strip(), reply.text());
         return new ChatReplyDto(reply.text(), answer.costUsd(), reply.note(), conversation);
     }
 
@@ -131,7 +145,9 @@ public class CoachController {
     @PostMapping(path = "/routine-proposals", consumes = MediaType.APPLICATION_JSON_VALUE)
     public RoutineProposalDto propose(@RequestBody RoutineProposalRequestDto request) {
         CoachDataDto data = data();
-        ClaudeAnswerDto answer = claude.ask(ClaudeTask.ROUTINE, CoachPromptService.SYSTEM_PROMPT,
+        ClaudeAnswerDto answer = claude.ask(
+                ClaudeTask.ROUTINE,
+                CoachPromptService.SYSTEM_PROMPT,
                 prompts.proposalPrompt(contextService.context(data, ClaudeTask.ROUTINE), request.request()));
         return RoutineProposalParser.parse(answer.text(), templatesByTitle(data), answer.costUsd());
     }
@@ -140,7 +156,9 @@ public class CoachController {
     @PostMapping(path = "/program-proposals", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ProgramProposalDto proposeProgram(@RequestBody ProgramProposalRequestDto request) {
         CoachDataDto data = data();
-        ClaudeAnswerDto answer = claude.ask(ClaudeTask.PROGRAM, CoachPromptService.SYSTEM_PROMPT,
+        ClaudeAnswerDto answer = claude.ask(
+                ClaudeTask.PROGRAM,
+                CoachPromptService.SYSTEM_PROMPT,
                 prompts.programPrompt(contextService.context(data, ClaudeTask.PROGRAM), request));
         return ProgramProposalParser.parse(answer.text(), templatesByTitle(data), answer.costUsd());
     }
@@ -148,7 +166,9 @@ public class CoachController {
     /** A draft yearly plan from Claude, as phases. Nothing is saved: the user confirms it through {@code /api/plans} (ADR 0020). */
     @PostMapping(path = "/plan-proposals", consumes = MediaType.APPLICATION_JSON_VALUE)
     public PlanProposalDto proposePlan(@RequestBody PlanProposalRequestDto request) {
-        ClaudeAnswerDto answer = claude.ask(ClaudeTask.YEAR_PLAN, CoachPromptService.SYSTEM_PROMPT,
+        ClaudeAnswerDto answer = claude.ask(
+                ClaudeTask.YEAR_PLAN,
+                CoachPromptService.SYSTEM_PROMPT,
                 prompts.planPrompt(contextService.context(data(), ClaudeTask.YEAR_PLAN), request));
         return PlanProposalParser.parse(answer.text(), answer.costUsd());
     }
@@ -164,12 +184,18 @@ public class CoachController {
         List<OwnRoutineDto> own = ownRoutines.list();
         List<BodyMeasurementDto> measurements =
                 reader.bodyMeasurements(storedData.resourceJson(HevyResourceKind.BODY_MEASUREMENT));
-        return new CoachDataDto(allWorkouts.byRoutine(),
+        return new CoachDataDto(
+                allWorkouts.byRoutine(),
                 catalog.list(),
                 OwnRoutineUnion.details(own, reader.routines(routines)),
-                OwnRoutineUnion.loads(own, routines.stream().map(reader::routineForEdit).toList()), plans.active().orElse(null),
-                measurements, injuries.list(),
-                LocalDate.now(clock.withZone(zone)), profiles.get(), notes.list(),
+                OwnRoutineUnion.loads(
+                        own, routines.stream().map(reader::routineForEdit).toList()),
+                plans.active().orElse(null),
+                measurements,
+                injuries.list(),
+                LocalDate.now(clock.withZone(zone)),
+                profiles.get(),
+                notes.list(),
                 foodDiary.summary(nutritionGoals.view(measurements)),
                 supplementIntakes.summary());
     }

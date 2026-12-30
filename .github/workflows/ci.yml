@@ -14,6 +14,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # The whole history, not only the last commit. Update tag and digest together, by hand.
+      - name: Search for secrets
+        run: >-
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          git /repo --redact --no-banner
   # ADR 0015: the Dockerfile must keep building. The image is only built here, never pushed.
   docker:
     runs-on: ubuntu-latest
@@ -41,7 +52,11 @@ jobs:
       # In the same job as the backend, so the required check "build" covers the web app too.
       - name: Web tests and build
         working-directory: web
-        run: npm ci --ignore-scripts && npm test && npm run build
+        run: npm ci --ignore-scripts && npm run lint && npm test && npm run build
+      # openapi.json matches the code (OpenApiContractTests, in mvn verify); here the web types match openapi.json.
+      - name: API types match openapi.json
+        working-directory: web
+        run: npm run api:types && git diff --exit-code src/lib/schema.d.ts
       - uses: actions/setup-java@v6
         with:
           distribution: temurin

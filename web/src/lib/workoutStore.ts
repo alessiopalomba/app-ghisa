@@ -1,15 +1,23 @@
 /** What the phone keeps: the workout in progress and the finished ones not yet received by the backend. */
 import { useSyncExternalStore } from 'react'
 import { markWorkout } from './offlineCopy'
-import { countSets, toPutBody, type LiveWorkout } from './workout'
+import { countSets, type LiveWorkout, toPutBody } from './workout'
 
 /** `owner` is who finished it (null with the login off); `error` is set when the backend refused it for good. */
-export interface Pending { id: string; owner: string | null; body: ReturnType<typeof toPutBody>; error?: string }
+export interface Pending {
+  id: string
+  owner: string | null
+  body: ReturnType<typeof toPutBody>
+  error?: string
+}
 
 const ACTIVE = 'ghisa.workout'
 const OUTBOX = 'ghisa.outbox'
 const listeners = new Set<() => void>()
-const emit = () => listeners.forEach((listener) => listener())
+const emit = () =>
+  listeners.forEach((listener) => {
+    listener()
+  })
 
 function subscribe(listener: () => void) {
   listeners.add(listener)
@@ -56,9 +64,11 @@ function write(key: string, value: unknown): boolean {
 }
 
 /** A workout started before exercises had a key gets one, so that removing an exercise does not shift the fields on screen. */
-const withKeys = (workout: LiveWorkout | null) => workout && {
-  ...workout, exercises: workout.exercises.map((e, i) => (e.key ? e : { ...e, key: `old-${i}` })),
-}
+const withKeys = (workout: LiveWorkout | null) =>
+  workout && {
+    ...workout,
+    exercises: workout.exercises.map((e, i) => (e.key ? e : { ...e, key: `old-${i}` })),
+  }
 
 export const readActive = reader<LiveWorkout | null>(ACTIVE, null, withKeys)
 export const readOutbox = reader<Pending[]>(OUTBOX, [])
@@ -73,16 +83,21 @@ export const saveOutbox = (items: Pending[]) => write(OUTBOX, items.length > 0 ?
 
 /** Queues the workout and only then forgets it as "in progress". */
 export function finishWorkout(workout: LiveWorkout, owner: string | null, now: Date): boolean {
-  const queued = saveOutbox([...readOutbox().filter((p) => p.id !== workout.id), { id: workout.id, owner, body: toPutBody(workout, now) }])
+  const queued = saveOutbox([
+    ...readOutbox().filter((p) => p.id !== workout.id),
+    { id: workout.id, owner, body: toPutBody(workout, now) },
+  ])
   if (queued) saveActive(null)
   return queued
 }
 
 /** With nothing ticked or changed there is nothing to lose: the workout is made again the next time it is opened. */
-export const isUnderWay = (workout: LiveWorkout | null): workout is LiveWorkout => workout != null && (countSets(workout).done > 0 || !!workout.edited)
+export const isUnderWay = (workout: LiveWorkout | null): workout is LiveWorkout =>
+  workout != null && (countSets(workout).done > 0 || !!workout.edited)
 
 /** A workout started before the owner was stored belongs to whoever is here. */
-export const isOwn = (workout: LiveWorkout, owner: string | null) => workout.owner === undefined || workout.owner === owner
+export const isOwn = (workout: LiveWorkout, owner: string | null) =>
+  workout.owner === undefined || workout.owner === owner
 
 export function hasUnsent(owner: string | null): boolean {
   const active = readActive()

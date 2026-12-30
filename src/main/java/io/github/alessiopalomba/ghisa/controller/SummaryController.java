@@ -25,8 +25,14 @@ public class SummaryController {
     private final Clock clock;
     private final ZoneId zone;
 
-    public SummaryController(AllWorkouts allWorkouts, InjuryService injuries, SummaryService summary, PlanService plans,
-            Clock clock, GhisaProperties properties, ExerciseCatalog catalog) {
+    public SummaryController(
+            AllWorkouts allWorkouts,
+            InjuryService injuries,
+            SummaryService summary,
+            PlanService plans,
+            Clock clock,
+            GhisaProperties properties,
+            ExerciseCatalog catalog) {
         this.catalog = catalog;
         this.allWorkouts = allWorkouts;
         this.injuries = injuries;
@@ -38,8 +44,11 @@ public class SummaryController {
 
     @GetMapping("/summary")
     public SummaryDto summary() {
-        return summary.summary(allWorkouts.byRoutine(),
+        return summary.summary(
+                allWorkouts.byRoutine(),
                 catalog.list(),
-                injuries.list(), LocalDate.now(clock.withZone(zone)), plans.active().orElse(null));
+                injuries.list(),
+                LocalDate.now(clock.withZone(zone)),
+                plans.active().orElse(null));
     }
 }

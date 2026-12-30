@@ -36,14 +36,15 @@ class HevyRoutineWriteContractTests {
     private static final String ROUTINE_URL = BASE + "/v1/routines/r-0001";
     // Not a real key: an all-zero UUID, the format Hevy documents for the header.
     private static final String FAKE_KEY = "00000000-0000-0000-0000-000000000000";
-    private static final String ROUTINE = "{\"id\": \"r-0001\", \"title\": \"Invented\", \"updated_at\": \"2026-12-23T12:00:00Z\", \"exercises\": []}";
+    private static final String ROUTINE =
+            "{\"id\": \"r-0001\", \"title\": \"Invented\", \"updated_at\": \"2026-12-23T12:00:00Z\", \"exercises\": []}";
 
     private final List<Duration> sleeps = new ArrayList<>();
     private MockRestServiceServer server;
 
     private HevyApiController controller(int maxAttempts) {
-        RestClient.Builder builder = HevyApiConfiguration.restClientBuilder(
-                new HevyApiProperties(URI.create(BASE), FAKE_KEY, maxAttempts));
+        RestClient.Builder builder =
+                HevyApiConfiguration.restClientBuilder(new HevyApiProperties(URI.create(BASE), FAKE_KEY, maxAttempts));
         server = MockRestServiceServer.bindTo(builder).build();
         return new HevyApiController(builder.build(), sleeps::add, maxAttempts);
     }
@@ -51,7 +52,8 @@ class HevyRoutineWriteContractTests {
     @Test
     void fetchRoutineReadsOneRoutineWithItsUpdateTime() {
         HevyApiController controller = controller(5);
-        server.expect(requestTo(ROUTINE_URL)).andExpect(method(HttpMethod.GET))
+        server.expect(requestTo(ROUTINE_URL))
+                .andExpect(method(HttpMethod.GET))
                 .andExpect(header(Constants.HEVY_API_KEY_HEADER, FAKE_KEY))
                 .andRespond(withSuccess("{\"routine\": " + ROUTINE + "}", MediaType.APPLICATION_JSON));
 
@@ -67,7 +69,8 @@ class HevyRoutineWriteContractTests {
     void updateRoutineSendsAPutWithJsonAndTheKeyAndReturnsTheNewRoutine() {
         HevyApiController controller = controller(5);
         String body = "{\"routine\":{\"title\":\"Invented\",\"exercises\":[]}}";
-        server.expect(requestTo(ROUTINE_URL)).andExpect(method(HttpMethod.PUT))
+        server.expect(requestTo(ROUTINE_URL))
+                .andExpect(method(HttpMethod.PUT))
                 .andExpect(header(Constants.HEVY_API_KEY_HEADER, FAKE_KEY))
                 .andExpect(header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE))
                 .andExpect(content().string(body))
@@ -92,17 +95,23 @@ class HevyRoutineWriteContractTests {
     void anAnswerWithSeveralRoutinesOrNoneIsAnError() {
         HevyApiController controller = controller(5);
         server.expect(requestTo(ROUTINE_URL))
-                .andRespond(withSuccess("{\"routine\": [" + ROUTINE + "," + ROUTINE + "]}", MediaType.APPLICATION_JSON));
-        assertThatThrownBy(() -> controller.fetchRoutine("r-0001")).isInstanceOf(HevyApiException.class)
+                .andRespond(
+                        withSuccess("{\"routine\": [" + ROUTINE + "," + ROUTINE + "]}", MediaType.APPLICATION_JSON));
+        assertThatThrownBy(() -> controller.fetchRoutine("r-0001"))
+                .isInstanceOf(HevyApiException.class)
                 .hasMessageContaining("2 routines");
 
         HevyApiController other = controller(5);
         server.expect(requestTo(ROUTINE_URL)).andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
-        assertThatThrownBy(() -> other.fetchRoutine("r-0001")).isInstanceOf(HevyApiException.class).hasMessageContaining("routine");
+        assertThatThrownBy(() -> other.fetchRoutine("r-0001"))
+                .isInstanceOf(HevyApiException.class)
+                .hasMessageContaining("routine");
 
         HevyApiController unreadable = controller(5);
         server.expect(requestTo(ROUTINE_URL)).andRespond(withSuccess("<html>", MediaType.TEXT_HTML));
-        assertThatThrownBy(() -> unreadable.fetchRoutine("r-0001")).isInstanceOf(HevyApiException.class).hasMessageContaining("unreadable");
+        assertThatThrownBy(() -> unreadable.fetchRoutine("r-0001"))
+                .isInstanceOf(HevyApiException.class)
+                .hasMessageContaining("unreadable");
     }
 
     @Test
@@ -110,9 +119,11 @@ class HevyRoutineWriteContractTests {
         HevyApiController controller = controller(5);
         HttpHeaders retryAfter = new HttpHeaders();
         retryAfter.set(HttpHeaders.RETRY_AFTER, "3");
-        server.expect(requestTo(ROUTINE_URL)).andExpect(method(HttpMethod.PUT))
+        server.expect(requestTo(ROUTINE_URL))
+                .andExpect(method(HttpMethod.PUT))
                 .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).headers(retryAfter));
-        server.expect(requestTo(ROUTINE_URL)).andExpect(method(HttpMethod.PUT))
+        server.expect(requestTo(ROUTINE_URL))
+                .andExpect(method(HttpMethod.PUT))
                 .andRespond(withSuccess("{\"routine\": " + ROUTINE + "}", MediaType.APPLICATION_JSON));
 
         assertThat(controller.updateRoutine("r-0001", "{}").id()).isEqualTo("r-0001");
@@ -126,27 +137,37 @@ class HevyRoutineWriteContractTests {
         server.expect(org.springframework.test.web.client.ExpectedCount.times(2), requestTo(ROUTINE_URL))
                 .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
 
-        assertThatThrownBy(() -> controller.updateRoutine("r-0001", "{}")).isInstanceOf(HevyRateLimitExceededException.class);
+        assertThatThrownBy(() -> controller.updateRoutine("r-0001", "{}"))
+                .isInstanceOf(HevyRateLimitExceededException.class);
     }
 
     @Test
     void refusalsCarryTheStatusButNeverTheKeyOrTheBody() {
         HevyApiController controller = controller(5);
-        server.expect(requestTo(ROUTINE_URL)).andExpect(method(HttpMethod.PUT))
-                .andRespond(withStatus(HttpStatus.BAD_REQUEST).body("{\"error\": \"secret details \" }").contentType(MediaType.APPLICATION_JSON));
+        server.expect(requestTo(ROUTINE_URL))
+                .andExpect(method(HttpMethod.PUT))
+                .andRespond(withStatus(HttpStatus.BAD_REQUEST)
+                        .body("{\"error\": \"secret details \" }")
+                        .contentType(MediaType.APPLICATION_JSON));
 
-        assertThatThrownBy(() -> controller.updateRoutine("r-0001", "{}")).isInstanceOf(HevyApiException.class)
-                .hasMessageContaining("400").hasMessageNotContaining(FAKE_KEY).hasMessageNotContaining("secret")
-                .extracting(e -> ((HevyApiException) e).statusCode()).isEqualTo(OptionalInt.of(400));
+        assertThatThrownBy(() -> controller.updateRoutine("r-0001", "{}"))
+                .isInstanceOf(HevyApiException.class)
+                .hasMessageContaining("400")
+                .hasMessageNotContaining(FAKE_KEY)
+                .hasMessageNotContaining("secret")
+                .extracting(e -> ((HevyApiException) e).statusCode())
+                .isEqualTo(OptionalInt.of(400));
         assertThat(sleeps).isEmpty();
     }
 
     @Test
     void anIdWithPathCharactersStaysOneSegmentOfTheUrl() {
         HevyApiController controller = controller(5);
-        server.expect(requestTo(BASE + "/v1/routines/..%2Fadmin")).andExpect(method(HttpMethod.GET))
+        server.expect(requestTo(BASE + "/v1/routines/..%2Fadmin"))
+                .andExpect(method(HttpMethod.GET))
                 .andRespond(withSuccess("{\"routine\": " + ROUTINE + "}", MediaType.APPLICATION_JSON));
-        server.expect(requestTo(BASE + "/v1/routines/a%3Fb%23c")).andExpect(method(HttpMethod.PUT))
+        server.expect(requestTo(BASE + "/v1/routines/a%3Fb%23c"))
+                .andExpect(method(HttpMethod.PUT))
                 .andRespond(withSuccess("{\"routine\": " + ROUTINE + "}", MediaType.APPLICATION_JSON));
 
         controller.fetchRoutine("../admin");
@@ -158,11 +179,14 @@ class HevyRoutineWriteContractTests {
     @Test
     void createSendsAPostOnceAndReturnsTheNewRoutine() {
         HevyApiController controller = controller(5);
-        server.expect(requestTo(BASE + "/v1/routines")).andExpect(method(HttpMethod.POST))
+        server.expect(requestTo(BASE + "/v1/routines"))
+                .andExpect(method(HttpMethod.POST))
                 .andExpect(header(Constants.HEVY_API_KEY_HEADER, FAKE_KEY))
                 .andExpect(header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE))
                 .andExpect(content().string("{\"routine\":{}}"))
-                .andRespond(withStatus(HttpStatus.CREATED).body("{\"routine\": " + ROUTINE + "}").contentType(MediaType.APPLICATION_JSON));
+                .andRespond(withStatus(HttpStatus.CREATED)
+                        .body("{\"routine\": " + ROUTINE + "}")
+                        .contentType(MediaType.APPLICATION_JSON));
 
         HevyResourceDto created = controller.createRoutine("{\"routine\":{}}");
 
@@ -174,10 +198,12 @@ class HevyRoutineWriteContractTests {
     @Test
     void aCreationIsNeverRetriedEvenAfterRateLimiting() {
         HevyApiController controller = controller(5);
-        server.expect(requestTo(BASE + "/v1/routines")).andExpect(method(HttpMethod.POST))
+        server.expect(requestTo(BASE + "/v1/routines"))
+                .andExpect(method(HttpMethod.POST))
                 .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
 
-        assertThatThrownBy(() -> controller.createRoutine("{}")).isInstanceOf(HevyRateLimitExceededException.class)
+        assertThatThrownBy(() -> controller.createRoutine("{}"))
+                .isInstanceOf(HevyRateLimitExceededException.class)
                 .hasMessageContaining("nothing was created");
 
         server.verify();
@@ -188,11 +214,16 @@ class HevyRoutineWriteContractTests {
     void aRefusedCreationCarriesTheStatusOnly() {
         HevyApiController controller = controller(5);
         server.expect(requestTo(BASE + "/v1/routines"))
-                .andRespond(withStatus(HttpStatus.BAD_REQUEST).body("{\"error\": \"secret details\"}").contentType(MediaType.APPLICATION_JSON));
+                .andRespond(withStatus(HttpStatus.BAD_REQUEST)
+                        .body("{\"error\": \"secret details\"}")
+                        .contentType(MediaType.APPLICATION_JSON));
 
-        assertThatThrownBy(() -> controller.createRoutine("{}")).isInstanceOf(HevyApiException.class)
-                .hasMessageContaining("400").hasMessageNotContaining("secret")
-                .extracting(e -> ((HevyApiException) e).statusCode()).isEqualTo(OptionalInt.of(400));
+        assertThatThrownBy(() -> controller.createRoutine("{}"))
+                .isInstanceOf(HevyApiException.class)
+                .hasMessageContaining("400")
+                .hasMessageNotContaining("secret")
+                .extracting(e -> ((HevyApiException) e).statusCode())
+                .isEqualTo(OptionalInt.of(400));
     }
 
     @Test
@@ -200,7 +231,9 @@ class HevyRoutineWriteContractTests {
         HevyApiController controller = controller(5);
         server.expect(requestTo(ROUTINE_URL)).andRespond(withStatus(HttpStatus.NOT_FOUND));
 
-        assertThatThrownBy(() -> controller.fetchRoutine("r-0001")).isInstanceOf(HevyApiException.class)
-                .extracting(e -> ((HevyApiException) e).statusCode()).isEqualTo(OptionalInt.of(404));
+        assertThatThrownBy(() -> controller.fetchRoutine("r-0001"))
+                .isInstanceOf(HevyApiException.class)
+                .extracting(e -> ((HevyApiException) e).statusCode())
+                .isEqualTo(OptionalInt.of(404));
     }
 }

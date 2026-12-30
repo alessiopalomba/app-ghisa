@@ -1,11 +1,11 @@
 import { LogOut } from 'lucide-react'
-import { createContext, useContext, type ReactNode } from 'react'
+import { createContext, type ReactNode, useContext } from 'react'
 import { csrfHeaders } from '../lib/csrf'
-import { PageTitle } from './ui'
-import { NEEDS_LOGIN, useApi } from '../lib/useApi'
 import { forgetPersonalData, wasLoggedIn } from '../lib/offlineCopy'
-import { PrivacyPage } from '../pages/PrivacyPage'
+import { NEEDS_LOGIN, useApi } from '../lib/useApi'
 import { hasUnsent } from '../lib/workoutStore'
+import { PrivacyPage } from '../pages/PrivacyPage'
+import { PageTitle } from './ui'
 
 type Me = { login: boolean; email: string | null; name: string | null; role: string | null }
 
@@ -28,7 +28,10 @@ export function AdminOnly({ title, children }: { title: string; children: ReactN
   return (
     <>
       <PageTitle title={title} />
-      <p className="state">Questa pagina usa Claude o Hevy, che sono collegati solo all'account dell'amministratore. Il resto di Ghisa è tuo.</p>
+      <p className="state">
+        Questa pagina usa Claude o Hevy, che sono collegati solo all'account dell'amministratore. Il resto di Ghisa è
+        tuo.
+      </p>
     </>
   )
 }
@@ -52,19 +55,30 @@ function LoginPage({ message, offerLogin }: { message: string; offerLogin: boole
     <main className="gate">
       <h1 className="brand">GHISA</h1>
       <p>I tuoi allenamenti, in un posto solo.</p>
-      {denied && <p role="alert" className="gate-error">Accesso non riuscito. Serve un account Google con l&apos;email verificata; se le registrazioni sono chiuse o i posti sono finiti entrano solo gli account già registrati.</p>}
+      {denied && (
+        <p role="alert" className="gate-error">
+          Accesso non riuscito. Serve un account Google con l&apos;email verificata; se le registrazioni sono chiuse o i
+          posti sono finiti entrano solo gli account già registrati.
+        </p>
+      )}
       {!denied && offerLogin && wasLoggedIn() && (
         <p role="status">La sessione è scaduta o è stata chiusa: accedi di nuovo per continuare.</p>
       )}
       {offerLogin ? (
         <>
-          <a className="btn" href="/api/auth/google">Accedi con Google</a>
+          <a className="btn" href="/api/auth/google">
+            Accedi con Google
+          </a>
           <p>La prima volta l&apos;account si crea da solo, con il tuo account Google.</p>
         </>
       ) : (
-        <p role="alert" className="gate-error">{message}</p>
+        <p role="alert" className="gate-error">
+          {message}
+        </p>
       )}
-      <a className="link" href="/privacy">Privacy: quali dati tiene Ghisa</a>
+      <a className="link" href="/privacy">
+        Privacy: quali dati tiene Ghisa
+      </a>
     </main>
   )
 }
@@ -74,7 +88,11 @@ export function LogoutButton() {
   const me = useMe()
   if (!me?.login) return null
   const logout = () => {
-    if (hasUnsent(me.email) && !window.confirm('Hai un allenamento non ancora inviato: uscendo lo cancello dal telefono. Esco?')) return
+    if (
+      hasUnsent(me.email) &&
+      !window.confirm('Hai un allenamento non ancora inviato: uscendo lo cancello dal telefono. Esco?')
+    )
+      return
     void fetch('/api/logout', { method: 'POST', headers: csrfHeaders() })
       // Only once the session is really over: offline the user stays logged in, and keeps the workouts.
       .then((response) => {

@@ -1,14 +1,26 @@
-import { Guidance } from '../components/Guidance'
 import { ChevronLeft, ChevronRight, Copy, Target, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ConfirmAction } from '../components/ConfirmAction'
+import { Guidance } from '../components/Guidance'
 import { Chips, Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { formatInteger, formatNumber, toDate } from '../lib/format'
 import {
-  DECIMAL, MACROS, MEALS, parseNumber, per100, portionOf, shiftDate, useDraft,
-  type Day, type Entry, type Food, type MealType, type Portion, type SavedMeal,
+  type Day,
+  DECIMAL,
+  type Entry,
+  type Food,
+  MACROS,
+  MEALS,
+  type MealType,
+  type Portion,
+  parseNumber,
+  per100,
+  portionOf,
+  type SavedMeal,
+  shiftDate,
+  useDraft,
 } from '../lib/nutrition'
 import { HttpError, useApi } from '../lib/useApi'
 import { todayIso } from './InjuryForm'
@@ -28,18 +40,38 @@ function Totals({ day }: { day: Day }) {
   const { totals, targets } = day
   const left = targets && Math.round(targets.kcal - totals.kcal)
   return (
-    <Panel title={left == null ? `${formatInteger(totals.kcal)} kcal` : left >= 0 ? `Restano ${formatInteger(left)} kcal` : `${formatInteger(-left)} kcal in più`}>
+    <Panel
+      title={
+        left == null
+          ? `${formatInteger(totals.kcal)} kcal`
+          : left >= 0
+            ? `Restano ${formatInteger(left)} kcal`
+            : `${formatInteger(-left)} kcal in più`
+      }
+    >
       <ul className="macros">
         {MACROS.map(({ key, label, unit }) => {
-          const text = targets ? `${formatInteger(totals[key])} / ${formatInteger(targets[key])} ${unit}` : `${formatInteger(totals[key])} ${unit}`
+          const text = targets
+            ? `${formatInteger(totals[key])} / ${formatInteger(targets[key])} ${unit}`
+            : `${formatInteger(totals[key])} ${unit}`
           return (
             <li key={key}>
-              <span>{label}</span><span className="macro-value">{text}</span>
+              <span>{label}</span>
+              <span className="macro-value">{text}</span>
               {targets && (
-                <div className="progress" role="progressbar" aria-label={label} aria-valuetext={text} aria-valuemin={0}
-                  aria-valuemax={targets[key]} aria-valuenow={Math.min(totals[key], targets[key])}>
-                  <div className={totals[key] > targets[key] ? 'progress-fill over' : 'progress-fill'}
-                    style={{ width: `${targets[key] > 0 ? Math.min(100, (totals[key] / targets[key]) * 100) : 100}%` }} />
+                <div
+                  className="progress"
+                  role="progressbar"
+                  aria-label={label}
+                  aria-valuetext={text}
+                  aria-valuemin={0}
+                  aria-valuemax={targets[key]}
+                  aria-valuenow={Math.min(totals[key], targets[key])}
+                >
+                  <div
+                    className={totals[key] > targets[key] ? 'progress-fill over' : 'progress-fill'}
+                    style={{ width: `${targets[key] > 0 ? Math.min(100, (totals[key] / targets[key]) * 100) : 100}%` }}
+                  />
                 </div>
               )}
             </li>
@@ -47,7 +79,10 @@ function Totals({ day }: { day: Day }) {
         })}
       </ul>
       {!targets && <p className="mute">Senza obiettivo non c'è un traguardo da confrontare.</p>}
-      <Link className="btn btn-ghost" to="/cibo/obiettivo"><Target size={16} aria-hidden="true" />Obiettivo</Link>
+      <Link className="btn btn-ghost" to="/cibo/obiettivo">
+        <Target size={16} aria-hidden="true" />
+        Obiettivo
+      </Link>
     </Panel>
   )
 }
@@ -61,9 +96,19 @@ function SaveMeal({ label, entries }: { label: string; entries: Entry[] }) {
     event.preventDefault()
     setBusy(true)
     setMessage(null)
-    const items = entries.map(({ name, grams, kcal, protein, carbs, fat }) => ({ name, grams, kcal, protein, carbs, fat }))
+    const items = entries.map(({ name, grams, kcal, protein, carbs, fat }) => ({
+      name,
+      grams,
+      kcal,
+      protein,
+      carbs,
+      fat,
+    }))
     sendJson('PUT', `${API}/saved-meals/${draft!.id}`, { name: draft!.name.trim(), items })
-      .then(() => { setDraft(null); setMessage({ text: 'Pasto salvato.', error: false }) })
+      .then(() => {
+        setDraft(null)
+        setMessage({ text: 'Pasto salvato.', error: false })
+      })
       .catch((e: unknown) => setMessage({ text: messageOf(e), error: true }))
       .finally(() => setBusy(false))
   }
@@ -71,20 +116,42 @@ function SaveMeal({ label, entries }: { label: string; entries: Entry[] }) {
     <>
       {draft ? (
         <form className="form" onSubmit={submit}>
-          <label className="field">Nome del pasto
-            <input className="input" value={draft.name} required maxLength={200} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+          <label className="field">
+            Nome del pasto
+            <input
+              className="input"
+              value={draft.name}
+              required
+              maxLength={200}
+              onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+            />
           </label>
           <div className="form-actions">
-            <button className="btn" type="submit" disabled={busy}>Salva il pasto</button>
-            <button className="btn btn-ghost" type="button" onClick={() => setDraft(null)}>Annulla</button>
+            <button className="btn" type="submit" disabled={busy}>
+              Salva il pasto
+            </button>
+            <button className="btn btn-ghost" type="button" onClick={() => setDraft(null)}>
+              Annulla
+            </button>
           </div>
         </form>
       ) : (
-        <button className="btn btn-ghost" type="button" onClick={() => { setMessage(null); setDraft({ id: crypto.randomUUID(), name: label }) }}>
+        <button
+          className="btn btn-ghost"
+          type="button"
+          onClick={() => {
+            setMessage(null)
+            setDraft({ id: crypto.randomUUID(), name: label })
+          }}
+        >
           Salva come pasto
         </button>
       )}
-      {message && <p className={message.error ? 'state state-error' : 'mute'} role="status">{message.text}</p>}
+      {message && (
+        <p className={message.error ? 'state state-error' : 'mute'} role="status">
+          {message.text}
+        </p>
+      )}
     </>
   )
 }
@@ -98,19 +165,32 @@ function DayView({ date }: { date: string }) {
           <Totals day={data} />
           {mealOptions.map(({ value, label }) => {
             const entries = data.entries.filter((e) => e.meal === value)
-            return entries.length > 0 && (
-              <Panel key={value} title={label}>
-                <ul className="rows food-rows">
-                  {entries.map((e) => (
-                    <li key={e.id}>
-                      <span>{e.name}<small className="mute">{formatNumber(e.grams)} g, {formatInteger(e.kcal)} kcal</small></span>
-                      <ConfirmAction method="DELETE" path={`${API}/entries/${e.id}`} icon={Trash2} label="Togli" confirm="Sì, togli"
-                        question={`Tolgo «${e.name}» dal diario.`} />
-                    </li>
-                  ))}
-                </ul>
-                <SaveMeal label={label} entries={entries} />
-              </Panel>
+            return (
+              entries.length > 0 && (
+                <Panel key={value} title={label}>
+                  <ul className="rows food-rows">
+                    {entries.map((e) => (
+                      <li key={e.id}>
+                        <span>
+                          {e.name}
+                          <small className="mute">
+                            {formatNumber(e.grams)} g, {formatInteger(e.kcal)} kcal
+                          </small>
+                        </span>
+                        <ConfirmAction
+                          method="DELETE"
+                          path={`${API}/entries/${e.id}`}
+                          icon={Trash2}
+                          label="Togli"
+                          confirm="Sì, togli"
+                          question={`Tolgo «${e.name}» dal diario.`}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                  <SaveMeal label={label} entries={entries} />
+                </Panel>
+              )
             )
           })}
         </>
@@ -150,17 +230,34 @@ function SavedMeals({ date, meal }: { date: string; meal: MealType }) {
           <button className="btn btn-ghost" type="button" disabled={busy} onClick={() => log(saved)}>
             {saved.name}, {formatInteger(saved.items.reduce((sum, i) => sum + i.kcal, 0))} kcal
           </button>
-          <ConfirmAction method="DELETE" path={`${API}/saved-meals/${saved.id}`} icon={Trash2} label="Elimina" confirm="Sì, elimina"
-            question={`Elimino il pasto salvato «${saved.name}». Il diario non cambia.`} />
+          <ConfirmAction
+            method="DELETE"
+            path={`${API}/saved-meals/${saved.id}`}
+            icon={Trash2}
+            label="Elimina"
+            confirm="Sì, elimina"
+            question={`Elimino il pasto salvato «${saved.name}». Il diario non cambia.`}
+          />
         </div>
       ))}
-      {message && <p className={message.error ? 'state state-error' : 'state state-ok'} role="status">{message.text}</p>}
+      {message && (
+        <p className={message.error ? 'state state-error' : 'state state-ok'} role="status">
+          {message.text}
+        </p>
+      )}
     </div>
   )
 }
 
 interface AddDraft {
-  foodId: string; name: string; grams: string; kcal: string; protein: string; carbs: string; fat: string; keep: boolean
+  foodId: string
+  name: string
+  grams: string
+  kcal: string
+  protein: string
+  carbs: string
+  fat: string
+  keep: boolean
   /** The ids of the last attempt, reused only to send the very same thing again: it overwrites instead of adding a line. */
   sent?: { content: string; entry: string; food: string }
 }
@@ -170,26 +267,39 @@ function AddFood({ date, meal }: { date: string; meal: MealType }) {
   const foods = useApi<Food[]>(`${API}/foods`)
   const [draft, setDraft, clear] = useDraft<AddDraft>('food', BLANK)
   // A line already in the diary whose food could not be kept: only the food is sent again.
-  const [unkept, setUnkept, forgetUnkept] = useDraft<{ id: string; food: ReturnType<typeof per100> } | null>('food-unkept', null)
+  const [unkept, setUnkept, forgetUnkept] = useDraft<{ id: string; food: ReturnType<typeof per100> } | null>(
+    'food-unkept',
+    null,
+  )
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const list = foods.status === 'ok' ? foods.data : []
   const food = list.find((f) => f.id === draft.foodId)
   // The chosen food may not be loaded yet (no network): do not turn it into a hand-written one.
   const byHand = draft.foodId === ''
-  const set = (over: Partial<AddDraft>) => { setError(null); setDraft({ ...draft, ...over }) }
+  const set = (over: Partial<AddDraft>) => {
+    setError(null)
+    setDraft({ ...draft, ...over })
+  }
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
     const grams = parseNumber(draft.grams)!
     if (!byHand && !food) return setError('Gli alimenti salvati non sono ancora arrivati: riprova tra poco.')
-    const portion: Portion = food ? portionOf(food, grams) : {
-      name: draft.name.trim(), grams, kcal: parseNumber(draft.kcal)!, protein: parseNumber(draft.protein)!,
-      carbs: parseNumber(draft.carbs)!, fat: parseNumber(draft.fat)!,
-    }
+    const portion: Portion = food
+      ? portionOf(food, grams)
+      : {
+          name: draft.name.trim(),
+          grams,
+          kcal: parseNumber(draft.kcal)!,
+          protein: parseNumber(draft.protein)!,
+          carbs: parseNumber(draft.carbs)!,
+          fat: parseNumber(draft.fat)!,
+        }
     const body = { date, meal, ...portion }
     const content = JSON.stringify(body)
-    const sent = draft.sent?.content === content ? draft.sent : { content, entry: crypto.randomUUID(), food: crypto.randomUUID() }
+    const sent =
+      draft.sent?.content === content ? draft.sent : { content, entry: crypto.randomUUID(), food: crypto.randomUUID() }
     setDraft({ ...draft, sent })
     setBusy(true)
     setError(null)
@@ -220,47 +330,93 @@ function AddFood({ date, meal }: { date: string; meal: MealType }) {
   }
 
   const number = (key: 'grams' | 'kcal' | 'protein' | 'carbs' | 'fat', label: string) => (
-    <label className="field">{label}
-      <input className="input" inputMode="decimal" pattern={DECIMAL} required value={draft[key]} onChange={(e) => set({ [key]: e.target.value })} />
+    <label className="field">
+      {label}
+      <input
+        className="input"
+        inputMode="decimal"
+        pattern={DECIMAL}
+        required
+        value={draft[key]}
+        onChange={(e) => set({ [key]: e.target.value })}
+      />
     </label>
   )
   const preview = food && (parseNumber(draft.grams) ?? 0) > 0 ? portionOf(food, parseNumber(draft.grams)!) : null
 
   return (
     <form className="form" onSubmit={submit}>
-      <label className="field">Alimento
+      <label className="field">
+        Alimento
         <select className="input" value={draft.foodId} onChange={(e) => set({ foodId: e.target.value })}>
           <option value="">Scrivo a mano</option>
           {draft.foodId && !food && <option value={draft.foodId}>Alimento scelto</option>}
-          {list.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+          {list.map((f) => (
+            <option key={f.id} value={f.id}>
+              {f.name}
+            </option>
+          ))}
         </select>
       </label>
       {byHand && (
-        <label className="field">Nome
-          <input className="input" required maxLength={200} value={draft.name} onChange={(e) => set({ name: e.target.value })} />
+        <label className="field">
+          Nome
+          <input
+            className="input"
+            required
+            maxLength={200}
+            value={draft.name}
+            onChange={(e) => set({ name: e.target.value })}
+          />
         </label>
       )}
       {number('grams', 'Grammi')}
-      {preview && <p className="mute">{formatInteger(preview.kcal)} kcal, proteine {formatNumber(preview.protein)} g, carboidrati {formatNumber(preview.carbs)} g, grassi {formatNumber(preview.fat)} g</p>}
+      {preview && (
+        <p className="mute">
+          {formatInteger(preview.kcal)} kcal, proteine {formatNumber(preview.protein)} g, carboidrati{' '}
+          {formatNumber(preview.carbs)} g, grassi {formatNumber(preview.fat)} g
+        </p>
+      )}
       {byHand && (
         <>
           <p className="mute fineprint">Valori della porzione che hai mangiato, non per 100 g.</p>
           <div className="food-values">
-            {number('kcal', 'Calorie')}{number('protein', 'Proteine (g)')}{number('carbs', 'Carboidrati (g)')}{number('fat', 'Grassi (g)')}
+            {number('kcal', 'Calorie')}
+            {number('protein', 'Proteine (g)')}
+            {number('carbs', 'Carboidrati (g)')}
+            {number('fat', 'Grassi (g)')}
           </div>
           <label className="check">
-            <input type="checkbox" checked={draft.keep} onChange={(e) => set({ keep: e.target.checked })} />Salva tra i miei alimenti
+            <input type="checkbox" checked={draft.keep} onChange={(e) => set({ keep: e.target.checked })} />
+            Salva tra i miei alimenti
           </label>
         </>
       )}
-      {error && <p className="state state-error" role="alert">{error}</p>}
+      {error && (
+        <p className="state state-error" role="alert">
+          {error}
+        </p>
+      )}
       <div className="form-actions">
-        <button className="btn" type="submit" disabled={busy}>Aggiungi</button>
-        {unkept && <button className="btn btn-ghost" type="button" disabled={busy} onClick={keepFood}>Salva «{unkept.food.name}» tra i miei alimenti</button>}
+        <button className="btn" type="submit" disabled={busy}>
+          Aggiungi
+        </button>
+        {unkept && (
+          <button className="btn btn-ghost" type="button" disabled={busy} onClick={keepFood}>
+            Salva «{unkept.food.name}» tra i miei alimenti
+          </button>
+        )}
       </div>
       {food && (
-        <ConfirmAction method="DELETE" path={`${API}/foods/${food.id}`} icon={Trash2} label="Elimina questo alimento" confirm="Sì, elimina"
-          question={`Elimino «${food.name}» dai tuoi alimenti. Il diario non cambia.`} onDone={() => set({ foodId: '' })} />
+        <ConfirmAction
+          method="DELETE"
+          path={`${API}/foods/${food.id}`}
+          icon={Trash2}
+          label="Elimina questo alimento"
+          confirm="Sì, elimina"
+          question={`Elimino «${food.name}» dai tuoi alimenti. Il diario non cambia.`}
+          onDone={() => set({ foodId: '' })}
+        />
       )}
     </form>
   )
@@ -273,16 +429,26 @@ function CopyPrevious({ date }: { date: string }) {
     setBusy(true)
     setMessage(null)
     sendJson<Day>('POST', `${API}/days/${date}/copy-from/${shiftDate(date, -1)}`, {})
-      .then((day) => setMessage({ text: day.entries.length === 0 ? 'Il giorno prima è vuoto: niente da copiare.' : 'Copiato.', error: false }))
+      .then((day) =>
+        setMessage({
+          text: day.entries.length === 0 ? 'Il giorno prima è vuoto: niente da copiare.' : 'Copiato.',
+          error: false,
+        }),
+      )
       .catch((e: unknown) => setMessage({ text: messageOf(e), error: true }))
       .finally(() => setBusy(false))
   }
   return (
     <>
       <button className="btn btn-ghost" type="button" disabled={busy} onClick={copy}>
-        <Copy size={16} aria-hidden="true" />{date === todayIso() ? 'Ripeti ieri' : 'Ripeti il giorno prima'}
+        <Copy size={16} aria-hidden="true" />
+        {date === todayIso() ? 'Ripeti ieri' : 'Ripeti il giorno prima'}
       </button>
-      {message && <p className={message.error ? 'state state-error' : 'mute'} role="status">{message.text}</p>}
+      {message && (
+        <p className={message.error ? 'state state-error' : 'mute'} role="status">
+          {message.text}
+        </p>
+      )}
     </>
   )
 }
@@ -314,16 +480,24 @@ export function FoodPage() {
     const next = shiftDate(date, days)
     setParams(next === today ? {} : { giorno: next }, { replace: true })
   }
-  const title = date === today ? 'Oggi' : date === shiftDate(today, -1) ? 'Ieri'
-    : toDate(date).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' })
+  const title =
+    date === today
+      ? 'Oggi'
+      : date === shiftDate(today, -1)
+        ? 'Ieri'
+        : toDate(date).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' })
   return (
     <>
       <PageTitle title="Cibo" />
       <Guidance />
       <div className="day-nav">
-        <button className="btn btn-ghost btn-icon" type="button" aria-label="Giorno precedente" onClick={() => go(-1)}><ChevronLeft aria-hidden="true" /></button>
+        <button className="btn btn-ghost btn-icon" type="button" aria-label="Giorno precedente" onClick={() => go(-1)}>
+          <ChevronLeft aria-hidden="true" />
+        </button>
         <h2 aria-live="polite">{title}</h2>
-        <button className="btn btn-ghost btn-icon" type="button" aria-label="Giorno successivo" onClick={() => go(1)}><ChevronRight aria-hidden="true" /></button>
+        <button className="btn btn-ghost btn-icon" type="button" aria-label="Giorno successivo" onClick={() => go(1)}>
+          <ChevronRight aria-hidden="true" />
+        </button>
       </div>
       <DayView key={date} date={date} />
       <SupplementDayPanel key={`integratori/${date}`} date={date} today={date === today} />

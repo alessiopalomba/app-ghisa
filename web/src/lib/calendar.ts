@@ -21,10 +21,26 @@ export function addDays(key: DayKey, days: number): DayKey {
   return dayKey(date)
 }
 
-export const MONTH_NAMES = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre']
+export const MONTH_NAMES = [
+  'gennaio',
+  'febbraio',
+  'marzo',
+  'aprile',
+  'maggio',
+  'giugno',
+  'luglio',
+  'agosto',
+  'settembre',
+  'ottobre',
+  'novembre',
+  'dicembre',
+]
 export const WEEKDAY_SHORT = ['L', 'M', 'M', 'G', 'V', 'S', 'D']
 
-export interface CalendarDay { key: DayKey; inMonth: boolean }
+export interface CalendarDay {
+  key: DayKey
+  inMonth: boolean
+}
 
 /** The month as whole weeks, Monday first: 4 to 6 rows of 7 days, with the days of the neighbouring months that fill them. `month` is 0-11. */
 export function monthGrid(year: number, month: number): CalendarDay[] {
@@ -46,7 +62,9 @@ export function shiftMonth(year: number, month: number, delta: number): { year: 
 /** The seven days of the week that contains `day`, Monday to Sunday. */
 export function weekDays(day: Date): DayKey[] {
   const monday = new Date(day.getFullYear(), day.getMonth(), day.getDate() - ((day.getDay() + 6) % 7))
-  return Array.from({ length: 7 }, (_, i) => dayKey(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i)))
+  return Array.from({ length: 7 }, (_, i) =>
+    dayKey(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i)),
+  )
 }
 
 /** The phase a day falls in (its dates are inclusive), or undefined outside the plan. */

@@ -14,7 +14,6 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.time.Instant;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -61,45 +60,67 @@ class RoutineArchiveControllerTests {
     @BeforeEach
     void aPlanWithOneRoutineInItsPhase() throws Exception {
         hevy.server().reset();
-        for (String table : new String[] {"routine_archive", "plan_phase", "training_plan", "hevy_write_audit", "hevy_resource_raw"}) {
+        for (String table :
+                new String[] {"routine_archive", "plan_phase", "training_plan", "hevy_write_audit", "hevy_resource_raw"
+                }) {
             jdbc.sql("DELETE FROM " + table).update();
         }
         storeRoutine(7);
-        JsonNode plan = JSON.readTree(send("POST", "/api/plans", "{\"name\": \"Anno\", \"goal\": \"massa\", \"daysPerWeek\": 4, \"phases\": "
-                + "[{\"kind\": \"ACCUMULATION\", \"name\": \"A\", \"weeks\": 4, \"notes\": \"n\"}]}").body());
+        JsonNode plan = JSON.readTree(send(
+                        "POST",
+                        "/api/plans",
+                        "{\"name\": \"Anno\", \"goal\": \"massa\", \"daysPerWeek\": 4, \"phases\": "
+                                + "[{\"kind\": \"ACCUMULATION\", \"name\": \"A\", \"weeks\": 4, \"notes\": \"n\"}]}")
+                .body());
         String phase = plan.path("phases").get(0).path("id").asString();
         archivePath = "/api/plans/" + plan.path("id").asString() + "/phases/" + phase + "/archive";
-        send("POST", "/api/plans/" + plan.path("id").asString() + "/phases/" + phase + "/routines", "{\"routineId\": \"" + RoutineTestData.ID + "\"}");
+        send(
+                "POST",
+                "/api/plans/" + plan.path("id").asString() + "/phases/" + phase + "/routines",
+                "{\"routineId\": \"" + RoutineTestData.ID + "\"}");
     }
 
     private void storeRoutine(long folderId) {
-        String json = RoutineTestData.routine("Invented lower day", RoutineTestData.READ_AT).replace("\"folder_id\": 7", "\"folder_id\": " + folderId);
-        resources.storeOne(HevyResourceKind.ROUTINE, new HevyResourceDto(RoutineTestData.ID, RoutineTestData.READ_AT, json));
+        String json = RoutineTestData.routine("Invented lower day", RoutineTestData.READ_AT)
+                .replace("\"folder_id\": 7", "\"folder_id\": " + folderId);
+        resources.storeOne(
+                HevyResourceKind.ROUTINE, new HevyResourceDto(RoutineTestData.ID, RoutineTestData.READ_AT, json));
     }
 
     private void hevyHasTheRoutineInFolder(long folderId) {
-        String json = RoutineTestData.routine("Invented lower day", RoutineTestData.READ_AT).replace("\"folder_id\": 7", "\"folder_id\": " + folderId);
-        hevy.server().expect(requestTo(ROUTINE_URL)).andExpect(method(HttpMethod.GET))
+        String json = RoutineTestData.routine("Invented lower day", RoutineTestData.READ_AT)
+                .replace("\"folder_id\": 7", "\"folder_id\": " + folderId);
+        hevy.server()
+                .expect(requestTo(ROUTINE_URL))
+                .andExpect(method(HttpMethod.GET))
                 .andRespond(withSuccess("{\"routine\": " + json + "}", MediaType.APPLICATION_JSON));
     }
 
     private void hevyCreatesTheArchiveFolder(long id) {
-        hevy.server().expect(requestTo(FOLDERS_URL)).andExpect(method(HttpMethod.POST))
-                .andRespond(withStatus(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON)
+        hevy.server()
+                .expect(requestTo(FOLDERS_URL))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withStatus(HttpStatus.CREATED)
+                        .contentType(MediaType.APPLICATION_JSON)
                         .body("{\"routine_folder\": {\"id\": " + id + ", \"title\": \"Archivio\"}}"));
     }
 
     private AtomicReference<String> hevyMovesTheRoutine(long folderId) {
         AtomicReference<String> sent = new AtomicReference<>();
-        String json = RoutineTestData.routine("Invented lower day", RoutineTestData.WRITTEN_AT).replace("\"folder_id\": 7", "\"folder_id\": " + folderId);
-        hevy.server().expect(requestTo(ROUTINE_URL)).andExpect(method(HttpMethod.PUT))
+        String json = RoutineTestData.routine("Invented lower day", RoutineTestData.WRITTEN_AT)
+                .replace("\"folder_id\": 7", "\"folder_id\": " + folderId);
+        hevy.server()
+                .expect(requestTo(ROUTINE_URL))
+                .andExpect(method(HttpMethod.PUT))
                 .andExpect(request -> sent.set(((MockClientHttpRequest) request).getBodyAsString()))
                 .andRespond(withSuccess("{\"routine\": " + json + "}", MediaType.APPLICATION_JSON));
         return sent;
     }
 
     private long copies() {
-        return jdbc.sql("SELECT count(*) FROM routine_archive").query(Long.class).single();
+        return jdbc.sql("SELECT count(*) FROM routine_archive")
+                .query(Long.class)
+                .single();
     }
 
     @Test
@@ -114,14 +135,26 @@ class RoutineArchiveControllerTests {
         hevy.server().verify();
         JsonNode result = JSON.readTree(response.body());
         assertThat(result.path("folderId").asLong()).isEqualTo(42);
-        assertThat(result.path("routines").get(0).path("movedOnHevy").asBoolean()).isTrue();
-        assertThat(JSON.readTree(sent.get()).path("routine").path("folder_id").asLong()).isEqualTo(42);
+        assertThat(result.path("routines").get(0).path("movedOnHevy").asBoolean())
+                .isTrue();
+        assertThat(JSON.readTree(sent.get()).path("routine").path("folder_id").asLong())
+                .isEqualTo(42);
         assertThat(copies()).isEqualTo(1);
-        assertThat(jdbc.sql("SELECT payload ->> 'title' FROM routine_archive").query(String.class).single()).isEqualTo("Invented lower day");
-        assertThat(jdbc.sql("SELECT moved_on_hevy_at IS NOT NULL FROM routine_archive").query(Boolean.class).single()).isTrue();
-        assertThat(jdbc.sql("SELECT count(*) FROM hevy_write_audit WHERE completed_at IS NOT NULL").query(Long.class).single())
-                .as("the folder and the move").isEqualTo(2);
-        JsonNode listed = JSON.readTree(send("GET", "/api/routine-archive", null).body());
+        assertThat(jdbc.sql("SELECT payload ->> 'title' FROM routine_archive")
+                        .query(String.class)
+                        .single())
+                .isEqualTo("Invented lower day");
+        assertThat(jdbc.sql("SELECT moved_on_hevy_at IS NOT NULL FROM routine_archive")
+                        .query(Boolean.class)
+                        .single())
+                .isTrue();
+        assertThat(jdbc.sql("SELECT count(*) FROM hevy_write_audit WHERE completed_at IS NOT NULL")
+                        .query(Long.class)
+                        .single())
+                .as("the folder and the move")
+                .isEqualTo(2);
+        JsonNode listed =
+                JSON.readTree(send("GET", "/api/routine-archive", null).body());
         assertThat(listed).hasSize(1);
         assertThat(listed.get(0).path("title").asString()).isEqualTo("Invented lower day");
         assertThat(listed.get(0).path("movedOnHevy").asBoolean()).isTrue();
@@ -130,15 +163,25 @@ class RoutineArchiveControllerTests {
 
     @Test
     void anExistingArchiveFolderIsReusedAndARoutineAlreadyThereIsNotSentAgain() throws Exception {
-        resources.storeOne(HevyResourceKind.ROUTINE_FOLDER, new HevyResourceDto("42", null, "{\"id\": 42, \"title\": \"archivio\", \"index\": 0}"));
+        resources.storeOne(
+                HevyResourceKind.ROUTINE_FOLDER,
+                new HevyResourceDto("42", null, "{\"id\": 42, \"title\": \"archivio\", \"index\": 0}"));
         hevyHasTheRoutineInFolder(42);
 
         HttpResponse<String> response = send("POST", archivePath, null);
 
         assertThat(response.statusCode()).isEqualTo(200);
         hevy.server().verify();
-        assertThat(JSON.readTree(response.body()).path("routines").get(0).path("movedOnHevy").asBoolean()).isTrue();
-        assertThat(jdbc.sql("SELECT count(*) FROM hevy_write_audit").query(Long.class).single()).isZero();
+        assertThat(JSON.readTree(response.body())
+                        .path("routines")
+                        .get(0)
+                        .path("movedOnHevy")
+                        .asBoolean())
+                .isTrue();
+        assertThat(jdbc.sql("SELECT count(*) FROM hevy_write_audit")
+                        .query(Long.class)
+                        .single())
+                .isZero();
         assertThat(copies()).isEqualTo(1);
     }
 
@@ -146,8 +189,12 @@ class RoutineArchiveControllerTests {
     void ifHevyRefusesTheMoveTheCopyStaysAndTheButtonCanBePressedAgain() throws Exception {
         hevyCreatesTheArchiveFolder(42);
         hevyHasTheRoutineInFolder(7);
-        hevy.server().expect(requestTo(ROUTINE_URL)).andExpect(method(HttpMethod.PUT))
-                .andRespond(withStatus(HttpStatus.BAD_REQUEST).body("{\"error\": \"internal detail\"}").contentType(MediaType.APPLICATION_JSON));
+        hevy.server()
+                .expect(requestTo(ROUTINE_URL))
+                .andExpect(method(HttpMethod.PUT))
+                .andRespond(withStatus(HttpStatus.BAD_REQUEST)
+                        .body("{\"error\": \"internal detail\"}")
+                        .contentType(MediaType.APPLICATION_JSON));
 
         HttpResponse<String> response = send("POST", archivePath, null);
 
@@ -156,24 +203,39 @@ class RoutineArchiveControllerTests {
         assertThat(item.path("movedOnHevy").asBoolean()).isFalse();
         assertThat(item.path("message").asString()).contains("Copia salvata").doesNotContain("internal detail");
         assertThat(copies()).isEqualTo(1);
-        assertThat(jdbc.sql("SELECT moved_on_hevy_at IS NULL FROM routine_archive").query(Boolean.class).single()).isTrue();
+        assertThat(jdbc.sql("SELECT moved_on_hevy_at IS NULL FROM routine_archive")
+                        .query(Boolean.class)
+                        .single())
+                .isTrue();
 
         // The retry finds the folder (stored when it was created) and keeps the first copy.
         hevy.server().verify();
         hevy.server().reset();
         hevyHasTheRoutineInFolder(7);
         hevyMovesTheRoutine(42);
-        assertThat(JSON.readTree(send("POST", archivePath, null).body()).path("routines").get(0).path("movedOnHevy").asBoolean()).isTrue();
+        assertThat(JSON.readTree(send("POST", archivePath, null).body())
+                        .path("routines")
+                        .get(0)
+                        .path("movedOnHevy")
+                        .asBoolean())
+                .isTrue();
         assertThat(copies()).as("one copy per routine").isEqualTo(1);
-        assertThat(jdbc.sql("SELECT moved_on_hevy_at IS NOT NULL FROM routine_archive").query(Boolean.class).single()).isTrue();
+        assertThat(jdbc.sql("SELECT moved_on_hevy_at IS NOT NULL FROM routine_archive")
+                        .query(Boolean.class)
+                        .single())
+                .isTrue();
     }
 
     @Test
     void aRoutineChangedOnHevyMeanwhileStopsTheMoveWithTheCopyKept() throws Exception {
-        resources.storeOne(HevyResourceKind.ROUTINE_FOLDER, new HevyResourceDto("42", null, "{\"id\": 42, \"title\": \"Archivio\", \"index\": 0}"));
+        resources.storeOne(
+                HevyResourceKind.ROUTINE_FOLDER,
+                new HevyResourceDto("42", null, "{\"id\": 42, \"title\": \"Archivio\", \"index\": 0}"));
         hevy.server().expect(requestTo(ROUTINE_URL)).andRespond(withStatus(HttpStatus.NOT_FOUND));
 
-        JsonNode item = JSON.readTree(send("POST", archivePath, null).body()).path("routines").get(0);
+        JsonNode item = JSON.readTree(send("POST", archivePath, null).body())
+                .path("routines")
+                .get(0);
 
         assertThat(item.path("movedOnHevy").asBoolean()).isFalse();
         assertThat(copies()).isEqualTo(1);
@@ -183,7 +245,9 @@ class RoutineArchiveControllerTests {
     void aRoutineNotStoredHereIsReportedAndNothingIsSent() throws Exception {
         jdbc.sql("DELETE FROM hevy_resource_raw").update();
 
-        JsonNode item = JSON.readTree(send("POST", archivePath, null).body()).path("routines").get(0);
+        JsonNode item = JSON.readTree(send("POST", archivePath, null).body())
+                .path("routines")
+                .get(0);
 
         assertThat(item.path("movedOnHevy").asBoolean()).isFalse();
         assertThat(item.path("message").asString()).contains("cancellata su Hevy", "sincronizza");
@@ -193,14 +257,22 @@ class RoutineArchiveControllerTests {
 
     @Test
     void anUnknownPhaseIsNotFoundAndOnlyJsonFreePostsAreAccepted() throws Exception {
-        assertThat(send("POST", archivePath.replaceFirst("/phases/[^/]+/", "/phases/00000000-0000-0000-0000-000000000009/"), null).statusCode()).isEqualTo(404);
+        assertThat(send(
+                                "POST",
+                                archivePath.replaceFirst(
+                                        "/phases/[^/]+/", "/phases/00000000-0000-0000-0000-000000000009/"),
+                                null)
+                        .statusCode())
+                .isEqualTo(404);
         assertThat(copies()).isZero();
         hevy.server().verify();
     }
 
     private void storeFolder(long id, String title) {
-        resources.storeOne(HevyResourceKind.ROUTINE_FOLDER, new HevyResourceDto(String.valueOf(id), null,
-                "{\"id\": " + id + ", \"title\": \"" + title + "\", \"index\": 0}"));
+        resources.storeOne(
+                HevyResourceKind.ROUTINE_FOLDER,
+                new HevyResourceDto(
+                        String.valueOf(id), null, "{\"id\": " + id + ", \"title\": \"" + title + "\", \"index\": 0}"));
     }
 
     @Test
@@ -214,9 +286,21 @@ class RoutineArchiveControllerTests {
 
         assertThat(response.statusCode()).isEqualTo(200);
         hevy.server().verify();
-        assertThat(JSON.readTree(response.body()).path("routines").get(0).path("movedOnHevy").asBoolean()).isTrue();
-        assertThat(jdbc.sql("SELECT folder_title FROM routine_archive").query(String.class).single()).isEqualTo("Rientro");
-        assertThat(JSON.readTree(send("GET", "/api/routine-archive", null).body()).get(0).path("folderTitle").asString()).isEqualTo("Rientro");
+        assertThat(JSON.readTree(response.body())
+                        .path("routines")
+                        .get(0)
+                        .path("movedOnHevy")
+                        .asBoolean())
+                .isTrue();
+        assertThat(jdbc.sql("SELECT folder_title FROM routine_archive")
+                        .query(String.class)
+                        .single())
+                .isEqualTo("Rientro");
+        assertThat(JSON.readTree(send("GET", "/api/routine-archive", null).body())
+                        .get(0)
+                        .path("folderTitle")
+                        .asString())
+                .isEqualTo("Rientro");
     }
 
     @Test
@@ -224,19 +308,32 @@ class RoutineArchiveControllerTests {
         storeFolder(8, "Vuota");
         storeFolder(42, "Archivio");
 
-        assertThat(send("POST", "/api/routine-folders/99/archive", null).statusCode()).as("unknown").isEqualTo(404);
-        assertThat(send("POST", "/api/routine-folders/8/archive", null).statusCode()).as("no routines").isEqualTo(404);
-        assertThat(send("POST", "/api/routine-folders/42/archive", null).statusCode()).as("the archive itself").isEqualTo(400);
+        assertThat(send("POST", "/api/routine-folders/99/archive", null).statusCode())
+                .as("unknown")
+                .isEqualTo(404);
+        assertThat(send("POST", "/api/routine-folders/8/archive", null).statusCode())
+                .as("no routines")
+                .isEqualTo(404);
+        assertThat(send("POST", "/api/routine-folders/42/archive", null).statusCode())
+                .as("the archive itself")
+                .isEqualTo(400);
         assertThat(copies()).isZero();
         hevy.server().verify();
     }
 
     /** A plan of two phases with the routine linked to the first one; returns the plan. */
     private JsonNode twoPhasePlan() throws Exception {
-        JsonNode plan = JSON.readTree(send("POST", "/api/plans", "{\"name\": \"Due\", \"goal\": \"massa\", \"daysPerWeek\": 4, \"phases\": ["
-                + "{\"kind\": \"ACCUMULATION\", \"name\": \"A\", \"weeks\": 4, \"notes\": \"n\"}, "
-                + "{\"kind\": \"DELOAD\", \"name\": \"B\", \"weeks\": 1, \"notes\": \"n\"}]}").body());
-        send("POST", "/api/plans/" + plan.path("id").asString() + "/phases/" + plan.path("phases").get(0).path("id").asString() + "/routines",
+        JsonNode plan = JSON.readTree(send(
+                        "POST",
+                        "/api/plans",
+                        "{\"name\": \"Due\", \"goal\": \"massa\", \"daysPerWeek\": 4, \"phases\": ["
+                                + "{\"kind\": \"ACCUMULATION\", \"name\": \"A\", \"weeks\": 4, \"notes\": \"n\"}, "
+                                + "{\"kind\": \"DELOAD\", \"name\": \"B\", \"weeks\": 1, \"notes\": \"n\"}]}")
+                .body());
+        send(
+                "POST",
+                "/api/plans/" + plan.path("id").asString() + "/phases/"
+                        + plan.path("phases").get(0).path("id").asString() + "/routines",
                 "{\"routineId\": \"" + RoutineTestData.ID + "\"}");
         return plan;
     }
@@ -252,21 +349,34 @@ class RoutineArchiveControllerTests {
         hevyHasTheRoutineInFolder(7);
         hevyMovesTheRoutine(42);
 
-        HttpResponse<String> response = send("POST", "/api/plans/" + plan.path("id").asString() + "/advance", null);
+        HttpResponse<String> response =
+                send("POST", "/api/plans/" + plan.path("id").asString() + "/advance", null);
 
         assertThat(response.statusCode()).isEqualTo(200);
         hevy.server().verify();
         JsonNode answer = JSON.readTree(response.body());
         assertThat(answer.path("advanced").asBoolean()).isTrue();
-        assertThat(answer.path("archive").path("routines").get(0).path("movedOnHevy").asBoolean()).isTrue();
+        assertThat(answer.path("archive")
+                        .path("routines")
+                        .get(0)
+                        .path("movedOnHevy")
+                        .asBoolean())
+                .isTrue();
         JsonNode phases = activePlan().path("phases");
         assertThat(phases.get(0).path("state").asString()).isEqualTo("ENDED");
-        assertThat(phases.get(0).path("endsOn").asString()).isEqualTo(java.time.LocalDate.now(java.time.ZoneId.of("Europe/Rome")).toString());
+        assertThat(phases.get(0).path("endsOn").asString())
+                .isEqualTo(java.time.LocalDate.now(java.time.ZoneId.of("Europe/Rome"))
+                        .toString());
         assertThat(phases.get(1).path("state").asString()).isEqualTo("UPCOMING");
-        assertThat(phases.get(1).path("startsOn").asString()).isEqualTo(java.time.LocalDate.now(java.time.ZoneId.of("Europe/Rome")).plusDays(1).toString());
+        assertThat(phases.get(1).path("startsOn").asString())
+                .isEqualTo(java.time.LocalDate.now(java.time.ZoneId.of("Europe/Rome"))
+                        .plusDays(1)
+                        .toString());
         assertThat(copies()).isEqualTo(1);
         java.util.List<String> codes = new java.util.ArrayList<>();
-        JSON.readTree(send("GET", "/api/summary", null).body()).path("signals").forEach(sig -> codes.add(sig.path("code").asString()));
+        JSON.readTree(send("GET", "/api/summary", null).body())
+                .path("signals")
+                .forEach(sig -> codes.add(sig.path("code").asString()));
         assertThat(codes).as("the next phase is announced").contains("PHASE_STARTING");
     }
 
@@ -275,9 +385,14 @@ class RoutineArchiveControllerTests {
         JsonNode plan = twoPhasePlan();
         hevyCreatesTheArchiveFolder(42);
         hevyHasTheRoutineInFolder(7);
-        hevy.server().expect(requestTo(ROUTINE_URL)).andExpect(method(HttpMethod.PUT)).andRespond(withStatus(HttpStatus.BAD_REQUEST));
+        hevy.server()
+                .expect(requestTo(ROUTINE_URL))
+                .andExpect(method(HttpMethod.PUT))
+                .andRespond(withStatus(HttpStatus.BAD_REQUEST));
 
-        JsonNode answer = JSON.readTree(send("POST", "/api/plans/" + plan.path("id").asString() + "/advance", null).body());
+        JsonNode answer =
+                JSON.readTree(send("POST", "/api/plans/" + plan.path("id").asString() + "/advance", null)
+                        .body());
 
         assertThat(answer.path("advanced").asBoolean()).isFalse();
         assertThat(activePlan().path("phases").get(0).path("state").asString()).isEqualTo("CURRENT");
@@ -289,10 +404,13 @@ class RoutineArchiveControllerTests {
         JsonNode plan = twoPhasePlan();
         jdbc.sql("DELETE FROM hevy_resource_raw").update();
 
-        JsonNode answer = JSON.readTree(send("POST", "/api/plans/" + plan.path("id").asString() + "/advance", null).body());
+        JsonNode answer =
+                JSON.readTree(send("POST", "/api/plans/" + plan.path("id").asString() + "/advance", null)
+                        .body());
 
         assertThat(answer.path("advanced").asBoolean()).isTrue();
-        assertThat(answer.path("archive").path("routines").get(0).path("gone").asBoolean()).isTrue();
+        assertThat(answer.path("archive").path("routines").get(0).path("gone").asBoolean())
+                .isTrue();
         assertThat(activePlan().path("phases").get(0).path("state").asString()).isEqualTo("ENDED");
         hevy.server().verify();
     }
@@ -302,16 +420,25 @@ class RoutineArchiveControllerTests {
         JsonNode plan = JSON.readTree(send("GET", "/api/plans/active", null).body());
         jdbc.sql("DELETE FROM hevy_resource_raw").update();
 
-        JsonNode answer = JSON.readTree(send("POST", "/api/plans/" + plan.path("id").asString() + "/advance", null).body());
+        JsonNode answer =
+                JSON.readTree(send("POST", "/api/plans/" + plan.path("id").asString() + "/advance", null)
+                        .body());
 
         assertThat(answer.path("advanced").asBoolean()).isTrue();
-        assertThat(send("GET", "/api/plans/active", null).statusCode()).as("no active plan: the next one is made").isEqualTo(404);
-        assertThat(jdbc.sql("SELECT count(*) FROM training_plan WHERE status = 'ENDED'").query(Long.class).single()).isEqualTo(1);
+        assertThat(send("GET", "/api/plans/active", null).statusCode())
+                .as("no active plan: the next one is made")
+                .isEqualTo(404);
+        assertThat(jdbc.sql("SELECT count(*) FROM training_plan WHERE status = 'ENDED'")
+                        .query(Long.class)
+                        .single())
+                .isEqualTo(1);
     }
 
     @Test
     void anUnknownPlanIsNotFoundAndNothingIsSent() throws Exception {
-        assertThat(send("POST", "/api/plans/00000000-0000-0000-0000-000000000009/advance", null).statusCode()).isEqualTo(404);
+        assertThat(send("POST", "/api/plans/00000000-0000-0000-0000-000000000009/advance", null)
+                        .statusCode())
+                .isEqualTo(404);
         hevy.server().verify();
     }
 
@@ -324,7 +451,8 @@ class RoutineArchiveControllerTests {
 
         hevy.server().verify();
         assertThat(copies()).isEqualTo(1);
-        JsonNode entry = JSON.readTree(send("GET", "/api/routine-archive", null).body()).get(0);
+        JsonNode entry =
+                JSON.readTree(send("GET", "/api/routine-archive", null).body()).get(0);
         assertThat(entry.path("hiddenInGhisa").asBoolean()).isTrue();
         assertThat(entry.path("movedOnHevy").asBoolean()).isFalse();
         assertThat(entry.path("exercises").size()).isPositive();
@@ -339,24 +467,34 @@ class RoutineArchiveControllerTests {
     @Test
     void deletingACopyRemovesItForGoodAndTheRoutineShowsAgain() throws Exception {
         send("POST", "/api/routines/" + RoutineTestData.ID + "/hide", null);
-        String id = JSON.readTree(send("GET", "/api/routine-archive", null).body()).get(0).path("id").asString();
+        String id = JSON.readTree(send("GET", "/api/routine-archive", null).body())
+                .get(0)
+                .path("id")
+                .asString();
 
-        assertThat(send("DELETE", "/api/routine-archive/" + id, null).statusCode()).isEqualTo(204);
+        assertThat(send("DELETE", "/api/routine-archive/" + id, null).statusCode())
+                .isEqualTo(204);
 
         assertThat(copies()).isZero();
-        assertThat(JSON.readTree(send("GET", "/api/routine-archive", null).body()).size()).isZero();
-        assertThat(send("DELETE", "/api/routine-archive/" + id, null).statusCode()).isEqualTo(404);
+        assertThat(JSON.readTree(send("GET", "/api/routine-archive", null).body())
+                        .size())
+                .isZero();
+        assertThat(send("DELETE", "/api/routine-archive/" + id, null).statusCode())
+                .isEqualTo(404);
         hevy.server().verify();
     }
 
     private HttpResponse<String> send(String method, String path, String body) throws Exception {
         HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
-                .header("Cookie", "XSRF-TOKEN=t").header("X-XSRF-TOKEN", "t");
+                .header("Cookie", "XSRF-TOKEN=t")
+                .header("X-XSRF-TOKEN", "t");
         if (body != null) {
             builder.header("Content-Type", "application/json");
         }
-        HttpRequest request = builder.method(method, body == null ? HttpRequest.BodyPublishers.noBody()
-                : HttpRequest.BodyPublishers.ofString(body)).build();
+        HttpRequest request = builder.method(
+                        method,
+                        body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body))
+                .build();
         try (HttpClient client = HttpClient.newHttpClient()) {
             return client.send(request, HttpResponse.BodyHandlers.ofString());
         }

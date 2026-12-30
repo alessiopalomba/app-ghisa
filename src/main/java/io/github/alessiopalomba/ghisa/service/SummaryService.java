@@ -36,8 +36,11 @@ public class SummaryService {
     private final MuscleMetricsService muscleMetrics;
     private final ZoneId zone;
 
-    public SummaryService(WorkoutMetricsService workoutMetrics, ExerciseMetricsService exerciseMetrics,
-            MuscleMetricsService muscleMetrics, GhisaProperties properties) {
+    public SummaryService(
+            WorkoutMetricsService workoutMetrics,
+            ExerciseMetricsService exerciseMetrics,
+            MuscleMetricsService muscleMetrics,
+            GhisaProperties properties) {
         this.workoutMetrics = workoutMetrics;
         this.exerciseMetrics = exerciseMetrics;
         this.muscleMetrics = muscleMetrics;
@@ -45,22 +48,32 @@ public class SummaryService {
     }
 
     /** Problems first (WARN), then plain information, then good news. */
-    public SummaryDto summary(List<WorkoutDetailsDto> workouts, List<ExerciseTemplateDto> templates,
-            List<InjuryDto> injuries, LocalDate today) {
+    public SummaryDto summary(
+            List<WorkoutDetailsDto> workouts,
+            List<ExerciseTemplateDto> templates,
+            List<InjuryDto> injuries,
+            LocalDate today) {
         return summary(workouts, templates, injuries, today, null);
     }
 
     /** Same, with the plan the user follows ({@code null} when there is none). */
-    public SummaryDto summary(List<WorkoutDetailsDto> workouts, List<ExerciseTemplateDto> templates,
-            List<InjuryDto> injuries, LocalDate today, PlanDto plan) {
-        List<InjuryDto> open = injuries.stream().filter(i -> i.status() != InjuryStatus.RESOLVED).toList();
+    public SummaryDto summary(
+            List<WorkoutDetailsDto> workouts,
+            List<ExerciseTemplateDto> templates,
+            List<InjuryDto> injuries,
+            LocalDate today,
+            PlanDto plan) {
+        List<InjuryDto> open = injuries.stream()
+                .filter(i -> i.status() != InjuryStatus.RESOLVED)
+                .toList();
         OverviewDto overview = workoutMetrics.overview(workouts);
         List<SignalDto> signals = new ArrayList<>(ActivitySignals.of(workouts, overview, today, zone, !open.isEmpty()));
         LocalDate last = workouts.isEmpty() ? null : ActivitySignals.lastDay(workouts, zone);
         if (workouts.size() >= ActivitySignals.MIN_WORKOUTS) {
             List<ExerciseSummaryDto> exercises = exerciseMetrics.summaries(workouts, templates);
             List<ExerciseSummaryDto> recent = exercises.stream()
-                    .filter(e -> !e.lastDone().isBefore(last.minusDays(RECENT_DAYS - 1L))).toList();
+                    .filter(e -> !e.lastDone().isBefore(last.minusDays(RECENT_DAYS - 1L)))
+                    .toList();
             List<MuscleVolumeDto> weekly = muscleMetrics.weekly(workouts, templates);
             Set<String> injured = InjurySignals.injuredMuscles(open);
             signals.addAll(ProgressSignals.of(details(exercises, workouts, templates), injured));
@@ -74,10 +87,12 @@ public class SummaryService {
         return new SummaryDto(today, last, last == null ? null : (int) ChronoUnit.DAYS.between(last, today), signals);
     }
 
-    private List<ExerciseDetailDto> details(List<ExerciseSummaryDto> exercises, List<WorkoutDetailsDto> workouts,
-            List<ExerciseTemplateDto> templates) {
-        return exercises.stream().filter(e -> e.sessions() >= 2)
-                .map(e -> exerciseMetrics.detail(e.templateId(), workouts, templates, List.of())).toList();
+    private List<ExerciseDetailDto> details(
+            List<ExerciseSummaryDto> exercises, List<WorkoutDetailsDto> workouts, List<ExerciseTemplateDto> templates) {
+        return exercises.stream()
+                .filter(e -> e.sessions() >= 2)
+                .map(e -> exerciseMetrics.detail(e.templateId(), workouts, templates, List.of()))
+                .toList();
     }
 
     private static int order(SignalLevel level) {

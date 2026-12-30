@@ -30,7 +30,8 @@ class HevyWorkoutRawTests {
 
     @Test
     void sameVersionIsStoredAgain() {
-        assertThat(workout.updateFromHevy("{\"v\":1}", STORED_VERSION, SECOND_SYNC)).isTrue();
+        assertThat(workout.updateFromHevy("{\"v\":1}", STORED_VERSION, SECOND_SYNC))
+                .isTrue();
         assertThat(workout.syncedAt()).isEqualTo(SECOND_SYNC);
     }
 

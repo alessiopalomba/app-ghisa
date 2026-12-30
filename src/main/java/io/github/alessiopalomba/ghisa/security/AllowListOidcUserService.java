@@ -34,9 +34,14 @@ public class AllowListOidcUserService implements OAuth2UserService<OidcUserReque
     @Override
     public OidcUser loadUser(OidcUserRequest request) throws OAuth2AuthenticationException {
         OidcUser person = google.loadUser(request);
-        AppUser user = users.signIn(person.getEmail(), person.getSubject(), Boolean.TRUE.equals(person.getEmailVerified()))
+        AppUser user = users.signIn(
+                        person.getEmail(), person.getSubject(), Boolean.TRUE.equals(person.getEmailVerified()))
                 .orElseThrow(() -> new OAuth2AuthenticationException(new OAuth2Error(DENIED)));
-        return new GhisaOidcUser(List.of(new SimpleGrantedAuthority("ROLE_" + user.role().name())), person.getIdToken(),
-                person.getUserInfo(), "email", user.id());
+        return new GhisaOidcUser(
+                List.of(new SimpleGrantedAuthority("ROLE_" + user.role().name())),
+                person.getIdToken(),
+                person.getUserInfo(),
+                "email",
+                user.id());
     }
 }

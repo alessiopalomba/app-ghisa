@@ -1,30 +1,63 @@
 import type { ExerciseTemplate, RoutineEdit, RoutineEditExercise, RoutineEditSet } from './types'
 
 export const SET_TYPES: Record<string, string> = {
-  normal: 'Normale', warmup: 'Riscaldamento', failure: 'Cedimento', dropset: 'Dropset',
+  normal: 'Normale',
+  warmup: 'Riscaldamento',
+  failure: 'Cedimento',
+  dropset: 'Dropset',
 }
 
-export interface SetFields { weight: boolean; reps: boolean; distance: boolean; duration: boolean }
+export interface SetFields {
+  weight: boolean
+  reps: boolean
+  distance: boolean
+  duration: boolean
+}
 
 /** Which numbers an exercise logs, by the type Hevy gives its template. An unknown type shows everything. */
 export function fieldsFor(type: string | undefined): SetFields {
   switch (type) {
-    case 'weight_reps': case 'bodyweight_assisted_reps': return { weight: true, reps: true, distance: false, duration: false }
-    case 'reps_only': case 'bodyweight_reps': return { weight: false, reps: true, distance: false, duration: false }
-    case 'duration': return { weight: false, reps: false, distance: false, duration: true }
-    case 'weight_duration': return { weight: true, reps: false, distance: false, duration: true }
-    case 'distance_duration': return { weight: false, reps: false, distance: true, duration: true }
-    case 'short_distance_weight': return { weight: true, reps: false, distance: true, duration: false }
-    default: return { weight: true, reps: true, distance: true, duration: true }
+    case 'weight_reps':
+    case 'bodyweight_assisted_reps':
+      return { weight: true, reps: true, distance: false, duration: false }
+    case 'reps_only':
+    case 'bodyweight_reps':
+      return { weight: false, reps: true, distance: false, duration: false }
+    case 'duration':
+      return { weight: false, reps: false, distance: false, duration: true }
+    case 'weight_duration':
+      return { weight: true, reps: false, distance: false, duration: true }
+    case 'distance_duration':
+      return { weight: false, reps: false, distance: true, duration: true }
+    case 'short_distance_weight':
+      return { weight: true, reps: false, distance: true, duration: false }
+    default:
+      return { weight: true, reps: true, distance: true, duration: true }
   }
 }
 
 export function emptySet(type = 'normal'): RoutineEditSet {
-  return { type, weightKg: null, reps: null, repRangeStart: null, repRangeEnd: null, distanceMeters: null, durationSeconds: null, customMetric: null }
+  return {
+    type,
+    weightKg: null,
+    reps: null,
+    repRangeStart: null,
+    repRangeEnd: null,
+    distanceMeters: null,
+    durationSeconds: null,
+    customMetric: null,
+  }
 }
 
 export function newExercise(template: ExerciseTemplate): RoutineEditExercise {
-  return { templateId: template.id, title: template.title, supersetId: null, restSeconds: 90, notes: [], sets: [emptySet(), emptySet(), emptySet()] }
+  return {
+    templateId: template.id,
+    title: template.title,
+    supersetId: null,
+    restSeconds: 90,
+    notes: [],
+    sets: [emptySet(), emptySet(), emptySet()],
+  }
 }
 
 /** A copy of the list with the item at {@code from} moved to {@code to}; out-of-range moves change nothing. */
@@ -55,7 +88,10 @@ export function normalize(draft: RoutineEdit): RoutineEdit {
   return {
     ...draft,
     title: draft.title?.trim() ?? null,
-    exercises: draft.exercises.map((exercise) => ({ ...exercise, notes: exercise.notes.map((n) => n.trim()).filter((n) => n !== '') })),
+    exercises: draft.exercises.map((exercise) => ({
+      ...exercise,
+      notes: exercise.notes.map((n) => n.trim()).filter((n) => n !== ''),
+    })),
   }
 }
 

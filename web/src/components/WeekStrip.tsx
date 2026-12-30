@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom'
-import { useIsAdmin } from './AuthGate'
-import { Panel } from './ui'
 import { dayKey, parseDay, WEEKDAY_SHORT, weekDays, workoutsByDay } from '../lib/calendar'
 import type { Plan, WorkoutSummary } from '../lib/types'
 import { NOT_FOUND, useApi } from '../lib/useApi'
+import { useIsAdmin } from './AuthGate'
+import { Panel } from './ui'
 
 /** This week on "Oggi": which days had a workout, and how many against the plan's weekly goal. */
 export function WeekStrip() {
@@ -19,24 +19,47 @@ export function WeekStrip() {
   const noPlan = plan.status === 'error' && plan.message === NOT_FOUND
   const todayKey = dayKey(today)
   return (
-    <Panel title="Questa settimana" actions={<Link className="link" to="/piano">Calendario</Link>}>
+    <Panel
+      title="Questa settimana"
+      actions={
+        <Link className="link" to="/piano">
+          Calendario
+        </Link>
+      }
+    >
       <ol className="week-strip" aria-label="Giorni della settimana">
         {days.map((key, i) => {
           const n = done.get(key)?.length ?? 0
           return (
-            <li key={key} data-done={n > 0 || undefined} data-today={key === todayKey || undefined}
-              aria-label={`${parseDay(key).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric' })}${n ? `: ${n === 1 ? '1 allenamento' : `${n} allenamenti`}` : ''}`}>
-              <span className="week-dow" aria-hidden="true">{WEEKDAY_SHORT[i]}</span>
-              <span className="week-num" aria-hidden="true">{Number(key.slice(8))}</span>
+            <li
+              key={key}
+              data-done={n > 0 || undefined}
+              data-today={key === todayKey || undefined}
+              aria-label={`${parseDay(key).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric' })}${n ? `: ${n === 1 ? '1 allenamento' : `${n} allenamenti`}` : ''}`}
+            >
+              <span className="week-dow" aria-hidden="true">
+                {WEEKDAY_SHORT[i]}
+              </span>
+              <span className="week-num" aria-hidden="true">
+                {Number(key.slice(8))}
+              </span>
             </li>
           )
         })}
       </ol>
       <p>
-        <strong>{count}</strong>{goal ? ` di ${goal}` : ''} {(goal || count) === 1 ? 'allenamento' : 'allenamenti'}
+        <strong>{count}</strong>
+        {goal ? ` di ${goal}` : ''} {(goal || count) === 1 ? 'allenamento' : 'allenamenti'}
         {goal ? (count >= goal ? ' · obiettivo raggiunto' : ` · ne mancano ${goal - count}`) : ' questa settimana'}
       </p>
-      {admin && noPlan && <p className="mute fineprint">Con un piano attivo qui vedi anche l&apos;obiettivo della settimana. <Link className="link" to="/piano">Crea il piano</Link></p>}
+      {admin && noPlan && (
+        <p className="mute fineprint">
+          Con un piano attivo qui vedi anche l&apos;obiettivo della settimana.{' '}
+          <Link className="link" to="/piano">
+            Crea il piano
+          </Link>
+        </p>
+      )}
     </Panel>
   )
 }

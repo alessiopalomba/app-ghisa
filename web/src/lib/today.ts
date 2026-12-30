@@ -8,14 +8,28 @@ export function followedPhase(plan: Plan): PlanPhase | undefined {
   return plan.phases.find((p) => p.state !== 'ENDED')
 }
 
-export interface PhaseProgress { week: number; weeks: number; percent: number }
+export interface PhaseProgress {
+  week: number
+  weeks: number
+  percent: number
+}
 
 /** Where today falls in a phase: week number (at most the last one) and how much of it has gone, 0-100. */
 export function phaseProgress(phase: PlanPhase, today: Date): PhaseProgress {
   const start = day(phase.startsOn)
   const total = Math.max(1, Math.round((day(phase.endsOn) - start) / DAY_MS) + 1)
-  const elapsed = Math.min(total, Math.max(0, Math.floor((new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime() - start) / DAY_MS) + 1))
-  return { week: Math.min(phase.weeks, Math.floor(Math.max(0, elapsed - 1) / 7) + 1), weeks: phase.weeks, percent: Math.round((elapsed / total) * 100) }
+  const elapsed = Math.min(
+    total,
+    Math.max(
+      0,
+      Math.floor((new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime() - start) / DAY_MS) + 1,
+    ),
+  )
+  return {
+    week: Math.min(phase.weeks, Math.floor(Math.max(0, elapsed - 1) / 7) + 1),
+    weeks: phase.weeks,
+    percent: Math.round((elapsed / total) * 100),
+  }
 }
 
 /**
@@ -23,14 +37,25 @@ export function phaseProgress(phase: PlanPhase, today: Date): PhaseProgress {
  * routine id, else by the same title. Null when the phase has no routine among the stored ones.
  */
 export function nextRoutine(phase: PlanPhase, routines: RoutinePlan[], workouts: WorkoutSummary[]): RoutinePlan | null {
-  const candidates = phase.routineIds.map((id) => routines.find((r) => r.id === id)).filter((r): r is RoutinePlan => r != null)
+  const candidates = phase.routineIds
+    .map((id) => routines.find((r) => r.id === id))
+    .filter((r): r is RoutinePlan => r != null)
   return leastRecent(candidates, workouts)
 }
 
 /** The routine done longest ago, or never. */
 export function leastRecent(routines: RoutinePlan[], workouts: WorkoutSummary[]): RoutinePlan | null {
-  const lastDone = (routine: RoutinePlan): number => workouts
-    .filter((w) => w.routineId === routine.id || (w.routineId != null && w.routineId === routine.sourceHevyId) || (w.routineId == null && w.title != null && w.title === routine.title))
-    .reduce((latest, w) => Math.max(latest, new Date(w.startTime).getTime()), 0)
-  return routines.reduce<RoutinePlan | null>((best, r) => (best == null || lastDone(r) < lastDone(best) ? r : best), null)
+  const lastDone = (routine: RoutinePlan): number =>
+    workouts
+      .filter(
+        (w) =>
+          w.routineId === routine.id ||
+          (w.routineId != null && w.routineId === routine.sourceHevyId) ||
+          (w.routineId == null && w.title != null && w.title === routine.title),
+      )
+      .reduce((latest, w) => Math.max(latest, new Date(w.startTime).getTime()), 0)
+  return routines.reduce<RoutinePlan | null>(
+    (best, r) => (best == null || lastDone(r) < lastDone(best) ? r : best),
+    null,
+  )
 }

@@ -24,8 +24,7 @@ public class CoachNote {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
-    protected CoachNote() {
-    }
+    protected CoachNote() {}
 
     public CoachNote(UUID id, UUID userId, String text, Instant createdAt) {
         this.id = id;

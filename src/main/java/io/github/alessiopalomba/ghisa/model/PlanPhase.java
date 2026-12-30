@@ -52,8 +52,7 @@ public class PlanPhase {
     private String routineIds = "";
 
     /** For JPA only. */
-    protected PlanPhase() {
-    }
+    protected PlanPhase() {}
 
     public PlanPhase(UUID id, UUID planId, UUID userId, int position, PhaseInputDto input) {
         this.id = Objects.requireNonNull(id);
@@ -63,7 +62,9 @@ public class PlanPhase {
         this.kind = input.kind();
         this.name = input.name().strip();
         this.weeks = input.weeks();
-        this.notes = input.notes() == null || input.notes().isBlank() ? null : input.notes().strip();
+        this.notes = input.notes() == null || input.notes().isBlank()
+                ? null
+                : input.notes().strip();
     }
 
     /** The user confirmed passing on: the phase ends that day and the next one starts the day after. */

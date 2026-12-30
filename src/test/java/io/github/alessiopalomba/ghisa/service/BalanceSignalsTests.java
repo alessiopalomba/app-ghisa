@@ -17,8 +17,12 @@ class BalanceSignalsTests {
 
     @Test
     void morePushThanOneAndAHalfTimesPullIsFlagged() {
-        Optional<SignalDto> signal = BalanceSignals.of(List.of(sets("chest", "2026-11-09", 7), sets("shoulders", "2026-11-09", 6),
-                sets("triceps", "2026-11-09", 2), sets("lats", "2026-11-09", 3), sets("upper_back", "2026-11-09", 4),
+        Optional<SignalDto> signal = BalanceSignals.of(List.of(
+                sets("chest", "2026-11-09", 7),
+                sets("shoulders", "2026-11-09", 6),
+                sets("triceps", "2026-11-09", 2),
+                sets("lats", "2026-11-09", 3),
+                sets("upper_back", "2026-11-09", 4),
                 sets("biceps", "2026-11-09", 2)));
 
         assertThat(signal).hasValueSatisfying(s -> {
@@ -36,37 +40,51 @@ class BalanceSignalsTests {
 
     @Test
     void ratioAtOrBelowOneAndAHalfIsBalanced() {
-        assertThat(BalanceSignals.of(List.of(sets("chest", "2026-11-09", 12), sets("lats", "2026-11-09", 8)))).isEmpty();
+        assertThat(BalanceSignals.of(List.of(sets("chest", "2026-11-09", 12), sets("lats", "2026-11-09", 8))))
+                .isEmpty();
     }
 
     @Test
     void underTwelveSetsInTotalIsNotEnoughToJudge() {
-        assertThat(BalanceSignals.of(List.of(sets("chest", "2026-11-09", 8), sets("lats", "2026-11-09", 2)))).isEmpty();
+        assertThat(BalanceSignals.of(List.of(sets("chest", "2026-11-09", 8), sets("lats", "2026-11-09", 2))))
+                .isEmpty();
         assertThat(BalanceSignals.of(List.of())).isEmpty();
     }
 
     @Test
     void onlyTheLastFourWeeksWithDataCount() {
-        List<MuscleVolumeDto> weekly = List.of(sets("chest", "2026-10-12", 30), sets("lats", "2026-11-02", 6),
-                sets("chest", "2026-11-02", 6), sets("lats", "2026-11-23", 6), sets("chest", "2026-11-23", 6));
+        List<MuscleVolumeDto> weekly = List.of(
+                sets("chest", "2026-10-12", 30),
+                sets("lats", "2026-11-02", 6),
+                sets("chest", "2026-11-02", 6),
+                sets("lats", "2026-11-23", 6),
+                sets("chest", "2026-11-23", 6));
 
-        assertThat(BalanceSignals.of(weekly)).as("the old chest week is outside the window").isEmpty();
+        assertThat(BalanceSignals.of(weekly))
+                .as("the old chest week is outside the window")
+                .isEmpty();
     }
 
     @Test
     void otherMusclesDoNotCount() {
-        assertThat(BalanceSignals.of(List.of(sets("quadriceps", "2026-11-09", 40), sets("chest", "2026-11-09", 6),
-                sets("lats", "2026-11-09", 6)))).isEmpty();
+        assertThat(BalanceSignals.of(List.of(
+                        sets("quadriceps", "2026-11-09", 40),
+                        sets("chest", "2026-11-09", 6),
+                        sets("lats", "2026-11-09", 6))))
+                .isEmpty();
     }
 
     @Test
     void exactlyTwelveSetsAreEnoughToJudge() {
-        assertThat(BalanceSignals.of(List.of(sets("chest", "2026-11-09", 10), sets("lats", "2026-11-09", 2)))).isPresent();
+        assertThat(BalanceSignals.of(List.of(sets("chest", "2026-11-09", 10), sets("lats", "2026-11-09", 2))))
+                .isPresent();
     }
 
     @Test
     void exactlyOneAndAHalfTimesIsStillBalancedInBothDirections() {
-        assertThat(BalanceSignals.of(List.of(sets("chest", "2026-11-09", 9), sets("lats", "2026-11-09", 6)))).isEmpty();
-        assertThat(BalanceSignals.of(List.of(sets("chest", "2026-11-09", 6), sets("lats", "2026-11-09", 9)))).isEmpty();
+        assertThat(BalanceSignals.of(List.of(sets("chest", "2026-11-09", 9), sets("lats", "2026-11-09", 6))))
+                .isEmpty();
+        assertThat(BalanceSignals.of(List.of(sets("chest", "2026-11-09", 6), sets("lats", "2026-11-09", 9))))
+                .isEmpty();
     }
 }

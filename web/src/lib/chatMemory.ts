@@ -12,7 +12,12 @@ export function loadChat(): ChatMessage[] {
   try {
     const parsed: unknown = JSON.parse(sessionStorage.getItem(KEY) ?? '[]')
     return Array.isArray(parsed)
-      ? parsed.filter((m): m is ChatMessage => m != null && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string').slice(-MAX)
+      ? parsed
+          .filter(
+            (m): m is ChatMessage =>
+              m != null && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string',
+          )
+          .slice(-MAX)
       : []
   } catch {
     return []

@@ -37,15 +37,16 @@ public class HevyHttpClient {
 
     /** Body of the given page, as text. */
     public String getPage(String path, Map<String, String> query, int page, int pageSize) {
-        return withRetry(path, () -> restClient.get()
-                .uri(builder -> {
-                    builder.path(path)
-                            .queryParam("page", page)
-                            .queryParam("pageSize", pageSize);
-                    query.forEach(builder::queryParam);
-                    return builder.build();
-                })
-                .exchange((request, res) -> response(res)));
+        return withRetry(
+                path,
+                () -> restClient
+                        .get()
+                        .uri(builder -> {
+                            builder.path(path).queryParam("page", page).queryParam("pageSize", pageSize);
+                            query.forEach(builder::queryParam);
+                            return builder.build();
+                        })
+                        .exchange((request, res) -> response(res)));
     }
 
     /**
@@ -53,15 +54,21 @@ public class HevyHttpClient {
      * into one path segment each, so a value can never add or climb path segments.
      */
     public String get(String path, String... uriVariables) {
-        return withRetry(path, () -> restClient.get().uri(path, (Object[]) uriVariables).exchange((request, res) -> response(res)));
+        return withRetry(
+                path,
+                () -> restClient.get().uri(path, (Object[]) uriVariables).exchange((request, res) -> response(res)));
     }
 
     /** Replaces an object with the given JSON and returns Hevy's answer as text. Not for creations: they are not repeatable. */
     public String put(String path, String jsonBody, String... uriVariables) {
-        return withRetry(path, () -> restClient.method(HttpMethod.PUT).uri(path, (Object[]) uriVariables)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(jsonBody)
-                .exchange((request, res) -> response(res)));
+        return withRetry(
+                path,
+                () -> restClient
+                        .method(HttpMethod.PUT)
+                        .uri(path, (Object[]) uriVariables)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(jsonBody)
+                        .exchange((request, res) -> response(res)));
     }
 
     /**
@@ -69,10 +76,15 @@ public class HevyHttpClient {
      * caller can try again later.
      */
     public String post(String path, String jsonBody) {
-        Response response = restClient.post().uri(path).contentType(MediaType.APPLICATION_JSON).body(jsonBody)
+        Response response = restClient
+                .post()
+                .uri(path)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(jsonBody)
                 .exchange((request, res) -> response(res));
         if (response.status().isSameCodeAs(HttpStatus.TOO_MANY_REQUESTS)) {
-            throw new HevyRateLimitExceededException("Hevy rate limit on " + path + ": nothing was created, try again later");
+            throw new HevyRateLimitExceededException(
+                    "Hevy rate limit on " + path + ": nothing was created, try again later");
         }
         return successfulBody(path, response);
     }
@@ -91,7 +103,8 @@ public class HevyHttpClient {
         }
     }
 
-    private static Response response(RestClient.RequestHeadersSpec.ConvertibleClientHttpResponse res) throws java.io.IOException {
+    private static Response response(RestClient.RequestHeadersSpec.ConvertibleClientHttpResponse res)
+            throws java.io.IOException {
         return new Response(
                 res.getStatusCode(),
                 res.getHeaders().getFirst(HttpHeaders.RETRY_AFTER),
@@ -100,7 +113,8 @@ public class HevyHttpClient {
 
     private static String successfulBody(String path, Response response) {
         if (!response.status().is2xxSuccessful()) {
-            throw new HevyApiException("Hevy answered HTTP " + response.status().value() + " on " + path,
+            throw new HevyApiException(
+                    "Hevy answered HTTP " + response.status().value() + " on " + path,
                     response.status().value());
         }
         return response.body();
@@ -115,6 +129,5 @@ public class HevyHttpClient {
         }
     }
 
-    private record Response(HttpStatusCode status, String retryAfter, String body) {
-    }
+    private record Response(HttpStatusCode status, String retryAfter, String body) {}
 }

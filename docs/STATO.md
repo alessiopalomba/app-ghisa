@@ -1,6 +1,6 @@
 # Stato del progetto app-ghisa
 
-Ultimo aggiornamento: 2026-12-30 (registrazione aperta e cancellazione dell'account sul ramo `claude/159-login`).
+Ultimo aggiornamento: 2026-12-30 (controlli del template sul ramo `claude/159-checks`).
 Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo stato attuale e fatti verificati; le ipotesi sono marcate. La storia è in `stato-storico.md`.
 
 ## Fatto (su `main`)
@@ -33,7 +33,8 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - **Altro:** rilascio con tag `v*` non provato; linee guida basate solo su Ousterhout e Fowler (parziali); ADR 0001 e 0002 del workspace assenti; `mvnw` assente; repository `spring-commons` non creato (mancano account e chiave per Maven Central); copertura del catalogo `free-exercise-db`.
 
 ## In corso
-- **Ramo `claude/159-login`** (ADR 0032, non unito): registrazione aperta con tetti (50 account, righe per utente, corpo 1 MB), cancellazione dell'account, catalogo esercizi per i nuovi utenti, interfaccia per utenti ordinari, pagina `/privacy`. Verificato con i test automatici; non provato con un vero account Google né in un browser vero.
+- **Ramo `claude/159-checks`** (ADR 0032, non unito): gitleaks in CI, Spotless, Biome, copertura del web (righe 90%, rami 84%), tipi generati da `openapi.json`. Verificato in locale; la CI di GitHub non ancora.
+- **Registrazione aperta** (PR app-ghisa #162, unita): registrazione aperta con tetti (50 account, righe per utente, corpo 1 MB), cancellazione dell'account, catalogo esercizi per i nuovi utenti, interfaccia per utenti ordinari, pagina `/privacy`. Verificato con i test automatici; non provato con un vero account Google né in un browser vero.
 - Minori aperti: app-ghisa#151 (integratori), app-ghisa-ui#77 (modifica allenamento, moduli infortunio e piano).
 - Sonar: 1 segnalazione aperta precedente al ciclo (`NoteProposal.java`, S8786, regex lenta). L'interfaccia non ha un progetto Sonar.
 

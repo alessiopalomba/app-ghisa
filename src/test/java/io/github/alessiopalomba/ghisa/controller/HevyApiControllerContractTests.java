@@ -11,10 +11,11 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
-import io.github.alessiopalomba.ghisa.config.HevyApiProperties;
 import io.github.alessiopalomba.ghisa.config.HevyApiConfiguration;
+import io.github.alessiopalomba.ghisa.config.HevyApiProperties;
 import io.github.alessiopalomba.ghisa.exception.HevyApiException;
 import io.github.alessiopalomba.ghisa.exception.HevyRateLimitExceededException;
+import io.github.alessiopalomba.ghisa.model.dto.HevyResourceDto;
 import io.github.alessiopalomba.ghisa.model.dto.HevyWorkoutDto;
 import io.github.alessiopalomba.ghisa.model.dto.HevyWorkoutEventDto;
 import io.github.alessiopalomba.ghisa.utils.Constants;
@@ -24,7 +25,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalInt;
-import io.github.alessiopalomba.ghisa.model.dto.HevyResourceDto;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpHeaders;
@@ -53,8 +53,8 @@ class HevyApiControllerContractTests {
     private MockRestServiceServer server;
 
     private HevyApiController controller(String key, int maxAttempts) {
-        RestClient.Builder builder = HevyApiConfiguration.restClientBuilder(
-                new HevyApiProperties(URI.create(BASE), key, maxAttempts));
+        RestClient.Builder builder =
+                HevyApiConfiguration.restClientBuilder(new HevyApiProperties(URI.create(BASE), key, maxAttempts));
         server = MockRestServiceServer.bindTo(builder).build();
         return new HevyApiController(builder.build(), sleeps::add, maxAttempts);
     }
@@ -120,8 +120,8 @@ class HevyApiControllerContractTests {
             assertThat(updated.workout().id()).isEqualTo("w-0002");
             assertThat(updated.workout().updatedAt()).isEqualTo(Instant.parse("2026-10-04T09:00:00Z"));
         });
-        assertThat(events.get(1)).isEqualTo(
-                new HevyWorkoutEventDto.Deleted("w-0001", Instant.parse("2026-10-02T12:00:00Z")));
+        assertThat(events.get(1))
+                .isEqualTo(new HevyWorkoutEventDto.Deleted("w-0001", Instant.parse("2026-10-02T12:00:00Z")));
         assertThat(events.get(2)).isEqualTo(new HevyWorkoutEventDto.Deleted("w-0000", null));
     }
 
@@ -143,28 +143,27 @@ class HevyApiControllerContractTests {
     @Test
     void rateLimitWithoutRetryAfterBacksOffExponentiallyAndGivesUp() {
         HevyApiController controller = controller(FAKE_KEY, 4);
-        server.expect(times(4), requestTo(workoutsPage(1)))
-                .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
+        server.expect(times(4), requestTo(workoutsPage(1))).andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
 
         assertThatThrownBy(controller::fetchAllWorkouts)
                 .isInstanceOf(HevyRateLimitExceededException.class)
-                .extracting(e -> ((HevyApiException) e).statusCode()).isEqualTo(OptionalInt.of(429));
+                .extracting(e -> ((HevyApiException) e).statusCode())
+                .isEqualTo(OptionalInt.of(429));
         server.verify();
-        assertThat(sleeps).containsExactly(
-                Duration.ofSeconds(1), Duration.ofSeconds(2), Duration.ofSeconds(4));
+        assertThat(sleeps).containsExactly(Duration.ofSeconds(1), Duration.ofSeconds(2), Duration.ofSeconds(4));
     }
 
     @Test
     void errorStatusFailsWithoutLeakingTheKey() {
         HevyApiController controller = controller(FAKE_KEY, 5);
-        server.expect(requestTo(workoutsPage(1)))
-                .andRespond(withStatus(HttpStatus.UNAUTHORIZED));
+        server.expect(requestTo(workoutsPage(1))).andRespond(withStatus(HttpStatus.UNAUTHORIZED));
 
         assertThatThrownBy(controller::fetchAllWorkouts)
                 .isInstanceOf(HevyApiException.class)
                 .hasMessageContaining("401")
                 .hasMessageNotContaining(FAKE_KEY)
-                .extracting(e -> ((HevyApiException) e).statusCode()).isEqualTo(OptionalInt.of(401));
+                .extracting(e -> ((HevyApiException) e).statusCode())
+                .isEqualTo(OptionalInt.of(401));
         assertThat(sleeps).isEmpty();
     }
 
@@ -183,23 +182,28 @@ class HevyApiControllerContractTests {
     void unknownEventTypeIsRejected() {
         HevyApiController controller = controller(FAKE_KEY, 5);
         server.expect(requestTo(eventsFirstPage(Instant.EPOCH)))
-                .andRespond(withSuccess("{\"page\":1,\"page_count\":1,\"events\":[{\"type\":\"merged\"}]}",
+                .andRespond(withSuccess(
+                        "{\"page\":1,\"page_count\":1,\"events\":[{\"type\":\"merged\"}]}",
                         MediaType.APPLICATION_JSON));
 
         assertThatThrownBy(() -> controller.fetchWorkoutEventsSince(Instant.EPOCH))
                 .isInstanceOf(HevyApiException.class)
                 .hasMessageContaining("merged")
-                .extracting(e -> ((HevyApiException) e).statusCode()).isEqualTo(OptionalInt.empty());
+                .extracting(e -> ((HevyApiException) e).statusCode())
+                .isEqualTo(OptionalInt.empty());
     }
 
     @Test
     void interruptedWaitAfterRateLimitFailsAndKeepsTheInterruptFlag() {
-        RestClient.Builder builder = HevyApiConfiguration.restClientBuilder(
-                new HevyApiProperties(URI.create(BASE), FAKE_KEY, 5));
+        RestClient.Builder builder =
+                HevyApiConfiguration.restClientBuilder(new HevyApiProperties(URI.create(BASE), FAKE_KEY, 5));
         server = MockRestServiceServer.bindTo(builder).build();
-        HevyApiController controller = new HevyApiController(builder.build(), delay -> {
-            throw new InterruptedException("stop");
-        }, 5);
+        HevyApiController controller = new HevyApiController(
+                builder.build(),
+                delay -> {
+                    throw new InterruptedException("stop");
+                },
+                5);
         server.expect(requestTo(workoutsPage(1))).andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
 
         try {

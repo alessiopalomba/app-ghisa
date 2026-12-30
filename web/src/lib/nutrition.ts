@@ -1,14 +1,24 @@
+import type { components } from './schema'
+
+type Schemas = components['schemas']
+
 /** The food diary (ADR 0030 of the backend): its types and the little computing done on the phone. */
 import { useState } from 'react'
 import { toDate } from './format'
 
 /** The note under the food pages. Only the administrator has the coach. */
-export const guidance = (admin: boolean) => `Sono indicazioni generali, non consigli medici.${admin ? ' Quando usi il coach, un riassunto va a Claude.' : ''}`
+export const guidance = (admin: boolean) =>
+  `Sono indicazioni generali, non consigli medici.${admin ? ' Quando usi il coach, un riassunto va a Claude.' : ''}`
 
-export type MealType = 'BREAKFAST' | 'LUNCH' | 'DINNER' | 'SNACK'
-export const MEALS: Record<MealType, string> = { BREAKFAST: 'Colazione', LUNCH: 'Pranzo', DINNER: 'Cena', SNACK: 'Spuntino' }
+export type MealType = Schemas['MealEntryDto']['meal']
+export const MEALS: Record<MealType, string> = {
+  BREAKFAST: 'Colazione',
+  LUNCH: 'Pranzo',
+  DINNER: 'Cena',
+  SNACK: 'Spuntino',
+}
 
-export interface Macros { kcal: number; protein: number; carbs: number; fat: number }
+export type Macros = Schemas['MacrosDto']
 export const MACROS = [
   { key: 'kcal', label: 'Calorie', unit: 'kcal' },
   { key: 'protein', label: 'Proteine', unit: 'g' },
@@ -17,19 +27,16 @@ export const MACROS = [
 ] as const
 
 /** A portion: values of the grams eaten. */
-export interface Portion extends Macros { name: string; grams: number }
-export interface Entry extends Portion { id: string; date: string; meal: MealType }
-export interface Day { date: string; entries: Entry[]; totals: Macros; targets: Macros | null }
+export type Portion = Schemas['MealItemDto']
+export type Entry = Schemas['MealEntryDto']
+export type Day = Schemas['NutritionDayDto']
 /** Values per 100 g. */
-export interface Food extends Macros { id: string; name: string }
-export interface SavedMeal { id: string; name: string; items: Portion[] }
+export type Food = Schemas['FoodDto']
+export type SavedMeal = Schemas['SavedMealDto']
 
-export type GoalType = 'CUT' | 'MAINTAIN' | 'BULK'
-export interface GoalInput {
-  goal: GoalType; activityFactor: number; manualKcal: number | null; manualProtein: number | null
-  manualFat: number | null; manualCarbs: number | null; weightKg: number | null
-}
-export interface GoalView { goal: GoalInput | null; targets: Macros | null; missing: string[]; notes: string[] }
+export type GoalType = Schemas['NutritionGoalDto']['goal']
+export type GoalInput = Schemas['NutritionGoalDto']
+export type GoalView = Schemas['NutritionGoalViewDto']
 
 /** "1.200" or "1.200,5": the point of the thousands, as written in Italian. */
 const THOUSANDS = '[1-9][0-9]{0,2}(\\.[0-9]{3})+'
@@ -46,10 +53,17 @@ export function parseNumber(text: string): number | null {
 
 const round = (value: number) => Math.round(value * 10) / 10
 const scale = (values: Macros, by: number): Macros => ({
-  kcal: round(values.kcal * by), protein: round(values.protein * by), carbs: round(values.carbs * by), fat: round(values.fat * by),
+  kcal: round(values.kcal * by),
+  protein: round(values.protein * by),
+  carbs: round(values.carbs * by),
+  fat: round(values.fat * by),
 })
 
-export const portionOf = (food: Food, grams: number): Portion => ({ name: food.name, grams, ...scale(food, grams / 100) })
+export const portionOf = (food: Food, grams: number): Portion => ({
+  name: food.name,
+  grams,
+  ...scale(food, grams / 100),
+})
 export const per100 = (portion: Portion) => ({ name: portion.name, ...scale(portion, 100 / portion.grams) })
 
 export function shiftDate(iso: string, days: number): string {

@@ -1,9 +1,17 @@
 package io.github.alessiopalomba.ghisa.controller;
 
 import io.github.alessiopalomba.ghisa.exception.HevyApiException;
+import io.github.alessiopalomba.ghisa.exception.InvalidRequestException;
+import io.github.alessiopalomba.ghisa.model.HevyResourceKind;
+import io.github.alessiopalomba.ghisa.model.RoutineArchive;
+import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineDto;
 import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineImportDto;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import io.github.alessiopalomba.ghisa.model.dto.RoutineDetailsDto;
+import io.github.alessiopalomba.ghisa.model.dto.RoutineEditDto;
+import io.github.alessiopalomba.ghisa.model.dto.RoutineFolderDto;
+import io.github.alessiopalomba.ghisa.service.OwnRoutineService;
+import io.github.alessiopalomba.ghisa.service.RoutineArchiveService;
+import io.github.alessiopalomba.ghisa.service.StoredDataService;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -11,6 +19,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -26,16 +36,6 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.ObjectReader;
 import tools.jackson.databind.json.JsonMapper;
-import io.github.alessiopalomba.ghisa.exception.InvalidRequestException;
-import io.github.alessiopalomba.ghisa.model.HevyResourceKind;
-import io.github.alessiopalomba.ghisa.model.RoutineArchive;
-import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineDto;
-import io.github.alessiopalomba.ghisa.model.dto.RoutineDetailsDto;
-import io.github.alessiopalomba.ghisa.model.dto.RoutineEditDto;
-import io.github.alessiopalomba.ghisa.model.dto.RoutineFolderDto;
-import io.github.alessiopalomba.ghisa.service.OwnRoutineService;
-import io.github.alessiopalomba.ghisa.service.RoutineArchiveService;
-import io.github.alessiopalomba.ghisa.service.StoredDataService;
 
 /** Routines made in Ghisa (ADR 0029). The import reads the stored Hevy routines; nothing calls Hevy. */
 @RestController
@@ -46,14 +46,19 @@ public class OwnRoutineController {
 
     /** Unlike the application's mapper, refuses 5.5 repetitions instead of cutting them to 5. */
     private static final ObjectReader BODY = JsonMapper.builder()
-            .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT).build().readerFor(OwnRoutineDto.class);
+            .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT)
+            .build()
+            .readerFor(OwnRoutineDto.class);
 
     private final OwnRoutineService ownRoutines;
     private final StoredDataService storedData;
     private final HevyStoredDataReader reader;
     private final RoutineArchiveService archive;
 
-    public OwnRoutineController(OwnRoutineService ownRoutines, StoredDataService storedData, HevyStoredDataReader reader,
+    public OwnRoutineController(
+            OwnRoutineService ownRoutines,
+            StoredDataService storedData,
+            HevyStoredDataReader reader,
             RoutineArchiveService archive) {
         this.ownRoutines = ownRoutines;
         this.storedData = storedData;
@@ -92,11 +97,14 @@ public class OwnRoutineController {
     /** The body is ignored but must be JSON ({@code {}}), like every write. */
     @PostMapping(path = "/import", consumes = MediaType.APPLICATION_JSON_VALUE)
     public OwnRoutineImportDto importFromHevy() {
-        Set<String> gone = archive.list().stream().filter(a -> a.hiddenAt() != null || a.movedOnHevyAt() != null)
-                .map(RoutineArchive::routineId).collect(Collectors.toSet());
-        Map<Long, String> folderTitles = reader.routineFolders(storedData.resourceJson(HevyResourceKind.ROUTINE_FOLDER))
-                .stream().filter(f -> f.title() != null)
-                .collect(Collectors.toMap(RoutineFolderDto::id, RoutineFolderDto::title));
+        Set<String> gone = archive.list().stream()
+                .filter(a -> a.hiddenAt() != null || a.movedOnHevyAt() != null)
+                .map(RoutineArchive::routineId)
+                .collect(Collectors.toSet());
+        Map<Long, String> folderTitles =
+                reader.routineFolders(storedData.resourceJson(HevyResourceKind.ROUTINE_FOLDER)).stream()
+                        .filter(f -> f.title() != null)
+                        .collect(Collectors.toMap(RoutineFolderDto::id, RoutineFolderDto::title));
         List<RoutineEditDto> routines = new ArrayList<>();
         Map<String, String> folders = new HashMap<>();
         int unreadable = 0;

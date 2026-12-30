@@ -1,5 +1,15 @@
 package io.github.alessiopalomba.ghisa.service;
 
+import io.github.alessiopalomba.ghisa.exception.InvalidRequestException;
+import io.github.alessiopalomba.ghisa.exception.ResourceNotFoundException;
+import io.github.alessiopalomba.ghisa.exception.RoutineConflictException;
+import io.github.alessiopalomba.ghisa.model.OwnRoutine;
+import io.github.alessiopalomba.ghisa.model.OwnRoutineId;
+import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineDto;
+import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineImportDto;
+import io.github.alessiopalomba.ghisa.model.dto.RoutineEditDto;
+import io.github.alessiopalomba.ghisa.repository.OwnRoutineRepository;
+import io.github.alessiopalomba.ghisa.security.CurrentUser;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -11,16 +21,6 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import io.github.alessiopalomba.ghisa.exception.ResourceNotFoundException;
-import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineImportDto;
-import io.github.alessiopalomba.ghisa.exception.RoutineConflictException;
-import io.github.alessiopalomba.ghisa.exception.InvalidRequestException;
-import io.github.alessiopalomba.ghisa.model.OwnRoutine;
-import io.github.alessiopalomba.ghisa.model.OwnRoutineId;
-import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineDto;
-import io.github.alessiopalomba.ghisa.model.dto.RoutineEditDto;
-import io.github.alessiopalomba.ghisa.repository.OwnRoutineRepository;
-import io.github.alessiopalomba.ghisa.security.CurrentUser;
 
 /** The current user's routines made in Ghisa (ADR 0029). Never writes to Hevy. */
 @Service
@@ -31,8 +31,7 @@ public class OwnRoutineService {
     private final CurrentUser currentUser;
     private final Clock clock;
 
-    public OwnRoutineService(OwnRoutineRepository routines, CurrentUser currentUser, Clock clock,
-            RowQuota quota) {
+    public OwnRoutineService(OwnRoutineRepository routines, CurrentUser currentUser, Clock clock, RowQuota quota) {
         this.quota = quota;
         this.routines = routines;
         this.currentUser = currentUser;
@@ -42,7 +41,9 @@ public class OwnRoutineService {
     /** By title. */
     @Transactional(readOnly = true)
     public List<OwnRoutineDto> list() {
-        return routines.findByIdUserIdOrderByTitleAscIdIdAsc(currentUser.id()).stream().map(OwnRoutine::toDto).toList();
+        return routines.findByIdUserIdOrderByTitleAscIdIdAsc(currentUser.id()).stream()
+                .map(OwnRoutine::toDto)
+                .toList();
     }
 
     /** Creates the routine or replaces the whole of it. */
@@ -76,11 +77,14 @@ public class OwnRoutineService {
     public OwnRoutineImportDto importFromHevy(List<RoutineEditDto> hevy, Map<String, String> folders) {
         UUID user = currentUser.id();
         routines.lock("routine-import/" + user);
-        Set<String> known = routines.findByIdUserIdOrderByTitleAscIdIdAsc(user).stream().map(OwnRoutine::sourceHevyId)
-                .filter(Objects::nonNull).collect(Collectors.toSet());
+        Set<String> known = routines.findByIdUserIdOrderByTitleAscIdIdAsc(user).stream()
+                .map(OwnRoutine::sourceHevyId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
         int imported = 0;
         int skipped = 0;
-        for (RoutineEditDto source : hevy.stream().filter(r -> !known.contains(r.id())).toList()) {
+        for (RoutineEditDto source :
+                hevy.stream().filter(r -> !known.contains(r.id())).toList()) {
             OwnRoutineDto copy = OwnRoutineImport.copy(source, folders.get(source.id()));
             try {
                 OwnRoutineValidator.validate(copy);

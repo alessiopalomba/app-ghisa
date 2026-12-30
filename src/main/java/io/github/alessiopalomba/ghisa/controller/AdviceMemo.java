@@ -14,8 +14,7 @@ import org.springframework.stereotype.Component;
 @Component
 class AdviceMemo {
 
-    private record Entry(String prompt, InjuryAdviceDto advice) {
-    }
+    private record Entry(String prompt, InjuryAdviceDto advice) {}
 
     private final Map<UUID, Entry> byInjury = new ConcurrentHashMap<>();
 

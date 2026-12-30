@@ -30,8 +30,7 @@ public class HevyResourceSyncService {
     private final Clock clock;
     private final UUID userId;
 
-    public HevyResourceSyncService(HevyResourceRawRepository resources, Clock clock,
-            GhisaProperties properties) {
+    public HevyResourceSyncService(HevyResourceRawRepository resources, Clock clock, GhisaProperties properties) {
         this.resources = resources;
         this.clock = clock;
         this.userId = properties.userId();
@@ -41,10 +40,15 @@ public class HevyResourceSyncService {
     @Transactional
     public void storeOne(HevyResourceKind kind, HevyResourceDto item) {
         Instant now = clock.instant();
-        resources.findById(new HevyResourceRawId(userId, kind, item.id()))
-                .ifPresentOrElse(existing -> existing.replaceWith(item.rawJson(), item.updatedAt(), now),
-                        () -> resources.save(new HevyResourceRaw(new HevyResourceRawId(userId, kind, item.id()),
-                                item.rawJson(), item.updatedAt(), now)));
+        resources
+                .findById(new HevyResourceRawId(userId, kind, item.id()))
+                .ifPresentOrElse(
+                        existing -> existing.replaceWith(item.rawJson(), item.updatedAt(), now),
+                        () -> resources.save(new HevyResourceRaw(
+                                new HevyResourceRawId(userId, kind, item.id()),
+                                item.rawJson(),
+                                item.updatedAt(),
+                                now)));
     }
 
     @Transactional
@@ -59,8 +63,8 @@ public class HevyResourceSyncService {
             if (existing != null) {
                 existing.replaceWith(item.rawJson(), item.updatedAt(), now);
             } else {
-                resources.save(new HevyResourceRaw(new HevyResourceRawId(userId, kind, item.id()),
-                        item.rawJson(), item.updatedAt(), now));
+                resources.save(new HevyResourceRaw(
+                        new HevyResourceRawId(userId, kind, item.id()), item.rawJson(), item.updatedAt(), now));
             }
         }
         stored.forEach((id, resource) -> {

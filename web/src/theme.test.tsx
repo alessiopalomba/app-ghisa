@@ -6,14 +6,27 @@ import { App } from './App'
 import { currentTheme } from './lib/theme'
 
 function systemPrefers(dark: boolean) {
-  vi.stubGlobal('matchMedia', vi.fn((query: string) => ({ matches: dark && query.includes('dark'), media: query })))
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((query: string) => ({ matches: dark && query.includes('dark'), media: query })),
+  )
 }
 
 describe('theme', () => {
   beforeEach(() => {
     window.localStorage.clear()
     delete document.documentElement.dataset.theme
-    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ today: '2026-12-23', lastWorkoutOn: null, daysSinceLastWorkout: null, signals: [] }) })))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () =>
+            Promise.resolve({ today: '2026-12-23', lastWorkoutOn: null, daysSinceLastWorkout: null, signals: [] }),
+        }),
+      ),
+    )
   })
   afterEach(() => vi.unstubAllGlobals())
 
@@ -43,7 +56,11 @@ describe('theme', () => {
 
   it('flips with the toggle, applies it to the page and remembers it', async () => {
     systemPrefers(false)
-    render(<MemoryRouter><App /></MemoryRouter>)
+    render(
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>,
+    )
     const toggle = screen.getByRole('button', { name: 'Tema scuro' })
     expect(toggle).toHaveAttribute('aria-pressed', 'false')
     expect(document.documentElement.dataset.theme).toBe('light')
@@ -60,9 +77,17 @@ describe('theme', () => {
 
   it('still switches when the browser blocks storage', async () => {
     systemPrefers(false)
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked') })
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked') })
-    render(<MemoryRouter><App /></MemoryRouter>)
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    render(
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>,
+    )
 
     await userEvent.click(screen.getByRole('button', { name: 'Tema scuro' }))
 

@@ -23,7 +23,17 @@ export function OfflineBanner() {
     <div className="offline-banner" role="status">
       <WifiOff size={16} aria-hidden="true" />
       <span>Sei offline: vedi gli ultimi dati caricati.</span>
-      <button type="button" onClick={() => { if (navigator.onLine) { setOffline(false); invalidateApi() } }}>Riprova</button>
+      <button
+        type="button"
+        onClick={() => {
+          if (navigator.onLine) {
+            setOffline(false)
+            invalidateApi()
+          }
+        }}
+      >
+        Riprova
+      </button>
     </div>
   )
 }

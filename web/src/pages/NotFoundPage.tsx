@@ -8,7 +8,9 @@ export function NotFoundPage() {
       <section className="panel notice">
         <p className="mute">Forse il link è vecchio o è stato scritto male.</p>
         <div className="form-actions">
-          <Link className="btn" to="/">Vai a Oggi</Link>
+          <Link className="btn" to="/">
+            Vai a Oggi
+          </Link>
         </div>
       </section>
     </>

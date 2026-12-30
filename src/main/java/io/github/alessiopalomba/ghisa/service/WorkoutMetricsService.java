@@ -44,7 +44,9 @@ public class WorkoutMetricsService {
     }
 
     public WorkoutDetailDto detail(List<WorkoutDetailsDto> workouts, String workoutId) {
-        WorkoutDetailsDto workout = workouts.stream().filter(w -> w.id().equals(workoutId)).findFirst()
+        WorkoutDetailsDto workout = workouts.stream()
+                .filter(w -> w.id().equals(workoutId))
+                .findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("No workout " + workoutId));
         return new WorkoutDetailDto(summary(workout), workout.sets());
     }
@@ -53,18 +55,33 @@ public class WorkoutMetricsService {
         List<WorkoutSummaryDto> all = summaries(workouts);
         List<WeekSummaryDto> weeks = weeks(all);
         double averagePerWeek = weeks.isEmpty() ? 0 : (double) all.size() / weeks.size();
-        return new OverviewDto(all.size(), all.stream().mapToInt(WorkoutSummaryDto::sets).sum(),
-                all.stream().mapToDouble(WorkoutSummaryDto::volumeKg).sum(), averagePerWeek,
-                all.isEmpty() ? null : all.getFirst().startTime(), weeks, routineGaps(all));
+        return new OverviewDto(
+                all.size(),
+                all.stream().mapToInt(WorkoutSummaryDto::sets).sum(),
+                all.stream().mapToDouble(WorkoutSummaryDto::volumeKg).sum(),
+                averagePerWeek,
+                all.isEmpty() ? null : all.getFirst().startTime(),
+                weeks,
+                routineGaps(all));
     }
 
     private static WorkoutSummaryDto summary(WorkoutDetailsDto workout) {
-        long minutes = workout.endTime() == null ? 0
+        long minutes = workout.endTime() == null
+                ? 0
                 : Duration.between(workout.startTime(), workout.endTime()).toMinutes();
-        long exercises = workout.sets().stream().map(SetDto::exerciseIndex).distinct().count();
-        return new WorkoutSummaryDto(workout.id(), workout.title(), workout.routineId(), workout.startTime(),
-                workout.endTime(), minutes, (int) exercises, workout.sets().size(),
-                workout.sets().stream().mapToDouble(SetMetrics::volumeKg).sum(), workout.source());
+        long exercises =
+                workout.sets().stream().map(SetDto::exerciseIndex).distinct().count();
+        return new WorkoutSummaryDto(
+                workout.id(),
+                workout.title(),
+                workout.routineId(),
+                workout.startTime(),
+                workout.endTime(),
+                minutes,
+                (int) exercises,
+                workout.sets().size(),
+                workout.sets().stream().mapToDouble(SetMetrics::volumeKg).sum(),
+                workout.source());
     }
 
     /** Every week from the first to the last workout, including the empty ones, oldest first. */
@@ -72,17 +89,22 @@ public class WorkoutMetricsService {
         if (summaries.isEmpty()) {
             return List.of();
         }
-        TreeMap<LocalDate, List<WorkoutSummaryDto>> byWeek = summaries.stream().collect(
-                Collectors.groupingBy(s -> SetMetrics.weekStart(s.startTime(), zone), TreeMap::new,
-                        Collectors.toList()));
+        TreeMap<LocalDate, List<WorkoutSummaryDto>> byWeek = summaries.stream()
+                .collect(Collectors.groupingBy(
+                        s -> SetMetrics.weekStart(s.startTime(), zone), TreeMap::new, Collectors.toList()));
         LocalDate first = byWeek.firstKey();
         LocalDate last = byWeek.lastKey();
         List<WeekSummaryDto> weeks = new ArrayList<>();
         for (LocalDate week = first; !week.isAfter(last); week = week.plusWeeks(1)) {
             List<WorkoutSummaryDto> inWeek = byWeek.getOrDefault(week, List.of());
-            weeks.add(new WeekSummaryDto(week, inWeek.size(), inWeek.stream().mapToInt(WorkoutSummaryDto::sets).sum(),
+            weeks.add(new WeekSummaryDto(
+                    week,
+                    inWeek.size(),
+                    inWeek.stream().mapToInt(WorkoutSummaryDto::sets).sum(),
                     inWeek.stream().mapToDouble(WorkoutSummaryDto::volumeKg).sum(),
-                    inWeek.stream().mapToLong(WorkoutSummaryDto::durationMinutes).sum()));
+                    inWeek.stream()
+                            .mapToLong(WorkoutSummaryDto::durationMinutes)
+                            .sum()));
         }
         return weeks;
     }
@@ -90,14 +112,23 @@ public class WorkoutMetricsService {
     /** Average days between consecutive sessions of the same routine; workouts outside any routine are skipped. */
     private static List<RoutineGapDto> routineGaps(List<WorkoutSummaryDto> newestFirst) {
         Map<String, List<WorkoutSummaryDto>> byRoutine = new LinkedHashMap<>();
-        newestFirst.stream().filter(s -> s.routineId() != null)
-                .forEach(s -> byRoutine.computeIfAbsent(s.routineId(), id -> new ArrayList<>()).add(s));
-        return byRoutine.entrySet().stream().map(entry -> {
-            List<WorkoutSummaryDto> sessions = entry.getValue();
-            Double gap = sessions.size() < 2 ? null
-                    : (double) ChronoUnit.HOURS.between(sessions.getLast().startTime(), sessions.getFirst().startTime())
-                            / 24 / (sessions.size() - 1);
-            return new RoutineGapDto(entry.getKey(), sessions.getFirst().title(), sessions.size(), gap);
-        }).toList();
+        newestFirst.stream()
+                .filter(s -> s.routineId() != null)
+                .forEach(s -> byRoutine
+                        .computeIfAbsent(s.routineId(), id -> new ArrayList<>())
+                        .add(s));
+        return byRoutine.entrySet().stream()
+                .map(entry -> {
+                    List<WorkoutSummaryDto> sessions = entry.getValue();
+                    Double gap = sessions.size() < 2
+                            ? null
+                            : (double) ChronoUnit.HOURS.between(
+                                            sessions.getLast().startTime(),
+                                            sessions.getFirst().startTime())
+                                    / 24
+                                    / (sessions.size() - 1);
+                    return new RoutineGapDto(entry.getKey(), sessions.getFirst().title(), sessions.size(), gap);
+                })
+                .toList();
     }
 }

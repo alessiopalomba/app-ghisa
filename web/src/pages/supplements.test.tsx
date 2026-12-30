@@ -3,38 +3,73 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../App'
-import { keepCopy, dropCopies, forgetPersonalData } from '../lib/offlineCopy'
+import { dropCopies, forgetPersonalData, keepCopy } from '../lib/offlineCopy'
 import { clearApiCache } from '../lib/useApi'
 import { todayIso } from './InjuryForm'
 
 const today = todayIso()
-const creatine = { id: 's1', name: 'Creatina', catalogKey: 'creatine_monohydrate', doseAmount: 40, doseUnit: 'G',
-  timing: 'a colazione', notes: null, active: true, warning: 'Dose giornaliera oltre il massimo del catalogo.' }
+const creatine = {
+  id: 's1',
+  name: 'Creatina',
+  catalogKey: 'creatine_monohydrate',
+  doseAmount: 40,
+  doseUnit: 'G',
+  timing: 'a colazione',
+  notes: null,
+  active: true,
+  warning: 'Dose giornaliera oltre il massimo del catalogo.',
+}
 const claim = (text: string) => ({ text, sourceUrl: 'https://example.org/fonte' })
-const catalog = [{ key: 'omega_3', name: 'Omega-3', measures: 'EPA + DHA, non olio di pesce', usualDose: claim('250 mg.'),
-  maxDaily: { amount: 5000, unit: 'MG', ...claim('Fino a 5 g.') }, evidence: [claim('Prova.')], cautions: [claim('Cautela.')] }]
+const catalog = [
+  {
+    key: 'omega_3',
+    name: 'Omega-3',
+    measures: 'EPA + DHA, non olio di pesce',
+    usualDose: claim('250 mg.'),
+    maxDaily: { amount: 5000, unit: 'MG', ...claim('Fino a 5 g.') },
+    evidence: [claim('Prova.')],
+    cautions: [claim('Cautela.')],
+  },
+]
 
 function mockBackend() {
   const writes: { method: string; path: string; body?: string }[] = []
   const net = { down: false }
   const routes: Record<string, unknown> = {
-    '/api/supplements': [creatine], '/api/supplements/catalog': catalog,
+    '/api/supplements': [creatine],
+    '/api/supplements/catalog': catalog,
     [`/api/supplements/days/${today}`]: { date: today, supplements: [{ taken: false, supplement: creatine }] },
   }
-  vi.stubGlobal('fetch', vi.fn((path: string, init?: RequestInit) => {
-    if (init?.method) {
-      writes.push({ method: init.method, path, body: init.body as string | undefined })
-      return net.down ? Promise.reject(new TypeError('offline'))
-        : Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(creatine) })
-    }
-    return Promise.resolve({ ok: path in routes, status: path in routes ? 200 : 404, json: () => Promise.resolve(routes[path] ?? {}) })
-  }))
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((path: string, init?: RequestInit) => {
+      if (init?.method) {
+        writes.push({ method: init.method, path, body: init.body as string | undefined })
+        return net.down
+          ? Promise.reject(new TypeError('offline'))
+          : Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(creatine) })
+      }
+      return Promise.resolve({
+        ok: path in routes,
+        status: path in routes ? 200 : 404,
+        json: () => Promise.resolve(routes[path] ?? {}),
+      })
+    }),
+  )
   return { writes, net, routes }
 }
 
-const open = (path: string) => render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
+const open = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>,
+  )
 
-beforeEach(() => { localStorage.clear(); clearApiCache() })
+beforeEach(() => {
+  localStorage.clear()
+  clearApiCache()
+})
 afterEach(() => vi.unstubAllGlobals())
 
 describe('Integratori', () => {
@@ -70,7 +105,15 @@ describe('Integratori', () => {
     await userEvent.click(form().getByRole('button', { name: 'Aggiungi' }))
     await waitFor(() => expect(writes).toHaveLength(2))
     expect(writes[1]).toEqual(writes[0])
-    expect(JSON.parse(writes[1].body!)).toEqual({ name: 'Omega-3', catalogKey: 'omega_3', doseAmount: 1.5, doseUnit: 'G', timing: null, notes: null, active: true })
+    expect(JSON.parse(writes[1].body!)).toEqual({
+      name: 'Omega-3',
+      catalogKey: 'omega_3',
+      doseAmount: 1.5,
+      doseUnit: 'G',
+      timing: null,
+      notes: null,
+      active: true,
+    })
     await waitFor(() => expect(localStorage.getItem('ghisa.draft.supplement')).toBeNull())
   })
 
@@ -83,7 +126,11 @@ describe('Integratori', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Elimina' }))
     await userEvent.click(screen.getByRole('button', { name: 'Sì, elimina' }))
     await waitFor(() => expect(writes).toHaveLength(3))
-    expect(writes.map((w) => [w.method, w.path])).toEqual([['PUT', '/api/supplements/s1'], ['PUT', '/api/supplements/s1'], ['DELETE', '/api/supplements/s1']])
+    expect(writes.map((w) => [w.method, w.path])).toEqual([
+      ['PUT', '/api/supplements/s1'],
+      ['PUT', '/api/supplements/s1'],
+      ['DELETE', '/api/supplements/s1'],
+    ])
     expect(JSON.parse(writes[0].body!)).toMatchObject({ active: false, doseAmount: 40 })
     expect(JSON.parse(writes[1].body!)).toMatchObject({ active: true, timing: 'a colazione' })
     expect(screen.getByRole('link', { name: 'Fonte: Cautela.' })).toHaveAttribute('href', 'https://example.org/fonte')
@@ -92,7 +139,10 @@ describe('Integratori', () => {
 
   it('does not overwrite newer data with an abandoned draft, without telling', async () => {
     const { writes } = mockBackend()
-    localStorage.setItem('ghisa.draft.supplement.s1', JSON.stringify({ catalogKey: '', name: 'Vecchia', amount: '3', unit: 'G', timing: '', notes: '', base: 'old' }))
+    localStorage.setItem(
+      'ghisa.draft.supplement.s1',
+      JSON.stringify({ catalogKey: '', name: 'Vecchia', amount: '3', unit: 'G', timing: '', notes: '', base: 'old' }),
+    )
     open('/cibo/integratori')
     await userEvent.click(await screen.findByRole('button', { name: 'Modifica' }))
     expect(screen.getByText(/cambiato dopo l'inizio/)).toBeInTheDocument()
@@ -121,7 +171,10 @@ describe('Integratori', () => {
     mockBackend()
     open('/cibo/integratori')
     await screen.findByRole('option', { name: 'Omega-3' })
-    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => {})),
+    )
     const form = within(screen.getByRole('button', { name: 'Aggiungi' }).closest('form')!)
     await userEvent.type(form.getByLabelText('Nome'), 'Zinco')
     await userEvent.click(form.getByRole('button', { name: 'Aggiungi' }))
@@ -134,7 +187,10 @@ describe('Integratori', () => {
     const first = open('/cibo')
     await waitFor(() => expect(screen.getByRole('button', { name: /Creatina/ })).toBeEnabled())
     first.unmount()
-    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => {})),
+    )
     open('/cibo')
     expect(await screen.findByRole('button', { name: /Creatina/ })).toBeDisabled()
   })

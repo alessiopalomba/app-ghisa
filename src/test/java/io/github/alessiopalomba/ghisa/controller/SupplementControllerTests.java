@@ -66,46 +66,69 @@ class SupplementControllerTests {
     @Test
     void theDayListsActiveSupplementsAndRemembersWhatWasTaken() throws Exception {
         read(sendJson(put("/api/supplements/" + ID), CREATINE));
-        read(sendJson(put("/api/supplements/" + OTHER_ID),
-                "{\"name\": \"Vecchio\", \"active\": false}"));
+        read(sendJson(put("/api/supplements/" + OTHER_ID), "{\"name\": \"Vecchio\", \"active\": false}"));
 
         read(sendJson(put("/api/supplements/days/2026-11-09/" + ID), "{}"));
         JsonNode day = read(sendJson(put("/api/supplements/days/2026-11-09/" + ID), "{}"));
         assertThat(day.path("date").asString()).isEqualTo("2026-11-09");
         assertThat(day.path("supplements")).hasSize(1);
-        assertThat(day.path("supplements").get(0).path("supplement").path("id").asString()).isEqualTo(ID);
+        assertThat(day.path("supplements").get(0).path("supplement").path("id").asString())
+                .isEqualTo(ID);
         assertThat(day.path("supplements").get(0).path("taken").asBoolean()).isTrue();
-        assertThat(read(send(get("/api/supplements/days/2026-11-10"))).path("supplements").get(0).path("taken")
-                .asBoolean()).isFalse();
+        assertThat(read(send(get("/api/supplements/days/2026-11-10")))
+                        .path("supplements")
+                        .get(0)
+                        .path("taken")
+                        .asBoolean())
+                .isFalse();
 
         JsonNode export = read(send(get("/api/supplements/export")));
         assertThat(export.path("supplements")).hasSize(2);
         assertThat(export.path("intakes")).hasSize(1);
-        assertThat(export.path("intakes").get(0).path("supplementId").asString()).isEqualTo(ID);
+        assertThat(export.path("intakes").get(0).path("supplementId").asString())
+                .isEqualTo(ID);
 
-        assertThat(send(delete("/api/supplements/days/2026-11-09/" + ID)).getStatus()).isEqualTo(204);
-        assertThat(send(delete("/api/supplements/days/2026-11-09/" + ID)).getStatus()).isEqualTo(204);
-        assertThat(read(send(get("/api/supplements/days/2026-11-09"))).path("supplements").get(0).path("taken")
-                .asBoolean()).isFalse();
+        assertThat(send(delete("/api/supplements/days/2026-11-09/" + ID)).getStatus())
+                .isEqualTo(204);
+        assertThat(send(delete("/api/supplements/days/2026-11-09/" + ID)).getStatus())
+                .isEqualTo(204);
+        assertThat(read(send(get("/api/supplements/days/2026-11-09")))
+                        .path("supplements")
+                        .get(0)
+                        .path("taken")
+                        .asBoolean())
+                .isFalse();
         assertThat(sendJson(put("/api/supplements/days/2026-11-09/99999999-9999-9999-9999-999999999999"), "{}")
-                .getStatus()).isEqualTo(404);
+                        .getStatus())
+                .isEqualTo(404);
     }
 
     @Test
     void aDoseAboveTheCatalogMaximumIsWarnedAlsoWhenSplitOverTwoEntries() throws Exception {
         String caffeine = "{\"name\": \"Caffe inventata\", \"catalogKey\": \"caffeine\", \"doseAmount\": 250,"
                 + " \"doseUnit\": \"MG\"}";
-        assertThat(read(sendJson(put("/api/supplements/" + ID), caffeine)).path("warning").isNull()).isTrue();
-        assertThat(read(sendJson(put("/api/supplements/" + OTHER_ID), caffeine)).path("warning").asString())
+        assertThat(read(sendJson(put("/api/supplements/" + ID), caffeine))
+                        .path("warning")
+                        .isNull())
+                .isTrue();
+        assertThat(read(sendJson(put("/api/supplements/" + OTHER_ID), caffeine))
+                        .path("warning")
+                        .asString())
                 .contains("400 mg");
-        assertThat(read(send(get("/api/supplements/days/2026-11-09"))).path("supplements").get(0).path("supplement")
-                .path("warning").asString()).contains("400 mg");
+        assertThat(read(send(get("/api/supplements/days/2026-11-09")))
+                        .path("supplements")
+                        .get(0)
+                        .path("supplement")
+                        .path("warning")
+                        .asString())
+                .contains("400 mg");
     }
 
     @Test
     void theCatalogGivesASourceForEveryClaim() throws Exception {
         JsonNode catalog = read(send(get("/api/supplements/catalog")));
-        assertThat(catalog).extracting(e -> e.path("key").asString())
+        assertThat(catalog)
+                .extracting(e -> e.path("key").asString())
                 .containsExactly("creatine_monohydrate", "protein_powder", "caffeine", "vitamin_d", "omega_3");
         for (JsonNode entry : catalog) {
             assertThat(entry.path("evidence")).isNotEmpty();
@@ -125,17 +148,26 @@ class SupplementControllerTests {
 
     @Test
     void badInputIs400InItalianAndNothingIsStored() throws Exception {
-        for (String body : new String[] {CREATINE.replace("Creatina inventata", ""),
-                CREATINE.replace("creatine_monohydrate", "other"), CREATINE.replace("\"doseAmount\": 5", "\"doseAmount\": 0"),
-                CREATINE.replace("\"doseAmount\": 5", "\"doseAmount\": 1e999"),
-                CREATINE.replace("\"doseAmount\": 5,", ""), CREATINE.replace("\"G\"", "\"KG\""),
-                CREATINE.replace("a colazione", "x".repeat(201)), "null", "nope"}) {
-            assertThat(sendJson(put("/api/supplements/" + ID), body).getStatus()).as(body).isEqualTo(400);
+        for (String body : new String[] {
+            CREATINE.replace("Creatina inventata", ""),
+            CREATINE.replace("creatine_monohydrate", "other"),
+            CREATINE.replace("\"doseAmount\": 5", "\"doseAmount\": 0"),
+            CREATINE.replace("\"doseAmount\": 5", "\"doseAmount\": 1e999"),
+            CREATINE.replace("\"doseAmount\": 5,", ""),
+            CREATINE.replace("\"G\"", "\"KG\""),
+            CREATINE.replace("a colazione", "x".repeat(201)),
+            "null",
+            "nope"
+        }) {
+            assertThat(sendJson(put("/api/supplements/" + ID), body).getStatus())
+                    .as(body)
+                    .isEqualTo(400);
         }
         MockHttpServletResponse date = send(get("/api/supplements/days/ieri"));
         assertThat(date.getStatus()).isEqualTo(400);
         assertThat(date.getContentAsString(StandardCharsets.UTF_8)).contains("Data non valida");
-        assertThat(sendJson(put("/api/supplements/days/1999-01-01/" + ID), "{}").getStatus()).isEqualTo(400);
+        assertThat(sendJson(put("/api/supplements/days/1999-01-01/" + ID), "{}").getStatus())
+                .isEqualTo(400);
         assertThat(count("supplement")).isZero();
     }
 
@@ -148,7 +180,9 @@ class SupplementControllerTests {
     }
 
     private MockHttpServletResponse send(MockHttpServletRequestBuilder request) throws Exception {
-        return mvc.perform(request.header("Host", "localhost").with(csrf())).andReturn().getResponse();
+        return mvc.perform(request.header("Host", "localhost").with(csrf()))
+                .andReturn()
+                .getResponse();
     }
 
     private static JsonNode read(MockHttpServletResponse response) throws Exception {

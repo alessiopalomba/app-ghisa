@@ -1,0 +1,31 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": { "includes": ["**", "!dist", "!coverage", "!src/lib/schema.d.ts"] },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },
+  "javascript": { "formatter": { "quoteStyle": "single", "semicolons": "asNeeded" } },
+  // The configuration of template-app, plus the rules below: each one asks for changes of substance.
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "a11y": {
+        // role="status" and role="group" would become <output> and <fieldset>: different default styles and markup.
+        "useSemanticElements": "off"
+      },
+      "correctness": {
+        // Some effects list on purpose more or fewer values than they read: changing them changes when they run.
+        "useExhaustiveDependencies": "off"
+      },
+      "style": {
+        // About 90 places assert a value the code has already checked: removing them means new branches.
+        "noNonNullAssertion": "off",
+        // Reordering styles.css changes the cascade.
+        "noDescendingSpecificity": "off"
+      },
+      "suspicious": {
+        // Rows of sets, messages and drafts have no id of their own: new keys would change what React keeps.
+        "noArrayIndexKey": "off"
+      }
+    }
+  }
+}

@@ -7,7 +7,7 @@ import { formatDate } from '../lib/format'
 import type { ExerciseTemplate, WorkoutDetail } from '../lib/types'
 import { HttpError, invalidateApi, load } from '../lib/useApi'
 import { isInvalid } from '../lib/workout'
-import { addEditSet, toDraft, toEditBody, type EditExercise } from '../lib/workoutEdit'
+import { addEditSet, type EditExercise, toDraft, toEditBody } from '../lib/workoutEdit'
 import { readOutbox } from '../lib/workoutStore'
 import { SetLine } from './LiveWorkoutPage'
 
@@ -23,12 +23,17 @@ class Stop extends Error {}
 const contentOf = (detail: WorkoutDetail) => JSON.stringify(toEditBody(detail, toDraft(detail.sets)))
 
 /** What the editor starts from, read afresh: never the copy on the phone, which would be written back. */
-export async function loadForEdit(id: string): Promise<{ detail: WorkoutDetail; templates: ExerciseTemplate[]; owner: string | null | undefined }> {
+export async function loadForEdit(
+  id: string,
+): Promise<{ detail: WorkoutDetail; templates: ExerciseTemplate[]; owner: string | null | undefined }> {
   // A copy still waiting to be sent would later overwrite the correction.
-  if (readOutbox().some((p) => p.id === id)) throw new Error('Questo allenamento è ancora da inviare: prima mandalo al backend.')
+  if (readOutbox().some((p) => p.id === id))
+    throw new Error('Questo allenamento è ancora da inviare: prima mandalo al backend.')
   try {
     const [detail, templates, me] = await Promise.all([
-      load<WorkoutDetail>(`/api/workouts/${id}`, true), load<ExerciseTemplate[]>('/api/exercise-templates'), load<{ email: string | null }>('/api/me', true),
+      load<WorkoutDetail>(`/api/workouts/${id}`, true),
+      load<ExerciseTemplate[]>('/api/exercise-templates'),
+      load<{ email: string | null }>('/api/me', true),
     ])
     return { detail, templates, owner: me.email }
   } catch (e) {
@@ -56,24 +61,38 @@ async function put(id: string, body: unknown, owner: string | null | undefined, 
   try {
     // Asking who we are also renews the anti-forgery cookie the PUT needs.
     const me = (await (await ask('/api/me')).json()) as { email: string | null }
-    if (me.email !== owner) throw new Stop('Ora sei entrato con un altro account: non salvo. Rientra con quello di prima.')
+    if (me.email !== owner)
+      throw new Stop('Ora sei entrato con un altro account: non salvo. Rientra con quello di prima.')
     const current = (await (await ask(`/api/workouts/${id}`)).json()) as WorkoutDetail
-    if (!known.includes(contentOf(current))) throw new Stop('L’allenamento è cambiato nel frattempo: non salvo. Segnati le correzioni, tocca «Annulla» e rifalle.')
-    await ask(`/api/workouts/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', ...csrfHeaders() }, body: JSON.stringify(body) })
+    if (!known.includes(contentOf(current)))
+      throw new Stop(
+        'L’allenamento è cambiato nel frattempo: non salvo. Segnati le correzioni, tocca «Annulla» e rifalle.',
+      )
+    await ask(`/api/workouts/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
+      body: JSON.stringify(body),
+    })
   } catch (e) {
     if (e instanceof Stop) throw e
     throw new Error(signal.aborted ? 'Il salvataggio non ha risposto in tempo: riprova.' : NO_NETWORK)
   }
 }
 
-export function WorkoutEditor({ detail, templates, owner, onClose }: Awaited<ReturnType<typeof loadForEdit>> & { onClose: () => void }) {
+export function WorkoutEditor({
+  detail,
+  templates,
+  owner,
+  onClose,
+}: Awaited<ReturnType<typeof loadForEdit>> & { onClose: () => void }) {
   const { summary } = detail
   const [exercises, setExercises] = useState(() => toDraft(detail.sets))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // What the server may hold without it being someone else's change: what was opened, and what a save that got no answer sent.
   const known = useRef([contentOf(detail)])
-  const change = (index: number, next: EditExercise) => setExercises(exercises.map((e) => (e.index === index ? next : e)))
+  const change = (index: number, next: EditExercise) =>
+    setExercises(exercises.map((e) => (e.index === index ? next : e)))
   const sets = exercises.flatMap((e) => e.sets)
   const wrong = sets.some(isInvalid)
   const save = () => {
@@ -82,11 +101,16 @@ export function WorkoutEditor({ detail, templates, owner, onClose }: Awaited<Ret
     const body = toEditBody(detail, exercises)
     const sent = put(summary.id, body, owner, known.current)
     known.current = [...known.current, JSON.stringify(body)]
-    sent.then(() => {
-      invalidateApi()
-      void load('/api/last-sets').catch(() => {}) // renews the copy the phone uses without network
-      onClose()
-    }).catch((e: Error) => { setError(e.message); setSaving(false) })
+    sent
+      .then(() => {
+        invalidateApi()
+        void load('/api/last-sets').catch(() => {}) // renews the copy the phone uses without network
+        onClose()
+      })
+      .catch((e: Error) => {
+        setError(e.message)
+        setSaving(false)
+      })
   }
   return (
     <div className="stack" data-no-swipe>
@@ -95,24 +119,52 @@ export function WorkoutEditor({ detail, templates, owner, onClose }: Awaited<Ret
         <Panel key={exercise.index} title={<ExerciseName title={exercise.title} />}>
           <ul className="live-sets">
             {exercise.sets.map((set, j) => (
-              <SetLine key={set.key} number={j + 1} set={set} kind={templates.find((t) => t.id === exercise.templateId)?.type}
-                onChange={(changes) => change(exercise.index, { ...exercise, sets: exercise.sets.map((s) => (s.key === set.key ? { ...s, ...changes } : s)) })}
-                onRemove={() => change(exercise.index, { ...exercise, sets: exercise.sets.filter((s) => s.key !== set.key) })} />
+              <SetLine
+                key={set.key}
+                number={j + 1}
+                set={set}
+                kind={templates.find((t) => t.id === exercise.templateId)?.type}
+                onChange={(changes) =>
+                  change(exercise.index, {
+                    ...exercise,
+                    sets: exercise.sets.map((s) => (s.key === set.key ? { ...s, ...changes } : s)),
+                  })
+                }
+                onRemove={() =>
+                  change(exercise.index, { ...exercise, sets: exercise.sets.filter((s) => s.key !== set.key) })
+                }
+              />
             ))}
           </ul>
           <div className="live-actions">
-            <button className="btn btn-ghost" type="button" onClick={() => change(exercise.index, addEditSet(exercise, summary.endTime!))}>
-              <Plus size={16} aria-hidden="true" />Serie
+            <button
+              className="btn btn-ghost"
+              type="button"
+              onClick={() => change(exercise.index, addEditSet(exercise, summary.endTime!))}
+            >
+              <Plus size={16} aria-hidden="true" />
+              Serie
             </button>
           </div>
         </Panel>
       ))}
-      {sets.length === 0 && <p className="state state-error">Senza serie non si salva: per togliere l&apos;allenamento usa «Cancella».</p>}
+      {sets.length === 0 && (
+        <p className="state state-error">Senza serie non si salva: per togliere l&apos;allenamento usa «Cancella».</p>
+      )}
       {wrong && <p className="state state-error">Correggi i valori segnalati prima di salvare.</p>}
-      {error && <p className="state state-error" role="alert">{error}</p>}
+      {error && (
+        <p className="state state-error" role="alert">
+          {error}
+        </p>
+      )}
       <div className="form-actions">
-        <button className="btn" type="button" disabled={saving || wrong || sets.length === 0} onClick={save}><Save size={16} aria-hidden="true" />Salva</button>
-        <button className="btn btn-ghost" type="button" disabled={saving} onClick={onClose}>Annulla</button>
+        <button className="btn" type="button" disabled={saving || wrong || sets.length === 0} onClick={save}>
+          <Save size={16} aria-hidden="true" />
+          Salva
+        </button>
+        <button className="btn btn-ghost" type="button" disabled={saving} onClick={onClose}>
+          Annulla
+        </button>
       </div>
     </div>
   )

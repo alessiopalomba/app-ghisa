@@ -7,10 +7,13 @@ export function useWakeLock(): void {
     let gone = false
     const hold = () => {
       if (document.visibilityState !== 'visible') return
-      navigator.wakeLock?.request('screen').then((taken) => {
-        if (gone) void taken.release()
-        else lock = taken
-      }).catch(() => {}) // refused (battery saver): the screen locks as usual
+      navigator.wakeLock
+        ?.request('screen')
+        .then((taken) => {
+          if (gone) void taken.release()
+          else lock = taken
+        })
+        .catch(() => {}) // refused (battery saver): the screen locks as usual
     }
     hold()
     document.addEventListener('visibilitychange', hold)

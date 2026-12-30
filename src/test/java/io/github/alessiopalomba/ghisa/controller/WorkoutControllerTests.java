@@ -9,7 +9,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import io.github.alessiopalomba.ghisa.TestcontainersConfiguration;
 import io.github.alessiopalomba.ghisa.config.GhisaProperties;
 import java.time.OffsetDateTime;
-import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,9 +17,9 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import org.springframework.mock.web.MockHttpServletResponse;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -91,7 +90,8 @@ class WorkoutControllerTests {
         assertThat(export.get(0).path("title").asString()).isEqualTo("Gambe 2");
         assertThat(export.get(0).path("routineId").asString()).isEqualTo("r1");
         assertThat(export.get(0).path("sets")).hasSize(2);
-        assertThat(export.get(0).path("sets").get(0).path("weightKg").asDouble()).isEqualTo(110.0);
+        assertThat(export.get(0).path("sets").get(0).path("weightKg").asDouble())
+                .isEqualTo(110.0);
     }
 
     @Test
@@ -100,14 +100,19 @@ class WorkoutControllerTests {
 
         assertThat(read(send(get("/api/overview"))).path("workouts").asInt()).isEqualTo(2);
         JsonNode list = read(send(get("/api/workouts")));
-        assertThat(list).extracting(w -> w.path("id").asString() + " " + w.path("source").asString())
+        assertThat(list)
+                .extracting(
+                        w -> w.path("id").asString() + " " + w.path("source").asString())
                 .containsExactly(ID + " GHISA", "older HEVY");
         assertThat(send(get("/api/workouts/" + ID)).getStatus()).isEqualTo(200);
         assertThat(send(get("/api/workouts/" + HEVY_ID)).getStatus()).isEqualTo(404);
-        assertThat(read(send(get("/api/exercises")))).extracting(e -> e.path("templateId").asString() + " " + e.path("sessions").asInt())
+        assertThat(read(send(get("/api/exercises"))))
+                .extracting(e -> e.path("templateId").asString() + " "
+                        + e.path("sessions").asInt())
                 .containsExactly("t-plank 1", "t-squat 2");
         assertThat(read(send(get("/api/exercises/t-squat"))).path("history")).hasSize(2);
-        assertThat(read(send(get("/api/muscles"))).get(0).path("muscleGroup").asString()).isEqualTo("quadriceps");
+        assertThat(read(send(get("/api/muscles"))).get(0).path("muscleGroup").asString())
+                .isEqualTo("quadriceps");
         assertThat(send(get("/api/summary")).getStatus()).isEqualTo(200);
         assertThat(count("hevy_workout_raw")).as("hidden, not deleted").isEqualTo(2);
     }
@@ -118,7 +123,9 @@ class WorkoutControllerTests {
 
         JsonNode last = read(send(get("/api/last-sets")));
 
-        assertThat(last).extracting(l -> l.path("templateId").asString() + " " + l.path("workoutId").asString())
+        assertThat(last)
+                .extracting(l -> l.path("templateId").asString() + " "
+                        + l.path("workoutId").asString())
                 .containsExactly("t-squat " + ID, "t-plank " + ID);
         assertThat(last.get(0).path("startTime").asString()).isEqualTo("2026-11-09T18:00:00Z");
         assertThat(last.get(0).path("sets").get(0).path("reps").asInt()).isEqualTo(5);
@@ -143,13 +150,21 @@ class WorkoutControllerTests {
 
     @Test
     void badBodiesAre400AndNothingIsStored() throws Exception {
-        for (String body : new String[] {BODY.replace("Gambe", ""), BODY.replace("105", "1001"),
-                BODY.replace("\"type\": \"normal\",", ""), BODY.replace("\"setIndex\": 0,", ""), "{}", "nope",
-                "null", BODY.replace("\"reps\": 5", "\"reps\": 5.5"),
-                BODY.replace("\"durationSeconds\": 45", "\"durationSeconds\": 45.9"),
-                BODY.replace("\"exerciseIndex\": 1", "\"exerciseIndex\": 1.2"),
-                BODY.replace("\"setIndex\": 0", "\"setIndex\": 0.5"), BODY.replace("Gambe", "a\\ud800"),
-                BODY.replace("2026-11-09T18:05:00Z", "+999999-01-01T00:00:00Z")}) {
+        for (String body : new String[] {
+            BODY.replace("Gambe", ""),
+            BODY.replace("105", "1001"),
+            BODY.replace("\"type\": \"normal\",", ""),
+            BODY.replace("\"setIndex\": 0,", ""),
+            "{}",
+            "nope",
+            "null",
+            BODY.replace("\"reps\": 5", "\"reps\": 5.5"),
+            BODY.replace("\"durationSeconds\": 45", "\"durationSeconds\": 45.9"),
+            BODY.replace("\"exerciseIndex\": 1", "\"exerciseIndex\": 1.2"),
+            BODY.replace("\"setIndex\": 0", "\"setIndex\": 0.5"),
+            BODY.replace("Gambe", "a\\ud800"),
+            BODY.replace("2026-11-09T18:05:00Z", "+999999-01-01T00:00:00Z")
+        }) {
             assertThat(save(ID, body).getStatus()).as(body).isEqualTo(400);
         }
         assertThat(save("not-a-uuid", BODY).getStatus()).isEqualTo(400);
@@ -157,11 +172,15 @@ class WorkoutControllerTests {
     }
 
     private MockHttpServletResponse save(String id, String body) throws Exception {
-        return send(put("/api/workouts/" + id).contentType(MediaType.APPLICATION_JSON).content(body));
+        return send(put("/api/workouts/" + id)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
     }
 
     private MockHttpServletResponse send(MockHttpServletRequestBuilder request) throws Exception {
-        return mvc.perform(request.header("Host", "localhost").with(csrf())).andReturn().getResponse();
+        return mvc.perform(request.header("Host", "localhost").with(csrf()))
+                .andReturn()
+                .getResponse();
     }
 
     private static JsonNode read(MockHttpServletResponse response) throws Exception {
@@ -177,10 +196,12 @@ class WorkoutControllerTests {
         jdbc.sql("""
                 INSERT INTO hevy_workout_raw (user_id, hevy_workout_id, payload, hevy_updated_at, synced_at)
                 VALUES (?, ?, CAST(? AS jsonb), ?, now())
-                """).params(properties.userId(), id, """
+                """)
+                .params(properties.userId(), id, """
                 {"id": "%s", "title": "Lower", "start_time": "%s", "end_time": "%s", "exercises": [
                   {"index": 0, "title": "Squat", "exercise_template_id": "t-squat", "sets": [
                     {"index": 0, "type": "normal", "weight_kg": %d, "reps": 5}]}]}
-                """.formatted(id, start, end, kg), OffsetDateTime.parse(start)).update();
+                """.formatted(id, start, end, kg), OffsetDateTime.parse(start))
+                .update();
     }
 }

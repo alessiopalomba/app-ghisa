@@ -21,13 +21,17 @@ import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
  */
 @Configuration
 @EnableWebSecurity
-@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET) // the scheduled sync runs with no web server
+@ConditionalOnWebApplication(
+        type = ConditionalOnWebApplication.Type.SERVLET) // the scheduled sync runs with no web server
 @ConditionalOnProperty(name = "ghisa.security.login", havingValue = "false")
 class LocalOnlySecurityConfig {
 
     @Bean
     SecurityFilterChain localChain(HttpSecurity http) throws Exception {
-        http.csrf(csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()) // NOSONAR S3330: the page must read the token to send it back (double-submit cookie)
+        http.csrf(csrf -> csrf.csrfTokenRepository(
+                                CookieCsrfTokenRepository
+                                        .withHttpOnlyFalse()) // NOSONAR S3330: the page must read the token to send it
+                        // back (double-submit cookie)
                         .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
                 .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
                 .authorizeHttpRequests(requests -> requests.anyRequest().permitAll())

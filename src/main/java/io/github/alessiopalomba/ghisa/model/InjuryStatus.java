@@ -2,5 +2,7 @@ package io.github.alessiopalomba.ghisa.model;
 
 /** Where the injury is now: ACTIVE (it limits training), RECOVERING (coming back), RESOLVED (over). */
 public enum InjuryStatus {
-    ACTIVE, RECOVERING, RESOLVED
+    ACTIVE,
+    RECOVERING,
+    RESOLVED
 }

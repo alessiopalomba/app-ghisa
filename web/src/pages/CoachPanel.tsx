@@ -27,15 +27,25 @@ export function CoachPanel() {
     <Panel title="Il consiglio di Claude">
       {reply == null && (
         <button className="btn" type="button" disabled={busy} onClick={ask}>
-          <Sparkles size={16} aria-hidden="true" />{busy ? 'Claude sta pensando… (10-60 secondi)' : 'Cosa devo migliorare questa settimana?'}
+          <Sparkles size={16} aria-hidden="true" />
+          {busy ? 'Claude sta pensando… (10-60 secondi)' : 'Cosa devo migliorare questa settimana?'}
         </button>
       )}
-      {error && <p className="state state-error" role="alert">{error}</p>}
+      {error && (
+        <p className="state state-error" role="alert">
+          {error}
+        </p>
+      )}
       {reply != null && (
-        <div className="bubble bubble-assistant"><p>{reply}</p></div>
+        <div className="bubble bubble-assistant">
+          <p>{reply}</p>
+        </div>
       )}
       <p className="mute fineprint">
-        Non è un medico. <Link className="link" to="/chiedi">Continua nella chat</Link>
+        Non è un medico.{' '}
+        <Link className="link" to="/chiedi">
+          Continua nella chat
+        </Link>
       </p>
     </Panel>
   )

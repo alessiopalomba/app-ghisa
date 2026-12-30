@@ -16,8 +16,7 @@ final class RoutineTestData {
                 + " \"secondary_muscle_groups\": [\"triceps\"], \"equipment\": \"barbell\", \"is_custom\": false}",
     };
 
-    private RoutineTestData() {
-    }
+    private RoutineTestData() {}
 
     static String routine(String title, Instant updatedAt) {
         return routine(ID, title, updatedAt);

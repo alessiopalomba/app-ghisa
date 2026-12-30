@@ -37,9 +37,14 @@ public class MetricsController {
     private final ExerciseMetricsService exerciseMetrics;
     private final MuscleMetricsService muscleMetrics;
 
-    public MetricsController(StoredDataService storedData, HevyStoredDataReader reader,
-            AllWorkouts allWorkouts, WorkoutMetricsService workoutMetrics, ExerciseMetricsService exerciseMetrics,
-            MuscleMetricsService muscleMetrics, ExerciseCatalog catalog) {
+    public MetricsController(
+            StoredDataService storedData,
+            HevyStoredDataReader reader,
+            AllWorkouts allWorkouts,
+            WorkoutMetricsService workoutMetrics,
+            ExerciseMetricsService exerciseMetrics,
+            MuscleMetricsService muscleMetrics,
+            ExerciseCatalog catalog) {
         this.catalog = catalog;
         this.storedData = storedData;
         this.reader = reader;
@@ -88,7 +93,8 @@ public class MetricsController {
     @GetMapping("/measurements")
     public List<BodyMeasurementDto> measurements() {
         return reader.bodyMeasurements(storedData.resourceJson(HevyResourceKind.BODY_MEASUREMENT)).stream()
-                .sorted(Comparator.comparing(BodyMeasurementDto::date)).toList();
+                .sorted(Comparator.comparing(BodyMeasurementDto::date))
+                .toList();
     }
 
     private List<RoutineDetailsDto> routines() {

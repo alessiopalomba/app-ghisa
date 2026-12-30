@@ -27,12 +27,20 @@ class CurrentUserTests {
     private static final UUID PERSON = UUID.fromString("00000000-0000-0000-0000-0000000000bb");
 
     private static CurrentUser current(boolean login) {
-        return new CurrentUser(new SecurityProperties(List.of("localhost"), login, "", "", true), new GhisaProperties(OWNER, ZoneId.of("Europe/Rome")));
+        return new CurrentUser(
+                new SecurityProperties(List.of("localhost"), login, "", "", true),
+                new GhisaProperties(OWNER, ZoneId.of("Europe/Rome")));
     }
 
     private static void loggedInAs(UUID id) {
-        OidcIdToken token = OidcIdToken.withTokenValue("t").subject("s").issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(60)).claim("email", "a@example.com").build();
-        GhisaOidcUser user = new GhisaOidcUser(List.of(new SimpleGrantedAuthority("ROLE_USER")), token, null, "email", id);
+        OidcIdToken token = OidcIdToken.withTokenValue("t")
+                .subject("s")
+                .issuedAt(Instant.now())
+                .expiresAt(Instant.now().plusSeconds(60))
+                .claim("email", "a@example.com")
+                .build();
+        GhisaOidcUser user =
+                new GhisaOidcUser(List.of(new SimpleGrantedAuthority("ROLE_USER")), token, null, "email", id);
         SecurityContextHolder.getContext().setAuthentication(new TestingAuthenticationToken(user, "n", "ROLE_USER"));
     }
 
@@ -63,7 +71,8 @@ class CurrentUserTests {
 
     @Test
     void aPrincipalThatIsNotOurUserIsRefusedToo() {
-        SecurityContextHolder.getContext().setAuthentication(new TestingAuthenticationToken("someone", "n", "ROLE_USER"));
+        SecurityContextHolder.getContext()
+                .setAuthentication(new TestingAuthenticationToken("someone", "n", "ROLE_USER"));
         inARequest();
 
         assertThatThrownBy(() -> current(true).id()).isInstanceOf(AccessDeniedException.class);

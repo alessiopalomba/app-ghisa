@@ -54,6 +54,12 @@ Put new classes in the package of their type; do not create other top-level pack
 - Hevy access is read-only everywhere except the local UI write path (ADR 0015, supersedes ADR 0003 on this point): writes only when `ghisa.write.enabled=true` (off by default, only on this machine), always after a diff preview and explicit confirmation, with the previous version stored in the audit table, aborting if `updated_at` changed on Hevy, never retrying creations, never deleting. Do not call create/update endpoints from anywhere else. Real writes in tests: never; in manual checks only on a test routine Alessio created.
 - Metric definitions: ADR 0014 (accepted 2026-12-23). "Recovery" is only the planned `rest_seconds` of the routine, labelled as planned.
 
+## Checks (ADR 0032, same as template-app)
+- Java is formatted by Spotless with palantir-java-format: `mvn spotless:apply`; the build (`verify`) fails on unformatted code.
+- `openapi.json` is the API contract. After changing the API: `mvn test -Dtest=OpenApiContractTests -Dopenapi.update=true`, then `npm run api:types` in `web/`, and commit both files.
+- In a response DTO a field that can be `null` is marked `@Nullable` (JSpecify): the generated web type depends on it.
+- CI searches the whole history for secrets (gitleaks).
+
 ## Testing
 - Contract tests for `HevyApiController` against recorded responses. No call to the real Hevy API in CI.
 - Metric tests with invented data.

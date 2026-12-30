@@ -26,8 +26,8 @@ public final class Constants {
      * up to {@link #HEVY_MAX_BACKOFF}. Hevy does not document its rate limits: defensive guesses.
      */
     public static final Duration HEVY_INITIAL_BACKOFF = Duration.ofSeconds(1);
+
     public static final Duration HEVY_MAX_BACKOFF = Duration.ofSeconds(60);
 
-    private Constants() {
-    }
+    private Constants() {}
 }

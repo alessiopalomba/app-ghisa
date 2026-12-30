@@ -7,11 +7,31 @@ import { parseNumber, per100, portionOf, shiftDate } from '../lib/nutrition'
 import { clearApiCache } from '../lib/useApi'
 import { todayIso } from './InjuryForm'
 
-interface Call { method: string; path: string; body?: string }
+interface Call {
+  method: string
+  path: string
+  body?: string
+}
 
 const today = todayIso()
-const day = { date: today, totals: { kcal: 500, protein: 30, carbs: 60, fat: 30 }, targets: { kcal: 2000, protein: 150, carbs: 200, fat: 20 },
-  entries: [{ id: 'e1', date: today, meal: 'BREAKFAST', name: 'Yogurt', grams: 150, kcal: 500, protein: 30, carbs: 60, fat: 30 }] }
+const day = {
+  date: today,
+  totals: { kcal: 500, protein: 30, carbs: 60, fat: 30 },
+  targets: { kcal: 2000, protein: 150, carbs: 200, fat: 20 },
+  entries: [
+    {
+      id: 'e1',
+      date: today,
+      meal: 'BREAKFAST',
+      name: 'Yogurt',
+      grams: 150,
+      kcal: 500,
+      protein: 30,
+      carbs: 60,
+      fat: 30,
+    },
+  ],
+}
 const rice = { id: 'f1', name: 'Riso', kcal: 360, protein: 7, carbs: 79, fat: 0.6 }
 const saved = { id: 'm1', name: 'Colazione solita', items: [day.entries[0]] }
 
@@ -20,30 +40,48 @@ function mockBackend(routes: Record<string, unknown> = {}) {
   const calls: Call[] = []
   const net = { down: false, foodsDown: false }
   const all: Record<string, unknown> = {
-    [`/api/nutrition/days/${today}`]: day, '/api/nutrition/foods': [rice], '/api/nutrition/saved-meals': [saved],
-    [`/api/supplements/days/${today}`]: { date: today, supplements: [] }, ...routes,
+    [`/api/nutrition/days/${today}`]: day,
+    '/api/nutrition/foods': [rice],
+    '/api/nutrition/saved-meals': [saved],
+    [`/api/supplements/days/${today}`]: { date: today, supplements: [] },
+    ...routes,
   }
-  vi.stubGlobal('fetch', vi.fn((path: string, init?: RequestInit) => {
-    calls.push({ method: init?.method ?? 'GET', path, body: init?.body as string | undefined })
-    if (init?.method) {
-      return net.down || (net.foodsDown && path.includes('/foods/')) ? Promise.reject(new TypeError('offline'))
-        : Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(day) })
-    }
-    return path in all
-      ? Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(all[path]) })
-      : Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) })
-  }))
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((path: string, init?: RequestInit) => {
+      calls.push({ method: init?.method ?? 'GET', path, body: init?.body as string | undefined })
+      if (init?.method) {
+        return net.down || (net.foodsDown && path.includes('/foods/'))
+          ? Promise.reject(new TypeError('offline'))
+          : Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(day) })
+      }
+      return path in all
+        ? Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(all[path]) })
+        : Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) })
+    }),
+  )
   return { calls, net, writes: () => calls.filter((c) => c.method !== 'GET') }
 }
 
-const open = (path = '/cibo') => render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
+const open = (path = '/cibo') =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>,
+  )
 
 afterEach(() => vi.unstubAllGlobals())
 
 describe('nutrition sums', () => {
   it('scales a food to the grams and a portion back to 100 g', () => {
     expect(portionOf(rice, 80)).toEqual({ name: 'Riso', grams: 80, kcal: 288, protein: 5.6, carbs: 63.2, fat: 0.5 })
-    expect(per100({ name: 'x', grams: 50, kcal: 100, protein: 5, carbs: 10, fat: 2 })).toEqual({ name: 'x', kcal: 200, protein: 10, carbs: 20, fat: 4 })
+    expect(per100({ name: 'x', grams: 50, kcal: 100, protein: 5, carbs: 10, fat: 2 })).toEqual({
+      name: 'x',
+      kcal: 200,
+      protein: 10,
+      carbs: 20,
+      fat: 4,
+    })
   })
   it('reads the Italian comma and crosses months', () => {
     expect(parseNumber(' 1,5 ')).toBe(1.5)
@@ -92,7 +130,12 @@ describe('Cibo', () => {
     const first = open()
     await userEvent.type(screen.getByLabelText('Nome'), 'Panino')
     await userEvent.type(screen.getByLabelText('Grammi'), '200')
-    for (const [label, value] of [['Calorie', '450'], ['Proteine (g)', '20,5'], ['Carboidrati (g)', '50'], ['Grassi (g)', '15']]) {
+    for (const [label, value] of [
+      ['Calorie', '450'],
+      ['Proteine (g)', '20,5'],
+      ['Carboidrati (g)', '50'],
+      ['Grassi (g)', '15'],
+    ]) {
       await userEvent.type(screen.getByLabelText(label, { selector: 'input' }), value)
     }
     await userEvent.click(screen.getByLabelText('Salva tra i miei alimenti'))
@@ -137,9 +180,16 @@ describe('Cibo', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Salva come pasto' }))
     await userEvent.click(screen.getByRole('button', { name: 'Salva il pasto' }))
     await waitFor(() => expect(writes()).toHaveLength(2))
-    expect(writes()[0]).toMatchObject({ method: 'POST', path: `/api/nutrition/days/${today}/copy-from/${shiftDate(today, -1)}`, body: '{}' })
+    expect(writes()[0]).toMatchObject({
+      method: 'POST',
+      path: `/api/nutrition/days/${today}/copy-from/${shiftDate(today, -1)}`,
+      body: '{}',
+    })
     expect(writes()[1].path).toMatch(/^\/api\/nutrition\/saved-meals\//)
-    expect(JSON.parse(writes()[1].body!)).toEqual({ name: 'Colazione', items: [{ name: 'Yogurt', grams: 150, kcal: 500, protein: 30, carbs: 60, fat: 30 }] })
+    expect(JSON.parse(writes()[1].body!)).toEqual({
+      name: 'Colazione',
+      items: [{ name: 'Yogurt', grams: 150, kcal: 500, protein: 30, carbs: 60, fat: 30 }],
+    })
   })
 })
 
@@ -211,7 +261,9 @@ describe('Cibo, resending', () => {
     first.unmount()
     clearApiCache()
     net.down = false
-    const changed = mockBackend({ '/api/nutrition/saved-meals': [{ ...saved, items: [{ ...saved.items[0], grams: 200 }] }] })
+    const changed = mockBackend({
+      '/api/nutrition/saved-meals': [{ ...saved, items: [{ ...saved.items[0], grams: 200 }] }],
+    })
     open()
     await userEvent.click(await screen.findByRole('button', { name: /Colazione solita/ }))
     await waitFor(() => expect(changed.writes()).toHaveLength(1))
@@ -240,7 +292,15 @@ describe('Obiettivo', () => {
   const view = { goal: null, targets: null, missing: ['goal', 'activityFactor', 'sex'], notes: ['Una nota.'] }
 
   it('follows the saved data while the form is untouched', async () => {
-    const goal = { goal: 'CUT', activityFactor: 1.55, weightKg: 70, manualKcal: null, manualProtein: null, manualFat: null, manualCarbs: null }
+    const goal = {
+      goal: 'CUT',
+      activityFactor: 1.55,
+      weightKg: 70,
+      manualKcal: null,
+      manualProtein: null,
+      manualFat: null,
+      manualCarbs: null,
+    }
     mockBackend({ '/api/nutrition/goal': { ...view, goal } })
     const first = open('/cibo/obiettivo')
     expect(await screen.findByLabelText('Peso (kg)')).toHaveValue('70')
@@ -267,7 +327,13 @@ describe('Obiettivo', () => {
     await screen.findByText('Obiettivo salvato.')
     expect(localStorage.getItem('ghisa.draft.goal')).toBeNull()
     expect(JSON.parse(writes()[0].body!)).toEqual({
-      goal: 'BULK', activityFactor: 1.55, weightKg: 72.5, manualKcal: null, manualProtein: null, manualFat: null, manualCarbs: null,
+      goal: 'BULK',
+      activityFactor: 1.55,
+      weightKg: 72.5,
+      manualKcal: null,
+      manualProtein: null,
+      manualFat: null,
+      manualCarbs: null,
     })
   })
 })

@@ -5,8 +5,8 @@ import io.github.alessiopalomba.ghisa.model.WorkoutSource;
 import io.github.alessiopalomba.ghisa.model.dto.BodyMeasurementDto;
 import io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineDetailsDto;
-import io.github.alessiopalomba.ghisa.model.dto.RoutineFolderDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineExerciseDto;
+import io.github.alessiopalomba.ghisa.model.dto.RoutineFolderDto;
 import io.github.alessiopalomba.ghisa.model.dto.SetDto;
 import io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailsDto;
 import java.time.Instant;
@@ -39,14 +39,27 @@ public class HevyStoredJsonMapper {
         List<SetDto> sets = new ArrayList<>();
         for (JsonNode exercise : node.path("exercises")) {
             for (JsonNode set : exercise.path("sets")) {
-                sets.add(new SetDto(exercise.path("index").asInt(0), text(exercise, "exercise_template_id"),
-                        text(exercise, "title"), set.path("index").asInt(0), requiredText(set, "type"),
-                        number(set, "weight_kg"), integer(set, "reps"), integer(set, "duration_seconds"),
-                        number(set, "distance_meters"), number(set, "rpe"), null));
+                sets.add(new SetDto(
+                        exercise.path("index").asInt(0),
+                        text(exercise, "exercise_template_id"),
+                        text(exercise, "title"),
+                        set.path("index").asInt(0),
+                        requiredText(set, "type"),
+                        number(set, "weight_kg"),
+                        integer(set, "reps"),
+                        integer(set, "duration_seconds"),
+                        number(set, "distance_meters"),
+                        number(set, "rpe"),
+                        null));
             }
         }
-        return new WorkoutDetailsDto(requiredText(node, "id"), text(node, "title"), text(node, "routine_id"),
-                instant(requiredText(node, "start_time")), instantOrNull(node, "end_time"), sets,
+        return new WorkoutDetailsDto(
+                requiredText(node, "id"),
+                text(node, "title"),
+                text(node, "routine_id"),
+                instant(requiredText(node, "start_time")),
+                instantOrNull(node, "end_time"),
+                sets,
                 WorkoutSource.HEVY);
     }
 
@@ -54,18 +67,27 @@ public class HevyStoredJsonMapper {
         JsonNode node = parse(json);
         List<RoutineExerciseDto> exercises = new ArrayList<>();
         for (JsonNode exercise : node.path("exercises")) {
-            exercises.add(new RoutineExerciseDto(exercise.path("index").asInt(0), text(exercise, "exercise_template_id"),
-                    text(exercise, "title"), integer(exercise, "rest_seconds"), text(exercise, "notes"),
+            exercises.add(new RoutineExerciseDto(
+                    exercise.path("index").asInt(0),
+                    text(exercise, "exercise_template_id"),
+                    text(exercise, "title"),
+                    integer(exercise, "rest_seconds"),
+                    text(exercise, "notes"),
                     exercise.path("sets").size()));
         }
         JsonNode folder = node.path("folder_id");
-        return new RoutineDetailsDto(requiredText(node, "id"), text(node, "title"), folder.canConvertToLong() ? folder.asLong() : null, exercises);
+        return new RoutineDetailsDto(
+                requiredText(node, "id"),
+                text(node, "title"),
+                folder.canConvertToLong() ? folder.asLong() : null,
+                exercises);
     }
 
     public RoutineFolderDto routineFolder(String json) {
         JsonNode node = parse(json);
         JsonNode index = node.path("index");
-        return new RoutineFolderDto(node.path("id").asLong(), text(node, "title"), index.canConvertToInt() ? index.asInt() : null);
+        return new RoutineFolderDto(
+                node.path("id").asLong(), text(node, "title"), index.canConvertToInt() ? index.asInt() : null);
     }
 
     public ExerciseTemplateDto exerciseTemplate(String json) {
@@ -76,8 +98,13 @@ public class HevyStoredJsonMapper {
                 secondary.add(muscle.asString());
             }
         }
-        return new ExerciseTemplateDto(requiredText(node, "id"), text(node, "title"), text(node, "type"),
-                text(node, "primary_muscle_group"), secondary, text(node, "equipment"),
+        return new ExerciseTemplateDto(
+                requiredText(node, "id"),
+                text(node, "title"),
+                text(node, "type"),
+                text(node, "primary_muscle_group"),
+                secondary,
+                text(node, "equipment"),
                 node.path("is_custom").asBoolean(false));
     }
 

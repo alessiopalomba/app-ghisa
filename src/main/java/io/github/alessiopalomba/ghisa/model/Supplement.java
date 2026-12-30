@@ -27,8 +27,7 @@ public class Supplement {
     private boolean active;
 
     /** For JPA only. */
-    protected Supplement() {
-    }
+    protected Supplement() {}
 
     public Supplement(UserItemId id) {
         this.id = id;

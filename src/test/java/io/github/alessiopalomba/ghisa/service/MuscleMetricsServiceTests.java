@@ -18,11 +18,12 @@ class MuscleMetricsServiceTests {
     void weeklySetsAndVolumePerPrimaryMuscleOldestWeekFirst() {
         List<MuscleVolumeDto> weekly = service.weekly(WORKOUTS, TEMPLATES);
 
-        assertThat(weekly).containsExactly(
-                new MuscleVolumeDto("hamstrings", LocalDate.of(2026, 11, 2), 1, 400),
-                new MuscleVolumeDto("quadriceps", LocalDate.of(2026, 11, 2), 2, 1000),
-                new MuscleVolumeDto("quadriceps", LocalDate.of(2026, 11, 9), 2, 945),
-                new MuscleVolumeDto("abdominals", LocalDate.of(2026, 11, 23), 1, 0));
+        assertThat(weekly)
+                .containsExactly(
+                        new MuscleVolumeDto("hamstrings", LocalDate.of(2026, 11, 2), 1, 400),
+                        new MuscleVolumeDto("quadriceps", LocalDate.of(2026, 11, 2), 2, 1000),
+                        new MuscleVolumeDto("quadriceps", LocalDate.of(2026, 11, 9), 2, 945),
+                        new MuscleVolumeDto("abdominals", LocalDate.of(2026, 11, 23), 1, 0));
     }
 
     @Test

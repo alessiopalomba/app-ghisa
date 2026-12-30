@@ -29,8 +29,7 @@ public class ChatMessage {
     @Column(nullable = false)
     private String content;
 
-    protected ChatMessage() {
-    }
+    protected ChatMessage() {}
 
     public ChatMessage(UUID userId, UUID conversationId, String role, String content) {
         this.userId = userId;

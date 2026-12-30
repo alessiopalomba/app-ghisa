@@ -38,16 +38,16 @@ class HevyStoredJsonMapperTests {
         assertThat(workout.startTime()).isEqualTo(Instant.parse("2026-10-01T17:00:00Z"));
         assertThat(workout.endTime()).isEqualTo(Instant.parse("2026-10-01T18:05:00Z"));
         assertThat(workout.sets()).hasSize(3);
-        assertThat(workout.sets().get(1)).isEqualTo(
-                new SetDto(0, "t-bench", "Bench Press", 1, "normal", 80.5, 5, null, null, 8.5, null));
-        assertThat(workout.sets().get(2)).isEqualTo(
-                new SetDto(1, "t-plank", "Plank", 0, "normal", null, null, 45, 2.0, null, null));
+        assertThat(workout.sets().get(1))
+                .isEqualTo(new SetDto(0, "t-bench", "Bench Press", 1, "normal", 80.5, 5, null, null, 8.5, null));
+        assertThat(workout.sets().get(2))
+                .isEqualTo(new SetDto(1, "t-plank", "Plank", 0, "normal", null, null, 45, 2.0, null, null));
     }
 
     @Test
     void workoutOptionalFieldsMayBeMissingOrNull() {
-        WorkoutDetailsDto workout = mapper.workout(
-                "{\"id\": \"w-1\", \"routine_id\": null, \"start_time\": \"2026-10-01T17:00:00Z\"}");
+        WorkoutDetailsDto workout =
+                mapper.workout("{\"id\": \"w-1\", \"routine_id\": null, \"start_time\": \"2026-10-01T17:00:00Z\"}");
 
         assertThat(workout.title()).isNull();
         assertThat(workout.routineId()).isNull();
@@ -58,23 +58,34 @@ class HevyStoredJsonMapperTests {
     @Test
     void workoutWithoutWhatItCannotDoWithoutIsAnError() {
         assertThatThrownBy(() -> mapper.workout("{\"start_time\": \"2026-10-01T17:00:00Z\"}"))
-                .isInstanceOf(HevyApiException.class).hasMessage("Stored Hevy JSON lacks field: id");
+                .isInstanceOf(HevyApiException.class)
+                .hasMessage("Stored Hevy JSON lacks field: id");
         assertThatThrownBy(() -> mapper.workout("{\"id\": \"w\"}"))
-                .isInstanceOf(HevyApiException.class).hasMessage("Stored Hevy JSON lacks field: start_time");
+                .isInstanceOf(HevyApiException.class)
+                .hasMessage("Stored Hevy JSON lacks field: start_time");
         assertThatThrownBy(() -> mapper.workout("{\"id\": \"w\", \"start_time\": \"yesterday\"}"))
-                .isInstanceOf(HevyApiException.class).hasMessage("Stored Hevy JSON has an unreadable timestamp: yesterday");
-        assertThatThrownBy(() -> mapper.workout(
-                "{\"id\": \"w\", \"start_time\": \"2026-10-01T17:00:00Z\", \"exercises\": [{\"sets\": [{\"index\": 0}]}]}"))
-                .isInstanceOf(HevyApiException.class).hasMessage("Stored Hevy JSON lacks field: type");
+                .isInstanceOf(HevyApiException.class)
+                .hasMessage("Stored Hevy JSON has an unreadable timestamp: yesterday");
+        assertThatThrownBy(
+                        () -> mapper.workout(
+                                "{\"id\": \"w\", \"start_time\": \"2026-10-01T17:00:00Z\", \"exercises\": [{\"sets\": [{\"index\": 0}]}]}"))
+                .isInstanceOf(HevyApiException.class)
+                .hasMessage("Stored Hevy JSON lacks field: type");
         assertThatThrownBy(() -> mapper.workout("not json"))
-                .isInstanceOf(HevyApiException.class).hasMessage("Stored Hevy JSON is unreadable");
+                .isInstanceOf(HevyApiException.class)
+                .hasMessage("Stored Hevy JSON is unreadable");
     }
 
     @Test
     void routineKnowsItsFolderOrNone() {
-        assertThat(mapper.routine("{\"id\": \"r-1\", \"folder_id\": 42, \"exercises\": []}").folderId()).isEqualTo(42L);
-        assertThat(mapper.routine("{\"id\": \"r-1\", \"folder_id\": null, \"exercises\": []}").folderId()).isNull();
-        assertThat(mapper.routine("{\"id\": \"r-1\", \"exercises\": []}").folderId()).isNull();
+        assertThat(mapper.routine("{\"id\": \"r-1\", \"folder_id\": 42, \"exercises\": []}")
+                        .folderId())
+                .isEqualTo(42L);
+        assertThat(mapper.routine("{\"id\": \"r-1\", \"folder_id\": null, \"exercises\": []}")
+                        .folderId())
+                .isNull();
+        assertThat(mapper.routine("{\"id\": \"r-1\", \"exercises\": []}").folderId())
+                .isNull();
     }
 
     @Test
@@ -82,7 +93,8 @@ class HevyStoredJsonMapperTests {
         RoutineFolderDto folder = mapper.routineFolder("{\"id\": 11, \"index\": 2, \"title\": \"Rientro\"}");
 
         assertThat(folder).isEqualTo(new RoutineFolderDto(11, "Rientro", 2));
-        assertThat(mapper.routineFolder("{\"id\": 12, \"title\": \"Massa\"}").index()).isNull();
+        assertThat(mapper.routineFolder("{\"id\": 12, \"title\": \"Massa\"}").index())
+                .isNull();
     }
 
     @Test
@@ -111,10 +123,18 @@ class HevyStoredJsonMapperTests {
                  "secondary_muscle_groups": ["glutes", "hamstrings"], "equipment": "barbell", "is_custom": true}
                 """);
 
-        assertThat(template).isEqualTo(new ExerciseTemplateDto("t-1", "Squat", "weight_reps", "quadriceps",
-                java.util.List.of("glutes", "hamstrings"), "barbell", true));
+        assertThat(template)
+                .isEqualTo(new ExerciseTemplateDto(
+                        "t-1",
+                        "Squat",
+                        "weight_reps",
+                        "quadriceps",
+                        java.util.List.of("glutes", "hamstrings"),
+                        "barbell",
+                        true));
         assertThat(mapper.exerciseTemplate("{\"id\": \"t-2\"}").custom()).isFalse();
-        assertThat(mapper.exerciseTemplate("{\"id\": \"t-2\"}").secondaryMuscleGroups()).isEmpty();
+        assertThat(mapper.exerciseTemplate("{\"id\": \"t-2\"}").secondaryMuscleGroups())
+                .isEmpty();
     }
 
     @Test
@@ -125,9 +145,12 @@ class HevyStoredJsonMapperTests {
                 """);
 
         assertThat(measurement.date()).isEqualTo(LocalDate.of(2026, 10, 10));
-        assertThat(measurement.values()).containsOnlyKeys("weight_kg", "waist")
-                .containsEntry("weight_kg", 80.1).containsEntry("waist", 85.0);
+        assertThat(measurement.values())
+                .containsOnlyKeys("weight_kg", "waist")
+                .containsEntry("weight_kg", 80.1)
+                .containsEntry("waist", 85.0);
         assertThatThrownBy(() -> mapper.bodyMeasurement("{\"date\": \"10/10/2026\"}"))
-                .isInstanceOf(HevyApiException.class).hasMessage("Stored measurement has an unreadable date");
+                .isInstanceOf(HevyApiException.class)
+                .hasMessage("Stored measurement has an unreadable date");
     }
 }

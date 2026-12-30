@@ -15,9 +15,7 @@ import org.springframework.scheduling.config.ScheduledTaskHolder;
  * With scheduling on (as in the real app), the sync is registered with the configured delays. The first run
  * is pushed one hour away, so no test ever reaches Hevy.
  */
-@SpringBootTest(properties = {
-        "ghisa.sync.scheduled=true",
-        "ghisa.sync.initial-delay=PT1H"})
+@SpringBootTest(properties = {"ghisa.sync.scheduled=true", "ghisa.sync.initial-delay=PT1H"})
 @Import(TestcontainersConfiguration.class)
 class HevySyncSchedulingTests {
 

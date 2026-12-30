@@ -7,8 +7,7 @@ import io.github.alessiopalomba.ghisa.model.dto.NutritionTargetsDto;
 /** Nutrition as the coach reads it: a few lines, none if the user does not use it. */
 final class NutritionSection {
 
-    private NutritionSection() {
-    }
+    private NutritionSection() {}
 
     static String of(NutritionSummaryDto nutrition) {
         if (nutrition == null || nutrition.goal().goal() == null && nutrition.daysLogged() == 0) {
@@ -19,12 +18,18 @@ final class NutritionSection {
             text.append("Obiettivo: ").append(nutrition.goal().goal().goal()).append('\n');
         }
         NutritionTargetsDto t = nutrition.goal().targets();
-        text.append(t == null ? "Target non calcolabili, mancano: " + String.join(", ", nutrition.goal().missing())
-                : "Target al giorno: " + line(t.kcal(), t.protein(), t.carbs(), t.fat())).append('\n');
+        text.append(
+                        t == null
+                                ? "Target non calcolabili, mancano: "
+                                        + String.join(", ", nutrition.goal().missing())
+                                : "Target al giorno: " + line(t.kcal(), t.protein(), t.carbs(), t.fat()))
+                .append('\n');
         MacrosDto a = nutrition.average();
-        text.append(nutrition.daysLogged() == 0 ? "Diario vuoto negli ultimi 7 giorni\n"
-                : "Media dei giorni registrati (" + nutrition.daysLogged() + " degli ultimi 7): "
-                        + line(a.kcal(), a.protein(), a.carbs(), a.fat()) + "\n");
+        text.append(
+                nutrition.daysLogged() == 0
+                        ? "Diario vuoto negli ultimi 7 giorni\n"
+                        : "Media dei giorni registrati (" + nutrition.daysLogged() + " degli ultimi 7): "
+                                + line(a.kcal(), a.protein(), a.carbs(), a.fat()) + "\n");
         return text.toString();
     }
 

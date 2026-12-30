@@ -1,7 +1,7 @@
 package io.github.alessiopalomba.ghisa.service;
 
-import io.github.alessiopalomba.ghisa.model.InjuryStatus;
 import io.github.alessiopalomba.ghisa.model.EstimateSource;
+import io.github.alessiopalomba.ghisa.model.InjuryStatus;
 import io.github.alessiopalomba.ghisa.model.SignalLevel;
 import io.github.alessiopalomba.ghisa.model.dto.ExerciseSummaryDto;
 import io.github.alessiopalomba.ghisa.model.dto.InjuryDto;
@@ -18,21 +18,25 @@ final class InjurySignals {
 
     private static final int MAX_EXERCISES_LISTED = 5;
 
-    private InjurySignals() {
-    }
+    private InjurySignals() {}
 
     static List<SignalDto> of(List<InjuryDto> open, List<ExerciseSummaryDto> recentExercises) {
         List<SignalDto> signals = new ArrayList<>();
         for (InjuryDto injury : open) {
             signals.add(status(injury));
             List<String> affected = recentExercises.stream()
-                    .filter(e -> e.primaryMuscleGroup() != null && injury.muscleGroups().contains(e.primaryMuscleGroup()))
-                    .map(ExerciseSummaryDto::title).toList();
+                    .filter(e -> e.primaryMuscleGroup() != null
+                            && injury.muscleGroups().contains(e.primaryMuscleGroup()))
+                    .map(ExerciseSummaryDto::title)
+                    .toList();
             if (!affected.isEmpty()) {
-                signals.add(new SignalDto("INJURY_EXERCISES", SignalLevel.WARN,
+                signals.add(new SignalDto(
+                        "INJURY_EXERCISES",
+                        SignalLevel.WARN,
                         "Esercizi che lavorano la zona: " + injury.bodyArea(),
                         String.join(", ", affected.subList(0, Math.min(affected.size(), MAX_EXERCISES_LISTED)))
-                                + ". Chiedi al medico se e come farli.", null));
+                                + ". Chiedi al medico se e come farli.",
+                        null));
             }
         }
         return signals;
@@ -52,15 +56,27 @@ final class InjurySignals {
         if (injury.estimatedRecoveryDays() == null) {
             detail.append("Nessuna stima dei tempi: chiedila al medico o a Claude.");
         } else {
-            String who = injury.estimateSource() == EstimateSource.DOCTOR ? "Stima del medico"
+            String who = injury.estimateSource() == EstimateSource.DOCTOR
+                    ? "Stima del medico"
                     : "Stima di Claude, non medica";
-            detail.append(who).append(": ").append(injury.estimatedRecoveryDays()).append(" giorni dal ")
-                    .append(SignalText.day(injury.estimateSetOn())).append(", rientro previsto il ")
+            detail.append(who)
+                    .append(": ")
+                    .append(injury.estimatedRecoveryDays())
+                    .append(" giorni dal ")
+                    .append(SignalText.day(injury.estimateSetOn()))
+                    .append(", rientro previsto il ")
                     .append(SignalText.day(injury.expectedReturnOn()));
-            detail.append(overdue ? ". La data prevista è passata da " + (-injury.daysLeft())
-                    + " giorni: fai il punto con il medico." : " (tra " + injury.daysLeft() + " giorni).");
+            detail.append(
+                    overdue
+                            ? ". La data prevista è passata da " + (-injury.daysLeft())
+                                    + " giorni: fai il punto con il medico."
+                            : " (tra " + injury.daysLeft() + " giorni).");
         }
-        return new SignalDto("INJURY", overdue ? SignalLevel.WARN : SignalLevel.INFO,
-                "Infortunio " + state + ": " + injury.bodyArea(), detail.toString().strip(), null);
+        return new SignalDto(
+                "INJURY",
+                overdue ? SignalLevel.WARN : SignalLevel.INFO,
+                "Infortunio " + state + ": " + injury.bodyArea(),
+                detail.toString().strip(),
+                null);
     }
 }

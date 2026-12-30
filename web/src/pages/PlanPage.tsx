@@ -26,12 +26,21 @@ function PhaseCard({ plan, phase, onAdvanced }: { plan: Plan; phase: PlanPhase; 
       </div>
       <p className="mute">
         {formatDay(phase.startsOn)} – {formatDay(phase.endsOn)} · {weeksText(phase.weeks)}
-        {phase.state === 'CURRENT' && ` · ${phase.daysLeft === 0 ? "l'ultimo giorno è oggi" : `restano ${phase.daysLeft} giorni`}`}
+        {phase.state === 'CURRENT' &&
+          ` · ${phase.daysLeft === 0 ? "l'ultimo giorno è oggi" : `restano ${phase.daysLeft} giorni`}`}
       </p>
-      {phase.state === 'DUE' && <p className="state" role="status">Le settimane previste sono finite: {last ? 'concludi il piano quando sei pronto' : 'passi alla prossima fase quando sei pronto'}. Finché non lo dici, questa resta la fase che segui.</p>}
+      {phase.state === 'DUE' && (
+        <p className="state" role="status">
+          Le settimane previste sono finite:{' '}
+          {last ? 'concludi il piano quando sei pronto' : 'passi alla prossima fase quando sei pronto'}. Finché non lo
+          dici, questa resta la fase che segui.
+        </p>
+      )}
       {phase.notes && <p>{phase.notes}</p>}
       <p className="mute">
-        {phase.routineIds.length === 0 ? 'Nessuna scheda ancora.' : `${phase.routineIds.length} ${phase.routineIds.length === 1 ? 'scheda creata' : 'schede create'}.`}
+        {phase.routineIds.length === 0
+          ? 'Nessuna scheda ancora.'
+          : `${phase.routineIds.length} ${phase.routineIds.length === 1 ? 'scheda creata' : 'schede create'}.`}
       </p>
       {admin && phase.state !== 'ENDED' && (
         <Link className="btn btn-ghost" to={to} state={{ brief }}>
@@ -39,8 +48,13 @@ function PhaseCard({ plan, phase, onAdvanced }: { plan: Plan; phase: PlanPhase; 
         </Link>
       )}
       {admin && (phase.state === 'CURRENT' || phase.state === 'DUE') && (
-        <ArchiveAction advance path={`/api/plans/${plan.id}/advance`} count={phase.routineIds.length} onDone={onAdvanced}
-          label={last ? 'Concludi il piano' : 'Passa alla fase successiva'} />
+        <ArchiveAction
+          advance
+          path={`/api/plans/${plan.id}/advance`}
+          count={phase.routineIds.length}
+          onDone={onAdvanced}
+          label={last ? 'Concludi il piano' : 'Passa alla fase successiva'}
+        />
       )}
     </li>
   )
@@ -53,12 +67,25 @@ export function PlanPage() {
   const [creating, setCreating] = useState(false)
   const plan = useApi<Plan>('/api/plans/active', reload)
   const none = plan.status === 'error' && plan.message === NOT_FOUND
-  const done = () => { setCreating(false); setReload((n) => n + 1) }
+  const done = () => {
+    setCreating(false)
+    setReload((n) => n + 1)
+  }
   return (
     <>
-      <PageTitle title="Piano" subtitle="L'anno diviso in fasi: quando una finisce, qui te lo dico e prepariamo le schede della prossima" />
-      {!admin && <p className="mute">Il piano lo prepara Claude, che è solo dell&apos;amministratore: per ora non puoi crearne uno. Le tue schede le fai in Schede.</p>}
-      {none ? admin && <NewPlan onCreated={done} /> : (
+      <PageTitle
+        title="Piano"
+        subtitle="L'anno diviso in fasi: quando una finisce, qui te lo dico e prepariamo le schede della prossima"
+      />
+      {!admin && (
+        <p className="mute">
+          Il piano lo prepara Claude, che è solo dell&apos;amministratore: per ora non puoi crearne uno. Le tue schede
+          le fai in Schede.
+        </p>
+      )}
+      {none ? (
+        admin && <NewPlan onCreated={done} />
+      ) : (
         <Loaded state={plan}>
           {(current) => (
             <>
@@ -68,25 +95,46 @@ export function PlanPage() {
                   {current.daysPerWeek} giorni a settimana · {formatDay(current.startsOn)} – {formatDay(current.endsOn)}
                   {current.goal && ` · ${current.goal}`}
                 </p>
-                <ol className="phase-timeline">{current.phases.map((phase) => <PhaseCard key={phase.id} plan={current} phase={phase} onAdvanced={() => setReload((n) => n + 1)} />)}</ol>
+                <ol className="phase-timeline">
+                  {current.phases.map((phase) => (
+                    <PhaseCard key={phase.id} plan={current} phase={phase} onAdvanced={() => setReload((n) => n + 1)} />
+                  ))}
+                </ol>
                 {admin && !creating && (
                   <div className="form-actions">
-                    <button className="btn btn-ghost" type="button" onClick={() => setCreating(true)}>Un piano nuovo</button>
+                    <button className="btn btn-ghost" type="button" onClick={() => setCreating(true)}>
+                      Un piano nuovo
+                    </button>
                   </div>
                 )}
                 <div className="plan-actions">
-                <div className="form-actions">
-                  <button className="btn btn-ghost" type="button" onClick={() => downloadPlanIcs(current)}><CalendarArrowDown size={16} aria-hidden="true" />Scarica il piano (.ics)</button>
-                </div>
-                <p className="mute fineprint">Il file si importa in Google Calendar da «Impostazioni › Importa ed esporta». Contiene solo i nomi e le date delle fasi.</p>
-                <ConfirmAction method="DELETE" path={`/api/plans/${current.id}`} icon={Trash2} label="Cancella il piano" onDone={() => setReload((n) => n + 1)}
-                  question={`Cancello il piano «${current.name}» e le sue fasi da Ghisa. Le schede su Hevy e le copie dell'archivio restano.`}
-                  confirm="Sì, cancella il piano" />
+                  <div className="form-actions">
+                    <button className="btn btn-ghost" type="button" onClick={() => downloadPlanIcs(current)}>
+                      <CalendarArrowDown size={16} aria-hidden="true" />
+                      Scarica il piano (.ics)
+                    </button>
+                  </div>
+                  <p className="mute fineprint">
+                    Il file si importa in Google Calendar da «Impostazioni › Importa ed esporta». Contiene solo i nomi e
+                    le date delle fasi.
+                  </p>
+                  <ConfirmAction
+                    method="DELETE"
+                    path={`/api/plans/${current.id}`}
+                    icon={Trash2}
+                    label="Cancella il piano"
+                    onDone={() => setReload((n) => n + 1)}
+                    question={`Cancello il piano «${current.name}» e le sue fasi da Ghisa. Le schede su Hevy e le copie dell'archivio restano.`}
+                    confirm="Sì, cancella il piano"
+                  />
                 </div>
               </Panel>
               {creating && (
                 <>
-                  <p className="state" role="status">Se crei un piano nuovo, questo finisce nello storico e il nuovo prende il suo posto. Le schede su Hevy non cambiano.</p>
+                  <p className="state" role="status">
+                    Se crei un piano nuovo, questo finisce nello storico e il nuovo prende il suo posto. Le schede su
+                    Hevy non cambiano.
+                  </p>
                   <NewPlan onCreated={done} />
                 </>
               )}

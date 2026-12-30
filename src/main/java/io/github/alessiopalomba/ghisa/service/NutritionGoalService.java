@@ -26,8 +26,8 @@ public class NutritionGoalService {
     private final CurrentUser currentUser;
     private final Clock clock;
 
-    public NutritionGoalService(NutritionGoalRepository goals, ProfileService profiles, CurrentUser currentUser,
-            Clock clock) {
+    public NutritionGoalService(
+            NutritionGoalRepository goals, ProfileService profiles, CurrentUser currentUser, Clock clock) {
         this.goals = goals;
         this.profiles = profiles;
         this.currentUser = currentUser;
@@ -59,7 +59,10 @@ public class NutritionGoalService {
     }
 
     private static Double latestWeight(List<BodyMeasurementDto> measurements) {
-        return measurements.stream().filter(m -> Objects.requireNonNullElse(m.values().get(WEIGHT), 0.0) > 0)
-                .max(Comparator.comparing(BodyMeasurementDto::date)).map(m -> m.values().get(WEIGHT)).orElse(null);
+        return measurements.stream()
+                .filter(m -> Objects.requireNonNullElse(m.values().get(WEIGHT), 0.0) > 0)
+                .max(Comparator.comparing(BodyMeasurementDto::date))
+                .map(m -> m.values().get(WEIGHT))
+                .orElse(null);
     }
 }

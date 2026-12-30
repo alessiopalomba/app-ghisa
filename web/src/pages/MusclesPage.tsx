@@ -1,6 +1,6 @@
-import { ProgressSwitch } from '../components/ProgressSwitch'
 import { useState } from 'react'
 import { OTHER_KEY, SERIES_COLORS, StackedBars, weekLabel } from '../components/charts'
+import { ProgressSwitch } from '../components/ProgressSwitch'
 import { Chips, Empty, Loaded, PageTitle, Panel } from '../components/ui'
 import { formatInteger, formatVolume } from '../lib/format'
 import { muscleLabel } from '../lib/labels'
@@ -17,7 +17,10 @@ const METRICS: { value: Metric; label: string; unit: string }[] = [
 /** One row per week, one column per muscle: the shape the stacked chart needs. Exported for the tests.
  *  Muscles are ranked by their total sets, whatever the metric shown, so a muscle keeps its colour when the metric changes;
  *  past the seventh they are folded into one "other" column. */
-export function pivotByWeek(rows: MuscleVolume[], metric: Metric): { data: Record<string, number | string>[]; muscles: string[] } {
+export function pivotByWeek(
+  rows: MuscleVolume[],
+  metric: Metric,
+): { data: Record<string, number | string>[]; muscles: string[] } {
   const totalSets = new Map<string, number>()
   for (const r of rows) totalSets.set(r.muscleGroup, (totalSets.get(r.muscleGroup) ?? 0) + r.sets)
   const ranked = [...totalSets.keys()].sort((a, b) => totalSets.get(b)! - totalSets.get(a)! || a.localeCompare(b))
@@ -42,26 +45,45 @@ export function MusclesPage() {
   const current = METRICS.find((m) => m.value === metric)!
   return (
     <>
-      <PageTitle title="Muscoli" subtitle="Quanto alleni ogni gruppo muscolare, settimana per settimana (solo il muscolo primario)" />
+      <PageTitle
+        title="Muscoli"
+        subtitle="Quanto alleni ogni gruppo muscolare, settimana per settimana (solo il muscolo primario)"
+      />
       <ProgressSwitch />
       <Loaded state={muscles}>
         {(rows) => {
-          if (rows.length === 0) return <Empty>Nessun dato: servono allenamenti con esercizi di cui Hevy conosce il muscolo.</Empty>
+          if (rows.length === 0)
+            return <Empty>Nessun dato: servono allenamenti con esercizi di cui Hevy conosce il muscolo.</Empty>
           const { data, muscles: keys } = pivotByWeek(rows, metric)
-          const totals = [...new Set(rows.map((r) => r.muscleGroup))].map((m) => ({
-            muscle: m,
-            sets: rows.filter((r) => r.muscleGroup === m).reduce((sum, r) => sum + r.sets, 0),
-            volumeKg: rows.filter((r) => r.muscleGroup === m).reduce((sum, r) => sum + r.volumeKg, 0),
-          })).sort((a, b) => b.sets - a.sets)
+          const totals = [...new Set(rows.map((r) => r.muscleGroup))]
+            .map((m) => ({
+              muscle: m,
+              sets: rows.filter((r) => r.muscleGroup === m).reduce((sum, r) => sum + r.sets, 0),
+              volumeKg: rows.filter((r) => r.muscleGroup === m).reduce((sum, r) => sum + r.volumeKg, 0),
+            }))
+            .sort((a, b) => b.sets - a.sets)
           return (
             <>
-              <Panel title="Settimana per settimana"
-                actions={<Chips label="Metrica" options={METRICS} value={metric} onChange={setMetric} />}>
-                <StackedBars data={data} keys={keys} labelOf={(key) => (key === OTHER_KEY ? "Altri" : muscleLabel(key))} unit={current.unit} />
+              <Panel
+                title="Settimana per settimana"
+                actions={<Chips label="Metrica" options={METRICS} value={metric} onChange={setMetric} />}
+              >
+                <StackedBars
+                  data={data}
+                  keys={keys}
+                  labelOf={(key) => (key === OTHER_KEY ? 'Altri' : muscleLabel(key))}
+                  unit={current.unit}
+                />
               </Panel>
               <Panel title="Totale per muscolo">
                 <table className="table table-stats">
-                  <thead><tr><th>Muscolo</th><th className="num">Serie</th><th className="num">Volume</th></tr></thead>
+                  <thead>
+                    <tr>
+                      <th>Muscolo</th>
+                      <th className="num">Serie</th>
+                      <th className="num">Volume</th>
+                    </tr>
+                  </thead>
                   <tbody>
                     {totals.map((t) => (
                       <tr key={t.muscle}>

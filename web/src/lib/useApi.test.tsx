@@ -16,7 +16,10 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('useApi', () => {
   it('shows a skeleton while the first answer is on its way, then the data', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => answer(200, { name: 'uno' })))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => answer(200, { name: 'uno' })),
+    )
     render(<Probe path="/api/x" />)
 
     expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true')
@@ -31,12 +34,19 @@ describe('useApi', () => {
     first.unmount()
 
     let release: (value: Response) => void = () => {}
-    fetchMock.mockImplementation(() => new Promise<Response>((resolve) => { release = resolve }))
+    fetchMock.mockImplementation(
+      () =>
+        new Promise<Response>((resolve) => {
+          release = resolve
+        }),
+    )
     render(<Probe path="/api/y" />)
 
     expect(screen.getByText('nome: vecchio')).toBeInTheDocument()
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
-    await act(async () => release({ ok: true, status: 200, json: () => Promise.resolve({ name: 'nuovo' }) } as Response))
+    await act(async () =>
+      release({ ok: true, status: 200, json: () => Promise.resolve({ name: 'nuovo' }) } as Response),
+    )
     expect(await screen.findByText('nome: nuovo')).toBeInTheDocument()
   })
 
@@ -59,14 +69,20 @@ describe('useApi', () => {
   })
 
   it('shows the login request as an error', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => answer(401, {})))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => answer(401, {})),
+    )
     render(<Probe path="/api/l" />)
 
     expect(await screen.findByRole('alert')).toHaveTextContent(NEEDS_LOGIN)
   })
 
   it('reloads when the reload key changes', async () => {
-    const fetchMock = vi.fn().mockReturnValueOnce(answer(200, { name: 'a' })).mockReturnValue(answer(200, { name: 'b' }))
+    const fetchMock = vi
+      .fn()
+      .mockReturnValueOnce(answer(200, { name: 'a' }))
+      .mockReturnValue(answer(200, { name: 'b' }))
     vi.stubGlobal('fetch', fetchMock)
     const { rerender } = render(<Probe path="/api/r" reload={0} />)
     await screen.findByText('nome: a')

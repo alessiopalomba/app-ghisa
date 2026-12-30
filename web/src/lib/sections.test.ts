@@ -1,4 +1,4 @@
-import { MORE, TABS, isInMore, swipeTarget } from './sections'
+import { isInMore, MORE, swipeTarget, TABS } from './sections'
 
 describe('swipeTarget', () => {
   it('walks the tabs first, then the sections behind "Altro"', () => {

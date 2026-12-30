@@ -19,8 +19,16 @@ class InjuryTests {
     private static final LocalDate DAY_TWO = LocalDate.of(2026, 12, 10);
 
     private static InjuryInputDto input(InjuryStatus status, Integer days, EstimateSource source) {
-        return new InjuryInputDto("  spalla destra  ", InjuryKind.TENDON, "  tendine  ", "dolore sopra la testa", status,
-                List.of("shoulders", "triceps"), LocalDate.of(2026, 11, 28), days, source);
+        return new InjuryInputDto(
+                "  spalla destra  ",
+                InjuryKind.TENDON,
+                "  tendine  ",
+                "dolore sopra la testa",
+                status,
+                List.of("shoulders", "triceps"),
+                LocalDate.of(2026, 11, 28),
+                days,
+                source);
     }
 
     private static Injury created(Integer days, EstimateSource source) {
@@ -49,8 +57,11 @@ class InjuryTests {
     void blankTextsAreStoredAsNothing() {
         Injury injury = created(null, null);
 
-        injury.apply(new InjuryInputDto("x", InjuryKind.OTHER, "   ", "", InjuryStatus.ACTIVE, List.of(), DAY_ONE, null, null),
-                DAY_ONE, NOW);
+        injury.apply(
+                new InjuryInputDto(
+                        "x", InjuryKind.OTHER, "   ", "", InjuryStatus.ACTIVE, List.of(), DAY_ONE, null, null),
+                DAY_ONE,
+                NOW);
 
         assertThat(injury.description()).isNull();
         assertThat(injury.currentCondition()).isNull();

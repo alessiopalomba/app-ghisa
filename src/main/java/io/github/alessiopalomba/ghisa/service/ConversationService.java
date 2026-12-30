@@ -25,7 +25,10 @@ public class ConversationService {
     private final CurrentUser currentUser;
     private final Clock clock;
 
-    public ConversationService(ConversationRepository conversations, ChatMessageRepository messages, CurrentUser currentUser,
+    public ConversationService(
+            ConversationRepository conversations,
+            ChatMessageRepository messages,
+            CurrentUser currentUser,
             Clock clock) {
         this.conversations = conversations;
         this.messages = messages;
@@ -37,14 +40,16 @@ public class ConversationService {
     @Transactional(readOnly = true)
     public List<ConversationDto> list() {
         return conversations.findByUserIdOrderByUpdatedAtDescIdAsc(currentUser.id()).stream()
-                .map(c -> new ConversationDto(c.id(), c.title(), c.updatedAt())).toList();
+                .map(c -> new ConversationDto(c.id(), c.title(), c.updatedAt()))
+                .toList();
     }
 
     @Transactional(readOnly = true)
     public List<ChatMessageDto> messages(UUID id) {
         find(id);
         return messages.findByConversationIdAndUserIdOrderById(id, currentUser.id()).stream()
-                .map(m -> new ChatMessageDto(m.role(), m.content())).toList();
+                .map(m -> new ChatMessageDto(m.role(), m.content()))
+                .toList();
     }
 
     /**
@@ -54,9 +59,11 @@ public class ConversationService {
     @Transactional
     public UUID save(UUID id, String question, String answer) {
         UUID user = currentUser.id();
-        Conversation conversation = id == null ? null : conversations.findByIdAndUserId(id, user).orElse(null);
+        Conversation conversation =
+                id == null ? null : conversations.findByIdAndUserId(id, user).orElse(null);
         if (conversation == null) {
-            conversation = conversations.saveAndFlush(new Conversation(UUID.randomUUID(), user, title(question), clock.instant()));
+            conversation = conversations.saveAndFlush(
+                    new Conversation(UUID.randomUUID(), user, title(question), clock.instant()));
         }
         conversation.touch(clock.instant());
         messages.save(new ChatMessage(user, conversation.id(), "user", question));
@@ -75,7 +82,8 @@ public class ConversationService {
     }
 
     private Conversation find(UUID id) {
-        return conversations.findByIdAndUserId(id, currentUser.id())
+        return conversations
+                .findByIdAndUserId(id, currentUser.id())
                 .orElseThrow(() -> new ResourceNotFoundException("No conversation " + id));
     }
 

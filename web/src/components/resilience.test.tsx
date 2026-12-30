@@ -17,9 +17,14 @@ describe('ErrorBoundary', () => {
   it('shows a notice instead of a white screen and lets the user try again', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     let explode = true
+    // biome-ignore lint/correctness/noComponentHookFactories: a throw-away page of this test
     const Page = () => <Boom explode={explode} />
     const user = userEvent.setup()
-    render(<ErrorBoundary><Page /></ErrorBoundary>)
+    render(
+      <ErrorBoundary>
+        <Page />
+      </ErrorBoundary>,
+    )
 
     expect(screen.getByRole('alert')).toHaveTextContent('Qualcosa è andato storto')
     explode = false
@@ -28,7 +33,11 @@ describe('ErrorBoundary', () => {
   })
 
   it('renders its children when nothing fails', () => {
-    render(<ErrorBoundary><Boom explode={false} /></ErrorBoundary>)
+    render(
+      <ErrorBoundary>
+        <Boom explode={false} />
+      </ErrorBoundary>,
+    )
     expect(screen.getByText('tutto ok')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
@@ -36,7 +45,11 @@ describe('ErrorBoundary', () => {
 
 describe('NotFoundPage', () => {
   it('says the page does not exist and links back to Oggi', () => {
-    render(<MemoryRouter><NotFoundPage /></MemoryRouter>)
+    render(
+      <MemoryRouter>
+        <NotFoundPage />
+      </MemoryRouter>,
+    )
     expect(screen.getByRole('heading', { name: 'Pagina non trovata' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Vai a Oggi' })).toHaveAttribute('href', '/')
   })
@@ -47,10 +60,14 @@ describe('OfflineBanner', () => {
     render(<OfflineBanner />)
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
 
-    act(() => { window.dispatchEvent(new Event('offline')) })
+    act(() => {
+      window.dispatchEvent(new Event('offline'))
+    })
     expect(screen.getByRole('status')).toHaveTextContent('Sei offline')
 
-    act(() => { window.dispatchEvent(new Event('online')) })
+    act(() => {
+      window.dispatchEvent(new Event('online'))
+    })
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 

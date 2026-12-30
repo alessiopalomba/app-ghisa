@@ -3,7 +3,14 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Loaded, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
-import { SUPPLEMENTS, UNCHECKED, doseText, isDoseUnchecked, type CatalogEntry, type SupplementDay } from '../lib/supplements'
+import {
+  type CatalogEntry,
+  doseText,
+  isDoseUnchecked,
+  SUPPLEMENTS,
+  type SupplementDay,
+  UNCHECKED,
+} from '../lib/supplements'
 import { useApi } from '../lib/useApi'
 
 /** The active supplements of a day: one tap marks one as taken, another takes it back. */
@@ -26,21 +33,42 @@ export function SupplementDayPanel({ date, today }: { date: string; today: boole
     <Panel title={today ? 'Integratori di oggi' : 'Integratori del giorno'}>
       <div className="stack supplements">
         <Loaded state={day}>
-          {({ supplements }) => supplements.map(({ taken, supplement }) => (
-            <div key={supplement.id}>
-              <button type="button" className="btn btn-ghost take" aria-pressed={taken} disabled={busy || stale}
-                onClick={() => toggle(supplement.id, taken)}>
-                {taken ? <CircleCheck aria-hidden="true" /> : <Circle aria-hidden="true" />}
-                <span>{supplement.name}<small>{doseText(supplement)}</small></span>
-              </button>
-              {supplement.warning && <p className="state state-error dose-warning">{supplement.warning}</p>}
-              {isDoseUnchecked(supplement, catalog) && <p className="mute fineprint">{UNCHECKED}</p>}
-            </div>
-          ))}
+          {({ supplements }) =>
+            supplements.map(({ taken, supplement }) => (
+              <div key={supplement.id}>
+                <button
+                  type="button"
+                  className="btn btn-ghost take"
+                  aria-pressed={taken}
+                  disabled={busy || stale}
+                  onClick={() => toggle(supplement.id, taken)}
+                >
+                  {taken ? <CircleCheck aria-hidden="true" /> : <Circle aria-hidden="true" />}
+                  <span>
+                    {supplement.name}
+                    <small>{doseText(supplement)}</small>
+                  </span>
+                </button>
+                {supplement.warning && <p className="state state-error dose-warning">{supplement.warning}</p>}
+                {isDoseUnchecked(supplement, catalog) && <p className="mute fineprint">{UNCHECKED}</p>}
+              </div>
+            ))
+          }
         </Loaded>
-        {stale && <p className="mute fineprint" role="status">Aspetto lo stato aggiornato dalla rete: poi la spunta si attiva.</p>}
-        {error && <p className="state state-error" role="alert">{error}</p>}
-        <Link className="btn btn-ghost" to="/cibo/integratori"><Pill size={16} aria-hidden="true" />Gestisci integratori</Link>
+        {stale && (
+          <p className="mute fineprint" role="status">
+            Aspetto lo stato aggiornato dalla rete: poi la spunta si attiva.
+          </p>
+        )}
+        {error && (
+          <p className="state state-error" role="alert">
+            {error}
+          </p>
+        )}
+        <Link className="btn btn-ghost" to="/cibo/integratori">
+          <Pill size={16} aria-hidden="true" />
+          Gestisci integratori
+        </Link>
       </div>
     </Panel>
   )

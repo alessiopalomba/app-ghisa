@@ -41,8 +41,7 @@ public class NutritionGoal {
     private Double weightKg;
 
     /** For JPA only. */
-    protected NutritionGoal() {
-    }
+    protected NutritionGoal() {}
 
     public NutritionGoal(UUID userId) {
         this.userId = userId;

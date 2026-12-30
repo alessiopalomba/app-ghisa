@@ -22,12 +22,28 @@ class SummaryServiceTests {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 23);
 
-    private final SummaryService service = new SummaryService(new WorkoutMetricsService(PROPERTIES),
-            new ExerciseMetricsService(PROPERTIES), new MuscleMetricsService(PROPERTIES), PROPERTIES);
+    private final SummaryService service = new SummaryService(
+            new WorkoutMetricsService(PROPERTIES),
+            new ExerciseMetricsService(PROPERTIES),
+            new MuscleMetricsService(PROPERTIES),
+            PROPERTIES);
 
     private static InjuryDto injury(InjuryStatus status, String... muscles) {
-        return new InjuryDto(UUID.randomUUID(), "spalla", InjuryKind.MUSCLE, null, null, status, List.of(muscles),
-                LocalDate.of(2026, 11, 25), null, (EstimateSource) null, null, null, null, null);
+        return new InjuryDto(
+                UUID.randomUUID(),
+                "spalla",
+                InjuryKind.MUSCLE,
+                null,
+                null,
+                status,
+                List.of(muscles),
+                LocalDate.of(2026, 11, 25),
+                null,
+                (EstimateSource) null,
+                null,
+                null,
+                null,
+                null);
     }
 
     @Test
@@ -37,17 +53,22 @@ class SummaryServiceTests {
         assertThat(summary.today()).isEqualTo(TODAY);
         assertThat(summary.lastWorkoutOn()).isEqualTo(LocalDate.of(2026, 11, 23));
         assertThat(summary.daysSinceLastWorkout()).isEqualTo(30);
-        assertThat(summary.signals()).extracting(SignalDto::code).containsExactly("INACTIVE", "VOLUME_DROP", "PROGRESS");
-        assertThat(summary.signals()).extracting(SignalDto::level)
+        assertThat(summary.signals())
+                .extracting(SignalDto::code)
+                .containsExactly("INACTIVE", "VOLUME_DROP", "PROGRESS");
+        assertThat(summary.signals())
+                .extracting(SignalDto::level)
                 .containsExactly(SignalLevel.WARN, SignalLevel.WARN, SignalLevel.GOOD);
         assertThat(summary.signals().get(2).templateId()).isEqualTo(SQUAT);
     }
 
     @Test
     void anOpenInjuryReplacesTheStoppedWarningAndSilencesProgressOnThatMuscle() {
-        SummaryDto summary = service.summary(WORKOUTS, TEMPLATES, List.of(injury(InjuryStatus.ACTIVE, "quadriceps")), TODAY);
+        SummaryDto summary =
+                service.summary(WORKOUTS, TEMPLATES, List.of(injury(InjuryStatus.ACTIVE, "quadriceps")), TODAY);
 
-        assertThat(summary.signals()).extracting(SignalDto::code)
+        assertThat(summary.signals())
+                .extracting(SignalDto::code)
                 .containsExactly("VOLUME_DROP", "INJURY_EXERCISES", "INJURY")
                 .doesNotContain("INACTIVE", "PROGRESS");
         assertThat(summary.signals().get(1).detail()).contains("Squat (Barbell)");
@@ -55,15 +76,18 @@ class SummaryServiceTests {
 
     @Test
     void aResolvedInjuryIsLeftOutOfTheSummary() {
-        SummaryDto summary = service.summary(WORKOUTS, TEMPLATES, List.of(injury(InjuryStatus.RESOLVED, "quadriceps")), TODAY);
+        SummaryDto summary =
+                service.summary(WORKOUTS, TEMPLATES, List.of(injury(InjuryStatus.RESOLVED, "quadriceps")), TODAY);
 
-        assertThat(summary.signals()).extracting(SignalDto::code).containsExactly("INACTIVE", "VOLUME_DROP", "PROGRESS");
+        assertThat(summary.signals())
+                .extracting(SignalDto::code)
+                .containsExactly("INACTIVE", "VOLUME_DROP", "PROGRESS");
     }
 
     @Test
     void withTooFewWorkoutsOnlyTheDataNoticeAndInjuriesAppear() {
-        SummaryDto summary = service.summary(List.of(WORKOUTS.getFirst()), TEMPLATES,
-                List.of(injury(InjuryStatus.RECOVERING, "chest")), TODAY);
+        SummaryDto summary = service.summary(
+                List.of(WORKOUTS.getFirst()), TEMPLATES, List.of(injury(InjuryStatus.RECOVERING, "chest")), TODAY);
 
         assertThat(summary.signals()).extracting(SignalDto::code).containsExactly("INSUFFICIENT_DATA", "INJURY");
     }

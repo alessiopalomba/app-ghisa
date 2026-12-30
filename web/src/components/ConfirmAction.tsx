@@ -29,25 +29,55 @@ export function ConfirmAction({ method, path, action, label, icon: Icon, questio
     setStep('busy')
     setError(null)
     sendJson(method!, path!)
-      .then(() => { setStep('idle'); onDone?.() })
-      .catch((e: unknown) => { setError(e instanceof Error ? e.message : 'Errore sconosciuto'); setStep('idle') })
+      .then(() => {
+        setStep('idle')
+        onDone?.()
+      })
+      .catch((e: unknown) => {
+        setError(e instanceof Error ? e.message : 'Errore sconosciuto')
+        setStep('idle')
+      })
   }
   return (
     <div className="stack">
       {step === 'idle' && (
-        <button className="btn btn-ghost" type="button" onClick={() => { setError(null); setStep('confirm') }}>
-          <Icon size={16} aria-hidden="true" />{label}
+        <button
+          className="btn btn-ghost"
+          type="button"
+          onClick={() => {
+            setError(null)
+            setStep('confirm')
+          }}
+        >
+          <Icon size={16} aria-hidden="true" />
+          {label}
         </button>
       )}
-      {step !== 'idle' && <p className="state" role="status">{question}</p>}
+      {step !== 'idle' && (
+        <p className="state" role="status">
+          {question}
+        </p>
+      )}
       {step === 'confirm' && (
         <div className="form-actions">
-          <button className="btn btn-danger" type="button" onClick={run}>{confirm}</button>
-          <button className="btn btn-ghost" type="button" onClick={() => setStep('idle')}>Annulla</button>
+          <button className="btn btn-danger" type="button" onClick={run}>
+            {confirm}
+          </button>
+          <button className="btn btn-ghost" type="button" onClick={() => setStep('idle')}>
+            Annulla
+          </button>
         </div>
       )}
-      {step === 'busy' && <p className="mute" role="status">Un attimo…</p>}
-      {error && <p className="state state-error" role="alert">{error}</p>}
+      {step === 'busy' && (
+        <p className="mute" role="status">
+          Un attimo…
+        </p>
+      )}
+      {error && (
+        <p className="state state-error" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   )
 }

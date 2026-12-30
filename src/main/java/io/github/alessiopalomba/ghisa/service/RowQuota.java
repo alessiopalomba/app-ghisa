@@ -47,7 +47,11 @@ public class RowQuota {
     private final GhisaProperties ghisa;
     private final LimitProperties limits;
 
-    public RowQuota(UserDataRepository data, AppUserRepository users, CurrentUser currentUser, GhisaProperties ghisa,
+    public RowQuota(
+            UserDataRepository data,
+            AppUserRepository users,
+            CurrentUser currentUser,
+            GhisaProperties ghisa,
             LimitProperties limits) {
         this.data = data;
         this.users = users;

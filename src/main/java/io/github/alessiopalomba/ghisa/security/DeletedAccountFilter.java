@@ -28,8 +28,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 class DeletedAccountFilter extends OncePerRequestFilter {
 
     private final AppUserService users;
-    private final RequestMatcher deletion = PathPatternRequestMatcher.withDefaults()
-            .matcher(HttpMethod.DELETE, "/api/account");
+    private final RequestMatcher deletion =
+            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.DELETE, "/api/account");
     // shortcut: in memory, so it holds for one backend only; with more, the writes must lock the account row.
     private final Map<UUID, ReadWriteLock> locks = new ConcurrentHashMap<>();
 

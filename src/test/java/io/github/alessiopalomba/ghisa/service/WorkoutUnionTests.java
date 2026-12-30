@@ -13,7 +13,13 @@ class WorkoutUnionTests {
     private static final WorkoutDetailsDto MINE = workout("mine", "18:00", "19:00");
 
     private static WorkoutDetailsDto workout(String id, String start, String end) {
-        return new WorkoutDetailsDto(id, "T", null, at(start), end == null ? null : at(end), List.of(),
+        return new WorkoutDetailsDto(
+                id,
+                "T",
+                null,
+                at(start),
+                end == null ? null : at(end),
+                List.of(),
                 "mine".equals(id) ? WorkoutSource.GHISA : WorkoutSource.HEVY);
     }
 
@@ -22,7 +28,9 @@ class WorkoutUnionTests {
     }
 
     private static List<String> ids(WorkoutDetailsDto imported, WorkoutDetailsDto own) {
-        return WorkoutUnion.of(List.of(imported), List.of(own)).stream().map(WorkoutDetailsDto::id).toList();
+        return WorkoutUnion.of(List.of(imported), List.of(own)).stream()
+                .map(WorkoutDetailsDto::id)
+                .toList();
     }
 
     @Test

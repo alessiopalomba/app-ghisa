@@ -1,8 +1,8 @@
 package io.github.alessiopalomba.ghisa.model;
 
+import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineSetDto;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
-import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineSetDto;
 
 /** One planned set of an {@link OwnRoutine} (table {@code own_routine_set}). */
 @Embeddable

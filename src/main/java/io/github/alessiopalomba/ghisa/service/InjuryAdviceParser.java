@@ -13,28 +13,37 @@ import tools.jackson.databind.JsonNode;
  */
 public final class InjuryAdviceParser {
 
-    public static final String DISCLAIMER = "Non è una valutazione medica: sono indicazioni generali di un assistente, non di un "
-            + "medico. Fatti visitare da un medico o da un fisioterapista e dai la precedenza a quello che ti dicono loro.";
+    public static final String DISCLAIMER =
+            "Non è una valutazione medica: sono indicazioni generali di un assistente, non di un "
+                    + "medico. Fatti visitare da un medico o da un fisioterapista e dai la precedenza a quello che ti dicono loro.";
 
     static final Set<String> CAN_RESUME = Set.of("NOT_YET", "CAREFULLY", "YES");
     static final int MAX_DAYS = 730;
     static final int MAX_ITEMS = 8;
     static final int MAX_TEXT = 600;
 
-    private InjuryAdviceParser() {
-    }
+    private InjuryAdviceParser() {}
 
     public static InjuryAdviceDto parse(String answer, double costUsd) {
         JsonNode root = ClaudeJson.object(answer);
         String canResume = root.path("canResume").asString("");
         String rationale = root.path("rationale").asString("").strip();
         JsonNode days = root.path("estimatedDays");
-        boolean daysOk = days.isNull() || days.isMissingNode() || (days.isInt() && days.asInt() >= 1 && days.asInt() <= MAX_DAYS);
+        boolean daysOk = days.isNull()
+                || days.isMissingNode()
+                || (days.isInt() && days.asInt() >= 1 && days.asInt() <= MAX_DAYS);
         if (!CAN_RESUME.contains(canResume) || rationale.isEmpty() || !daysOk) {
             throw new ClaudeUnavailableException("Claude ha dato una risposta incompleta: riprova.");
         }
-        return new InjuryAdviceDto(days.isInt() ? days.asInt() : null, cut(rationale), canResume, strings(root.path("returnPlan")),
-                strings(root.path("avoid")), strings(root.path("warnings")), DISCLAIMER, costUsd);
+        return new InjuryAdviceDto(
+                days.isInt() ? days.asInt() : null,
+                cut(rationale),
+                canResume,
+                strings(root.path("returnPlan")),
+                strings(root.path("avoid")),
+                strings(root.path("warnings")),
+                DISCLAIMER,
+                costUsd);
     }
 
     private static List<String> strings(JsonNode node) {

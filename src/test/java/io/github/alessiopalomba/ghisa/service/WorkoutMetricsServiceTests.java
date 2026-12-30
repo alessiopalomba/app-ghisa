@@ -43,9 +43,13 @@ class WorkoutMetricsServiceTests {
         assertThat(overview.totalVolumeKg()).isEqualTo(2345);
         assertThat(overview.lastWorkout()).isEqualTo(W3.startTime());
         assertThat(overview.averageWorkoutsPerWeek()).isEqualTo(0.75);
-        assertThat(overview.weeks()).extracting(WeekSummaryDto::weekStart).containsExactly(
-                LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 9), LocalDate.of(2026, 11, 16),
-                LocalDate.of(2026, 11, 23));
+        assertThat(overview.weeks())
+                .extracting(WeekSummaryDto::weekStart)
+                .containsExactly(
+                        LocalDate.of(2026, 11, 2),
+                        LocalDate.of(2026, 11, 9),
+                        LocalDate.of(2026, 11, 16),
+                        LocalDate.of(2026, 11, 23));
         assertThat(overview.weeks()).extracting(WeekSummaryDto::workouts).containsExactly(1, 1, 0, 1);
         WeekSummaryDto firstWeek = overview.weeks().getFirst();
         assertThat(firstWeek.sets()).isEqualTo(4);
@@ -96,7 +100,8 @@ class WorkoutMetricsServiceTests {
 
     @Test
     void unknownWorkoutIsNotFound() {
-        assertThatThrownBy(() -> service.detail(WORKOUTS, "nope")).isInstanceOf(ResourceNotFoundException.class)
+        assertThatThrownBy(() -> service.detail(WORKOUTS, "nope"))
+                .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage("No workout nope");
     }
 }

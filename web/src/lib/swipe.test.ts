@@ -21,7 +21,8 @@ describe('canSwipeFrom', () => {
   })
 
   it('does not start on a field, a chart or an area marked no-swipe', () => {
-    document.body.innerHTML = '<input id="i"><div class="recharts-wrapper"><span id="c"></span></div><div data-no-swipe><b id="n"></b></div><p id="p"></p>'
+    document.body.innerHTML =
+      '<input id="i"><div class="recharts-wrapper"><span id="c"></span></div><div data-no-swipe><b id="n"></b></div><p id="p"></p>'
     expect(canSwipeFrom(document.getElementById('i'), 200, 390)).toBe(false)
     expect(canSwipeFrom(document.getElementById('c'), 200, 390)).toBe(false)
     expect(canSwipeFrom(document.getElementById('n'), 200, 390)).toBe(false)

@@ -29,7 +29,8 @@ class HevyApiPropertiesTests {
     @Test
     void textNeverContainsTheKey() {
         assertThat(new HevyApiProperties(BASE, "secret-value", 1).toString())
-                .doesNotContain("secret-value").contains("key=***");
+                .doesNotContain("secret-value")
+                .contains("key=***");
         assertThat(new HevyApiProperties(BASE, null, 1).toString()).contains("key=<missing>");
     }
 }

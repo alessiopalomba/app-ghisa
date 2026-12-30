@@ -33,13 +33,22 @@ class LocalOnlyGuardFilterTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"203.0.113.9", "192.168.1.20", "10.0.0.2", "2001:db8::1", "", "localhost", "not an address"})
+    @ValueSource(
+            strings = {"203.0.113.9", "192.168.1.20", "10.0.0.2", "2001:db8::1", "", "localhost", "not an address"})
     void anythingNotLoopbackIsRefused(String address) throws Exception {
         assertThat(statusFor(address)).isEqualTo(403);
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"Forwarded", "X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto", "X-Forwarded-Port", "X-Real-IP"})
+    @ValueSource(
+            strings = {
+                "Forwarded",
+                "X-Forwarded-For",
+                "X-Forwarded-Host",
+                "X-Forwarded-Proto",
+                "X-Forwarded-Port",
+                "X-Real-IP"
+            })
     void aRequestThroughAProxyIsRefusedEvenFromThisMachine(String header) throws Exception {
         assertThat(statusFor("127.0.0.1", header, "x")).isEqualTo(403);
     }

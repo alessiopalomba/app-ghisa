@@ -19,8 +19,12 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
         <h2>Qualcosa è andato storto</h2>
         <p className="mute">Questa pagina non si è aperta. I tuoi dati non sono toccati.</p>
         <div className="form-actions">
-          <button className="btn" type="button" onClick={() => this.setState({ failed: false })}>Riprova</button>
-          <a className="btn btn-ghost" href="/">Torna a Oggi</a>
+          <button className="btn" type="button" onClick={() => this.setState({ failed: false })}>
+            Riprova
+          </button>
+          <a className="btn btn-ghost" href="/">
+            Torna a Oggi
+          </a>
         </div>
       </section>
     )

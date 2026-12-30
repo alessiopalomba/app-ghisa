@@ -14,8 +14,8 @@ class NoteProposalTests {
 
     @Test
     void anAnswerWithoutANoteStaysWhole() {
-        assertThat(NoteProposal.from(" Nella NOTA: di prima.\nVai. ")).isEqualTo(
-                new NoteProposal("Nella NOTA: di prima.\nVai.", null));
+        assertThat(NoteProposal.from(" Nella NOTA: di prima.\nVai. "))
+                .isEqualTo(new NoteProposal("Nella NOTA: di prima.\nVai.", null));
         assertThat(NoteProposal.from("NOTA: a metà\ne poi altro").note()).isNull();
     }
 

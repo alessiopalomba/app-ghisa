@@ -3,7 +3,8 @@
  * was using the app. All of it goes at logout.
  */
 const PREFIX = 'ghisa.copy:'
-const KEPT = /^\/api\/(me|own-routines|routines(\/[^/]+)?|exercise-templates|last-sets|routine-folders|routine-archive|plans\/active|workouts)$/
+const KEPT =
+  /^\/api\/(me|own-routines|routines(\/[^/]+)?|exercise-templates|last-sets|routine-folders|routine-archive|plans\/active|workouts)$/
 
 export const isKept = (path: string) => KEPT.test(path)
 
@@ -66,7 +67,9 @@ function othersUnsent(email: string): [string, string][] {
   const another = (item: { owner?: string | null } | null) => typeof item?.owner === 'string' && item.owner !== email
   const kept: [string, string][] = []
   try {
-    const outbox = (JSON.parse(localStorage.getItem('ghisa.outbox') ?? '[]') as { owner?: string | null }[]).filter(another)
+    const outbox = (JSON.parse(localStorage.getItem('ghisa.outbox') ?? '[]') as { owner?: string | null }[]).filter(
+      another,
+    )
     if (outbox.length > 0) kept.push(['ghisa.outbox', JSON.stringify(outbox)])
     const active = localStorage.getItem('ghisa.workout')
     if (active && another(JSON.parse(active) as { owner?: string | null })) kept.push(['ghisa.workout', active])

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { formatDate, formatDaysAgo, formatDateCompact, formatDuration, formatRest, formatSet, formatVolume } from './format'
+import {
+  formatDate,
+  formatDateCompact,
+  formatDaysAgo,
+  formatDuration,
+  formatRest,
+  formatSet,
+  formatVolume,
+} from './format'
 
 describe('format', () => {
   it('shows large volumes in tonnes and small ones in kilos', () => {

@@ -14,6 +14,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param workDir      empty folder the process starts in, so it finds no project files; blank means {@code .ghisa/claude-work} in the user's home folder
  */
 @ConfigurationProperties("ghisa.claude")
-public record ClaudeProperties(@DefaultValue("claude") String command, @DefaultValue("PT3M") Duration timeout,
-        @DefaultValue("0.5") BigDecimal maxBudgetUsd, @DefaultValue("") String workDir) {
-}
+public record ClaudeProperties(
+        @DefaultValue("claude") String command,
+        @DefaultValue("PT3M") Duration timeout,
+        @DefaultValue("0.5") BigDecimal maxBudgetUsd,
+        @DefaultValue("") String workDir) {}

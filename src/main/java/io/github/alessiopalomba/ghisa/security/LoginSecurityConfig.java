@@ -15,19 +15,19 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.oauth2.client.OAuth2LoginConfigurer;
+import org.springframework.security.config.oauth2.client.CommonOAuth2Provider;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
-import org.springframework.security.config.oauth2.client.CommonOAuth2Provider;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
-import org.springframework.security.web.savedrequest.NullRequestCache;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.savedrequest.NullRequestCache;
 
 /**
  * Login with Google (ADR 0021); who gets in is decided by {@code AppUserService}. Everything under {@code /api} needs a session, except the start
@@ -37,34 +37,55 @@ import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
  */
 @Configuration
 @EnableWebSecurity
-@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET) // the scheduled sync runs with no web server
+@ConditionalOnWebApplication(
+        type = ConditionalOnWebApplication.Type.SERVLET) // the scheduled sync runs with no web server
 @ConditionalOnProperty(name = "ghisa.security.login", havingValue = "true", matchIfMissing = true)
 class LoginSecurityConfig {
 
     /** A session with nobody logged in only holds the state of a login under way. */
     static final int ANONYMOUS_SESSION_SECONDS = 600;
+
     static final String LOGIN_START = "/api/auth";
     static final String LOGIN_RETURN = "/api/auth/callback/*";
     /** Everything that calls Hevy (sync, writes) or Claude (chat, advice, proposals). */
-    static final String[] ADMIN_ONLY_POST = {"/api/sync", "/api/routines", "/api/routine-programs", "/api/chat",
-        "/api/injuries/*/advice", "/api/routine-proposals", "/api/program-proposals", "/api/plan-proposals",
-        "/api/plans/*/phases/*/archive", "/api/routine-folders/*/archive",
-        "/api/plans/*/advance"};
+    static final String[] ADMIN_ONLY_POST = {
+        "/api/sync",
+        "/api/routines",
+        "/api/routine-programs",
+        "/api/chat",
+        "/api/injuries/*/advice",
+        "/api/routine-proposals",
+        "/api/program-proposals",
+        "/api/plan-proposals",
+        "/api/plans/*/phases/*/archive",
+        "/api/routine-folders/*/archive",
+        "/api/plans/*/advance"
+    };
 
     @Bean
-    ClientRegistrationRepository googleRegistration(@Value("${ghisa.security.google-client-id:}") String clientId,
-            @Value("${ghisa.security.google-client-secret:}") String clientSecret, SecurityProperties security) {
+    ClientRegistrationRepository googleRegistration(
+            @Value("${ghisa.security.google-client-id:}") String clientId,
+            @Value("${ghisa.security.google-client-secret:}") String clientSecret,
+            SecurityProperties security) {
         if (clientId.isBlank() || clientSecret.isBlank()) {
-            throw new IllegalStateException("The login is on but GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET is not set. "
-                    + "Set them (docs/accesso-dal-cellulare.md), or for development on this machine only set GHISA_LOGIN=false.");
+            throw new IllegalStateException(
+                    "The login is on but GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET is not set. "
+                            + "Set them (docs/accesso-dal-cellulare.md), or for development on this machine only set GHISA_LOGIN=false.");
         }
-        ClientRegistration google = CommonOAuth2Provider.GOOGLE.getBuilder("google")
-                .clientId(clientId).clientSecret(clientSecret)
+        ClientRegistration google = CommonOAuth2Provider.GOOGLE
+                .getBuilder("google")
+                .clientId(clientId)
+                .clientSecret(clientSecret)
                 .redirectUri(returnAddress(security.publicUrl()))
                 .scope("openid", "email")
                 // Someone on the wrong Google account (or just logged out) must be able to pick another one.
-                .authorizationUri(CommonOAuth2Provider.GOOGLE.getBuilder("google").clientId("-").build()
-                        .getProviderDetails().getAuthorizationUri() + "?prompt=select_account")
+                .authorizationUri(CommonOAuth2Provider.GOOGLE
+                                .getBuilder("google")
+                                .clientId("-")
+                                .build()
+                                .getProviderDetails()
+                                .getAuthorizationUri()
+                        + "?prompt=select_account")
                 .build();
         return new InMemoryClientRegistrationRepository(google);
     }
@@ -99,19 +120,28 @@ class LoginSecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain loginChain(HttpSecurity http, AppUserService users,
-            @Value("${server.servlet.session.timeout:14d}") Duration sessionTimeout) throws Exception {
-        http
-                .authorizeHttpRequests(requests -> requests
-                        .requestMatchers("/actuator/health", "/api/auth/**").permitAll()
+    SecurityFilterChain loginChain(
+            HttpSecurity http,
+            AppUserService users,
+            @Value("${server.servlet.session.timeout:14d}") Duration sessionTimeout)
+            throws Exception {
+        http.authorizeHttpRequests(requests -> requests.requestMatchers("/actuator/health", "/api/auth/**")
+                        .permitAll()
                         // The Hevy key and Claude belong to the administrator (ADR 0021): the others cannot start them.
-                        .requestMatchers(HttpMethod.POST, ADMIN_ONLY_POST).hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/routines/*").hasRole("ADMIN")
-                        .anyRequest().authenticated())
+                        .requestMatchers(HttpMethod.POST, ADMIN_ONLY_POST)
+                        .hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/routines/*")
+                        .hasRole("ADMIN")
+                        .anyRequest()
+                        .authenticated())
                 // An anonymous request must not open a session, or anyone could fill the memory. After the login: "/".
                 .requestCache(cache -> cache.requestCache(new NullRequestCache()))
-                .exceptionHandling(errors -> errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
-                .csrf(csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()) // NOSONAR S3330: the page must read the token to send it back (double-submit cookie)
+                .exceptionHandling(
+                        errors -> errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                .csrf(csrf -> csrf.csrfTokenRepository(
+                                CookieCsrfTokenRepository
+                                        .withHttpOnlyFalse()) // NOSONAR S3330: the page must read the token to send it
+                        // back (double-submit cookie)
                         .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
                 .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
                 .addFilterAfter(new DeletedAccountFilter(users), SecurityContextHolderFilter.class)
@@ -122,8 +152,8 @@ class LoginSecurityConfig {
         return http.build();
     }
 
-    private static void configureGoogle(OAuth2LoginConfigurer<HttpSecurity> login, AppUserService users,
-            AuthenticationSuccessHandler success) {
+    private static void configureGoogle(
+            OAuth2LoginConfigurer<HttpSecurity> login, AppUserService users, AuthenticationSuccessHandler success) {
         login.authorizationEndpoint(endpoint -> endpoint.baseUri(LOGIN_START))
                 .redirectionEndpoint(endpoint -> endpoint.baseUri(LOGIN_RETURN))
                 .userInfoEndpoint(info -> info.oidcUserService(new AllowListOidcUserService(users)))

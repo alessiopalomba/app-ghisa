@@ -16,7 +16,8 @@ public interface WorkoutRepository extends JpaRepository<Workout, WorkoutId> {
      * Makes writes of one workout wait for each other until the transaction ends, also before its row exists.
      * The inner select is there because Hibernate cannot read the {@code void} the lock returns.
      */
-    @Query(value = "SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))) AS locked",
+    @Query(
+            value = "SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))) AS locked",
             nativeQuery = true)
     int lock(@Param("key") String key);
 

@@ -1,7 +1,7 @@
 import { Ellipsis } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { ADMIN_SECTIONS, MORE, TABS, isInMore, isInSection } from '../lib/sections'
+import { ADMIN_SECTIONS, isInMore, isInSection, MORE, TABS } from '../lib/sections'
 import { useIsAdmin } from './AuthGate'
 
 /** The bottom bar of the phone, like an iPhone app: four tabs and "Altro", which opens a sheet with the other sections. Hidden on wide screens. */
@@ -26,13 +26,21 @@ export function TabBar() {
             <span>{tab.label}</span>
           </NavLink>
         ))}
-        <button type="button" className={isInMore(pathname) ? 'active' : ''} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+        <button
+          type="button"
+          className={isInMore(pathname) ? 'active' : ''}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={() => setOpen(true)}
+        >
           <Ellipsis size={24} aria-hidden="true" />
           <span>Altro</span>
         </button>
       </nav>
       {open && (
+        // biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: a tap outside closes; the keyboard has Escape
         <div className="sheet-backdrop" onClick={() => setOpen(false)}>
+          {/* biome-ignore lint/a11y/useKeyWithClickEvents: only keeps the tap from reaching the backdrop */}
           <div className="sheet" role="dialog" aria-label="Altre sezioni" onClick={(e) => e.stopPropagation()}>
             <div className="sheet-handle" aria-hidden="true" />
             {MORE.map((item) => (

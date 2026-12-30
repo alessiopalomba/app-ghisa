@@ -6,30 +6,77 @@ import type { ExerciseTemplate, RoutineEdit, RoutineProposal } from '../lib/type
 import { ProposeRoutinePage } from './ProposeRoutinePage'
 
 const templates: ExerciseTemplate[] = [
-  { id: 'tmpl-squat', title: 'Squat (Barbell)', type: 'weight_reps', primaryMuscleGroup: 'quadriceps', secondaryMuscleGroups: [], equipment: 'barbell', custom: false },
+  {
+    id: 'tmpl-squat',
+    title: 'Squat (Barbell)',
+    type: 'weight_reps',
+    primaryMuscleGroup: 'quadriceps',
+    secondaryMuscleGroups: [],
+    equipment: 'barbell',
+    custom: false,
+  },
 ]
 const proposal: RoutineProposal = {
-  title: 'Rientro', rationale: 'Senza stacchi per ora.', unmatched: ['Hack Squat'], costUsd: 0.05,
-  exercises: [{
-    templateId: 'tmpl-squat', title: 'Squat (Barbell)', supersetId: null, restSeconds: 150, notes: ['Carico ridotto'],
-    sets: [{ type: 'normal', weightKg: 75, reps: 8, repRangeStart: null, repRangeEnd: null, distanceMeters: null, durationSeconds: null, customMetric: null }],
-  }],
+  title: 'Rientro',
+  rationale: 'Senza stacchi per ora.',
+  unmatched: ['Hack Squat'],
+  costUsd: 0.05,
+  exercises: [
+    {
+      templateId: 'tmpl-squat',
+      title: 'Squat (Barbell)',
+      supersetId: null,
+      restSeconds: 150,
+      notes: ['Carico ridotto'],
+      sets: [
+        {
+          type: 'normal',
+          weightKg: 75,
+          reps: 8,
+          repRangeStart: null,
+          repRangeEnd: null,
+          distanceMeters: null,
+          durationSeconds: null,
+          customMetric: null,
+        },
+      ],
+    },
+  ],
 }
-const created: RoutineEdit = { id: 'r-9', title: 'Rientro', updatedAt: '2026-12-23T12:00:00Z', exercises: proposal.exercises }
+const created: RoutineEdit = {
+  id: 'r-9',
+  title: 'Rientro',
+  updatedAt: '2026-12-23T12:00:00Z',
+  exercises: proposal.exercises,
+}
 
-interface Call { method: string; url: string; body: unknown }
+interface Call {
+  method: string
+  url: string
+  body: unknown
+}
 type Answer = { status: number; body: unknown }
 
 function backend(answers: { proposal?: Answer; create?: Answer } = {}) {
   const calls: Call[] = []
-  vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => {
-    const method = init?.method ?? 'GET'
-    calls.push({ method, url, body: init?.body ? JSON.parse(String(init.body)) : undefined })
-    const answer: Answer = url === '/api/exercise-templates' ? { status: 200, body: templates }
-      : url === '/api/routine-proposals' ? answers.proposal ?? { status: 200, body: proposal }
-      : answers.create ?? { status: 201, body: created }
-    return Promise.resolve({ ok: answer.status < 400, status: answer.status, json: () => Promise.resolve(answer.body) } as Response)
-  }))
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string, init?: RequestInit) => {
+      const method = init?.method ?? 'GET'
+      calls.push({ method, url, body: init?.body ? JSON.parse(String(init.body)) : undefined })
+      const answer: Answer =
+        url === '/api/exercise-templates'
+          ? { status: 200, body: templates }
+          : url === '/api/routine-proposals'
+            ? (answers.proposal ?? { status: 200, body: proposal })
+            : (answers.create ?? { status: 201, body: created })
+      return Promise.resolve({
+        ok: answer.status < 400,
+        status: answer.status,
+        json: () => Promise.resolve(answer.body),
+      } as Response)
+    }),
+  )
   return calls
 }
 
@@ -39,13 +86,19 @@ describe('ask Claude for a routine', () => {
   it('shows the draft, what changes, and creates the routine only after the review', async () => {
     const calls = backend()
     const user = userEvent.setup()
-    render(<MemoryRouter><ProposeRoutinePage /></MemoryRouter>)
+    render(
+      <MemoryRouter>
+        <ProposeRoutinePage />
+      </MemoryRouter>,
+    )
 
     await user.click(await screen.findByRole('button', { name: 'Chiedi a Claude' }))
 
     expect(await screen.findByText('Senza stacchi per ora.')).toBeInTheDocument()
     expect(screen.getByText(/Hack Squat/)).toBeInTheDocument()
-    expect(calls.find((c) => c.url === '/api/routine-proposals')?.body).toMatchObject({ request: expect.stringContaining('infortuni') })
+    expect(calls.find((c) => c.url === '/api/routine-proposals')?.body).toMatchObject({
+      request: expect.stringContaining('infortuni'),
+    })
     expect(screen.getByLabelText('Nome della scheda')).toHaveValue('Rientro')
     expect(calls.some((c) => c.url === '/api/routines')).toBe(false)
 
@@ -67,7 +120,11 @@ describe('ask Claude for a routine', () => {
   it('lets the user change the draft before creating', async () => {
     const calls = backend()
     const user = userEvent.setup()
-    render(<MemoryRouter><ProposeRoutinePage /></MemoryRouter>)
+    render(
+      <MemoryRouter>
+        <ProposeRoutinePage />
+      </MemoryRouter>,
+    )
 
     await user.click(await screen.findByRole('button', { name: 'Chiedi a Claude' }))
     const title = await screen.findByLabelText('Nome della scheda')
@@ -83,7 +140,11 @@ describe('ask Claude for a routine', () => {
   it('says why Claude could not answer', async () => {
     backend({ proposal: { status: 503, body: { message: 'Claude non ha risposto nel formato atteso: riprova.' } } })
     const user = userEvent.setup()
-    render(<MemoryRouter><ProposeRoutinePage /></MemoryRouter>)
+    render(
+      <MemoryRouter>
+        <ProposeRoutinePage />
+      </MemoryRouter>,
+    )
 
     await user.click(await screen.findByRole('button', { name: 'Chiedi a Claude' }))
 
@@ -94,7 +155,11 @@ describe('ask Claude for a routine', () => {
   it('shows the backend message when the creation is refused and keeps the draft, with no reload offered', async () => {
     backend({ create: { status: 409, body: { message: 'Hai già creato questa scheda poco fa.' } } })
     const user = userEvent.setup()
-    render(<MemoryRouter><ProposeRoutinePage /></MemoryRouter>)
+    render(
+      <MemoryRouter>
+        <ProposeRoutinePage />
+      </MemoryRouter>,
+    )
 
     await user.click(await screen.findByRole('button', { name: 'Chiedi a Claude' }))
     await user.click(await screen.findByRole('button', { name: 'Rivedi le modifiche' }))
@@ -109,7 +174,11 @@ describe('ask Claude for a routine', () => {
   it('a second request replaces the draft', async () => {
     backend()
     const user = userEvent.setup()
-    render(<MemoryRouter><ProposeRoutinePage /></MemoryRouter>)
+    render(
+      <MemoryRouter>
+        <ProposeRoutinePage />
+      </MemoryRouter>,
+    )
 
     await user.click(await screen.findByRole('button', { name: 'Chiedi a Claude' }))
     const title = await screen.findByLabelText('Nome della scheda')

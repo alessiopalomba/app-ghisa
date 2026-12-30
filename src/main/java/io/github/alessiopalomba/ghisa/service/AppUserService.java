@@ -40,8 +40,9 @@ public class AppUserService {
         if (byEmail.isPresent()) {
             if (byEmail.get().role() != UserRole.ADMIN) {
                 // Not promoted: the stored data belongs to another id.
-                throw new IllegalStateException("GHISA_ADMIN_EMAIL belongs to an ordinary account. Use another address, "
-                        + "or start with the previous one, delete that account from Profilo, then set this address again.");
+                throw new IllegalStateException(
+                        "GHISA_ADMIN_EMAIL belongs to an ordinary account. Use another address, "
+                                + "or start with the previous one, delete that account from Profilo, then set this address again.");
             }
             return byEmail.get();
         }
@@ -67,7 +68,9 @@ public class AppUserService {
         AppUser user = users.findByEmail(normalized).orElse(null);
         if (user == null) {
             // A Google id already in use means the address changed at Google: never a second account for one person.
-            if (!security.signupOpen() || users.count() >= limits.users() || users.findByGoogleSub(googleSub).isPresent()) {
+            if (!security.signupOpen()
+                    || users.count() >= limits.users()
+                    || users.findByGoogleSub(googleSub).isPresent()) {
                 return Optional.empty();
             }
             // Two first logins at the same instant: the unique email makes one fail, and trying again works.

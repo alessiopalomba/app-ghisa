@@ -1,7 +1,6 @@
 package io.github.alessiopalomba.ghisa.service;
 
 import io.github.alessiopalomba.ghisa.config.GhisaProperties;
-import io.github.alessiopalomba.ghisa.security.CurrentUser;
 import io.github.alessiopalomba.ghisa.exception.InvalidRequestException;
 import io.github.alessiopalomba.ghisa.exception.ResourceNotFoundException;
 import io.github.alessiopalomba.ghisa.model.EstimateSource;
@@ -9,6 +8,7 @@ import io.github.alessiopalomba.ghisa.model.Injury;
 import io.github.alessiopalomba.ghisa.model.dto.InjuryDto;
 import io.github.alessiopalomba.ghisa.model.dto.InjuryInputDto;
 import io.github.alessiopalomba.ghisa.repository.InjuryRepository;
+import io.github.alessiopalomba.ghisa.security.CurrentUser;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -32,7 +32,11 @@ public class InjuryService {
     private final ZoneId zone;
     private final Clock clock;
 
-    public InjuryService(InjuryRepository injuries, GhisaProperties properties, CurrentUser currentUser, Clock clock,
+    public InjuryService(
+            InjuryRepository injuries,
+            GhisaProperties properties,
+            CurrentUser currentUser,
+            Clock clock,
             RowQuota quota) {
         this.quota = quota;
         this.injuries = injuries;
@@ -45,7 +49,9 @@ public class InjuryService {
     @Transactional(readOnly = true)
     public List<InjuryDto> list() {
         LocalDate today = today();
-        return injuries.findByUserIdOrderByStartedOnDescIdAsc(currentUser.id()).stream().map(i -> toDto(i, today)).toList();
+        return injuries.findByUserIdOrderByStartedOnDescIdAsc(currentUser.id()).stream()
+                .map(i -> toDto(i, today))
+                .toList();
     }
 
     @Transactional
@@ -79,7 +85,8 @@ public class InjuryService {
 
     @Transactional(readOnly = true)
     public InjuryDto get(UUID id) {
-        return injuries.findByIdAndUserId(id, currentUser.id()).map(i -> toDto(i, today()))
+        return injuries.findByIdAndUserId(id, currentUser.id())
+                .map(i -> toDto(i, today()))
                 .orElseThrow(() -> new ResourceNotFoundException("No injury " + id));
     }
 
@@ -95,15 +102,20 @@ public class InjuryService {
         require(in.startedOn() != null, "startedOn is required");
         require(!in.startedOn().isAfter(today), "startedOn cannot be in the future");
         require(in.description() == null || in.description().length() <= MAX_TEXT, "description is too long");
-        require(in.currentCondition() == null || in.currentCondition().length() <= MAX_TEXT,
+        require(
+                in.currentCondition() == null || in.currentCondition().length() <= MAX_TEXT,
                 "currentCondition is too long");
         require(in.muscleGroups() != null && in.muscleGroups().size() <= 10, "muscleGroups: at most 10 values");
-        require(in.muscleGroups().stream().allMatch(m -> m != null && MUSCLE_KEY.matcher(m).matches()),
+        require(
+                in.muscleGroups().stream()
+                        .allMatch(m -> m != null && MUSCLE_KEY.matcher(m).matches()),
                 "muscleGroups: use muscle keys such as shoulders or upper_back");
-        require(in.estimatedRecoveryDays() == null
-                || (in.estimatedRecoveryDays() >= 1 && in.estimatedRecoveryDays() <= 730),
+        require(
+                in.estimatedRecoveryDays() == null
+                        || (in.estimatedRecoveryDays() >= 1 && in.estimatedRecoveryDays() <= 730),
                 "estimatedRecoveryDays must be between 1 and 730");
-        require(in.estimatedRecoveryDays() == null || in.estimateSource() != null,
+        require(
+                in.estimatedRecoveryDays() == null || in.estimateSource() != null,
                 "estimateSource is required when there is an estimate");
     }
 
@@ -114,11 +126,23 @@ public class InjuryService {
     }
 
     static InjuryDto toDto(Injury i, LocalDate today) {
-        LocalDate expected = i.estimatedRecoveryDays() == null ? null
-                : i.estimateSetOn().plusDays(i.estimatedRecoveryDays());
+        LocalDate expected =
+                i.estimatedRecoveryDays() == null ? null : i.estimateSetOn().plusDays(i.estimatedRecoveryDays());
         Integer daysLeft = expected == null ? null : (int) ChronoUnit.DAYS.between(today, expected);
-        return new InjuryDto(i.id(), i.bodyArea(), i.kind(), i.description(), i.currentCondition(), i.status(),
-                i.muscleGroups(), i.startedOn(), i.estimatedRecoveryDays(), i.estimateSource(), i.estimateSetOn(),
-                expected, daysLeft, i.resolvedOn());
+        return new InjuryDto(
+                i.id(),
+                i.bodyArea(),
+                i.kind(),
+                i.description(),
+                i.currentCondition(),
+                i.status(),
+                i.muscleGroups(),
+                i.startedOn(),
+                i.estimatedRecoveryDays(),
+                i.estimateSource(),
+                i.estimateSetOn(),
+                expected,
+                daysLeft,
+                i.resolvedOn());
     }
 }

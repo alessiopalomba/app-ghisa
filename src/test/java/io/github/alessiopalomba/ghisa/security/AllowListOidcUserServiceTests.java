@@ -28,8 +28,13 @@ class AllowListOidcUserServiceTests {
     private final AppUserService users = mock(AppUserService.class);
 
     private static OidcUser google(String email, boolean verified) {
-        OidcIdToken token = OidcIdToken.withTokenValue("t").subject("sub-123").issuedAt(Instant.now())
-                .expiresAt(Instant.now().plusSeconds(60)).claim("email", email).claim("email_verified", verified).build();
+        OidcIdToken token = OidcIdToken.withTokenValue("t")
+                .subject("sub-123")
+                .issuedAt(Instant.now())
+                .expiresAt(Instant.now().plusSeconds(60))
+                .claim("email", email)
+                .claim("email_verified", verified)
+                .build();
         return new DefaultOidcUser(java.util.List.of(), token, "email");
     }
 
@@ -40,7 +45,8 @@ class AllowListOidcUserServiceTests {
     @Test
     void anInvitedPersonGetsTheRoleOfTheirRow() {
         when(users.signIn("a@example.com", "sub-123", true))
-                .thenReturn(Optional.of(new AppUser(UUID.randomUUID(), "a@example.com", UserRole.ADMIN, Instant.now())));
+                .thenReturn(
+                        Optional.of(new AppUser(UUID.randomUUID(), "a@example.com", UserRole.ADMIN, Instant.now())));
 
         OidcUser loaded = serviceFor(google("a@example.com", true)).loadUser(mock(OidcUserRequest.class));
 
@@ -55,18 +61,26 @@ class AllowListOidcUserServiceTests {
         when(users.signIn("b@example.com", "sub-123", true))
                 .thenReturn(Optional.of(new AppUser(UUID.randomUUID(), "b@example.com", UserRole.USER, Instant.now())));
 
-        assertThat(serviceFor(google("b@example.com", true)).loadUser(mock(OidcUserRequest.class)).getAuthorities())
-                .extracting("authority").containsExactly("ROLE_USER");
+        assertThat(serviceFor(google("b@example.com", true))
+                        .loadUser(mock(OidcUserRequest.class))
+                        .getAuthorities())
+                .extracting("authority")
+                .containsExactly("ROLE_USER");
     }
 
     @Test
     void whoIsNotInvitedIsRefusedWithAnErrorThatSaysNothingElse() {
         when(users.signIn(anyString(), anyString(), anyBoolean())).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> serviceFor(google("stranger@example.com", true)).loadUser(mock(OidcUserRequest.class)))
+        assertThatThrownBy(
+                        () -> serviceFor(google("stranger@example.com", true)).loadUser(mock(OidcUserRequest.class)))
                 .isInstanceOf(OAuth2AuthenticationException.class)
-                .satisfies(e -> assertThat(((OAuth2AuthenticationException) e).getError().getErrorCode()).isEqualTo("access_denied"))
-                .satisfies(e -> assertThat(((OAuth2AuthenticationException) e).getError().getDescription()).isNull());
+                .satisfies(e -> assertThat(
+                                ((OAuth2AuthenticationException) e).getError().getErrorCode())
+                        .isEqualTo("access_denied"))
+                .satisfies(e -> assertThat(
+                                ((OAuth2AuthenticationException) e).getError().getDescription())
+                        .isNull());
     }
 
     @Test
@@ -80,11 +94,16 @@ class AllowListOidcUserServiceTests {
 
     @Test
     void aMissingVerifiedClaimCountsAsNotVerified() {
-        OidcIdToken token = OidcIdToken.withTokenValue("t").subject("sub-9").issuedAt(Instant.now())
-                .expiresAt(Instant.now().plusSeconds(60)).claims(c -> c.putAll(Map.of("email", "a@example.com"))).build();
+        OidcIdToken token = OidcIdToken.withTokenValue("t")
+                .subject("sub-9")
+                .issuedAt(Instant.now())
+                .expiresAt(Instant.now().plusSeconds(60))
+                .claims(c -> c.putAll(Map.of("email", "a@example.com")))
+                .build();
         when(users.signIn("a@example.com", "sub-9", false)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> serviceFor(new DefaultOidcUser(java.util.List.of(), token, "email")).loadUser(mock(OidcUserRequest.class)))
+        assertThatThrownBy(() -> serviceFor(new DefaultOidcUser(java.util.List.of(), token, "email"))
+                        .loadUser(mock(OidcUserRequest.class)))
                 .isInstanceOf(OAuth2AuthenticationException.class);
     }
 }

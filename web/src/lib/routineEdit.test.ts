@@ -1,16 +1,38 @@
 import { describe, expect, it } from 'vitest'
 import { describeChanges, describeSet } from './routineDiff'
-import { addSet, emptySet, fieldsFor, move, newExercise, normalize, parseNumber, removeAt, replaceAt, toRequest } from './routineEdit'
+import {
+  addSet,
+  emptySet,
+  fieldsFor,
+  move,
+  newExercise,
+  normalize,
+  parseNumber,
+  removeAt,
+  replaceAt,
+  toRequest,
+} from './routineEdit'
 import type { ExerciseTemplate, RoutineEdit, RoutineEditExercise } from './types'
 
 const squat = (overrides: Partial<RoutineEditExercise> = {}): RoutineEditExercise => ({
-  templateId: 'tmpl-squat', title: 'Squat (Barbell)', supersetId: null, restSeconds: 120, notes: ['Pausa in buca'],
-  sets: [{ ...emptySet('warmup'), weightKg: 40, reps: 8 }, { ...emptySet(), weightKg: 90, repRangeStart: 6, repRangeEnd: 8 }],
+  templateId: 'tmpl-squat',
+  title: 'Squat (Barbell)',
+  supersetId: null,
+  restSeconds: 120,
+  notes: ['Pausa in buca'],
+  sets: [
+    { ...emptySet('warmup'), weightKg: 40, reps: 8 },
+    { ...emptySet(), weightKg: 90, repRangeStart: 6, repRangeEnd: 8 },
+  ],
   ...overrides,
 })
 const bench = (): RoutineEditExercise => ({ ...squat(), templateId: 'tmpl-bench', title: 'Bench Press', notes: [] })
-const routine = (exercises: RoutineEditExercise[], title = 'Gambe A'): RoutineEdit =>
-  ({ id: 'r-1', title, updatedAt: '2026-12-01T10:00:00Z', exercises })
+const routine = (exercises: RoutineEditExercise[], title = 'Gambe A'): RoutineEdit => ({
+  id: 'r-1',
+  title,
+  updatedAt: '2026-12-01T10:00:00Z',
+  exercises,
+})
 
 describe('list helpers', () => {
   it('moves, replaces and removes without touching the original, and ignores out-of-range moves', () => {
@@ -82,17 +104,22 @@ describe('what changes', () => {
     expect(describeSet({ ...emptySet('warmup'), weightKg: 40, reps: 8 })).toBe('Riscaldamento: 40 kg × 8')
     expect(describeSet({ ...emptySet(), weightKg: 90, repRangeStart: 6, repRangeEnd: 8 })).toBe('90 kg × 6–8')
     expect(describeSet({ ...emptySet(), repRangeStart: 6 })).toBe('× 6–?')
-    expect(describeSet({ ...emptySet(), durationSeconds: 45, distanceMeters: 100, customMetric: 2.5 })).toBe('45 s 100 m valore 2,5')
+    expect(describeSet({ ...emptySet(), durationSeconds: 45, distanceMeters: 100, customMetric: 2.5 })).toBe(
+      '45 s 100 m valore 2,5',
+    )
     expect(describeSet(emptySet())).toBe('vuota')
     expect(describeSet({ ...emptySet('odd'), reps: 5 })).toBe('odd: × 5')
   })
 
   it('lists title, rest, superset, notes, sets and the order of exercises', () => {
     const before = routine([squat(), bench()])
-    const after = routine([
-      bench(),
-      squat({ restSeconds: 150, supersetId: 2, notes: ['altra'], sets: [{ ...emptySet(), weightKg: 95, reps: 5 }] }),
-    ], 'Gambe B')
+    const after = routine(
+      [
+        bench(),
+        squat({ restSeconds: 150, supersetId: 2, notes: ['altra'], sets: [{ ...emptySet(), weightKg: 95, reps: 5 }] }),
+      ],
+      'Gambe B',
+    )
     const lines = describeChanges(before, after)
     expect(lines).toContain('Nome: «Gambe A» → «Gambe B»')
     expect(lines).toContain('Ordine degli esercizi cambiato')
@@ -116,8 +143,9 @@ describe('what changes', () => {
   })
 
   it('treats an empty and a missing rest or title alike only when both are empty', () => {
-    expect(describeChanges(routine([squat({ restSeconds: null })]), routine([squat({ restSeconds: 60 })])))
-      .toEqual(['Squat (Barbell): recupero nessuno → 60 s'])
+    expect(describeChanges(routine([squat({ restSeconds: null })]), routine([squat({ restSeconds: 60 })]))).toEqual([
+      'Squat (Barbell): recupero nessuno → 60 s',
+    ])
     expect(describeChanges({ ...routine([]), title: null }, routine([], ''))).toEqual([])
   })
 })

@@ -21,12 +21,17 @@ public class MeController {
 
     @GetMapping("/me")
     public MeDto me(Authentication authentication) {
-        if (!security.login() || !(authentication != null && authentication.getPrincipal() instanceof OidcUser person)) {
+        if (!security.login()
+                || !(authentication != null && authentication.getPrincipal() instanceof OidcUser person)) {
             return new MeDto(security.login(), null, null, null);
         }
         // Spring Security may add authorities of its own: only the ROLE_ ones say what the person is.
-        String role = authentication.getAuthorities().stream().map(a -> a.getAuthority())
-                .filter(a -> a.startsWith("ROLE_")).map(a -> a.substring("ROLE_".length())).findFirst().orElse("USER");
+        String role = authentication.getAuthorities().stream()
+                .map(a -> a.getAuthority())
+                .filter(a -> a.startsWith("ROLE_"))
+                .map(a -> a.substring("ROLE_".length()))
+                .findFirst()
+                .orElse("USER");
         return new MeDto(true, person.getEmail(), person.getFullName(), role);
     }
 }

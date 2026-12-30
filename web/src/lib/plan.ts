@@ -1,10 +1,19 @@
 import type { PhaseKind, PhaseState } from './types'
 
 export const KIND_LABEL: Record<PhaseKind, string> = {
-  ACCUMULATION: 'Accumulo', INTENSIFICATION: 'Intensificazione', DELOAD: 'Scarico', RETURN: 'Rientro', OTHER: 'Altro',
+  ACCUMULATION: 'Accumulo',
+  INTENSIFICATION: 'Intensificazione',
+  DELOAD: 'Scarico',
+  RETURN: 'Rientro',
+  OTHER: 'Altro',
 }
 
-export const STATE_LABEL: Record<PhaseState, string> = { UPCOMING: 'In arrivo', CURRENT: 'In corso', DUE: 'Da confermare', ENDED: 'Finita' }
+export const STATE_LABEL: Record<PhaseState, string> = {
+  UPCOMING: 'In arrivo',
+  CURRENT: 'In corso',
+  DUE: 'Da confermare',
+  ENDED: 'Finita',
+}
 
 /** The limits the backend enforces (ADR 0020): the form stops the user before the server has to. */
 export const MAX_PHASES = 12

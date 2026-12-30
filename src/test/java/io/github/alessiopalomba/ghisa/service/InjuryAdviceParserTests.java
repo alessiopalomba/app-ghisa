@@ -24,13 +24,17 @@ class InjuryAdviceParserTests {
         assertThat(advice.returnPlan()).containsExactly("Cammina", "Corsa leggera");
         assertThat(advice.avoid()).containsExactly("Stacchi");
         assertThat(advice.warnings()).containsExactly("Dolore forte");
-        assertThat(advice.disclaimer()).isEqualTo(InjuryAdviceParser.DISCLAIMER).contains("Non è una valutazione medica");
+        assertThat(advice.disclaimer())
+                .isEqualTo(InjuryAdviceParser.DISCLAIMER)
+                .contains("Non è una valutazione medica");
         assertThat(advice.costUsd()).isEqualTo(0.12);
     }
 
     @Test
     void findsTheJsonInsideAFenceOrSurroundingText() {
-        assertThat(InjuryAdviceParser.parse("Ecco:\n```json\n" + VALID + "\n```\nCiao", 0).estimatedDays()).isEqualTo(14);
+        assertThat(InjuryAdviceParser.parse("Ecco:\n```json\n" + VALID + "\n```\nCiao", 0)
+                        .estimatedDays())
+                .isEqualTo(14);
     }
 
     @Test
@@ -41,19 +45,25 @@ class InjuryAdviceParserTests {
 
         assertThat(advice.estimatedDays()).isNull();
         assertThat(advice.returnPlan()).isEmpty();
-        assertThat(InjuryAdviceParser.parse("{\"rationale\": \"x\", \"canResume\": \"YES\"}", 0).estimatedDays()).isNull();
+        assertThat(InjuryAdviceParser.parse("{\"rationale\": \"x\", \"canResume\": \"YES\"}", 0)
+                        .estimatedDays())
+                .isNull();
     }
 
     @Test
     void refusesDaysOutsideOneToSevenHundredThirtyAndNotNumbers() {
         for (String days : new String[] {"0", "-3", "731", "\"7\"", "7.5"}) {
-            assertThatThrownBy(() -> InjuryAdviceParser.parse("{\"estimatedDays\": " + days
-                    + ", \"rationale\": \"x\", \"canResume\": \"YES\"}", 0)).as(days).isInstanceOf(ClaudeUnavailableException.class);
+            assertThatThrownBy(() -> InjuryAdviceParser.parse(
+                            "{\"estimatedDays\": " + days + ", \"rationale\": \"x\", \"canResume\": \"YES\"}", 0))
+                    .as(days)
+                    .isInstanceOf(ClaudeUnavailableException.class);
         }
         assertThat(InjuryAdviceParser.parse("{\"estimatedDays\": 1, \"rationale\": \"x\", \"canResume\": \"YES\"}", 0)
-                .estimatedDays()).isEqualTo(1);
+                        .estimatedDays())
+                .isEqualTo(1);
         assertThat(InjuryAdviceParser.parse("{\"estimatedDays\": 730, \"rationale\": \"x\", \"canResume\": \"YES\"}", 0)
-                .estimatedDays()).isEqualTo(730);
+                        .estimatedDays())
+                .isEqualTo(730);
     }
 
     @Test
@@ -62,8 +72,10 @@ class InjuryAdviceParserTests {
                 .isInstanceOf(ClaudeUnavailableException.class);
         assertThatThrownBy(() -> InjuryAdviceParser.parse("{\"rationale\": \"  \", \"canResume\": \"YES\"}", 0))
                 .isInstanceOf(ClaudeUnavailableException.class);
-        assertThatThrownBy(() -> InjuryAdviceParser.parse("{\"canResume\": \"YES\"}", 0)).isInstanceOf(ClaudeUnavailableException.class);
-        assertThatThrownBy(() -> InjuryAdviceParser.parse("solo testo", 0)).isInstanceOf(ClaudeUnavailableException.class);
+        assertThatThrownBy(() -> InjuryAdviceParser.parse("{\"canResume\": \"YES\"}", 0))
+                .isInstanceOf(ClaudeUnavailableException.class);
+        assertThatThrownBy(() -> InjuryAdviceParser.parse("solo testo", 0))
+                .isInstanceOf(ClaudeUnavailableException.class);
         assertThatThrownBy(() -> InjuryAdviceParser.parse("{ rotto", 0)).isInstanceOf(ClaudeUnavailableException.class);
         assertThatThrownBy(() -> InjuryAdviceParser.parse("} {", 0)).isInstanceOf(ClaudeUnavailableException.class);
     }

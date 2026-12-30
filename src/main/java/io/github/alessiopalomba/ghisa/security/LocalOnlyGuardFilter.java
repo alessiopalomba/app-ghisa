@@ -17,14 +17,15 @@ import org.springframework.web.filter.OncePerRequestFilter;
  */
 public class LocalOnlyGuardFilter extends OncePerRequestFilter {
 
-    private static final List<String> PROXY_HEADERS = List.of("Forwarded", "X-Forwarded-For", "X-Forwarded-Host",
-            "X-Forwarded-Proto", "X-Forwarded-Port", "X-Real-IP");
+    private static final List<String> PROXY_HEADERS = List.of(
+            "Forwarded", "X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto", "X-Forwarded-Port", "X-Real-IP");
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         if (cameThroughAProxy(request) || !isLoopback(request.getRemoteAddr())) {
-            response.sendError(HttpServletResponse.SC_FORBIDDEN, "Login is off: only direct requests from this machine");
+            response.sendError(
+                    HttpServletResponse.SC_FORBIDDEN, "Login is off: only direct requests from this machine");
             return;
         }
         chain.doFilter(request, response);

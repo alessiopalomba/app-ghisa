@@ -7,7 +7,9 @@ export function ExerciseName({ title }: { title: string }) {
   return (
     <span className="ex-name">
       <span className="ex-it">{it}</span>
-      <small className="ex-en" lang="en">{title}</small>
+      <small className="ex-en" lang="en">
+        {title}
+      </small>
     </span>
   )
 }

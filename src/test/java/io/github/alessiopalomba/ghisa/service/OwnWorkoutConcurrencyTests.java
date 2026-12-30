@@ -35,8 +35,15 @@ class OwnWorkoutConcurrencyTests {
 
     private static OwnWorkoutDto workout(int sets) {
         Instant start = Instant.parse("2026-11-09T18:00:00Z");
-        return new OwnWorkoutDto(null, "T" + sets, null, start, start, IntStream.range(0, sets)
-                .mapToObj(i -> new SetDto(0, "t", "E", i, "normal", null, null, null, null, null, null)).toList());
+        return new OwnWorkoutDto(
+                null,
+                "T" + sets,
+                null,
+                start,
+                start,
+                IntStream.range(0, sets)
+                        .mapToObj(i -> new SetDto(0, "t", "E", i, "normal", null, null, null, null, null, null))
+                        .toList());
     }
 
     @Test
@@ -51,7 +58,10 @@ class OwnWorkoutConcurrencyTests {
 
                 together(threads, () -> service.save(id, workout(3)), () -> service.save(id, workout(8)));
 
-                String title = jdbc.sql("SELECT title FROM workout WHERE id = ?").param(id).query(String.class).single();
+                String title = jdbc.sql("SELECT title FROM workout WHERE id = ?")
+                        .param(id)
+                        .query(String.class)
+                        .single();
                 assertThat(List.of("T3 3", "T8 8")).contains(title + " " + count(id));
                 service.delete(id);
             }
@@ -78,17 +88,22 @@ class OwnWorkoutConcurrencyTests {
     }
 
     private long count(UUID id) {
-        return jdbc.sql("SELECT count(*) FROM workout_set WHERE workout_id = ?").param(id).query(Long.class).single();
+        return jdbc.sql("SELECT count(*) FROM workout_set WHERE workout_id = ?")
+                .param(id)
+                .query(Long.class)
+                .single();
     }
 
     /** Starts both at once; fails if either one does. */
     private static void together(ExecutorService threads, Runnable first, Runnable second) throws Exception {
         CyclicBarrier start = new CyclicBarrier(2);
-        List<Future<?>> running = List.of(first, second).stream().<Future<?>>map(task -> threads.submit(() -> {
-            start.await();
-            task.run();
-            return null;
-        })).toList();
+        List<Future<?>> running = List.of(first, second).stream()
+                .<Future<?>>map(task -> threads.submit(() -> {
+                    start.await();
+                    task.run();
+                    return null;
+                }))
+                .toList();
         for (Future<?> done : running) {
             done.get();
         }

@@ -2,8 +2,8 @@ package io.github.alessiopalomba.ghisa.controller;
 
 import io.github.alessiopalomba.ghisa.config.WriteProperties;
 import io.github.alessiopalomba.ghisa.exception.HevyApiException;
-import io.github.alessiopalomba.ghisa.exception.InvalidRequestException;
 import io.github.alessiopalomba.ghisa.exception.HevyConflictException;
+import io.github.alessiopalomba.ghisa.exception.InvalidRequestException;
 import io.github.alessiopalomba.ghisa.exception.ResourceNotFoundException;
 import io.github.alessiopalomba.ghisa.exception.WriteDisabledException;
 import io.github.alessiopalomba.ghisa.model.HevyResourceKind;
@@ -63,9 +63,15 @@ public class RoutineArchiveController {
     private final RoutineArchiveService archive;
     private final WriteProperties write;
 
-    public RoutineArchiveController(PlanService plans, StoredDataService storedData, HevyStoredDataReader reader,
-            HevyApiController hevyApi, HevyResourceSyncService resourceSync, HevyWriteAuditService audit,
-            RoutineArchiveService archive, WriteProperties write) {
+    public RoutineArchiveController(
+            PlanService plans,
+            StoredDataService storedData,
+            HevyStoredDataReader reader,
+            HevyApiController hevyApi,
+            HevyResourceSyncService resourceSync,
+            HevyWriteAuditService audit,
+            RoutineArchiveService archive,
+            WriteProperties write) {
         this.plans = plans;
         this.storedData = storedData;
         this.reader = reader;
@@ -79,8 +85,17 @@ public class RoutineArchiveController {
     /** The archive page: the copies, newest first. */
     @GetMapping("/routine-archive")
     public List<RoutineArchiveDto> list() {
-        return archive.list().stream().map(a -> new RoutineArchiveDto(a.id(), a.routineId(), a.title(), a.folderTitle(), a.archivedAt(),
-                a.movedOnHevyAt() != null, a.hiddenAt() != null, reader.routineForEdit(a.payload()).exercises())).toList();
+        return archive.list().stream()
+                .map(a -> new RoutineArchiveDto(
+                        a.id(),
+                        a.routineId(),
+                        a.title(),
+                        a.folderTitle(),
+                        a.archivedAt(),
+                        a.movedOnHevyAt() != null,
+                        a.hiddenAt() != null,
+                        reader.routineForEdit(a.payload()).exercises()))
+                .toList();
     }
 
     /** Deletes an archive copy for good. Hevy is not touched. */
@@ -94,7 +109,8 @@ public class RoutineArchiveController {
     @PostMapping("/routines/{routineId}/hide")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void hide(@PathVariable String routineId) {
-        String json = storedData.resourceJson(HevyResourceKind.ROUTINE, routineId)
+        String json = storedData
+                .resourceJson(HevyResourceKind.ROUTINE, routineId)
                 .orElseThrow(() -> new ResourceNotFoundException("No routine " + routineId));
         archive.hide(routineId, reader.routineForEdit(json).title(), json, folderTitleOf(json));
     }
@@ -102,10 +118,13 @@ public class RoutineArchiveController {
     @PostMapping("/plans/{planId}/phases/{phaseId}/archive")
     public RoutineArchiveResultDto archivePhase(@PathVariable UUID planId, @PathVariable UUID phaseId) {
         if (!write.enabled()) {
-            throw new WriteDisabledException("Le modifiche a Hevy sono spente: attivale in locale con ghisa.write.enabled.");
+            throw new WriteDisabledException(
+                    "Le modifiche a Hevy sono spente: attivale in locale con ghisa.write.enabled.");
         }
-        PlanPhaseDto phase = plans.active().filter(p -> p.id().equals(planId)).stream().flatMap(p -> p.phases().stream())
-                .filter(ph -> ph.id().equals(phaseId)).findFirst()
+        PlanPhaseDto phase = plans.active().filter(p -> p.id().equals(planId)).stream()
+                .flatMap(p -> p.phases().stream())
+                .filter(ph -> ph.id().equals(phaseId))
+                .findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("No phase " + phaseId + " in the active plan"));
         synchronized (RoutineController.WRITE_LOCK) {
             return archive(phase.routineIds(), phase.id());
@@ -120,10 +139,15 @@ public class RoutineArchiveController {
     @PostMapping("/plans/{planId}/advance")
     public PlanAdvanceDto advance(@PathVariable UUID planId) {
         if (!write.enabled()) {
-            throw new WriteDisabledException("Le modifiche a Hevy sono spente: attivale in locale con ghisa.write.enabled.");
+            throw new WriteDisabledException(
+                    "Le modifiche a Hevy sono spente: attivale in locale con ghisa.write.enabled.");
         }
-        PlanDto plan = plans.active().filter(p -> p.id().equals(planId)).orElseThrow(() -> new ResourceNotFoundException("No active plan " + planId));
-        PlanPhaseDto open = plan.phases().stream().filter(p -> p.state() == PhaseState.CURRENT || p.state() == PhaseState.DUE).findFirst()
+        PlanDto plan = plans.active()
+                .filter(p -> p.id().equals(planId))
+                .orElseThrow(() -> new ResourceNotFoundException("No active plan " + planId));
+        PlanPhaseDto open = plan.phases().stream()
+                .filter(p -> p.state() == PhaseState.CURRENT || p.state() == PhaseState.DUE)
+                .findFirst()
                 .orElseThrow(() -> new InvalidRequestException("Non c'è una fase in corso da chiudere."));
         synchronized (RoutineController.WRITE_LOCK) {
             RoutineArchiveResultDto result = archive(open.routineIds(), open.id());
@@ -139,15 +163,21 @@ public class RoutineArchiveController {
     @PostMapping("/routine-folders/{folderId}/archive")
     public RoutineArchiveResultDto archiveFolder(@PathVariable long folderId) {
         if (!write.enabled()) {
-            throw new WriteDisabledException("Le modifiche a Hevy sono spente: attivale in locale con ghisa.write.enabled.");
+            throw new WriteDisabledException(
+                    "Le modifiche a Hevy sono spente: attivale in locale con ghisa.write.enabled.");
         }
-        RoutineFolderDto folder = reader.routineFolders(storedData.resourceJson(HevyResourceKind.ROUTINE_FOLDER)).stream()
-                .filter(f -> f.id() == folderId).findFirst().orElseThrow(() -> new ResourceNotFoundException("No folder " + folderId));
+        RoutineFolderDto folder =
+                reader.routineFolders(storedData.resourceJson(HevyResourceKind.ROUTINE_FOLDER)).stream()
+                        .filter(f -> f.id() == folderId)
+                        .findFirst()
+                        .orElseThrow(() -> new ResourceNotFoundException("No folder " + folderId));
         if (ARCHIVE_FOLDER.equalsIgnoreCase(folder.title())) {
             throw new InvalidRequestException("Questa è già la cartella dell'archivio.");
         }
         List<String> routineIds = reader.routines(storedData.resourceJson(HevyResourceKind.ROUTINE)).stream()
-                .filter(r -> r.folderId() != null && r.folderId() == folderId).map(RoutineDetailsDto::id).toList();
+                .filter(r -> r.folderId() != null && r.folderId() == folderId)
+                .map(RoutineDetailsDto::id)
+                .toList();
         if (routineIds.isEmpty()) {
             throw new ResourceNotFoundException("La cartella non ha schede da archiviare.");
         }
@@ -161,15 +191,27 @@ public class RoutineArchiveController {
         Long folderId = null;
         boolean stopped = false;
         for (String routineId : routineIds) {
-            String json = storedData.resourceJson(HevyResourceKind.ROUTINE, routineId).orElse(null);
+            String json =
+                    storedData.resourceJson(HevyResourceKind.ROUTINE, routineId).orElse(null);
             if (json == null) {
-                items.add(new RoutineArchiveItemDto(routineId, routineId, false, true, "Non la trovo tra le schede salvate: se l'hai cancellata su Hevy non c'è niente da archiviare, altrimenti sincronizza e riprova."));
+                items.add(
+                        new RoutineArchiveItemDto(
+                                routineId,
+                                routineId,
+                                false,
+                                true,
+                                "Non la trovo tra le schede salvate: se l'hai cancellata su Hevy non c'è niente da archiviare, altrimenti sincronizza e riprova."));
                 continue;
             }
             RoutineEditDto edit = reader.routineForEdit(json);
             RoutineArchive copy = archive.keepCopy(routineId, edit.title(), json, phaseId, folderTitleOf(json));
             if (stopped) {
-                items.add(new RoutineArchiveItemDto(routineId, edit.title(), false, false, "Copia salvata, non spostata: una scheda precedente non è stata spostata."));
+                items.add(new RoutineArchiveItemDto(
+                        routineId,
+                        edit.title(),
+                        false,
+                        false,
+                        "Copia salvata, non spostata: una scheda precedente non è stata spostata."));
                 continue;
             }
             try {
@@ -179,8 +221,14 @@ public class RoutineArchiveController {
             } catch (HevyApiException | HevyConflictException e) {
                 stopped = true;
                 LOG.warn("Routine not moved to the archive folder: {}", e.getMessage());
-                items.add(new RoutineArchiveItemDto(routineId, edit.title(), false, false, e instanceof HevyConflictException ? e.getMessage()
-                        : "Copia salvata, ma Hevy non ha risposto come previsto: riprova tra poco."));
+                items.add(new RoutineArchiveItemDto(
+                        routineId,
+                        edit.title(),
+                        false,
+                        false,
+                        e instanceof HevyConflictException
+                                ? e.getMessage()
+                                : "Copia salvata, ma Hevy non ha risposto come previsto: riprova tra poco."));
             }
         }
         return new RoutineArchiveResultDto(folderId, items);
@@ -188,15 +236,25 @@ public class RoutineArchiveController {
 
     /** The title of the Hevy folder the routine is in now, as last synced (null if it is in none). */
     private String folderTitleOf(String routineJson) {
-        Long id = reader.routines(List.of(routineJson)).stream().findFirst().map(RoutineDetailsDto::folderId).orElse(null);
-        return id == null ? null : reader.routineFolders(storedData.resourceJson(HevyResourceKind.ROUTINE_FOLDER)).stream()
-                .filter(f -> f.id() == id).map(RoutineFolderDto::title).findFirst().orElse(null);
+        Long id = reader.routines(List.of(routineJson)).stream()
+                .findFirst()
+                .map(RoutineDetailsDto::folderId)
+                .orElse(null);
+        return id == null
+                ? null
+                : reader.routineFolders(storedData.resourceJson(HevyResourceKind.ROUTINE_FOLDER)).stream()
+                        .filter(f -> f.id() == id)
+                        .map(RoutineFolderDto::title)
+                        .findFirst()
+                        .orElse(null);
     }
 
     /** The folder "Archivio" as last synced, or a new one on Hevy. */
     private long archiveFolder() {
         return reader.routineFolders(storedData.resourceJson(HevyResourceKind.ROUTINE_FOLDER)).stream()
-                .filter(f -> ARCHIVE_FOLDER.equalsIgnoreCase(f.title())).map(RoutineFolderDto::id).findFirst()
+                .filter(f -> ARCHIVE_FOLDER.equalsIgnoreCase(f.title()))
+                .map(RoutineFolderDto::id)
+                .findFirst()
                 .orElseGet(this::createArchiveFolder);
     }
 
@@ -212,10 +270,14 @@ public class RoutineArchiveController {
 
     private void moveOnHevy(String routineId, long folderId, RoutineArchive copy) {
         HevyResourceDto live = hevyApi.fetchRoutine(routineId);
-        Long inFolder = reader.routines(List.of(live.rawJson())).stream().findFirst().map(RoutineDetailsDto::folderId).orElse(null);
+        Long inFolder = reader.routines(List.of(live.rawJson())).stream()
+                .findFirst()
+                .map(RoutineDetailsDto::folderId)
+                .orElse(null);
         if (!Objects.equals(inFolder, folderId)) {
             RoutineEditDto current = reader.routineForEdit(live.rawJson());
-            String body = hevyApi.routineUpdateBody(new RoutineUpdateRequestDto(current.title(), live.updatedAt(), current.exercises()), folderId);
+            String body = hevyApi.routineUpdateBody(
+                    new RoutineUpdateRequestDto(current.title(), live.updatedAt(), current.exercises()), folderId);
             UUID auditId = audit.begin(HevyResourceKind.ROUTINE, routineId, live.rawJson(), body, live.updatedAt());
             HevyResourceDto moved = hevyApi.updateRoutine(routineId, body);
             audit.complete(auditId, moved.updatedAt());

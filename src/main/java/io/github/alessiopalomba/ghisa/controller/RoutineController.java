@@ -54,7 +54,9 @@ public class RoutineController {
 
     private static final Logger LOG = LoggerFactory.getLogger(RoutineController.class);
     /** Hevy's ids are UUIDs; anything else is refused before it can become part of a URL we call. */
-    private static final String WRITE_OFF = "Le modifiche a Hevy sono spente: attivale in locale con ghisa.write.enabled.";
+    private static final String WRITE_OFF =
+            "Le modifiche a Hevy sono spente: attivale in locale con ghisa.write.enabled.";
+
     private static final String NEW_ROUTINE = "(new)";
     private static final Duration DUPLICATE_WINDOW = Duration.ofMinutes(2);
     private static final String ID = "{id:[A-Za-z0-9_-]{1,64}}";
@@ -68,12 +70,20 @@ public class RoutineController {
     private final WriteProperties write;
     /** One Hevy write at a time across the controllers that write (edits, programs, archiving). */
     static final Object WRITE_LOCK = new Object();
+
     private final Clock clock;
     private String lastCreatedBody;
     private Instant lastCreatedAt;
 
-    public RoutineController(HevyApiController hevyApi, HevyStoredDataReader reader, StoredDataService storedData,
-            HevyResourceSyncService resourceSync, HevyWriteAuditService audit, WriteProperties write, Clock clock, ExerciseCatalog catalog) {
+    public RoutineController(
+            HevyApiController hevyApi,
+            HevyStoredDataReader reader,
+            StoredDataService storedData,
+            HevyResourceSyncService resourceSync,
+            HevyWriteAuditService audit,
+            WriteProperties write,
+            Clock clock,
+            ExerciseCatalog catalog) {
         this.catalog = catalog;
         this.clock = clock;
         this.hevyApi = hevyApi;
@@ -89,12 +99,15 @@ public class RoutineController {
     public List<RoutineFolderDto> folders() {
         return reader.routineFolders(storedData.resourceJson(HevyResourceKind.ROUTINE_FOLDER)).stream()
                 .sorted(Comparator.comparing(RoutineFolderDto::index, Comparator.nullsLast(Comparator.naturalOrder()))
-                        .thenComparing(RoutineFolderDto::title, Comparator.nullsLast(Comparator.naturalOrder()))).toList();
+                        .thenComparing(RoutineFolderDto::title, Comparator.nullsLast(Comparator.naturalOrder())))
+                .toList();
     }
 
     @GetMapping("/routines/" + ID)
     public RoutineEditDto get(@PathVariable("id") String id) {
-        return storedData.resourceJson(HevyResourceKind.ROUTINE, id).map(reader::routineForEdit)
+        return storedData
+                .resourceJson(HevyResourceKind.ROUTINE, id)
+                .map(reader::routineForEdit)
                 .orElseThrow(() -> new ResourceNotFoundException("No routine " + id));
     }
 
@@ -152,16 +165,21 @@ public class RoutineController {
             boolean stopped = false;
             for (RoutineUpdateRequestDto day : request.routines()) {
                 if (stopped) {
-                    results.add(new RoutineProgramItemDto(null, "Non provata: una scheda precedente non è stata creata."));
+                    results.add(
+                            new RoutineProgramItemDto(null, "Non provata: una scheda precedente non è stata creata."));
                     continue;
                 }
                 try {
-                    results.add(new RoutineProgramItemDto(createOnHevy(day, hevyApi.routineCreateBody(day, folderId)), null));
+                    results.add(new RoutineProgramItemDto(
+                            createOnHevy(day, hevyApi.routineCreateBody(day, folderId)), null));
                 } catch (HevyApiException | HevyConflictException e) {
                     stopped = true;
                     LOG.warn("Program day not created: {}", e.getMessage());
-                    results.add(new RoutineProgramItemDto(null, e instanceof HevyConflictException ? e.getMessage()
-                            : "Hevy non ha risposto come previsto: riprova tra poco."));
+                    results.add(new RoutineProgramItemDto(
+                            null,
+                            e instanceof HevyConflictException
+                                    ? e.getMessage()
+                                    : "Hevy non ha risposto come previsto: riprova tra poco."));
                 }
             }
             return new RoutineProgramDto(folderId, title, results);
@@ -205,7 +223,10 @@ public class RoutineController {
                     + "versione di Hevy, rifai le tue modifiche su quella.");
         }
         // The edit does not move the routine: it is sent back into the folder it is in on Hevy now.
-        Long folderId = reader.routines(List.of(live.rawJson())).stream().findFirst().map(RoutineDetailsDto::folderId).orElse(null);
+        Long folderId = reader.routines(List.of(live.rawJson())).stream()
+                .findFirst()
+                .map(RoutineDetailsDto::folderId)
+                .orElse(null);
         String body = hevyApi.routineUpdateBody(request, folderId);
         UUID auditId = audit.begin(HevyResourceKind.ROUTINE, id, live.rawJson(), body, live.updatedAt());
         HevyResourceDto updated = hevyApi.updateRoutine(id, body);

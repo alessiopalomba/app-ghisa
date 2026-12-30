@@ -3,10 +3,40 @@ import { downloadPlanIcs, planToIcs } from './ics'
 import type { Plan } from './types'
 
 const plan = (name: string, phaseName: string, notes: string | null = 'dolore al ginocchio'): Plan => ({
-  id: 'p', name, goal: 'massa', daysPerWeek: 4, startsOn: '2026-12-01', endsOn: '2027-01-04', status: 'ACTIVE',
+  id: 'p',
+  name,
+  goal: 'massa',
+  daysPerWeek: 4,
+  startsOn: '2026-12-01',
+  endsOn: '2027-01-04',
+  status: 'ACTIVE',
   phases: [
-    { id: 'f-1', position: 0, kind: 'ACCUMULATION', name: phaseName, weeks: 4, notes, startsOn: '2026-12-01', endsOn: '2026-12-28', state: 'CURRENT', daysLeft: 4, routineIds: [] },
-    { id: 'f-2', position: 1, kind: 'DELOAD', name: 'Scarico', weeks: 1, notes: null, startsOn: '2026-12-29', endsOn: '2027-01-04', state: 'UPCOMING', daysLeft: 11, routineIds: [] },
+    {
+      id: 'f-1',
+      position: 0,
+      kind: 'ACCUMULATION',
+      name: phaseName,
+      weeks: 4,
+      notes,
+      startsOn: '2026-12-01',
+      endsOn: '2026-12-28',
+      state: 'CURRENT',
+      daysLeft: 4,
+      routineIds: [],
+    },
+    {
+      id: 'f-2',
+      position: 1,
+      kind: 'DELOAD',
+      name: 'Scarico',
+      weeks: 1,
+      notes: null,
+      startsOn: '2026-12-29',
+      endsOn: '2027-01-04',
+      state: 'UPCOMING',
+      daysLeft: 11,
+      routineIds: [],
+    },
   ],
 })
 const NOW = new Date('2026-12-24T19:00:00Z')
@@ -31,7 +61,9 @@ describe('planToIcs', () => {
   })
 
   it('keeps notes, and so anything about health, out of the file', () => {
-    expect(planToIcs(plan('Anno', 'Volume', 'rientro dopo la lesione al bicipite femorale'), NOW)).not.toMatch(/lesione|bicipite|ginocchio/)
+    expect(planToIcs(plan('Anno', 'Volume', 'rientro dopo la lesione al bicipite femorale'), NOW)).not.toMatch(
+      /lesione|bicipite|ginocchio/,
+    )
   })
 
   it('escapes commas, semicolons and backslashes in names', () => {

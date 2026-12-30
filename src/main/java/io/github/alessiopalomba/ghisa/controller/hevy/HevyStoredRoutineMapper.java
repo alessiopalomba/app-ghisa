@@ -34,14 +34,26 @@ public class HevyStoredRoutineMapper {
         List<RoutineEditSetDto> sets = new ArrayList<>();
         for (JsonNode set : node.path("sets")) {
             JsonNode range = set.path("rep_range");
-            sets.add(new RoutineEditSetDto(text(set, "type"), number(set, "weight_kg"), integer(set, "reps"),
-                    integer(range, "start"), integer(range, "end"), integer(set, "distance_meters"),
-                    integer(set, "duration_seconds"), number(set, "custom_metric")));
+            sets.add(new RoutineEditSetDto(
+                    text(set, "type"),
+                    number(set, "weight_kg"),
+                    integer(set, "reps"),
+                    integer(range, "start"),
+                    integer(range, "end"),
+                    integer(set, "distance_meters"),
+                    integer(set, "duration_seconds"),
+                    number(set, "custom_metric")));
         }
         // Hevy's older name for the superset field was supersets_id.
-        Integer superset = integer(node, "superset_id") != null ? integer(node, "superset_id") : integer(node, "supersets_id");
-        return new RoutineEditExerciseDto(requiredText(node, "exercise_template_id"), text(node, "title"), superset,
-                integer(node, "rest_seconds"), notes(node), sets);
+        Integer superset =
+                integer(node, "superset_id") != null ? integer(node, "superset_id") : integer(node, "supersets_id");
+        return new RoutineEditExerciseDto(
+                requiredText(node, "exercise_template_id"),
+                text(node, "title"),
+                superset,
+                integer(node, "rest_seconds"),
+                notes(node),
+                sets);
     }
 
     private static List<String> notes(JsonNode exercise) {

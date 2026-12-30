@@ -22,10 +22,12 @@ public class ExerciseCatalog {
     }
 
     public List<ExerciseTemplateDto> list() {
-        List<ExerciseTemplateDto> own = reader
-                .exerciseTemplates(storedData.resourceJson(HevyResourceKind.EXERCISE_TEMPLATE));
+        List<ExerciseTemplateDto> own =
+                reader.exerciseTemplates(storedData.resourceJson(HevyResourceKind.EXERCISE_TEMPLATE));
         return own.isEmpty()
-                ? reader.exerciseTemplates(storedData.ownerTemplateJson()).stream().filter(t -> !t.custom()).toList()
+                ? reader.exerciseTemplates(storedData.ownerTemplateJson()).stream()
+                        .filter(t -> !t.custom())
+                        .toList()
                 : own;
     }
 }

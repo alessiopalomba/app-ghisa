@@ -15,7 +15,11 @@ const FALLBACK: Record<number, string> = {
 export async function sendJson<T>(method: 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
   let response: Response
   try {
-    response = await fetch(path, { method, headers: { 'Content-Type': 'application/json', ...csrfHeaders() }, body: body === undefined ? undefined : JSON.stringify(body) })
+    response = await fetch(path, {
+      method,
+      headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
   } catch {
     throw new Error('Il backend non risponde: controlla la connessione e riprova.')
   }

@@ -29,7 +29,10 @@ public class HevySyncService {
     private final Clock clock;
     private final UUID userId;
 
-    public HevySyncService(HevyWorkoutRawRepository workouts, HevySyncStateRepository syncStates, Clock clock,
+    public HevySyncService(
+            HevyWorkoutRawRepository workouts,
+            HevySyncStateRepository syncStates,
+            Clock clock,
             GhisaProperties properties) {
         this.workouts = workouts;
         this.syncStates = syncStates;
@@ -70,9 +73,10 @@ public class HevySyncService {
     private void store(HevyWorkoutDto workout) {
         HevyWorkoutRawId id = new HevyWorkoutRawId(userId, workout.id());
         Instant now = clock.instant();
-        workouts.findById(id).ifPresentOrElse(
-                existing -> existing.updateFromHevy(workout.rawJson(), workout.updatedAt(), now),
-                () -> workouts.save(new HevyWorkoutRaw(id, workout.rawJson(), workout.updatedAt(), now)));
+        workouts.findById(id)
+                .ifPresentOrElse(
+                        existing -> existing.updateFromHevy(workout.rawJson(), workout.updatedAt(), now),
+                        () -> workouts.save(new HevyWorkoutRaw(id, workout.rawJson(), workout.updatedAt(), now)));
     }
 
     /**
@@ -86,8 +90,10 @@ public class HevySyncService {
     }
 
     private void recordSuccessfulSync(Instant syncStartedAt) {
-        syncStates.findById(userId).ifPresentOrElse(
-                state -> state.recordSuccessfulSync(syncStartedAt),
-                () -> syncStates.save(new HevySyncState(userId, syncStartedAt)));
+        syncStates
+                .findById(userId)
+                .ifPresentOrElse(
+                        state -> state.recordSuccessfulSync(syncStartedAt),
+                        () -> syncStates.save(new HevySyncState(userId, syncStartedAt)));
     }
 }

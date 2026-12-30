@@ -8,9 +8,15 @@ import type { Injury, InjuryAdvice, InjuryInput } from '../lib/types'
 /** The injury as the form sends it, with the estimate replaced: used to save Claude's estimate. */
 export function withClaudeEstimate(injury: Injury, days: number): InjuryInput {
   return {
-    bodyArea: injury.bodyArea, kind: injury.kind, description: injury.description, currentCondition: injury.currentCondition,
-    status: injury.status, muscleGroups: injury.muscleGroups, startedOn: injury.startedOn,
-    estimatedRecoveryDays: days, estimateSource: 'CLAUDE',
+    bodyArea: injury.bodyArea,
+    kind: injury.kind,
+    description: injury.description,
+    currentCondition: injury.currentCondition,
+    status: injury.status,
+    muscleGroups: injury.muscleGroups,
+    startedOn: injury.startedOn,
+    estimatedRecoveryDays: days,
+    estimateSource: 'CLAUDE',
   }
 }
 
@@ -18,7 +24,11 @@ function List({ title, items }: { title: string; items: string[] }) {
   return items.length === 0 ? null : (
     <>
       <h4>{title}</h4>
-      <ul>{items.map((item) => <li key={item}>{item}</li>)}</ul>
+      <ul>
+        {items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
     </>
   )
 }
@@ -54,17 +64,26 @@ export function AdvicePanel({ injury, onSaved }: { injury: Injury; onSaved: () =
     <div className="advice">
       {!advice && (
         <button className="btn btn-ghost" type="button" disabled={busy} onClick={ask}>
-          <Sparkles size={16} aria-hidden="true" />{busy ? 'Claude sta pensando… (10-60 secondi)' : 'Chiedi a Claude: stima e come riprendere'}
+          <Sparkles size={16} aria-hidden="true" />
+          {busy ? 'Claude sta pensando… (10-60 secondi)' : 'Chiedi a Claude: stima e come riprendere'}
         </button>
       )}
-      {error && <p className="state state-error" role="alert">{error}</p>}
+      {error && (
+        <p className="state state-error" role="alert">
+          {error}
+        </p>
+      )}
       {advice && (
         <div className="advice-body">
-          <p className="advice-warning" role="note"><TriangleAlert size={18} aria-hidden="true" />{advice.disclaimer}</p>
+          <p className="advice-warning" role="note">
+            <TriangleAlert size={18} aria-hidden="true" />
+            {advice.disclaimer}
+          </p>
           <h4>{CAN_RESUME[advice.canResume]}</h4>
           <p>{advice.rationale}</p>
           {advice.estimatedDays != null && (
-            <p><strong>Stima di Claude, non medica: circa {advice.estimatedDays} giorni.</strong>{' '}
+            <p>
+              <strong>Stima di Claude, non medica: circa {advice.estimatedDays} giorni.</strong>{' '}
               {doctorEstimate
                 ? `Resta valida quella del medico (${injury.estimatedRecoveryDays} giorni dal ${formatDate(injury.estimateSetOn!)}).`
                 : 'Molto incerta: usala solo finché non hai la visita.'}
@@ -79,7 +98,9 @@ export function AdvicePanel({ injury, onSaved }: { injury: Injury; onSaved: () =
                 Salva questa stima (non medica)
               </button>
             )}
-            <button className="btn btn-ghost" type="button" onClick={() => setAdvice(null)}>Chiudi</button>
+            <button className="btn btn-ghost" type="button" onClick={() => setAdvice(null)}>
+              Chiudi
+            </button>
           </div>
         </div>
       )}

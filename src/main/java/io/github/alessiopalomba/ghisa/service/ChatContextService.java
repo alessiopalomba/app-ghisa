@@ -1,7 +1,7 @@
 package io.github.alessiopalomba.ghisa.service;
 
-import io.github.alessiopalomba.ghisa.model.ClaudeTask;
 import io.github.alessiopalomba.ghisa.config.GhisaProperties;
+import io.github.alessiopalomba.ghisa.model.ClaudeTask;
 import io.github.alessiopalomba.ghisa.model.dto.CoachDataDto;
 import io.github.alessiopalomba.ghisa.model.dto.ExercisePointDto;
 import io.github.alessiopalomba.ghisa.model.dto.ExerciseSummaryDto;
@@ -33,8 +33,8 @@ public class ChatContextService {
     private final ExerciseMetricsService exerciseMetrics;
     private final ZoneId zone;
 
-    public ChatContextService(SummaryService summaryService, ExerciseMetricsService exerciseMetrics,
-            GhisaProperties properties) {
+    public ChatContextService(
+            SummaryService summaryService, ExerciseMetricsService exerciseMetrics, GhisaProperties properties) {
         this.summaryService = summaryService;
         this.exerciseMetrics = exerciseMetrics;
         this.zone = properties.zone();
@@ -46,18 +46,33 @@ public class ChatContextService {
 
     /** Each kind of request gets only what it needs: every section is paid each time. */
     public String context(CoachDataDto data, ClaudeTask task) {
-        StringBuilder text = new StringBuilder("DATA DI OGGI: ").append(data.today()).append("\n\n");
+        StringBuilder text =
+                new StringBuilder("DATA DI OGGI: ").append(data.today()).append("\n\n");
         // What must never be lost comes first: the text is cut at the end.
         text.append("== PROFILO\n").append(ProfileSection.of(data.profile(), data.today()));
-        text.append("\n== COSE DA RICORDARE\n").append(data.notes().isEmpty() ? "nessuna\n"
-                : data.notes().stream().map(n -> "- " + n.text() + "\n").collect(Collectors.joining()));
+        text.append("\n== COSE DA RICORDARE\n")
+                .append(
+                        data.notes().isEmpty()
+                                ? "nessuna\n"
+                                : data.notes().stream()
+                                        .map(n -> "- " + n.text() + "\n")
+                                        .collect(Collectors.joining()));
         text.append("\n== INFORTUNI\n").append(ContextSections.injuries(data.injuries()));
         text.append("\n== PIANO ANNUALE\n").append(PlanSection.plan(data.plan()));
         text.append("\n== SEGNALAZIONI DELL'APP (regole fisse)\n");
-        for (SignalDto s : summaryService.summary(data.workouts(), data.templates(), data.injuries(), data.today()).signals()) {
-            text.append("- [").append(s.level()).append("] ").append(s.title()).append(": ").append(s.detail()).append('\n');
+        for (SignalDto s : summaryService
+                .summary(data.workouts(), data.templates(), data.injuries(), data.today())
+                .signals()) {
+            text.append("- [")
+                    .append(s.level())
+                    .append("] ")
+                    .append(s.title())
+                    .append(": ")
+                    .append(s.detail())
+                    .append('\n');
         }
-        text.append("\n== SCHEDE (serie x ripetizioni @ carico)\n").append(ContextSections.routines(data.routines(), data.loads()));
+        text.append("\n== SCHEDE (serie x ripetizioni @ carico)\n")
+                .append(ContextSections.routines(data.routines(), data.loads()));
         if (task != ClaudeTask.INJURY_ADVICE) {
             text.append(NutritionSection.of(data.nutrition()));
             text.append(SupplementSection.of(data.supplements()));
@@ -76,42 +91,61 @@ public class ChatContextService {
         if (workouts.isEmpty()) {
             return "nessun allenamento\n";
         }
-        return workouts.stream().sorted(Comparator.comparing(WorkoutDetailsDto::startTime).reversed()).limit(WORKOUTS_SHOWN)
-                .map(w -> w.startTime().atZone(zone).toLocalDate() + " " + (w.title() == null ? "" : w.title()) + ": "
-                        + byExercise(w.sets()))
-                .collect(Collectors.joining("\n")) + "\n";
+        return workouts.stream()
+                        .sorted(Comparator.comparing(WorkoutDetailsDto::startTime)
+                                .reversed())
+                        .limit(WORKOUTS_SHOWN)
+                        .map(w -> w.startTime().atZone(zone).toLocalDate() + " " + (w.title() == null ? "" : w.title())
+                                + ": " + byExercise(w.sets()))
+                        .collect(Collectors.joining("\n"))
+                + "\n";
     }
 
     /** "Squat 4 serie (migliore 92.5 kg x 5); ..." from the working sets. */
     private static String byExercise(List<SetDto> sets) {
-        Map<String, List<SetDto>> grouped = sets.stream().filter(s -> !"warmup".equals(s.type()))
-                .collect(Collectors.groupingBy(s -> Objects.toString(s.exerciseTitle(), "?"), java.util.LinkedHashMap::new,
+        Map<String, List<SetDto>> grouped = sets.stream()
+                .filter(s -> !"warmup".equals(s.type()))
+                .collect(Collectors.groupingBy(
+                        s -> Objects.toString(s.exerciseTitle(), "?"),
+                        java.util.LinkedHashMap::new,
                         Collectors.toList()));
-        return grouped.entrySet().stream().map(e -> e.getKey() + " " + e.getValue().size() + " serie" + best(e.getValue()))
+        return grouped.entrySet().stream()
+                .map(e -> e.getKey() + " " + e.getValue().size() + " serie" + best(e.getValue()))
                 .collect(Collectors.joining("; "));
     }
 
     private static String best(List<SetDto> sets) {
-        return sets.stream().filter(s -> s.weightKg() != null && s.reps() != null)
+        return sets.stream()
+                .filter(s -> s.weightKg() != null && s.reps() != null)
                 .max(Comparator.comparingDouble(SetDto::weightKg).thenComparingInt(SetDto::reps))
-                .map(s -> " (migliore " + s.weightKg() + " kg x " + s.reps() + ")").orElse("");
+                .map(s -> " (migliore " + s.weightKg() + " kg x " + s.reps() + ")")
+                .orElse("");
     }
 
     private String exercises(CoachDataDto data) {
         List<ExerciseSummaryDto> summaries = exerciseMetrics.summaries(data.workouts(), data.templates()).stream()
-                .sorted(Comparator.comparing(ExerciseSummaryDto::lastDone).reversed()).limit(EXERCISES_SHOWN).toList();
+                .sorted(Comparator.comparing(ExerciseSummaryDto::lastDone).reversed())
+                .limit(EXERCISES_SHOWN)
+                .toList();
         if (summaries.isEmpty()) {
             return "nessun esercizio\n";
         }
         StringBuilder text = new StringBuilder();
         for (ExerciseSummaryDto s : summaries) {
-            List<ExercisePointDto> history = exerciseMetrics.detail(s.templateId(), data.workouts(), data.templates(),
-                    data.routines()).history();
-            text.append(s.title()).append(s.primaryMuscleGroup() == null ? "" : " [" + s.primaryMuscleGroup() + "]")
-                    .append(": sedute ").append(s.sessions()).append(", ultima ").append(s.lastDone()).append(", 1RM ")
+            List<ExercisePointDto> history = exerciseMetrics
+                    .detail(s.templateId(), data.workouts(), data.templates(), data.routines())
+                    .history();
+            text.append(s.title())
+                    .append(s.primaryMuscleGroup() == null ? "" : " [" + s.primaryMuscleGroup() + "]")
+                    .append(": sedute ")
+                    .append(s.sessions())
+                    .append(", ultima ")
+                    .append(s.lastDone())
+                    .append(", 1RM ")
                     .append(history.subList(Math.max(0, history.size() - SESSIONS_SHOWN), history.size()).stream()
                             .map(p -> p.oneRepMaxKg() == null ? "n/d" : String.valueOf(Math.round(p.oneRepMaxKg())))
-                            .collect(Collectors.joining(" → "))).append(" kg\n");
+                            .collect(Collectors.joining(" → ")))
+                    .append(" kg\n");
         }
         return text.toString();
     }

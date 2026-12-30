@@ -44,40 +44,78 @@ export function ArchiveAction({ path, count, label, advance = false, onDone }: P
   return (
     <div className="stack">
       {step === 'idle' && (
-        <button className="btn btn-ghost" type="button" onClick={() => { setResult(null); setClosed(null); setError(null); setStep('confirm') }}>
-          <Icon size={16} aria-hidden="true" />{failed ? (advance ? 'Riprova a passare oltre' : 'Riprova ad archiviare') : label}
+        <button
+          className="btn btn-ghost"
+          type="button"
+          onClick={() => {
+            setResult(null)
+            setClosed(null)
+            setError(null)
+            setStep('confirm')
+          }}
+        >
+          <Icon size={16} aria-hidden="true" />
+          {failed ? (advance ? 'Riprova a passare oltre' : 'Riprova ad archiviare') : label}
         </button>
       )}
       {step !== 'idle' && (
         <p className="state" role="status">
           {advance && 'Passo oltre: '}
-          {count === 0 ? 'Non ci sono schede da archiviare' : count === 1 ? 'Salvo la copia della scheda' : `Salvo la copia di ${count} schede`}
-          {count > 0 && <> e {count === 1 ? 'la sposto' : 'le sposto'} su Hevy nella cartella «Archivio»</>}.
-          {' '}Non cancello niente, e se Hevy non risponde la copia resta{advance && ' e la fase resta quella che segui'}.
+          {count === 0
+            ? 'Non ci sono schede da archiviare'
+            : count === 1
+              ? 'Salvo la copia della scheda'
+              : `Salvo la copia di ${count} schede`}
+          {count > 0 && <> e {count === 1 ? 'la sposto' : 'le sposto'} su Hevy nella cartella «Archivio»</>}. Non
+          cancello niente, e se Hevy non risponde la copia resta{advance && ' e la fase resta quella che segui'}.
         </p>
       )}
       {step === 'confirm' && (
         <div className="form-actions">
-          <button className="btn" type="button" onClick={run}>{advance ? 'Sì, passa oltre' : 'Sì, archivia'}</button>
-          <button className="btn btn-ghost" type="button" onClick={() => setStep('idle')}>Annulla</button>
+          <button className="btn" type="button" onClick={run}>
+            {advance ? 'Sì, passa oltre' : 'Sì, archivia'}
+          </button>
+          <button className="btn btn-ghost" type="button" onClick={() => setStep('idle')}>
+            Annulla
+          </button>
         </div>
       )}
-      {step === 'busy' && <p className="mute" role="status">{advance ? 'Passo oltre…' : 'Archivio…'}</p>}
-      {error && <p className="state state-error" role="alert">{error}</p>}
+      {step === 'busy' && (
+        <p className="mute" role="status">
+          {advance ? 'Passo oltre…' : 'Archivio…'}
+        </p>
+      )}
+      {error && (
+        <p className="state state-error" role="alert">
+          {error}
+        </p>
+      )}
       {result && (
         <>
           <ul className="plain-list" aria-label="Esito dell'archiviazione">
             {result.routines.map((item) => (
               <li key={item.routineId}>
-                {item.movedOnHevy ? `✓ ${item.title}: copia salvata e spostata su Hevy`
-                  : item.gone ? `– ${item.title}: non c'è più su Hevy, niente da archiviare`
-                  : `✗ ${item.title}: ${item.message ?? 'non spostata'}`}
+                {item.movedOnHevy
+                  ? `✓ ${item.title}: copia salvata e spostata su Hevy`
+                  : item.gone
+                    ? `– ${item.title}: non c'è più su Hevy, niente da archiviare`
+                    : `✗ ${item.title}: ${item.message ?? 'non spostata'}`}
               </li>
             ))}
           </ul>
-          {closed === true && <p className="state" role="status">Fase chiusa: ora segui la successiva.</p>}
-          {closed === false && <p className="state state-error" role="alert">La fase non è stata chiusa perché qualche scheda non è stata spostata: riprova.</p>}
-          <Link className="link" to="/schede/archivio">Vai all&apos;archivio</Link>
+          {closed === true && (
+            <p className="state" role="status">
+              Fase chiusa: ora segui la successiva.
+            </p>
+          )}
+          {closed === false && (
+            <p className="state state-error" role="alert">
+              La fase non è stata chiusa perché qualche scheda non è stata spostata: riprova.
+            </p>
+          )}
+          <Link className="link" to="/schede/archivio">
+            Vai all&apos;archivio
+          </Link>
         </>
       )}
     </div>

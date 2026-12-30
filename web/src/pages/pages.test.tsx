@@ -4,20 +4,30 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../App'
 import type { ExerciseSummary, MuscleVolume, Overview, SetItem } from '../lib/types'
-import { availableKeys } from './MeasurementsPage'
-import { filterExercises } from './ExercisesPage'
-import { pivotByWeek } from './MusclesPage'
 import { groupByExercise } from '../lib/workoutEdit'
+import { filterExercises } from './ExercisesPage'
+import { availableKeys } from './MeasurementsPage'
+import { pivotByWeek } from './MusclesPage'
 
 const exercise = (templateId: string, title: string, primaryMuscleGroup: string | null): ExerciseSummary => ({
-  templateId, title, primaryMuscleGroup, secondaryMuscleGroups: [], sessions: 1, maxWeightKg: 0, bestOneRepMaxKg: 0,
-  totalVolumeKg: 0, lastDone: '2026-11-02',
+  templateId,
+  title,
+  primaryMuscleGroup,
+  secondaryMuscleGroups: [],
+  sessions: 1,
+  maxWeightKg: 0,
+  bestOneRepMaxKg: 0,
+  totalVolumeKg: 0,
+  lastDone: '2026-11-02',
 })
 
 describe('pure helpers of the pages', () => {
   it('filters exercises by text and muscle', () => {
-    const list = [exercise('a', 'Squat (Barbell)', 'quadriceps'), exercise('b', 'Leg Press', 'quadriceps'),
-      exercise('c', 'Plank', null)]
+    const list = [
+      exercise('a', 'Squat (Barbell)', 'quadriceps'),
+      exercise('b', 'Leg Press', 'quadriceps'),
+      exercise('c', 'Plank', null),
+    ]
     expect(filterExercises(list, 'squat', 'all').map((e) => e.templateId)).toEqual(['a'])
     expect(filterExercises(list, '', 'quadriceps')).toHaveLength(2)
     expect(filterExercises(list, '', 'none').map((e) => e.templateId)).toEqual(['c'])
@@ -43,8 +53,8 @@ describe('pure helpers of the pages', () => {
   it('ranks muscles by total sets and folds everything past the seventh into one other column', () => {
     const rows: MuscleVolume[] = []
     for (let i = 0; i < 9; i++) {
-      rows.push({ muscleGroup: 'm' + i, weekStart: '2026-11-02', sets: 20 - i, volumeKg: 100 })
-      rows.push({ muscleGroup: 'm' + i, weekStart: '2026-11-09', sets: 1, volumeKg: 50 })
+      rows.push({ muscleGroup: `m${i}`, weekStart: '2026-11-02', sets: 20 - i, volumeKg: 100 })
+      rows.push({ muscleGroup: `m${i}`, weekStart: '2026-11-09', sets: 1, volumeKg: 50 })
     }
     const { data, muscles } = pivotByWeek(rows, 'volumeKg')
     expect(muscles).toEqual(['m0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', '__other'])
@@ -57,8 +67,17 @@ describe('pure helpers of the pages', () => {
 
   it('groups the sets of a workout by exercise, in order', () => {
     const set = (exerciseIndex: number, setIndex: number): SetItem => ({
-      exerciseIndex, templateId: `t${exerciseIndex}`, exerciseTitle: `E${exerciseIndex}`, setIndex, type: 'normal',
-      weightKg: 10, reps: 5, durationSeconds: null, distanceMeters: null, rpe: null,
+      exerciseIndex,
+      templateId: `t${exerciseIndex}`,
+      exerciseTitle: `E${exerciseIndex}`,
+      setIndex,
+      type: 'normal',
+      weightKg: 10,
+      reps: 5,
+      durationSeconds: null,
+      distanceMeters: null,
+      rpe: null,
+      completedAt: null,
     })
     const groups = groupByExercise([set(1, 1), set(0, 0), set(1, 0)])
     expect(groups.map((g) => g.index)).toEqual([0, 1])
@@ -67,21 +86,34 @@ describe('pure helpers of the pages', () => {
   })
 
   it('lists measurement names with weight first', () => {
-    expect(availableKeys([{ date: 'd', values: { waist: 85 } }, { date: 'e', values: { weight_kg: 80, waist: 84 } }]))
-      .toEqual(['weight_kg', 'waist'])
+    expect(
+      availableKeys([
+        { date: 'd', values: { waist: 85 } },
+        { date: 'e', values: { weight_kg: 80, waist: 84 } },
+      ]),
+    ).toEqual(['weight_kg', 'waist'])
   })
 })
 
 const overview: Overview = {
-  workouts: 2, sets: 10, totalVolumeKg: 2345, averageWorkoutsPerWeek: 1.5, lastWorkout: '2026-11-09T18:00:00Z',
+  workouts: 2,
+  sets: 10,
+  totalVolumeKg: 2345,
+  averageWorkoutsPerWeek: 1.5,
+  lastWorkout: '2026-11-09T18:00:00Z',
   weeks: [{ weekStart: '2026-11-02', workouts: 1, sets: 4, volumeKg: 1400, durationMinutes: 55 }],
   routines: [{ routineId: 'r1', title: 'Lower', sessions: 2, averageGapDays: 7 }],
 }
 
 function mockApi(routes: Record<string, unknown>) {
-  vi.stubGlobal('fetch', vi.fn((path: string) => path in routes
-    ? Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(routes[path]) })
-    : Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) })))
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((path: string) =>
+      path in routes
+        ? Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(routes[path]) })
+        : Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) }),
+    ),
+  )
 }
 
 describe('App', () => {
@@ -89,7 +121,11 @@ describe('App', () => {
 
   it('shows the overview numbers and navigates to another section', async () => {
     mockApi({ '/api/overview': overview, '/api/workouts': [], '/api/exercises': [] })
-    render(<MemoryRouter initialEntries={['/panoramica']}><App /></MemoryRouter>)
+    render(
+      <MemoryRouter initialEntries={['/panoramica']}>
+        <App />
+      </MemoryRouter>,
+    )
 
     expect(await screen.findByText('Allenamenti', { selector: '.kpi-label' })).toBeInTheDocument()
     expect(screen.getByText('2.345 kg')).toBeInTheDocument()
@@ -100,15 +136,26 @@ describe('App', () => {
   })
 
   it('says so when the backend does not answer', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('Failed to fetch'))))
-    render(<MemoryRouter><App /></MemoryRouter>)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new Error('Failed to fetch'))),
+    )
+    render(
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>,
+    )
     await waitFor(() => expect(screen.getAllByRole('alert').length).toBeGreaterThan(0))
     expect(screen.getAllByRole('alert')[0]).toHaveTextContent('Il backend non risponde')
   })
 
   it('shows a clear message for an unknown workout', async () => {
     mockApi({})
-    render(<MemoryRouter initialEntries={['/allenamenti/nope']}><App /></MemoryRouter>)
+    render(
+      <MemoryRouter initialEntries={['/allenamenti/nope']}>
+        <App />
+      </MemoryRouter>,
+    )
     expect(await screen.findByRole('alert')).toHaveTextContent(/^Non trovato$/)
   })
 })

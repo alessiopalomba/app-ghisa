@@ -3,16 +3,41 @@ import { followedPhase, nextRoutine, phaseProgress } from './today'
 import type { Plan, PlanPhase, RoutinePlan, WorkoutSummary } from './types'
 
 const phase = (over: Partial<PlanPhase>): PlanPhase => ({
-  id: 'f', position: 0, kind: 'ACCUMULATION', name: 'Volume', weeks: 4, notes: null, startsOn: '2026-12-01', endsOn: '2026-12-28',
-  state: 'CURRENT', daysLeft: 4, routineIds: [], ...over,
+  id: 'f',
+  position: 0,
+  kind: 'ACCUMULATION',
+  name: 'Volume',
+  weeks: 4,
+  notes: null,
+  startsOn: '2026-12-01',
+  endsOn: '2026-12-28',
+  state: 'CURRENT',
+  daysLeft: 4,
+  routineIds: [],
+  ...over,
 })
 const routine = (id: string, title: string): RoutinePlan => ({ id, title, folderId: null, exercises: [] })
 const workout = (routineId: string | null, title: string | null, startTime: string): WorkoutSummary =>
-  ({ id: `w-${startTime}`, title, routineId, startTime, durationMinutes: 60, exercises: 5, sets: 20, volumeKg: 5000 }) as WorkoutSummary
+  ({
+    id: `w-${startTime}`,
+    title,
+    routineId,
+    startTime,
+    durationMinutes: 60,
+    exercises: 5,
+    sets: 20,
+    volumeKg: 5000,
+  }) as WorkoutSummary
 
 describe('followedPhase', () => {
   it('is the first phase that is not over', () => {
-    const plan = { phases: [phase({ id: 'a', state: 'ENDED' }), phase({ id: 'b', state: 'DUE' }), phase({ id: 'c', state: 'UPCOMING' })] } as Plan
+    const plan = {
+      phases: [
+        phase({ id: 'a', state: 'ENDED' }),
+        phase({ id: 'b', state: 'DUE' }),
+        phase({ id: 'c', state: 'UPCOMING' }),
+      ],
+    } as Plan
 
     expect(followedPhase(plan)?.id).toBe('b')
     expect(followedPhase({ phases: [phase({ state: 'ENDED' })] } as Plan)).toBeUndefined()
