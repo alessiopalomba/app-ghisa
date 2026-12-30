@@ -12,6 +12,7 @@ import { SetupCard } from '../components/Setup'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
+import { followChange } from '../lib/linked'
 import { dropDraft, hasDraft, useDraft } from '../lib/nutrition'
 import { useUnsaved } from '../lib/unsaved'
 import { useApi } from '../lib/useApi'
@@ -150,6 +151,7 @@ export function ProfileSection({
         setSent(body)
         close()
         setDone(true)
+        followChange({ kind: 'PROFILE', profile: current })
       })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Errore sconosciuto'))
       .finally(() => setSaving(false))

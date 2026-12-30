@@ -276,6 +276,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/linked-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["follow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/linked-changes/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["apply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -1375,6 +1407,33 @@ export interface components {
             templateId: string;
             workoutId: string;
         };
+        LinkedChangeDto: {
+            /** @enum {string} */
+            action: "APPLY" | "INFO" | "COACH";
+            from: string | null;
+            id: string;
+            page: string | null;
+            request: string | null;
+            title: string;
+            to: string | null;
+            why: string;
+        };
+        LinkedRequestDto: {
+            dayTimes: components["schemas"]["DayTimesDto"] | null;
+            goal: components["schemas"]["NutritionGoalDto"] | null;
+            injuryId: string | null;
+            injuryMuscles: string[] | null;
+            injuryStatus: ("ACTIVE" | "RECOVERING" | "RESOLVED") | null;
+            /** @enum {string} */
+            kind: "PROFILE" | "NUTRITION_GOAL" | "SCHEDULE" | "DAY_TIMES" | "INJURY" | "ROUTINE_DELETED";
+            profile: components["schemas"]["AthleteProfileDto"] | null;
+            routineId: string | null;
+            sessions: components["schemas"]["SessionDto"][] | null;
+        };
+        LinkedResultDto: {
+            followUp: components["schemas"]["LinkedRequestDto"] | null;
+            items: components["schemas"]["LinkedChangeDto"][];
+        };
         MacrosDto: {
             /** Format: double */
             carbs: number;
@@ -2412,6 +2471,56 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["LastSetsDto"][];
+                };
+            };
+        };
+    };
+    follow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LinkedResultDto"];
+                };
+            };
+        };
+    };
+    apply: {
+        parameters: {
+            query?: {
+                zone?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LinkedResultDto"];
                 };
             };
         };

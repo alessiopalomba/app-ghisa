@@ -135,6 +135,19 @@ function backend(first: Plan | null) {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('plan page', () => {
+  it('from the coach button, a new plan starts from the days and duration of this one, and asks nothing yet', async () => {
+    const calls = backend({ ...plan, daysPerWeek: 5, endsOn: '2027-06-01' })
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/piano', state: { request: 'Adegua il piano' } }]}>
+        <PlanPage />
+      </MemoryRouter>,
+    )
+    expect(await screen.findByDisplayValue('Adegua il piano')).toBeInTheDocument()
+    const pressed = screen.getAllByRole('button', { pressed: true }).map((b) => b.textContent)
+    expect(pressed.join(' ')).toMatch(/5.*6/)
+    expect(calls.every((c) => c.method === 'GET')).toBe(true)
+  })
+
   it('writes one week in the singular', async () => {
     backend(duePlan)
     render(

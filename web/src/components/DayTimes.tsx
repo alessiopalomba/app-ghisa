@@ -1,6 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { sendJson } from '../lib/api'
+import { followChange } from '../lib/linked'
 import { hasDraft, useDraft } from '../lib/nutrition'
 import type { DayTimes as Times } from '../lib/types'
 import { useUnsaved } from '../lib/unsaved'
@@ -85,6 +86,7 @@ function TimesForm({ saved, open }: { saved: Times; open: boolean }) {
         setSent(answer)
         close()
         setDone(true)
+        followChange({ kind: 'DAY_TIMES', dayTimes: current })
       })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Errore sconosciuto'))
       .finally(() => setSaving(false))

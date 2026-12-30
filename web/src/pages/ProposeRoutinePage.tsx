@@ -1,6 +1,6 @@
 import { Sparkles } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import type { ExerciseTemplate, RoutineEdit, RoutineProposal } from '../lib/types'
@@ -13,7 +13,9 @@ const DEFAULT_REQUEST = 'Proponi una scheda adatta a come sto andando, tenendo c
 /** Ask Claude for a routine, read the draft, edit it, review the changes and create it on Hevy. */
 export function ProposeRoutinePage() {
   const templates = useApi<ExerciseTemplate[]>('/api/exercise-templates')
-  const [request, setRequest] = useState(DEFAULT_REQUEST)
+  // Prefilled when coming from «Chiedi al coach di adeguare»; Claude is asked only on the button.
+  const given = (useLocation().state as { request?: string } | null)?.request
+  const [request, setRequest] = useState(given ?? DEFAULT_REQUEST)
   const [asking, setAsking] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [proposal, setProposal] = useState<{ id: number; data: RoutineProposal } | null>(null)

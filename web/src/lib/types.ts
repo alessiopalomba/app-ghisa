@@ -58,6 +58,10 @@ export type OwnRoutine = Schemas['OwnRoutineDto']
 export type RoutineProposal = Schemas['RoutineProposalDto']
 
 export type ProgramDay = Schemas['ProgramDayDto']
+/** What follows from a save (ADR 0035). */
+export type LinkedRequest = Schemas['LinkedRequestDto']
+export type LinkedChange = Schemas['LinkedChangeDto']
+export type LinkedResult = Schemas['LinkedResultDto']
 export type ProgramProposal = Schemas['ProgramProposalDto']
 
 export type PhaseKind = PhaseInput['kind']

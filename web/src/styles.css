@@ -2882,3 +2882,77 @@ fieldset.panel.week-edit {
 .setup-ok {
   color: var(--good);
 }
+
+/* "Cambia anche questo" (ADR 0035): a sheet from the bottom on the phone, a card in the middle elsewhere. */
+.linked-sheet {
+  box-sizing: border-box;
+  width: min(100%, 520px);
+  max-width: 100%;
+  max-height: 85dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: auto auto 0;
+  padding: 20px 16px calc(16px + env(safe-area-inset-bottom));
+  border: 0;
+  border-radius: 20px 20px 0 0;
+  background: var(--card);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.linked-sheet::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+.linked-sheet h2 {
+  margin: 0;
+  outline: none;
+}
+.linked-sheet ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.linked-item {
+  display: grid;
+  gap: 8px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+.linked-item h3,
+.linked-item p {
+  margin: 0;
+}
+.linked-values {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.linked-item .btn {
+  flex: 1 1 auto;
+}
+/* The long label wraps on narrow phones instead of pushing the sheet wider. */
+.linked-coach {
+  height: auto;
+  min-height: 44px;
+  padding-block: 8px;
+  white-space: normal;
+}
+.linked-close {
+  width: 100%;
+  margin-top: 16px;
+}
+@media (min-width: 700px) {
+  .linked-sheet {
+    margin: auto;
+    padding-bottom: 20px;
+    border-radius: 20px;
+  }
+}
+html:has(.linked-sheet),
+html:has(.linked-sheet) body {
+  overflow: hidden;
+}
+
+/* One line for the old value and one for the new: on a narrow phone a single line cannot be read. */
+.linked-values > span,
+.linked-values > strong {
+  display: block;
+}
