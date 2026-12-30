@@ -1,6 +1,72 @@
 {
   "components" : {
     "schemas" : {
+      "AgendaDto" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AgendaItemDto"
+            },
+            "type" : "array"
+          },
+          "today" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "items", "today" ],
+        "type" : "object"
+      },
+      "AgendaItemDto" : {
+        "properties" : {
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "movedTo" : {
+            "anyOf" : [ {
+              "format" : "date",
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "recover" : {
+            "anyOf" : [ {
+              "type" : "boolean"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "recoverOn" : {
+            "anyOf" : [ {
+              "format" : "date",
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "recovery" : {
+            "type" : "boolean"
+          },
+          "session" : {
+            "$ref" : "#/components/schemas/SessionDto"
+          },
+          "status" : {
+            "enum" : [ "PENDING", "DONE", "SKIPPED", "MOVED" ],
+            "type" : "string"
+          },
+          "title" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "date", "movedTo", "recover", "recoverOn", "recovery", "session", "status", "title" ],
+        "type" : "object"
+      },
       "AthleteProfileDto" : {
         "properties" : {
           "birthYear" : {
@@ -720,6 +786,47 @@
           }
         },
         "required" : [ "message" ],
+        "type" : "object"
+      },
+      "MorningDto" : {
+        "properties" : {
+          "exercises" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MorningExerciseDto"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "exercises" ],
+        "type" : "object"
+      },
+      "MorningExerciseDto" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "reps" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "seconds" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "sets" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "name", "reps", "seconds", "sets" ],
         "type" : "object"
       },
       "MuscleVolumeDto" : {
@@ -1851,6 +1958,55 @@
         "required" : [ "exercises", "expectedUpdatedAt", "title" ],
         "type" : "object"
       },
+      "RunDto" : {
+        "properties" : {
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "distanceMeters" : {
+            "anyOf" : [ {
+              "format" : "double",
+              "type" : "number"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "durationSeconds" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "effort" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "EASY", "INTERVALS", "TEMPO", "LONG", "OTHER" ],
+            "type" : "string"
+          },
+          "notes" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "date", "distanceMeters", "durationSeconds", "effort", "id", "kind", "notes" ],
+        "type" : "object"
+      },
       "SavedMealDto" : {
         "properties" : {
           "id" : {
@@ -1868,6 +2024,135 @@
           }
         },
         "required" : [ "id", "items", "name" ],
+        "type" : "object"
+      },
+      "ScheduleDto" : {
+        "properties" : {
+          "sessions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SessionDto"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "sessions" ],
+        "type" : "object"
+      },
+      "SessionChoiceDto" : {
+        "properties" : {
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "recover" : {
+            "anyOf" : [ {
+              "type" : "boolean"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "recoverOn" : {
+            "anyOf" : [ {
+              "format" : "date",
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "sessionId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "skipped" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "date", "recover", "recoverOn", "sessionId", "skipped" ],
+        "type" : "object"
+      },
+      "SessionDto" : {
+        "properties" : {
+          "distanceMeters" : {
+            "anyOf" : [ {
+              "format" : "double",
+              "type" : "number"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "durationSeconds" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "ROUTINE", "RUN", "MORNING", "REST" ],
+            "type" : "string"
+          },
+          "notes" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "routineId" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "runKind" : {
+            "anyOf" : [ {
+              "enum" : [ "EASY", "INTERVALS", "TEMPO", "LONG", "OTHER" ],
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "time" : {
+            "format" : "time-local",
+            "type" : "string"
+          },
+          "weekday" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "distanceMeters", "durationSeconds", "id", "kind", "notes", "routineId", "runKind", "time", "weekday" ],
+        "type" : "object"
+      },
+      "SessionVersionDto" : {
+        "properties" : {
+          "session" : {
+            "$ref" : "#/components/schemas/SessionDto"
+          },
+          "validFrom" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "validUntil" : {
+            "anyOf" : [ {
+              "format" : "date",
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "session", "validFrom", "validUntil" ],
         "type" : "object"
       },
       "SetDto" : {
@@ -2182,6 +2467,40 @@
           }
         },
         "required" : [ "amount", "sourceUrl", "text", "unit" ],
+        "type" : "object"
+      },
+      "WeekExportDto" : {
+        "properties" : {
+          "choices" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SessionChoiceDto"
+            },
+            "type" : "array"
+          },
+          "morning" : {
+            "$ref" : "#/components/schemas/MorningDto"
+          },
+          "morningDays" : {
+            "items" : {
+              "format" : "date",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "runs" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RunDto"
+            },
+            "type" : "array"
+          },
+          "sessions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SessionVersionDto"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "choices", "morning", "morningDays", "runs", "sessions" ],
         "type" : "object"
       },
       "WeekSummaryDto" : {
@@ -2867,7 +3186,7 @@
     },
     "/api/nutrition/export" : {
       "get" : {
-        "operationId" : "export_2",
+        "operationId" : "export_3",
         "responses" : {
           "200" : {
             "content" : {
@@ -3933,7 +4252,7 @@
     },
     "/api/supplements/export" : {
       "get" : {
-        "operationId" : "export_1",
+        "operationId" : "export_2",
         "responses" : {
           "200" : {
             "content" : {
@@ -4046,6 +4365,403 @@
           }
         },
         "tags" : [ "sync-controller" ]
+      }
+    },
+    "/api/week/agenda" : {
+      "get" : {
+        "operationId" : "agenda",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "zone",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AgendaDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "week-controller" ]
+      }
+    },
+    "/api/week/days/{date}/{id}" : {
+      "delete" : {
+        "operationId" : "forget",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "date",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "week-controller" ]
+      }
+    },
+    "/api/week/days/{date}/{id}/recovery" : {
+      "put" : {
+        "operationId" : "recover",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "date",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "zone",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "format" : "byte",
+                "type" : "string"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "week-controller" ]
+      }
+    },
+    "/api/week/days/{date}/{id}/skip" : {
+      "put" : {
+        "operationId" : "skip",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "date",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "zone",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "week-controller" ]
+      }
+    },
+    "/api/week/export" : {
+      "get" : {
+        "operationId" : "export_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WeekExportDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "week-controller" ]
+      }
+    },
+    "/api/week/morning" : {
+      "get" : {
+        "operationId" : "morning",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MorningDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "week-controller" ]
+      },
+      "put" : {
+        "operationId" : "saveMorning",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "format" : "byte",
+                "type" : "string"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MorningDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "week-controller" ]
+      }
+    },
+    "/api/week/morning/days" : {
+      "get" : {
+        "operationId" : "morningDays",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "format" : "date",
+                    "type" : "string"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "week-controller" ]
+      }
+    },
+    "/api/week/morning/days/{date}" : {
+      "delete" : {
+        "operationId" : "morningUndone",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "date",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "week-controller" ]
+      },
+      "put" : {
+        "operationId" : "morningDone",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "date",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "zone",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "week-controller" ]
+      }
+    },
+    "/api/week/runs" : {
+      "get" : {
+        "operationId" : "runs",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/RunDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "week-controller" ]
+      }
+    },
+    "/api/week/runs/{id}" : {
+      "delete" : {
+        "operationId" : "deleteRun",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "week-controller" ]
+      },
+      "put" : {
+        "operationId" : "saveRun",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "zone",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "format" : "byte",
+                "type" : "string"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RunDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "week-controller" ]
+      }
+    },
+    "/api/week/schedule" : {
+      "get" : {
+        "operationId" : "schedule",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ScheduleDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "week-controller" ]
+      },
+      "put" : {
+        "operationId" : "saveSchedule",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "zone",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "format" : "byte",
+                "type" : "string"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ScheduleDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "week-controller" ]
       }
     },
     "/api/workouts" : {

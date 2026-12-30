@@ -1,4 +1,4 @@
-import { CalendarArrowDown, Trash2 } from 'lucide-react'
+import { CalendarArrowDown, CalendarDays, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArchiveAction } from '../components/ArchiveAction'
@@ -12,6 +12,17 @@ import { formatDay, KIND_LABEL, phaseBrief, STATE_LABEL, weeksText } from '../li
 import type { Plan, PlanPhase } from '../lib/types'
 import { NOT_FOUND, useApi } from '../lib/useApi'
 import { NewPlan } from './NewPlan'
+
+function WeekLink() {
+  return (
+    <div className="panel-actions">
+      <Link className="btn btn-ghost" to="/piano/settimana">
+        <CalendarDays size={16} aria-hidden="true" />
+        Programma settimanale
+      </Link>
+    </div>
+  )
+}
 
 function PhaseCard({ plan, phase, onAdvanced }: { plan: Plan; phase: PlanPhase; onAdvanced: () => void }) {
   const admin = useIsAdmin()
@@ -84,6 +95,7 @@ export function PlanPage() {
             : 'I giorni in cui ti sei allenato'
         }
       />
+      <WeekLink />
       {none && !admin ? (
         <>
           <Empty action={{ to: '/schede', label: 'Apri le schede' }}>

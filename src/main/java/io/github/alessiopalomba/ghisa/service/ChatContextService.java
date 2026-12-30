@@ -59,6 +59,7 @@ public class ChatContextService {
                                         .collect(Collectors.joining()));
         text.append("\n== INFORTUNI\n").append(ContextSections.injuries(data.injuries()));
         text.append("\n== PIANO ANNUALE\n").append(PlanSection.plan(data.plan()));
+        text.append(WeekSection.of(data.week()));
         text.append("\n== SEGNALAZIONI DELL'APP (regole fisse)\n");
         for (SignalDto s : summaryService
                 .summary(data.workouts(), data.templates(), data.injuries(), data.today())

@@ -38,7 +38,13 @@ export function TabBar() {
     <>
       <nav className="tabbar" aria-label="Schede principali">
         {TABS.filter((tab) => admin || !ADMIN_SECTIONS.includes(tab.to)).map((tab) => (
-          <NavLink key={tab.to} to={tab.to} end={tab.to === '/'}>
+          <NavLink
+            key={tab.to}
+            to={tab.to}
+            end={tab.to === '/'}
+            // Its sub-pages light it up too (/mattino and /corsa belong to «Oggi»).
+            className={isInSection(tab, pathname) ? 'active' : ''}
+          >
             <tab.icon size={24} aria-hidden="true" />
             <span>{tab.label}</span>
           </NavLink>

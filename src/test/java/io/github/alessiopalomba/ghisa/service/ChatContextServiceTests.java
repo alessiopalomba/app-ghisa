@@ -6,22 +6,32 @@ import static io.github.alessiopalomba.ghisa.service.MetricsTestData.TEMPLATES;
 import static io.github.alessiopalomba.ghisa.service.MetricsTestData.WORKOUTS;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.alessiopalomba.ghisa.model.AgendaStatus;
 import io.github.alessiopalomba.ghisa.model.ClaudeTask;
 import io.github.alessiopalomba.ghisa.model.DoseUnit;
 import io.github.alessiopalomba.ghisa.model.EstimateSource;
 import io.github.alessiopalomba.ghisa.model.GoalType;
 import io.github.alessiopalomba.ghisa.model.InjuryKind;
 import io.github.alessiopalomba.ghisa.model.InjuryStatus;
+import io.github.alessiopalomba.ghisa.model.RunKind;
+import io.github.alessiopalomba.ghisa.model.SessionKind;
 import io.github.alessiopalomba.ghisa.model.WorkoutSource;
+import io.github.alessiopalomba.ghisa.model.dto.AgendaDto;
+import io.github.alessiopalomba.ghisa.model.dto.AgendaItemDto;
 import io.github.alessiopalomba.ghisa.model.dto.BodyMeasurementDto;
 import io.github.alessiopalomba.ghisa.model.dto.CoachDataDto;
 import io.github.alessiopalomba.ghisa.model.dto.InjuryDto;
 import io.github.alessiopalomba.ghisa.model.dto.MacrosDto;
+import io.github.alessiopalomba.ghisa.model.dto.MorningDto;
+import io.github.alessiopalomba.ghisa.model.dto.MorningExerciseDto;
 import io.github.alessiopalomba.ghisa.model.dto.NutritionGoalDto;
 import io.github.alessiopalomba.ghisa.model.dto.NutritionGoalViewDto;
 import io.github.alessiopalomba.ghisa.model.dto.NutritionSummaryDto;
 import io.github.alessiopalomba.ghisa.model.dto.NutritionTargetsDto;
+import io.github.alessiopalomba.ghisa.model.dto.RunDto;
+import io.github.alessiopalomba.ghisa.model.dto.SessionDto;
 import io.github.alessiopalomba.ghisa.model.dto.SupplementSummaryDto;
+import io.github.alessiopalomba.ghisa.model.dto.WeekDto;
 import io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailsDto;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -31,6 +41,9 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class ChatContextServiceTests {
+
+    private static final WeekDto NO_WEEK = new WeekDto(
+            List.of(), new MorningDto(List.of()), List.of(), new AgendaDto(LocalDate.of(2026, 1, 1), List.of()));
 
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 23);
 
@@ -74,7 +87,8 @@ class ChatContextServiceTests {
                 io.github.alessiopalomba.ghisa.model.dto.AthleteProfileDto.EMPTY,
                 List.of(),
                 null,
-                List.of());
+                List.of(),
+                NO_WEEK);
     }
 
     @Test
@@ -97,7 +111,8 @@ class ChatContextServiceTests {
                 base.profile(),
                 base.notes(),
                 new NutritionSummaryDto(goal, 2, new MacrosDto(2100.4, 130, 250, 60)),
-                base.supplements());
+                base.supplements(),
+                NO_WEEK);
 
         assertThat(service.context(used))
                 .contains(
@@ -126,7 +141,8 @@ class ChatContextServiceTests {
                 List.of(
                         new SupplementSummaryDto("Creatina inventata", 5.0, DoseUnit.G, 6, false),
                         new SupplementSummaryDto("Senza dose", null, null, 0, false),
-                        new SupplementSummaryDto("Caffe inventata", 500.0, DoseUnit.MG, 7, true)));
+                        new SupplementSummaryDto("Caffe inventata", 500.0, DoseUnit.MG, 7, true)),
+                NO_WEEK);
 
         assertThat(service.context(used))
                 .contains("== INTEGRATORI (presi negli ultimi 7 giorni, oggi escluso)\n"
@@ -189,7 +205,8 @@ class ChatContextServiceTests {
                 io.github.alessiopalomba.ghisa.model.dto.AthleteProfileDto.EMPTY,
                 List.of(),
                 null,
-                List.of()));
+                List.of(),
+                NO_WEEK));
 
         assertThat(text)
                 .contains(
@@ -228,7 +245,8 @@ class ChatContextServiceTests {
                 io.github.alessiopalomba.ghisa.model.dto.AthleteProfileDto.EMPTY,
                 List.of(),
                 null,
-                List.of()));
+                List.of(),
+                NO_WEEK));
 
         assertThat(text)
                 .contains(
@@ -281,7 +299,8 @@ class ChatContextServiceTests {
                 io.github.alessiopalomba.ghisa.model.dto.AthleteProfileDto.EMPTY,
                 List.of(),
                 null,
-                List.of()));
+                List.of(),
+                NO_WEEK));
         String workoutSection = text.substring(text.indexOf("== ULTIMI ALLENAMENTI"), text.indexOf("== ESERCIZI"));
         String exerciseSection = text.substring(text.indexOf("== ESERCIZI"));
 
@@ -352,7 +371,8 @@ class ChatContextServiceTests {
                 io.github.alessiopalomba.ghisa.model.dto.AthleteProfileDto.EMPTY,
                 List.of(),
                 null,
-                List.of()));
+                List.of(),
+                NO_WEEK));
 
         assertThat(text)
                 .contains(
@@ -373,7 +393,7 @@ class ChatContextServiceTests {
 
         String text = service.context(new CoachDataDto(
                 List.of(), List.of(), List.of(), List.of(), null, List.of(), List.of(), TODAY, profile, List.of(), null,
-                List.of()));
+                List.of(), NO_WEEK));
 
         assertThat(text)
                 .contains(
@@ -395,7 +415,8 @@ class ChatContextServiceTests {
                         io.github.alessiopalomba.ghisa.model.dto.AthleteProfileDto.EMPTY,
                         List.of(),
                         null,
-                        List.of())))
+                        List.of(),
+                        NO_WEEK)))
                 .contains("== PROFILO\nnon compilato\n");
     }
 
@@ -413,7 +434,8 @@ class ChatContextServiceTests {
                 io.github.alessiopalomba.ghisa.model.dto.AthleteProfileDto.EMPTY,
                 List.of(),
                 null,
-                List.of());
+                List.of(),
+                NO_WEEK);
         var year = io.github.alessiopalomba.ghisa.model.ClaudeTask.YEAR_PLAN;
         var injury = io.github.alessiopalomba.ghisa.model.ClaudeTask.INJURY_ADVICE;
 
@@ -442,9 +464,69 @@ class ChatContextServiceTests {
                 io.github.alessiopalomba.ghisa.model.dto.AthleteProfileDto.EMPTY,
                 List.of(note),
                 null,
-                List.of()));
+                List.of(),
+                NO_WEEK));
 
         assertThat(text).contains("== COSE DA RICORDARE\n- spalla delicata\n");
         assertThat(text.indexOf("== COSE DA RICORDARE")).isLessThan(text.indexOf("\n== INFORTUNI\n"));
+    }
+
+    @Test
+    void theWeeklyProgramTheMorningRoutineAndTheRunsReachClaude() {
+        SessionDto strength = new SessionDto(
+                new UUID(0, 1), 1, java.time.LocalTime.of(18, 0), SessionKind.ROUTINE, "r", null, null, null, null);
+        SessionDto run = new SessionDto(
+                new UUID(0, 2),
+                null,
+                java.time.LocalTime.of(7, 30),
+                SessionKind.RUN,
+                null,
+                RunKind.LONG,
+                3600,
+                null,
+                null);
+        WeekDto week = new WeekDto(
+                List.of(strength, run),
+                new MorningDto(List.of(new MorningExerciseDto("Gatto", 1, 10, null))),
+                List.of(new RunDto(new UUID(0, 3), TODAY, RunKind.EASY, 1800, 5000.0, 6, null)),
+                new AgendaDto(
+                        TODAY,
+                        List.of(
+                                new AgendaItemDto(
+                                        TODAY.minusDays(2),
+                                        strength,
+                                        "Spinta",
+                                        AgendaStatus.MOVED,
+                                        TODAY,
+                                        false,
+                                        null,
+                                        null),
+                                new AgendaItemDto(
+                                        TODAY, strength, "Spinta", AgendaStatus.PENDING, null, false, null, null))));
+        CoachDataDto data = data(List.of());
+
+        String text = service.context(new CoachDataDto(
+                data.workouts(),
+                data.templates(),
+                data.routines(),
+                data.loads(),
+                data.plan(),
+                data.measurements(),
+                data.injuries(),
+                data.today(),
+                data.profile(),
+                data.notes(),
+                data.nutrition(),
+                data.supplements(),
+                week));
+
+        assertThat(text)
+                .contains("== PROGRAMMA SETTIMANALE", "- lunedì 18:00 forza Spinta")
+                .contains("- ogni giorno 07:30 corsa lungo 60 min")
+                .contains("Saltate negli ultimi 14 giorni: 2026-12-21 forza Spinta (spostata al 2026-12-23)")
+                .contains("Forza nei prossimi giorni (dopo gli slittamenti): 2026-12-23 forza Spinta")
+                .contains("== ROUTINE DEL MATTINO", "Gatto 1x10")
+                .contains("2026-12-23 lento 5.00 km 30 min (6:00/km), sforzo 6/10");
+        assertThat(service.context(data)).doesNotContain("PROGRAMMA SETTIMANALE", "CORSE");
     }
 }

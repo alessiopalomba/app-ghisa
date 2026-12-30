@@ -9,6 +9,8 @@ import { type Pending, readOutbox, saveOutbox } from './workoutStore'
 
 export interface SendResult {
   sent: number
+  /** How many of those sent are finished workouts. */
+  workouts: number
   needsLogin: boolean
 }
 
@@ -28,7 +30,7 @@ export function sendWorkouts(): Promise<SendResult> {
 }
 
 async function run(): Promise<SendResult> {
-  const result: SendResult = { sent: 0, needsLogin: false }
+  const result: SendResult = { sent: 0, workouts: 0, needsLogin: false }
   if (!readOutbox().some((p) => !p.error)) return result
   try {
     // Asking who we are also renews the anti-forgery cookie the PUT needs.
@@ -43,7 +45,7 @@ async function run(): Promise<SendResult> {
     const next = () => readOutbox().find((p) => !p.error && p.owner === owner && !tried.has(p.id))
     for (let item = next(); item; item = next()) {
       tried.add(item.id)
-      const response = await fetch(`/api/workouts/${item.id}`, {
+      const response = await fetch(item.path ?? `/api/workouts/${item.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
         body: JSON.stringify(item.body),
@@ -51,6 +53,7 @@ async function run(): Promise<SendResult> {
       if (response.ok) {
         if (!saveOutbox(readOutbox().filter((p) => p.id !== item.id))) break
         result.sent += 1
+        if (!item.path) result.workouts += 1
       } else if (response.status in REFUSED) {
         if (!mark(item, await reason(response))) break
       } else if (response.status === 401) {

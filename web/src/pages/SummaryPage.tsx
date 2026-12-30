@@ -4,6 +4,7 @@ import { useIsAdmin } from '../components/AuthGate'
 import { PhaseDueBanner } from '../components/PhaseDueBanner'
 import { ResumeCard } from '../components/ResumeCard'
 import { TodayCard } from '../components/TodayCard'
+import { TodayPlan } from '../components/TodayPlan'
 import { Empty, Kpi, Loaded, PageTitle } from '../components/ui'
 import { WeekStrip } from '../components/WeekStrip'
 import { formatDateCompact, formatDaysAgo } from '../lib/format'
@@ -53,6 +54,7 @@ export function SummaryPage() {
       <PageTitle title="Oggi" subtitle="A che punto sei e cosa guardare" />
       {admin && <PhaseDueBanner />}
       <ResumeCard />
+      <TodayPlan />
       <TodayCard />
       <WeekStrip />
       <Loaded state={summary}>

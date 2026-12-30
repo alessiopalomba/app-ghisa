@@ -61,6 +61,7 @@ class DataSeparationTests {
     @BeforeEach
     void cleanTables() {
         jdbc.sql("DELETE FROM meal_entry").update();
+        jdbc.sql("DELETE FROM run").update();
         jdbc.sql("DELETE FROM supplement").update();
         jdbc.sql("DELETE FROM injury").update();
         jdbc.sql("DELETE FROM workout").update();
@@ -143,6 +144,27 @@ class DataSeparationTests {
         mvc.perform(get("/api/supplements/export").header("Host", "localhost").with(as(BOB, "USER")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.supplements.length()").value(0));
+    }
+
+    @Test
+    void eachPersonSeesOnlyTheirOwnRuns() throws Exception {
+        String path = "/api/week/runs/00000000-0000-0000-0000-000000000033";
+        mvc.perform(put(path)
+                        .header("Host", "localhost")
+                        .with(as(ALICE, "ADMIN"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"date\":\"2026-11-09\",\"kind\":\"EASY\",\"durationSeconds\":60,\"title\":\"x\"}"))
+                .andExpect(status().isOk());
+
+        mvc.perform(delete(path)
+                        .header("Host", "localhost")
+                        .with(as(BOB, "USER"))
+                        .with(csrf()))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/week/export").header("Host", "localhost").with(as(BOB, "USER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.runs.length()").value(0));
     }
 
     @Test
