@@ -1,6 +1,7 @@
 package io.github.alessiopalomba.ghisa.model.dto;
 
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Progress of one exercise.
@@ -8,4 +9,6 @@ import java.util.List;
  * @param plannedRestSeconds rest planned in the routines (not measured); {@code null} if no routine has it
  */
 public record ExerciseDetailDto(
-        ExerciseSummaryDto summary, List<ExercisePointDto> history, Integer plannedRestSeconds) {}
+        ExerciseSummaryDto summary,
+        List<ExercisePointDto> history,
+        @Nullable Integer plannedRestSeconds) {}

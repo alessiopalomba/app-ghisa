@@ -1,6 +1,7 @@
 package io.github.alessiopalomba.ghisa.model.dto;
 
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * One exercise of a routine in the editor. {@code title} is only for display (the exercise is the template);
@@ -8,9 +9,9 @@ import java.util.List;
  */
 public record RoutineEditExerciseDto(
         String templateId,
-        String title,
-        Integer supersetId,
-        Integer restSeconds,
+        @Nullable String title,
+        @Nullable Integer supersetId,
+        @Nullable Integer restSeconds,
         List<String> notes,
         List<RoutineEditSetDto> sets) {
 

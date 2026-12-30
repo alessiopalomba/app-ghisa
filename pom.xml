@@ -20,6 +20,7 @@
     <properties>
         <java.version>25</java.version>
         <!-- Code quality tools (ADR 0011). Versions checked on Maven Central on 2026-11-06. -->
+        <springdoc.version>3.2.0</springdoc.version>
         <spotless.version>3.12.0</spotless.version>
         <palantir-java-format.version>2.103.0</palantir-java-format.version>
         <jacoco.version>0.8.16</jacoco.version>
@@ -36,6 +37,12 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <!-- /v3/api-docs, no UI: the web types are generated from it (openapi.json). -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
+            <version>${springdoc.version}</version>
         </dependency>
         <!-- Login with Google, invited users only (ADR 0021). Versions from the Boot BOM. -->
         <dependency>

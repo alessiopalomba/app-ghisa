@@ -2,6 +2,7 @@ package io.github.alessiopalomba.ghisa.model.dto;
 
 import java.time.Instant;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /** The dashboard: totals, the weeks and how often each routine is done. Volume counts working sets only. */
 public record OverviewDto(
@@ -9,6 +10,6 @@ public record OverviewDto(
         int sets,
         double totalVolumeKg,
         double averageWorkoutsPerWeek,
-        Instant lastWorkout,
+        @Nullable Instant lastWorkout,
         List<WeekSummaryDto> weeks,
         List<RoutineGapDto> routines) {}

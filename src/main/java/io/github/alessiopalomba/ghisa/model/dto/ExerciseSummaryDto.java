@@ -2,6 +2,7 @@ package io.github.alessiopalomba.ghisa.model.dto;
 
 import java.time.LocalDate;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * An exercise across all workouts.
@@ -11,7 +12,7 @@ import java.util.List;
 public record ExerciseSummaryDto(
         String templateId,
         String title,
-        String primaryMuscleGroup,
+        @Nullable String primaryMuscleGroup,
         List<String> secondaryMuscleGroups,
         int sessions,
         double maxWeightKg,

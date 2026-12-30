@@ -1,5 +1,7 @@
 package io.github.alessiopalomba.ghisa.model.dto;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * One planned set of a routine, as the editor shows and sends it. A set has a weight and repetitions, or a
  * duration or distance; the rest stays {@code null}. {@code repRangeStart}/{@code repRangeEnd} are the target
@@ -7,10 +9,10 @@ package io.github.alessiopalomba.ghisa.model.dto;
  */
 public record RoutineEditSetDto(
         String type,
-        Double weightKg,
-        Integer reps,
-        Integer repRangeStart,
-        Integer repRangeEnd,
-        Integer distanceMeters,
-        Integer durationSeconds,
-        Double customMetric) {}
+        @Nullable Double weightKg,
+        @Nullable Integer reps,
+        @Nullable Integer repRangeStart,
+        @Nullable Integer repRangeEnd,
+        @Nullable Integer distanceMeters,
+        @Nullable Integer durationSeconds,
+        @Nullable Double customMetric) {}

@@ -1,0 +1,4174 @@
+{
+  "components" : {
+    "schemas" : {
+      "AthleteProfileDto" : {
+        "properties" : {
+          "birthYear" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "daysPerWeek" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "equipment" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "goal" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "healthNotes" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "heightCm" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "minutesPerSession" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "preferences" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "sex" : {
+            "anyOf" : [ {
+              "enum" : [ "MALE", "FEMALE", "OTHER" ],
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "trainingYears" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "birthYear", "daysPerWeek", "equipment", "goal", "healthNotes", "heightCm", "minutesPerSession", "preferences", "sex", "trainingYears" ],
+        "type" : "object"
+      },
+      "BodyMeasurementDto" : {
+        "properties" : {
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "values" : {
+            "additionalProperties" : {
+              "format" : "double",
+              "type" : "number"
+            },
+            "type" : "object"
+          }
+        },
+        "required" : [ "date", "values" ],
+        "type" : "object"
+      },
+      "ChatMessageDto" : {
+        "properties" : {
+          "content" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "content", "role" ],
+        "type" : "object"
+      },
+      "ChatReplyDto" : {
+        "properties" : {
+          "conversationId" : {
+            "anyOf" : [ {
+              "format" : "uuid",
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "costUsd" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "proposedNote" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "reply" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "conversationId", "costUsd", "proposedNote", "reply" ],
+        "type" : "object"
+      },
+      "ChatRequestDto" : {
+        "properties" : {
+          "conversationId" : {
+            "anyOf" : [ {
+              "format" : "uuid",
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "messages" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ChatMessageDto"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "conversationId", "messages" ],
+        "type" : "object"
+      },
+      "ClaimDto" : {
+        "properties" : {
+          "sourceUrl" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "sourceUrl", "text" ],
+        "type" : "object"
+      },
+      "CoachNoteDto" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "createdAt", "id", "text" ],
+        "type" : "object"
+      },
+      "ConversationDto" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "title", "updatedAt" ],
+        "type" : "object"
+      },
+      "ExerciseDetailDto" : {
+        "properties" : {
+          "history" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ExercisePointDto"
+            },
+            "type" : "array"
+          },
+          "plannedRestSeconds" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "summary" : {
+            "$ref" : "#/components/schemas/ExerciseSummaryDto"
+          }
+        },
+        "required" : [ "history", "plannedRestSeconds", "summary" ],
+        "type" : "object"
+      },
+      "ExercisePointDto" : {
+        "properties" : {
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "maxWeightKg" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "oneRepMaxKg" : {
+            "anyOf" : [ {
+              "format" : "double",
+              "type" : "number"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "sets" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "volumeKg" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "workoutId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "date", "maxWeightKg", "oneRepMaxKg", "sets", "volumeKg", "workoutId" ],
+        "type" : "object"
+      },
+      "ExerciseSummaryDto" : {
+        "properties" : {
+          "bestOneRepMaxKg" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "lastDone" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "maxWeightKg" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "primaryMuscleGroup" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "secondaryMuscleGroups" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "sessions" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "templateId" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "totalVolumeKg" : {
+            "format" : "double",
+            "type" : "number"
+          }
+        },
+        "required" : [ "bestOneRepMaxKg", "lastDone", "maxWeightKg", "primaryMuscleGroup", "secondaryMuscleGroups", "sessions", "templateId", "title", "totalVolumeKg" ],
+        "type" : "object"
+      },
+      "ExerciseTemplateDto" : {
+        "properties" : {
+          "custom" : {
+            "type" : "boolean"
+          },
+          "equipment" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "primaryMuscleGroup" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "secondaryMuscleGroups" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "custom", "equipment", "id", "primaryMuscleGroup", "secondaryMuscleGroups", "title", "type" ],
+        "type" : "object"
+      },
+      "FoodDto" : {
+        "properties" : {
+          "carbs" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "fat" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kcal" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "protein" : {
+            "format" : "double",
+            "type" : "number"
+          }
+        },
+        "required" : [ "carbs", "fat", "id", "kcal", "name", "protein" ],
+        "type" : "object"
+      },
+      "InjuryAdviceDto" : {
+        "properties" : {
+          "avoid" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "canResume" : {
+            "type" : "string"
+          },
+          "costUsd" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "disclaimer" : {
+            "type" : "string"
+          },
+          "estimatedDays" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "rationale" : {
+            "type" : "string"
+          },
+          "returnPlan" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "warnings" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "avoid", "canResume", "costUsd", "disclaimer", "estimatedDays", "rationale", "returnPlan", "warnings" ],
+        "type" : "object"
+      },
+      "InjuryDto" : {
+        "properties" : {
+          "bodyArea" : {
+            "type" : "string"
+          },
+          "currentCondition" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "daysLeft" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "description" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "estimateSetOn" : {
+            "anyOf" : [ {
+              "format" : "date",
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "estimateSource" : {
+            "anyOf" : [ {
+              "enum" : [ "DOCTOR", "CLAUDE" ],
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "estimatedRecoveryDays" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "expectedReturnOn" : {
+            "anyOf" : [ {
+              "format" : "date",
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "MUSCLE", "TENDON", "JOINT", "BONE", "OTHER" ],
+            "type" : "string"
+          },
+          "muscleGroups" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "resolvedOn" : {
+            "anyOf" : [ {
+              "format" : "date",
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "startedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "ACTIVE", "RECOVERING", "RESOLVED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "bodyArea", "currentCondition", "daysLeft", "description", "estimateSetOn", "estimateSource", "estimatedRecoveryDays", "expectedReturnOn", "id", "kind", "muscleGroups", "resolvedOn", "startedOn", "status" ],
+        "type" : "object"
+      },
+      "InjuryInputDto" : {
+        "properties" : {
+          "bodyArea" : {
+            "type" : "string"
+          },
+          "currentCondition" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "description" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "estimateSource" : {
+            "anyOf" : [ {
+              "enum" : [ "DOCTOR", "CLAUDE" ],
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "estimatedRecoveryDays" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "kind" : {
+            "enum" : [ "MUSCLE", "TENDON", "JOINT", "BONE", "OTHER" ],
+            "type" : "string"
+          },
+          "muscleGroups" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "startedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "ACTIVE", "RECOVERING", "RESOLVED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "bodyArea", "currentCondition", "description", "estimateSource", "estimatedRecoveryDays", "kind", "muscleGroups", "startedOn", "status" ],
+        "type" : "object"
+      },
+      "LastSetsDto" : {
+        "properties" : {
+          "sets" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SetDto"
+            },
+            "type" : "array"
+          },
+          "startTime" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "templateId" : {
+            "type" : "string"
+          },
+          "workoutId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "sets", "startTime", "templateId", "workoutId" ],
+        "type" : "object"
+      },
+      "MacrosDto" : {
+        "properties" : {
+          "carbs" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "fat" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "kcal" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "protein" : {
+            "format" : "double",
+            "type" : "number"
+          }
+        },
+        "required" : [ "carbs", "fat", "kcal", "protein" ],
+        "type" : "object"
+      },
+      "MeDto" : {
+        "properties" : {
+          "email" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "login" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "role" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "email", "login", "name", "role" ],
+        "type" : "object"
+      },
+      "MealEntryDto" : {
+        "properties" : {
+          "carbs" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "fat" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "grams" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kcal" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "meal" : {
+            "enum" : [ "BREAKFAST", "LUNCH", "DINNER", "SNACK" ],
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "protein" : {
+            "format" : "double",
+            "type" : "number"
+          }
+        },
+        "required" : [ "carbs", "date", "fat", "grams", "id", "kcal", "meal", "name", "protein" ],
+        "type" : "object"
+      },
+      "MealItemDto" : {
+        "properties" : {
+          "carbs" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "fat" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "grams" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "kcal" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "protein" : {
+            "format" : "double",
+            "type" : "number"
+          }
+        },
+        "required" : [ "carbs", "fat", "grams", "kcal", "name", "protein" ],
+        "type" : "object"
+      },
+      "MessageDto" : {
+        "properties" : {
+          "message" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "message" ],
+        "type" : "object"
+      },
+      "MuscleVolumeDto" : {
+        "properties" : {
+          "muscleGroup" : {
+            "type" : "string"
+          },
+          "sets" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "volumeKg" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "weekStart" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "muscleGroup", "sets", "volumeKg", "weekStart" ],
+        "type" : "object"
+      },
+      "NutritionDayDto" : {
+        "properties" : {
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "entries" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MealEntryDto"
+            },
+            "type" : "array"
+          },
+          "targets" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/NutritionTargetsDto"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "totals" : {
+            "$ref" : "#/components/schemas/MacrosDto"
+          }
+        },
+        "required" : [ "date", "entries", "targets", "totals" ],
+        "type" : "object"
+      },
+      "NutritionExportDto" : {
+        "properties" : {
+          "entries" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MealEntryDto"
+            },
+            "type" : "array"
+          },
+          "foods" : {
+            "items" : {
+              "$ref" : "#/components/schemas/FoodDto"
+            },
+            "type" : "array"
+          },
+          "goal" : {
+            "$ref" : "#/components/schemas/NutritionGoalDto"
+          },
+          "savedMeals" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SavedMealDto"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "entries", "foods", "goal", "savedMeals" ],
+        "type" : "object"
+      },
+      "NutritionGoalDto" : {
+        "properties" : {
+          "activityFactor" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "goal" : {
+            "enum" : [ "CUT", "MAINTAIN", "BULK" ],
+            "type" : "string"
+          },
+          "manualCarbs" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "manualFat" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "manualKcal" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "manualProtein" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "weightKg" : {
+            "anyOf" : [ {
+              "format" : "double",
+              "type" : "number"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "activityFactor", "goal", "manualCarbs", "manualFat", "manualKcal", "manualProtein", "weightKg" ],
+        "type" : "object"
+      },
+      "NutritionGoalViewDto" : {
+        "properties" : {
+          "goal" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/NutritionGoalDto"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "missing" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "notes" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "targets" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/NutritionTargetsDto"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "goal", "missing", "notes", "targets" ],
+        "type" : "object"
+      },
+      "NutritionTargetsDto" : {
+        "properties" : {
+          "carbs" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "fat" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "kcal" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "protein" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "carbs", "fat", "kcal", "protein" ],
+        "type" : "object"
+      },
+      "OverviewDto" : {
+        "properties" : {
+          "averageWorkoutsPerWeek" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "lastWorkout" : {
+            "anyOf" : [ {
+              "format" : "date-time",
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "routines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RoutineGapDto"
+            },
+            "type" : "array"
+          },
+          "sets" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalVolumeKg" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "weeks" : {
+            "items" : {
+              "$ref" : "#/components/schemas/WeekSummaryDto"
+            },
+            "type" : "array"
+          },
+          "workouts" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "averageWorkoutsPerWeek", "lastWorkout", "routines", "sets", "totalVolumeKg", "weeks", "workouts" ],
+        "type" : "object"
+      },
+      "OwnRoutineDto" : {
+        "properties" : {
+          "exercises" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OwnRoutineExerciseDto"
+            },
+            "type" : "array"
+          },
+          "expectedUpdatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "folder" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "sourceHevyId" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "exercises", "folder", "id", "sourceHevyId", "title", "updatedAt" ],
+        "type" : "object"
+      },
+      "OwnRoutineExerciseDto" : {
+        "properties" : {
+          "notes" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "restSeconds" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "sets" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OwnRoutineSetDto"
+            },
+            "type" : "array"
+          },
+          "templateId" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "notes", "restSeconds", "sets", "templateId", "title" ],
+        "type" : "object"
+      },
+      "OwnRoutineImportDto" : {
+        "properties" : {
+          "imported" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "skipped" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "imported", "skipped" ],
+        "type" : "object"
+      },
+      "OwnRoutineSetDto" : {
+        "properties" : {
+          "distanceMeters" : {
+            "anyOf" : [ {
+              "format" : "double",
+              "type" : "number"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "durationSeconds" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "reps" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "type" : {
+            "type" : "string"
+          },
+          "weightKg" : {
+            "anyOf" : [ {
+              "format" : "double",
+              "type" : "number"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "distanceMeters", "durationSeconds", "reps", "type", "weightKg" ],
+        "type" : "object"
+      },
+      "OwnWorkoutDto" : {
+        "properties" : {
+          "endTime" : {
+            "anyOf" : [ {
+              "format" : "date-time",
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "routineId" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "sets" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SetDto"
+            },
+            "type" : "array"
+          },
+          "startTime" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "title" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "endTime", "id", "routineId", "sets", "startTime", "title" ],
+        "type" : "object"
+      },
+      "PhaseInputDto" : {
+        "properties" : {
+          "kind" : {
+            "enum" : [ "ACCUMULATION", "INTENSIFICATION", "DELOAD", "RETURN", "OTHER" ],
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "notes" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "weeks" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "kind", "name", "notes", "weeks" ],
+        "type" : "object"
+      },
+      "PhaseRoutineRequestDto" : {
+        "properties" : {
+          "routineId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "routineId" ],
+        "type" : "object"
+      },
+      "PlanAdvanceDto" : {
+        "properties" : {
+          "advanced" : {
+            "type" : "boolean"
+          },
+          "archive" : {
+            "$ref" : "#/components/schemas/RoutineArchiveResultDto"
+          },
+          "plan" : {
+            "$ref" : "#/components/schemas/PlanDto"
+          }
+        },
+        "required" : [ "advanced", "archive", "plan" ],
+        "type" : "object"
+      },
+      "PlanDto" : {
+        "properties" : {
+          "daysPerWeek" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "endsOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "goal" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "phases" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PlanPhaseDto"
+            },
+            "type" : "array"
+          },
+          "startsOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "ACTIVE", "ENDED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "daysPerWeek", "endsOn", "goal", "id", "name", "phases", "startsOn", "status" ],
+        "type" : "object"
+      },
+      "PlanInputDto" : {
+        "properties" : {
+          "daysPerWeek" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "goal" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "phases" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PhaseInputDto"
+            },
+            "type" : "array"
+          },
+          "startsOn" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "daysPerWeek", "goal", "name", "phases", "startsOn" ],
+        "type" : "object"
+      },
+      "PlanPhaseDto" : {
+        "properties" : {
+          "daysLeft" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "endsOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "ACCUMULATION", "INTENSIFICATION", "DELOAD", "RETURN", "OTHER" ],
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "notes" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "position" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "routineIds" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "startsOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "state" : {
+            "enum" : [ "UPCOMING", "CURRENT", "DUE", "ENDED" ],
+            "type" : "string"
+          },
+          "weeks" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "daysLeft", "endsOn", "id", "kind", "name", "notes", "position", "routineIds", "startsOn", "state", "weeks" ],
+        "type" : "object"
+      },
+      "PlanProposalDto" : {
+        "properties" : {
+          "costUsd" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "phases" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PhaseInputDto"
+            },
+            "type" : "array"
+          },
+          "rationale" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "costUsd", "phases", "rationale", "title" ],
+        "type" : "object"
+      },
+      "PlanProposalRequestDto" : {
+        "properties" : {
+          "daysPerWeek" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "goal" : {
+            "type" : "string"
+          },
+          "months" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "request" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "daysPerWeek", "goal", "months", "request" ],
+        "type" : "object"
+      },
+      "ProgramDayDto" : {
+        "properties" : {
+          "exercises" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RoutineEditExerciseDto"
+            },
+            "type" : "array"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "unmatched" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "exercises", "name", "unmatched" ],
+        "type" : "object"
+      },
+      "ProgramProposalDto" : {
+        "properties" : {
+          "costUsd" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "days" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProgramDayDto"
+            },
+            "type" : "array"
+          },
+          "rationale" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "costUsd", "days", "rationale", "title" ],
+        "type" : "object"
+      },
+      "ProgramProposalRequestDto" : {
+        "properties" : {
+          "daysPerWeek" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "goal" : {
+            "type" : "string"
+          },
+          "request" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "daysPerWeek", "goal", "request" ],
+        "type" : "object"
+      },
+      "RoutineArchiveDto" : {
+        "properties" : {
+          "archivedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "exercises" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RoutineEditExerciseDto"
+            },
+            "type" : "array"
+          },
+          "folderTitle" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "hiddenInGhisa" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "movedOnHevy" : {
+            "type" : "boolean"
+          },
+          "routineId" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "archivedAt", "exercises", "folderTitle", "hiddenInGhisa", "id", "movedOnHevy", "routineId", "title" ],
+        "type" : "object"
+      },
+      "RoutineArchiveItemDto" : {
+        "properties" : {
+          "gone" : {
+            "type" : "boolean"
+          },
+          "message" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "movedOnHevy" : {
+            "type" : "boolean"
+          },
+          "routineId" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "gone", "message", "movedOnHevy", "routineId", "title" ],
+        "type" : "object"
+      },
+      "RoutineArchiveResultDto" : {
+        "properties" : {
+          "folderId" : {
+            "anyOf" : [ {
+              "format" : "int64",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "routines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RoutineArchiveItemDto"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "folderId", "routines" ],
+        "type" : "object"
+      },
+      "RoutineDetailsDto" : {
+        "properties" : {
+          "exercises" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RoutineExerciseDto"
+            },
+            "type" : "array"
+          },
+          "folderId" : {
+            "anyOf" : [ {
+              "format" : "int64",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "title" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "exercises", "folderId", "id", "title" ],
+        "type" : "object"
+      },
+      "RoutineEditDto" : {
+        "properties" : {
+          "exercises" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RoutineEditExerciseDto"
+            },
+            "type" : "array"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "title" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "exercises", "id", "title", "updatedAt" ],
+        "type" : "object"
+      },
+      "RoutineEditExerciseDto" : {
+        "properties" : {
+          "notes" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "restSeconds" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "sets" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RoutineEditSetDto"
+            },
+            "type" : "array"
+          },
+          "supersetId" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "templateId" : {
+            "type" : "string"
+          },
+          "title" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "notes", "restSeconds", "sets", "supersetId", "templateId", "title" ],
+        "type" : "object"
+      },
+      "RoutineEditSetDto" : {
+        "properties" : {
+          "customMetric" : {
+            "anyOf" : [ {
+              "format" : "double",
+              "type" : "number"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "distanceMeters" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "durationSeconds" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "repRangeEnd" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "repRangeStart" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "reps" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "type" : {
+            "type" : "string"
+          },
+          "weightKg" : {
+            "anyOf" : [ {
+              "format" : "double",
+              "type" : "number"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "customMetric", "distanceMeters", "durationSeconds", "repRangeEnd", "repRangeStart", "reps", "type", "weightKg" ],
+        "type" : "object"
+      },
+      "RoutineExerciseDto" : {
+        "properties" : {
+          "index" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "notes" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "plannedSets" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "restSeconds" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "templateId" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "title" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "index", "notes", "plannedSets", "restSeconds", "templateId", "title" ],
+        "type" : "object"
+      },
+      "RoutineFolderDto" : {
+        "properties" : {
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "index" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "title" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "id", "index", "title" ],
+        "type" : "object"
+      },
+      "RoutineGapDto" : {
+        "properties" : {
+          "averageGapDays" : {
+            "anyOf" : [ {
+              "format" : "double",
+              "type" : "number"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "routineId" : {
+            "type" : "string"
+          },
+          "sessions" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "averageGapDays", "routineId", "sessions", "title" ],
+        "type" : "object"
+      },
+      "RoutineProgramDto" : {
+        "properties" : {
+          "folderId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "folderTitle" : {
+            "type" : "string"
+          },
+          "results" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RoutineProgramItemDto"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "folderId", "folderTitle", "results" ],
+        "type" : "object"
+      },
+      "RoutineProgramItemDto" : {
+        "properties" : {
+          "error" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "routine" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/RoutineEditDto"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "error", "routine" ],
+        "type" : "object"
+      },
+      "RoutineProgramRequestDto" : {
+        "properties" : {
+          "folderId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "folderTitle" : {
+            "type" : "string"
+          },
+          "routines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RoutineUpdateRequestDto"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "folderId", "folderTitle", "routines" ],
+        "type" : "object"
+      },
+      "RoutineProposalDto" : {
+        "properties" : {
+          "costUsd" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "exercises" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RoutineEditExerciseDto"
+            },
+            "type" : "array"
+          },
+          "rationale" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "unmatched" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "costUsd", "exercises", "rationale", "title", "unmatched" ],
+        "type" : "object"
+      },
+      "RoutineProposalRequestDto" : {
+        "properties" : {
+          "request" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "request" ],
+        "type" : "object"
+      },
+      "RoutineUpdateRequestDto" : {
+        "properties" : {
+          "exercises" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RoutineEditExerciseDto"
+            },
+            "type" : "array"
+          },
+          "expectedUpdatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "exercises", "expectedUpdatedAt", "title" ],
+        "type" : "object"
+      },
+      "SavedMealDto" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MealItemDto"
+            },
+            "type" : "array"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "items", "name" ],
+        "type" : "object"
+      },
+      "SetDto" : {
+        "properties" : {
+          "completedAt" : {
+            "anyOf" : [ {
+              "format" : "date-time",
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "distanceMeters" : {
+            "anyOf" : [ {
+              "format" : "double",
+              "type" : "number"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "durationSeconds" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "exerciseIndex" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "exerciseTitle" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "reps" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "rpe" : {
+            "anyOf" : [ {
+              "format" : "double",
+              "type" : "number"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "setIndex" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "templateId" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "type" : {
+            "type" : "string"
+          },
+          "weightKg" : {
+            "anyOf" : [ {
+              "format" : "double",
+              "type" : "number"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "completedAt", "distanceMeters", "durationSeconds", "exerciseIndex", "exerciseTitle", "reps", "rpe", "setIndex", "templateId", "type", "weightKg" ],
+        "type" : "object"
+      },
+      "SignalDto" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "detail" : {
+            "type" : "string"
+          },
+          "level" : {
+            "enum" : [ "GOOD", "INFO", "WARN" ],
+            "type" : "string"
+          },
+          "templateId" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "detail", "level", "templateId", "title" ],
+        "type" : "object"
+      },
+      "SummaryDto" : {
+        "properties" : {
+          "daysSinceLastWorkout" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "lastWorkoutOn" : {
+            "anyOf" : [ {
+              "format" : "date",
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "signals" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SignalDto"
+            },
+            "type" : "array"
+          },
+          "today" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "daysSinceLastWorkout", "lastWorkoutOn", "signals", "today" ],
+        "type" : "object"
+      },
+      "SupplementDayDto" : {
+        "properties" : {
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "supplements" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplementDayItemDto"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "date", "supplements" ],
+        "type" : "object"
+      },
+      "SupplementDayItemDto" : {
+        "properties" : {
+          "supplement" : {
+            "$ref" : "#/components/schemas/SupplementDto"
+          },
+          "taken" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "supplement", "taken" ],
+        "type" : "object"
+      },
+      "SupplementDto" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "catalogKey" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "doseAmount" : {
+            "anyOf" : [ {
+              "format" : "double",
+              "type" : "number"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "doseUnit" : {
+            "anyOf" : [ {
+              "enum" : [ "G", "MG", "MCG", "IU", "UNIT" ],
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "notes" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "timing" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "warning" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "active", "catalogKey", "doseAmount", "doseUnit", "id", "name", "notes", "timing", "warning" ],
+        "type" : "object"
+      },
+      "SupplementExportDto" : {
+        "properties" : {
+          "intakes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplementIntakeDto"
+            },
+            "type" : "array"
+          },
+          "supplements" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplementDto"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "intakes", "supplements" ],
+        "type" : "object"
+      },
+      "SupplementInfoDto" : {
+        "properties" : {
+          "cautions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ClaimDto"
+            },
+            "type" : "array"
+          },
+          "evidence" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ClaimDto"
+            },
+            "type" : "array"
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "maxDaily" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/SupplementLimitDto"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "measures" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "usualDose" : {
+            "$ref" : "#/components/schemas/ClaimDto"
+          }
+        },
+        "required" : [ "cautions", "evidence", "key", "maxDaily", "measures", "name", "usualDose" ],
+        "type" : "object"
+      },
+      "SupplementIntakeDto" : {
+        "properties" : {
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "supplementId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "date", "supplementId" ],
+        "type" : "object"
+      },
+      "SupplementLimitDto" : {
+        "properties" : {
+          "amount" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "sourceUrl" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "enum" : [ "G", "MG", "MCG", "IU", "UNIT" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "sourceUrl", "text", "unit" ],
+        "type" : "object"
+      },
+      "WeekSummaryDto" : {
+        "properties" : {
+          "durationMinutes" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "sets" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "volumeKg" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "weekStart" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "workouts" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "durationMinutes", "sets", "volumeKg", "weekStart", "workouts" ],
+        "type" : "object"
+      },
+      "WorkoutDetailDto" : {
+        "properties" : {
+          "sets" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SetDto"
+            },
+            "type" : "array"
+          },
+          "summary" : {
+            "$ref" : "#/components/schemas/WorkoutSummaryDto"
+          }
+        },
+        "required" : [ "sets", "summary" ],
+        "type" : "object"
+      },
+      "WorkoutSummaryDto" : {
+        "properties" : {
+          "durationMinutes" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "endTime" : {
+            "anyOf" : [ {
+              "format" : "date-time",
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "exercises" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "routineId" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "sets" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "source" : {
+            "enum" : [ "GHISA", "HEVY" ],
+            "type" : "string"
+          },
+          "startTime" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "title" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "volumeKg" : {
+            "format" : "double",
+            "type" : "number"
+          }
+        },
+        "required" : [ "durationMinutes", "endTime", "exercises", "id", "routineId", "sets", "source", "startTime", "title", "volumeKg" ],
+        "type" : "object"
+      }
+    }
+  },
+  "info" : {
+    "title" : "OpenAPI definition",
+    "version" : "v0"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/api/account" : {
+      "delete" : {
+        "operationId" : "delete_8",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "account-controller" ]
+      }
+    },
+    "/api/chat" : {
+      "post" : {
+        "operationId" : "chat",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChatRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChatReplyDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "coach-controller" ]
+      }
+    },
+    "/api/coach-notes" : {
+      "get" : {
+        "operationId" : "list_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CoachNoteDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "coach-note-controller" ]
+      },
+      "post" : {
+        "operationId" : "add",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CoachNoteDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CoachNoteDto"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "coach-note-controller" ]
+      }
+    },
+    "/api/coach-notes/{id}" : {
+      "delete" : {
+        "operationId" : "delete_7",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "coach-note-controller" ]
+      }
+    },
+    "/api/conversations" : {
+      "delete" : {
+        "operationId" : "deleteAll",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "conversation-controller" ]
+      },
+      "get" : {
+        "operationId" : "list_4",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ConversationDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "conversation-controller" ]
+      }
+    },
+    "/api/conversations/{id}" : {
+      "delete" : {
+        "operationId" : "delete_5",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "conversation-controller" ]
+      },
+      "get" : {
+        "operationId" : "messages",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ChatMessageDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "conversation-controller" ]
+      }
+    },
+    "/api/exercise-templates" : {
+      "get" : {
+        "operationId" : "templates",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ExerciseTemplateDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "routine-controller" ]
+      }
+    },
+    "/api/exercises" : {
+      "get" : {
+        "operationId" : "exercises",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ExerciseSummaryDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "metrics-controller" ]
+      }
+    },
+    "/api/exercises/{templateId}" : {
+      "get" : {
+        "operationId" : "exercise",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "templateId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExerciseDetailDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "metrics-controller" ]
+      }
+    },
+    "/api/injuries" : {
+      "get" : {
+        "operationId" : "list",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/InjuryDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "injury-controller" ]
+      },
+      "post" : {
+        "operationId" : "create_2",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InjuryInputDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InjuryDto"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "injury-controller" ]
+      }
+    },
+    "/api/injuries/{id}" : {
+      "delete" : {
+        "operationId" : "delete_4",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "injury-controller" ]
+      },
+      "put" : {
+        "operationId" : "update_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InjuryInputDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InjuryDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "injury-controller" ]
+      }
+    },
+    "/api/injuries/{id}/advice" : {
+      "post" : {
+        "operationId" : "advice",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InjuryAdviceDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "coach-controller" ]
+      }
+    },
+    "/api/last-sets" : {
+      "get" : {
+        "operationId" : "lastSets",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/LastSetsDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "workout-controller" ]
+      }
+    },
+    "/api/me" : {
+      "get" : {
+        "operationId" : "me",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "me-controller" ]
+      }
+    },
+    "/api/measurements" : {
+      "get" : {
+        "operationId" : "measurements",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/BodyMeasurementDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "metrics-controller" ]
+      }
+    },
+    "/api/muscles" : {
+      "get" : {
+        "operationId" : "muscles",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/MuscleVolumeDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "metrics-controller" ]
+      }
+    },
+    "/api/nutrition/days/{date}" : {
+      "get" : {
+        "operationId" : "day_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "date",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NutritionDayDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "nutrition-controller" ]
+      }
+    },
+    "/api/nutrition/days/{date}/copy-from/{other}" : {
+      "post" : {
+        "operationId" : "copy",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "date",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "other",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NutritionDayDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "nutrition-controller" ]
+      }
+    },
+    "/api/nutrition/entries/{id}" : {
+      "delete" : {
+        "operationId" : "deleteEntry",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "nutrition-controller" ]
+      },
+      "put" : {
+        "operationId" : "saveEntry",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "format" : "byte",
+                "type" : "string"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MealEntryDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "nutrition-controller" ]
+      }
+    },
+    "/api/nutrition/export" : {
+      "get" : {
+        "operationId" : "export_2",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NutritionExportDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "nutrition-controller" ]
+      }
+    },
+    "/api/nutrition/foods" : {
+      "get" : {
+        "operationId" : "foods",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/FoodDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "food-controller" ]
+      }
+    },
+    "/api/nutrition/foods/{id}" : {
+      "delete" : {
+        "operationId" : "deleteFood",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "food-controller" ]
+      },
+      "put" : {
+        "operationId" : "saveFood",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "format" : "byte",
+                "type" : "string"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FoodDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "food-controller" ]
+      }
+    },
+    "/api/nutrition/goal" : {
+      "get" : {
+        "operationId" : "goal",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NutritionGoalViewDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "nutrition-controller" ]
+      },
+      "put" : {
+        "operationId" : "saveGoal",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "format" : "byte",
+                "type" : "string"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NutritionGoalViewDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "nutrition-controller" ]
+      }
+    },
+    "/api/nutrition/saved-meals" : {
+      "get" : {
+        "operationId" : "meals",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/SavedMealDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "food-controller" ]
+      }
+    },
+    "/api/nutrition/saved-meals/{id}" : {
+      "delete" : {
+        "operationId" : "deleteMeal",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "food-controller" ]
+      },
+      "put" : {
+        "operationId" : "saveMeal",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "format" : "byte",
+                "type" : "string"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SavedMealDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "food-controller" ]
+      }
+    },
+    "/api/nutrition/saved-meals/{id}/log" : {
+      "post" : {
+        "operationId" : "log",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "format" : "byte",
+                "type" : "string"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NutritionDayDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "food-controller" ]
+      }
+    },
+    "/api/overview" : {
+      "get" : {
+        "operationId" : "overview",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OverviewDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "metrics-controller" ]
+      }
+    },
+    "/api/own-routines" : {
+      "get" : {
+        "operationId" : "list_3",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/OwnRoutineDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "own-routine-controller" ]
+      }
+    },
+    "/api/own-routines/import" : {
+      "post" : {
+        "operationId" : "importFromHevy",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OwnRoutineImportDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "own-routine-controller" ]
+      }
+    },
+    "/api/own-routines/{id}" : {
+      "delete" : {
+        "operationId" : "delete_3",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "own-routine-controller" ]
+      },
+      "put" : {
+        "operationId" : "save_3",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "format" : "byte",
+                "type" : "string"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OwnRoutineDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "own-routine-controller" ]
+      }
+    },
+    "/api/plan-proposals" : {
+      "post" : {
+        "operationId" : "proposePlan",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanProposalRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanProposalDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "coach-controller" ]
+      }
+    },
+    "/api/plans" : {
+      "post" : {
+        "operationId" : "create_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanInputDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanDto"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "plan-controller" ]
+      }
+    },
+    "/api/plans/active" : {
+      "get" : {
+        "operationId" : "active",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "plan-controller" ]
+      }
+    },
+    "/api/plans/{planId}" : {
+      "delete" : {
+        "operationId" : "delete_6",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "planId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "plan-controller" ]
+      }
+    },
+    "/api/plans/{planId}/advance" : {
+      "post" : {
+        "operationId" : "advance",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "planId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanAdvanceDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "routine-archive-controller" ]
+      }
+    },
+    "/api/plans/{planId}/phases/{phaseId}/archive" : {
+      "post" : {
+        "operationId" : "archivePhase",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "planId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "phaseId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RoutineArchiveResultDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "routine-archive-controller" ]
+      }
+    },
+    "/api/plans/{planId}/phases/{phaseId}/routines" : {
+      "post" : {
+        "operationId" : "addRoutine",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "planId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "phaseId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PhaseRoutineRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "plan-controller" ]
+      }
+    },
+    "/api/profile" : {
+      "delete" : {
+        "operationId" : "delete_2",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "profile-controller" ]
+      },
+      "get" : {
+        "operationId" : "get_2",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AthleteProfileDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "profile-controller" ]
+      },
+      "put" : {
+        "operationId" : "save_2",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AthleteProfileDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AthleteProfileDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "profile-controller" ]
+      }
+    },
+    "/api/program-proposals" : {
+      "post" : {
+        "operationId" : "proposeProgram",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProgramProposalRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProgramProposalDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "coach-controller" ]
+      }
+    },
+    "/api/routine-archive" : {
+      "get" : {
+        "operationId" : "list_2",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/RoutineArchiveDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "routine-archive-controller" ]
+      }
+    },
+    "/api/routine-archive/{id}" : {
+      "delete" : {
+        "operationId" : "deleteCopy",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "routine-archive-controller" ]
+      }
+    },
+    "/api/routine-folders" : {
+      "get" : {
+        "operationId" : "folders",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/RoutineFolderDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "routine-controller" ]
+      }
+    },
+    "/api/routine-folders/{folderId}/archive" : {
+      "post" : {
+        "operationId" : "archiveFolder",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "folderId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RoutineArchiveResultDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "routine-archive-controller" ]
+      }
+    },
+    "/api/routine-programs" : {
+      "post" : {
+        "operationId" : "createProgram",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RoutineProgramRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RoutineProgramDto"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "routine-controller" ]
+      }
+    },
+    "/api/routine-proposals" : {
+      "post" : {
+        "operationId" : "propose",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RoutineProposalRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RoutineProposalDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "coach-controller" ]
+      }
+    },
+    "/api/routines" : {
+      "get" : {
+        "operationId" : "routinePlans",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/RoutineDetailsDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "metrics-controller" ]
+      },
+      "post" : {
+        "operationId" : "create",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RoutineUpdateRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RoutineEditDto"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "routine-controller" ]
+      }
+    },
+    "/api/routines/{id}" : {
+      "get" : {
+        "operationId" : "get_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RoutineEditDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "routine-controller" ]
+      },
+      "put" : {
+        "operationId" : "update",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RoutineUpdateRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RoutineEditDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "routine-controller" ]
+      }
+    },
+    "/api/routines/{routineId}/hide" : {
+      "post" : {
+        "operationId" : "hide",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "routineId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "routine-archive-controller" ]
+      }
+    },
+    "/api/summary" : {
+      "get" : {
+        "operationId" : "summary",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SummaryDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "summary-controller" ]
+      }
+    },
+    "/api/supplements" : {
+      "get" : {
+        "operationId" : "all",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/SupplementDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "supplement-controller" ]
+      }
+    },
+    "/api/supplements/catalog" : {
+      "get" : {
+        "operationId" : "catalog",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/SupplementInfoDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "supplement-controller" ]
+      }
+    },
+    "/api/supplements/days/{date}" : {
+      "get" : {
+        "operationId" : "day",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "date",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplementDayDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "supplement-controller" ]
+      }
+    },
+    "/api/supplements/days/{date}/{id}" : {
+      "delete" : {
+        "operationId" : "untake",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "date",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "supplement-controller" ]
+      },
+      "put" : {
+        "operationId" : "take",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "date",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplementDayDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "supplement-controller" ]
+      }
+    },
+    "/api/supplements/export" : {
+      "get" : {
+        "operationId" : "export_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplementExportDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "supplement-controller" ]
+      }
+    },
+    "/api/supplements/{id}" : {
+      "delete" : {
+        "operationId" : "delete_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "supplement-controller" ]
+      },
+      "get" : {
+        "operationId" : "get",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplementDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "supplement-controller" ]
+      },
+      "put" : {
+        "operationId" : "save_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "format" : "byte",
+                "type" : "string"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SupplementDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "supplement-controller" ]
+      }
+    },
+    "/api/sync" : {
+      "post" : {
+        "operationId" : "run",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MessageDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sync-controller" ]
+      }
+    },
+    "/api/workouts" : {
+      "get" : {
+        "operationId" : "workouts",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/WorkoutSummaryDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "metrics-controller" ]
+      }
+    },
+    "/api/workouts/export" : {
+      "get" : {
+        "operationId" : "export",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/OwnWorkoutDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "workout-controller" ]
+      }
+    },
+    "/api/workouts/{id}" : {
+      "delete" : {
+        "operationId" : "delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "workout-controller" ]
+      },
+      "get" : {
+        "operationId" : "workout",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkoutDetailDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "metrics-controller" ]
+      },
+      "put" : {
+        "operationId" : "save",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "format" : "byte",
+                "type" : "string"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkoutDetailDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "workout-controller" ]
+      }
+    }
+  }
+}

@@ -2,6 +2,7 @@ package io.github.alessiopalomba.ghisa.model.dto;
 
 import io.github.alessiopalomba.ghisa.model.DoseUnit;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A supplement of the user; the dose is the daily total. In a PUT body {@code id} and {@code warning} are ignored and a
@@ -10,10 +11,10 @@ import java.util.UUID;
 public record SupplementDto(
         UUID id,
         String name,
-        String catalogKey,
-        Double doseAmount,
-        DoseUnit doseUnit,
-        String timing,
-        String notes,
+        @Nullable String catalogKey,
+        @Nullable Double doseAmount,
+        @Nullable DoseUnit doseUnit,
+        @Nullable String timing,
+        @Nullable String notes,
         Boolean active,
-        String warning) {}
+        @Nullable String warning) {}

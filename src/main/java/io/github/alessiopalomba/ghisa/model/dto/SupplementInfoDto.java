@@ -1,6 +1,7 @@
 package io.github.alessiopalomba.ghisa.model.dto;
 
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * An entry of the catalog. {@code measures} says what the dose amount counts; {@code maxDaily} is null when no upper
@@ -11,6 +12,6 @@ public record SupplementInfoDto(
         String name,
         String measures,
         ClaimDto usualDose,
-        SupplementLimitDto maxDaily,
+        @Nullable SupplementLimitDto maxDaily,
         List<ClaimDto> evidence,
         List<ClaimDto> cautions) {}
