@@ -167,10 +167,10 @@ it('invites someone with no routine once, with the button that makes it', async 
 it('keeps «Chiedi» in the header, but not on the workout screen', async () => {
   backend({})
   const first = at('/schede')
-  expect(await screen.findByRole('link', { name: 'Chiedi' })).toHaveAttribute('href', '/chiedi')
+  expect(await screen.findByRole('link', { name: 'Chiedi al coach' })).toHaveAttribute('href', '/chiedi')
   first.unmount()
   at('/allenati/own-1')
-  expect(screen.queryByRole('link', { name: 'Chiedi' })).toBeNull()
+  expect(screen.queryByRole('link', { name: 'Chiedi al coach' })).toBeNull()
 })
 
 it('offers no dead end in Piano to someone who cannot make a plan', async () => {

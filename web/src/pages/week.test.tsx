@@ -66,7 +66,47 @@ const show = (page: React.ReactNode, at = '/') => render(<MemoryRouter initialEn
 
 afterEach(() => vi.unstubAllGlobals())
 
+describe('the week page', () => {
+  const planned = { sessions: [session({ weekday: 2 })] }
+
+  it('says it holds every week, and opens the row tapped', async () => {
+    backend({
+      '/api/week/schedule': planned,
+      '/api/own-routines': [],
+      '/api/routines': [{ id: 'r-1', title: 'Spinta' }],
+    })
+    const user = userEvent.setup()
+    show(<WeekPage />)
+
+    await user.click(await screen.findByRole('button', { name: /18:00 Spinta/ }))
+    expect(screen.getByText('Vale per tutte le settimane.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Martedì 18:00 · Spinta/ })).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('lists what moved or is made up this week', async () => {
+    backend({
+      '/api/week/schedule': planned,
+      '/api/week/agenda': {
+        today,
+        items: [item({ title: 'Gambe', status: 'MOVED', movedTo: addDays(today, 1) }), item({ recovery: true })],
+      },
+    })
+    show(<WeekPage />)
+
+    expect(await screen.findByText('«Gambe» spostata a domani.')).toBeInTheDocument()
+    expect(screen.getByText('Oggi recuperi «Spinta».')).toBeInTheDocument()
+  })
+})
+
 describe('today plan', () => {
+  it('says the day is over, with the undo as a small link', async () => {
+    backend({ '/api/week/agenda': { today, items: [item({ session: morning, title: null, status: 'DONE' })] } })
+    show(<TodayPlan />)
+
+    expect(await screen.findByText('Per oggi hai finito.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: "Non l'ho fatta" })).toHaveClass('link')
+  })
+
   it('lists the day in order of time, says what slid and starts it', async () => {
     const tomorrow = addDays(today, 1)
     backend({
@@ -158,6 +198,7 @@ describe('today plan', () => {
     const start = await screen.findByRole('link', { name: 'Inizia Gambe' })
     expect(start).toHaveClass('btn')
     expect(start).not.toHaveClass('btn-ghost')
+    expect(screen.getByRole('link', { name: 'Scegli una scheda' })).toHaveAttribute('href', '/schede')
   })
 })
 

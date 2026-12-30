@@ -72,6 +72,19 @@ const show = () =>
   )
 
 describe('today suggestion', () => {
+  it('invites the administrator too to make the first routine', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response('[]'))),
+    )
+    render(
+      <MemoryRouter>
+        <Suggestion primary />
+      </MemoryRouter>,
+    )
+    expect(await screen.findByRole('link', { name: 'Crea la prima scheda' })).toBeInTheDocument()
+  })
+
   it('says the phase in one line and offers its routine done longest ago', async () => {
     backend(plan([phase({})]))
     show()

@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { dayKey, parseDay, WEEKDAY_SHORT, weekDays, workoutsByDay } from '../lib/calendar'
 import { formatDay } from '../lib/plan'
@@ -27,7 +28,7 @@ export function WeekStrip() {
       title="Questa settimana"
       actions={
         <Link className="link" to="/allenamenti">
-          Calendario
+          Storico
         </Link>
       }
     >
@@ -47,6 +48,7 @@ export function WeekStrip() {
               <span className="week-num" aria-hidden="true">
                 {Number(key.slice(8))}
               </span>
+              {n > 0 && <Check size={12} aria-hidden="true" />}
             </li>
           )
         })}

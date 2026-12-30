@@ -916,7 +916,7 @@ svg {
 @media (max-width: 720px) {
   :root {
     --tabbar: 52px;
-    --bar: 48px;
+    --bar: 56px;
   }
   .nav {
     height: calc(var(--bar) + env(safe-area-inset-top));
@@ -2628,4 +2628,93 @@ fieldset.week-edit {
   .week-strip {
     gap: 2px;
   }
+}
+
+/* One row of views also at 320 px. */
+.views {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+.views .chip {
+  flex: 1 1 auto;
+  justify-content: center;
+  padding-inline: 6px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+@media (min-width: 721px) {
+  .views .chip {
+    flex: none;
+    padding-inline: 16px;
+  }
+}
+.back-link.stuck {
+  position: sticky;
+  top: calc(var(--bar, 56px) + env(safe-area-inset-top) + 4px);
+  z-index: 9;
+  padding: 0 14px 0 8px;
+  border-radius: 9999px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+/* Text links that are tapped with a thumb. */
+.main .table .link,
+.main .plain-list .link,
+.main .signal .link,
+.main .panel-head .link,
+.main a[href="/privacy"] {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+a[href="/privacy"] {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.link-button {
+  justify-self: start;
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.today-session .link-button {
+  color: var(--hue-ink);
+}
+.week-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.week-read {
+  grid-template-columns: 1fr;
+}
+.meal-form {
+  scroll-margin-top: calc(var(--bar, 56px) + env(safe-area-inset-top) + 8px);
+}
+.to-meal {
+  margin-bottom: 12px;
+}
+.account-email {
+  overflow-wrap: anywhere;
+}
+/* A linked row keeps its own line on the phone, tall enough for a thumb. */
+.main .rows li > a.link:first-child {
+  min-height: 44px;
 }

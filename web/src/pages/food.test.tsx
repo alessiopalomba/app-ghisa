@@ -6,6 +6,7 @@ import { App } from '../App'
 import { parseNumber, per100, portionOf, shiftDate } from '../lib/nutrition'
 import { clearApiCache } from '../lib/useApi'
 import { todayIso } from './InjuryForm'
+import { NutritionGoalPage } from './NutritionGoalPage'
 
 interface Call {
   method: string
@@ -338,4 +339,19 @@ describe('Obiettivo', () => {
       manualCarbs: null,
     })
   })
+})
+
+it('asks which wins when the goal changed after a draft was left', async () => {
+  localStorage.setItem('ghisa.draft.goal', JSON.stringify({ form: { goal: 'CUT', weightKg: '80' }, base: 'altro' }))
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.resolve(new Response(JSON.stringify({ goal: null, targets: null, missing: [], notes: [] })))),
+  )
+  render(
+    <MemoryRouter>
+      <NutritionGoalPage />
+    </MemoryRouter>,
+  )
+  expect(await screen.findByText(/I dati salvati sono cambiati/)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: "Salva l'obiettivo" })).toBeDisabled()
 })

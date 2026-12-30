@@ -62,7 +62,7 @@ export function App() {
         {admin && !pathname.startsWith('/allenati/') && (
           <NavLink to="/chiedi" className="btn btn-ghost ask">
             <Sparkles size={16} aria-hidden="true" />
-            Chiedi
+            Chiedi al coach
           </NavLink>
         )}
       </nav>

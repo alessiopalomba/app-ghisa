@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
+import { BrowserRouter, MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import { PageNav } from './PageNav'
 
 const renderAt = (path: string) =>
@@ -31,29 +31,38 @@ describe('PageNav', () => {
   })
 
   it('goes back to the page one came from', async () => {
+    window.history.replaceState(null, '', '/')
     render(
-      <MemoryRouter initialEntries={['/']}>
+      <BrowserRouter>
         <Routes>
           <Route path="/" element={<Page />} />
           <Route path="/infortuni" element={<PageNav />} />
         </Routes>
-      </MemoryRouter>,
+      </BrowserRouter>,
     )
     await userEvent.click(screen.getByRole('button', { name: 'avanti' }))
     await userEvent.click(screen.getByRole('button', { name: 'Indietro' }))
-    expect(screen.getByRole('button', { name: 'avanti' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'avanti' })).toBeInTheDocument()
   })
 
-  it('goes to the section when the page was opened directly', async () => {
+  it.each([
+    ['/infortuni', '/profilo'],
+    ['/allenamenti/a1', '/allenamenti'],
+    ['/esercizi/e1', '/esercizi'],
+    ['/schede/mie/1', '/schede'],
+  ])('from %s opened directly goes to %s, never out of the app', async (from, to) => {
+    window.history.replaceState(null, '', from)
+    const entries = window.history.length
     render(
-      <MemoryRouter initialEntries={['/infortuni']}>
+      <BrowserRouter>
         <Routes>
-          <Route path="/infortuni" element={<PageNav />} />
-          <Route path="/profilo" element={<p>il profilo</p>} />
+          <Route path={from} element={<PageNav />} />
+          <Route path={to} element={<p>arrivato</p>} />
         </Routes>
-      </MemoryRouter>,
+      </BrowserRouter>,
     )
     await userEvent.click(screen.getByRole('button', { name: 'Indietro' }))
-    expect(screen.getByText('il profilo')).toBeInTheDocument()
+    expect(screen.getByText('arrivato')).toBeInTheDocument()
+    expect(window.history.length).toBe(entries)
   })
 })

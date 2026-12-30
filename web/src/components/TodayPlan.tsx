@@ -210,7 +210,7 @@ function Session({ item, primary }: { item: AgendaItem; primary: boolean }) {
         )}
         {status === 'DONE' && session.kind === 'MORNING' && (
           <button
-            className="btn btn-ghost"
+            className="link link-button"
             type="button"
             disabled={busy}
             onClick={() => run(() => morning.undo(item.date))}
@@ -254,6 +254,8 @@ export function TodayPlan() {
   const first = underWay || question ? undefined : ofDay.find((i) => i.status === 'PENDING' && startOf(i) != null)
   // With no strength session in the program, a routine is suggested.
   const planned = all.some((i) => i.session.kind === 'ROUTINE')
+  const finished =
+    ofDay.some((i) => i.status === 'DONE') && ofDay.every((i) => i.status !== 'PENDING' || i.session.kind === 'REST')
   return (
     <>
       {asked.length > 0 && (
@@ -286,6 +288,11 @@ export function TodayPlan() {
               {text}
             </p>
           ))}
+          {finished && (
+            <p>
+              <strong>Per oggi hai finito.</strong>
+            </p>
+          )}
           {ofDay.length > 0 ? (
             <ul className="today-sessions">
               {ofDay.map((item) => (

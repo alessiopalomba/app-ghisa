@@ -2,13 +2,15 @@ import { ChevronDown, Footprints, Pencil, Plus, Sunrise, Trash2 } from 'lucide-r
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { SaveBar, SaveStatus } from '../components/Save'
+import { useAgenda } from '../components/TodayPlan'
 import { Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
+import { weekDays } from '../lib/calendar'
 import { parseNumber, useDraft } from '../lib/nutrition'
 import type { OwnRoutine, RoutinePlan, RunKind, Session, SessionKind } from '../lib/types'
 import { useUnsaved } from '../lib/unsaved'
 import { useApi } from '../lib/useApi'
-import { amounts, hhmm, KINDS, RUN_KINDS, sessionName, WEEKDAYS, zoned } from '../lib/week'
+import { amounts, dayName, hhmm, KINDS, RUN_KINDS, sessionName, WEEKDAYS, zoned } from '../lib/week'
 
 /** A session as it is typed: numbers stay text until saved. */
 interface Draft {
@@ -258,7 +260,15 @@ const dayTitle = (day: number | null) => (day == null ? 'Tutti i giorni' : WEEKD
 const weekdayToday = () => ((new Date().getDay() + 6) % 7) + 1
 
 /** Only the days with something on them, today's marked. */
-function WeekRead({ sessions, choices }: { sessions: Session[]; choices: Choice[] }) {
+function WeekRead({
+  sessions,
+  choices,
+  onEdit,
+}: {
+  sessions: Session[]
+  choices: Choice[]
+  onEdit: (id: string) => void
+}) {
   const title = (s: Session) => choices.find((c) => c.id === s.routineId)?.title
   return (
     <dl className="read-view week-read">
@@ -276,11 +286,16 @@ function WeekRead({ sessions, choices }: { sessions: Session[]; choices: Choice[
               <ul className="plain-list">
                 {planned.map((s) => (
                   <li key={s.id}>
-                    {hhmm(s.time)} {sessionName(s, title(s))}
-                    <span className="mute">
-                      {' '}
-                      {[amounts(s.durationSeconds, s.distanceMeters), s.notes].filter(Boolean).join(' · ')}
-                    </span>
+                    <button type="button" className="week-row" onClick={() => onEdit(s.id)}>
+                      <span>
+                        {hhmm(s.time)} {sessionName(s, title(s))}
+                        <span className="mute">
+                          {' '}
+                          {[amounts(s.durationSeconds, s.distanceMeters), s.notes].filter(Boolean).join(' · ')}
+                        </span>
+                      </span>
+                      <Pencil size={16} aria-hidden="true" />
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -291,6 +306,34 @@ function WeekRead({ sessions, choices }: { sessions: Session[]; choices: Choice[
     </dl>
   )
 }
+
+/** What this week is not as written below: the sessions moved on or made up. */
+function ThisWeek() {
+  const items = useAgenda() ?? []
+  const days = weekDays(new Date())
+  const inWeek = (date: string | null) => date != null && days.includes(date)
+  const changed = items.flatMap((i) => {
+    const name = sessionName(i.session, i.title)
+    if (i.recovery) return inWeek(i.date) ? [`${capital(dayName(i.date))} recuperi «${name}».`] : []
+    if (i.movedTo == null || i.movedTo === i.date || !(inWeek(i.date) || inWeek(i.movedTo))) return []
+    // The recovery already says where it went.
+    if (items.some((r) => r.recovery && r.date === i.movedTo && r.session.routineId === i.session.routineId)) return []
+    // Several misses of a routine end on the same day: the same line, said once below.
+    return [`«${name}» spostata a ${dayName(i.movedTo)}.`]
+  })
+  if (changed.length === 0) return null
+  return (
+    <Panel title="Questa settimana cambia">
+      <ul className="plain-list">
+        {[...new Set(changed)].map((text) => (
+          <li key={text}>{text}</li>
+        ))}
+      </ul>
+    </Panel>
+  )
+}
+
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 /** Nothing planned yet: what the program is for and the way in. */
 function FirstUse({ hasRoutines, onStart }: { hasRoutines: boolean; onStart: () => void }) {
@@ -361,6 +404,20 @@ export function WeekPage() {
     setParams({}, { replace: true })
     addAsked.current({ routineId: canonical(adding) })
   }, [adding, loaded])
+  // The row tapped in the read view: opened and brought into view.
+  const [tapped, setTapped] = useState<string | null>(null)
+  useEffect(() => {
+    if (!tapped) return
+    const head = document.querySelector<HTMLElement>(`[data-session="${tapped}"]`)
+    head?.scrollIntoView?.({ block: 'start' })
+    head?.focus({ preventScroll: true })
+    setTapped(null)
+  }, [tapped])
+  const edit = (id: string) => {
+    change(fromStored())
+    setOpen([id])
+    setTapped(id)
+  }
   useEffect(() => {
     if (!added) return
     const head = document.querySelector<HTMLElement>(`[data-session="${added}"]`)
@@ -415,6 +472,8 @@ export function WeekPage() {
     <div className="week-page">
       <PageTitle title="Settimana" subtitle="Cosa fai in ogni giorno e a che ora" />
       <SaveStatus saved={saved && 'Programma salvato.'} />
+      <ThisWeek />
+      {stored != null && (stored.length > 0 || draft) && <p className="mute">Vale per tutte le settimane.</p>}
       <Loaded state={schedule}>
         {() =>
           draft ? (
@@ -469,7 +528,7 @@ export function WeekPage() {
           ) : (
             <Panel>
               <div className="stack">
-                <WeekRead sessions={stored ?? []} choices={choices} />
+                <WeekRead sessions={stored ?? []} choices={choices} onEdit={edit} />
                 <p className="mute fineprint">
                   Se salta una scheda ti chiedo se la recuperi; altrimenti le schede scalano. Corsa e mattina saltate
                   restano segnate e non spostano niente.

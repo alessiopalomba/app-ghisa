@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Copy, Target, Trash2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Copy, Plus, Target, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ConfirmAction } from '../components/ConfirmAction'
@@ -38,10 +38,22 @@ function mealNow(hour = new Date().getHours()): MealType {
   return hour < 11 ? 'BREAKFAST' : hour < 15 ? 'LUNCH' : hour >= 18 && hour < 22 ? 'DINNER' : 'SNACK'
 }
 
+const MEAL_FORM = 'segna-pasto'
+/** The form is below the numbers: one tap brings it up. */
+function toMeal() {
+  const form = document.getElementById(MEAL_FORM)
+  form?.scrollIntoView?.({ block: 'start' })
+  form?.focus({ preventScroll: true })
+}
+
 function Totals({ day }: { day: Day }) {
   const { totals, targets } = day
   return (
     <Panel title={kcalText(day)}>
+      <button className="btn btn-ghost to-meal" type="button" onClick={toMeal}>
+        <Plus size={16} aria-hidden="true" />
+        Segna un pasto
+      </button>
       <ul className="macros">
         {MACROS.map(({ key, label, unit }) => {
           const text = targets
@@ -505,7 +517,6 @@ export function FoodPage() {
   return (
     <>
       <PageTitle title="Cibo" />
-      <Guidance />
       <div className="day-nav">
         <button className="btn btn-ghost btn-icon" type="button" aria-label="Giorno precedente" onClick={() => go(-1)}>
           <ChevronLeft aria-hidden="true" />
@@ -517,15 +528,18 @@ export function FoodPage() {
       </div>
       <DayTotals key={`totali/${date}`} date={date} />
       {/* The coach's suggestion for this meal goes here. */}
-      <Panel title="Aggiungi">
-        <div className="stack">
-          <CopyPrevious key={date} date={date} />
-          <Chips label="Pasto" options={mealOptions} value={meal} onChange={setMeal} />
-          <SavedMeals key={`${date}/${meal}`} date={date} meal={meal} />
-          <AddFood date={date} meal={meal} />
-        </div>
-      </Panel>
+      <section id={MEAL_FORM} className="meal-form" tabIndex={-1} aria-label="Segna un pasto">
+        <Panel title="Segna un pasto">
+          <div className="stack">
+            <CopyPrevious key={date} date={date} />
+            <Chips label="Pasto" options={mealOptions} value={meal} onChange={setMeal} />
+            <SavedMeals key={`${date}/${meal}`} date={date} meal={meal} />
+            <AddFood date={date} meal={meal} />
+          </div>
+        </Panel>
+      </section>
       <DayView key={`diario/${date}`} date={date} today={date === today} />
+      <Guidance />
     </>
   )
 }

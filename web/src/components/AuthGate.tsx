@@ -3,6 +3,7 @@ import { createContext, type ReactNode, useContext } from 'react'
 import { Link } from 'react-router-dom'
 import { csrfHeaders } from '../lib/csrf'
 import { forgetPersonalData, wasLoggedIn } from '../lib/offlineCopy'
+import { confirmLeave } from '../lib/unsaved'
 import { invalidateApi, NEEDS_LOGIN, useApi } from '../lib/useApi'
 import { hasUnsent } from '../lib/workoutStore'
 import { PrivacyPage } from '../pages/PrivacyPage'
@@ -94,6 +95,8 @@ export function LogoutButton() {
   const me = useMe()
   if (!me?.login) return null
   const logout = () => {
+    // First, or a form left open could write its draft again after the phone was cleared.
+    if (!confirmLeave()) return
     if (
       hasUnsent(me.email) &&
       !window.confirm('Hai un allenamento non ancora inviato: uscendo lo cancello dal telefono. Esco?')

@@ -242,8 +242,8 @@ export function RoutinesPage() {
       </div>
       {open && (
         <p className="mute">
-          Piano «{plan.status === 'ok' ? plan.data.name : ''}»: ti mostro le schede della fase «{open.name}». Le altre
-          fasi sono in Piano a fasi.
+          Piano «{plan.status === 'ok' ? plan.data.name : ''}»: ti mostro le schede della fase «{open.name}».{' '}
+          {admin && ' Le altre fasi sono in Piano a fasi.'}
         </p>
       )}
       {ownState.status === 'error' && (

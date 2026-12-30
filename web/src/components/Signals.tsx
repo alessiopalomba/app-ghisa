@@ -49,6 +49,7 @@ export function TopSignal() {
   if (!top) return null
   return (
     <div className="stack">
+      <h2 className="sr-only">Segnalazione</h2>
       <ul className="signals">
         <SignalCard signal={top} />
       </ul>
@@ -70,6 +71,7 @@ export function AllSignals() {
           lastWorkoutOn && <Empty>Nessuna segnalazione: con i dati che ho non c'è niente da correggere.</Empty>
         ) : (
           <>
+            <h2 className="sr-only">Segnalazioni</h2>
             <ul className="signals" aria-label="Segnalazioni">
               {signals.map((signal) => (
                 <SignalCard key={keyOf(signal)} signal={signal} />

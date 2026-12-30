@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, vi } from 'vitest'
 import { App } from '../App'
 import { guidance } from '../lib/nutrition'
-import { forgetPersonalData } from '../lib/offlineCopy'
+import { forgetPersonalData, keepCopy } from '../lib/offlineCopy'
 import { clearApiCache } from '../lib/useApi'
 import { hasUnsent } from '../lib/workoutStore'
 import { AuthGate } from './AuthGate'
@@ -103,11 +103,20 @@ describe('an ordinary user', () => {
   it('the administrator keeps them', async () => {
     backend(person('ADMIN'))
     app('/schede')
-    expect(await screen.findByRole('link', { name: 'Chiedi' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Chiedi al coach' })).toBeInTheDocument()
     cleanup()
     app('/profilo')
     expect(await screen.findByRole('button', { name: 'Sincronizza ora' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Importa da Hevy' })).toBeInTheDocument()
+  })
+})
+
+describe('drafts and accounts', () => {
+  it('drops the drafts left on a phone with no account kept', () => {
+    localStorage.clear()
+    localStorage.setItem('ghisa.draft.profile', '{}')
+    keepCopy('/api/me', { email: 'a@example.com' })
+    expect(localStorage.getItem('ghisa.draft.profile')).toBeNull()
   })
 })
 

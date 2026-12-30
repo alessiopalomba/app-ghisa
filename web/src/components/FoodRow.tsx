@@ -18,7 +18,8 @@ export function FoodRow() {
   const supplements = useApi<SupplementDay>(`${SUPPLEMENTS}/days/${today}`)
   const list = supplements.status === 'ok' ? (supplements.data.supplements ?? []) : []
   const text = [
-    day.status === 'ok' && day.data.totals ? kcalText(day.data) : '',
+    // With no goal and nothing eaten, «0 kcal» says nothing.
+    day.status === 'ok' && day.data.totals && (day.data.targets || day.data.entries?.length) ? kcalText(day.data) : '',
     toTake(list.filter((s) => !s.taken).length, list.length),
   ]
     .filter(Boolean)
@@ -27,7 +28,7 @@ export function FoodRow() {
     <Link className="panel food-link" to="/cibo">
       <span>
         <strong>Cibo</strong>
-        <span className="mute">{text || 'Apri il diario'}</span>
+        <span className="mute">{text || 'Segna il primo pasto'}</span>
       </span>
       <ChevronRight aria-hidden="true" />
     </Link>

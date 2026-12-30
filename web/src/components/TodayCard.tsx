@@ -18,6 +18,18 @@ function StartLink({ routine, primary }: { routine: RoutinePlan; primary: boolea
   )
 }
 
+/** The suggested routine, and the way to another one. */
+function Start({ routine, primary }: { routine: RoutinePlan; primary: boolean }) {
+  return (
+    <>
+      <StartLink routine={routine} primary={primary} />
+      <Link className="btn btn-ghost" to="/schede">
+        Scegli una scheda
+      </Link>
+    </>
+  )
+}
+
 const list = <T,>(state: { status: string; data?: T[] }): T[] =>
   state.status === 'ok' && Array.isArray(state.data) ? state.data : []
 
@@ -28,16 +40,15 @@ function QuickStart({ primary }: { primary: boolean }) {
   const archive = useApi<RoutineArchiveEntry[]>('/api/routine-archive')
   const workouts = useApi<WorkoutSummary[]>('/api/workouts')
   const own = useApi<OwnRoutine[]>('/api/own-routines')
-  const admin = useIsAdmin()
   // Wait for all five, or the suggestion would change under the finger.
   if ([routines, folders, archive, workouts, own].some((s) => s.status === 'loading')) return null
   const next = leastRecent(
     withOwn(activeRoutines(list(routines), list(folders), list(archive)), list(own)),
     list(workouts),
   )
-  if (next) return <StartLink routine={next} primary={primary} />
-  // Someone new, with no routine yet: the way in. Not when the list just could not be read.
-  if (admin || own.status !== 'ok') return null
+  if (next) return <Start routine={next} primary={primary} />
+  // No routine yet: the way in. Not when the list just could not be read.
+  if (own.status !== 'ok') return null
   return (
     <>
       <p>Non hai ancora schede: creane una e da qui la avvii con un tocco.</p>
@@ -77,7 +88,7 @@ export function Suggestion({ primary }: { primary: boolean }) {
   // Wait for the own routines, or "Inizia" would change under the finger.
   if (own.status === 'loading') return null
   const next = nextOfPhase(phase, list(routines), list(own), list(workouts))
-  if (next) return <StartLink routine={next} primary={primary} />
+  if (next) return <Start routine={next} primary={primary} />
   return (
     <p className="mute">
       Le schede della fase non sono ancora tra quelle sincronizzate:{' '}
