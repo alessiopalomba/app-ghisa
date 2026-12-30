@@ -252,8 +252,12 @@ export function MorningPage() {
                     type="button"
                     onClick={() => change(exercises.length === 0 ? [blank()] : exercises.map(toDraft))}
                   >
-                    <Pencil size={16} aria-hidden="true" />
-                    Modifica
+                    {exercises.length === 0 ? (
+                      <Plus size={16} aria-hidden="true" />
+                    ) : (
+                      <Pencil size={16} aria-hidden="true" />
+                    )}
+                    {exercises.length === 0 ? 'Aggiungi un esercizio' : 'Modifica'}
                   </button>
                 </div>
               </div>

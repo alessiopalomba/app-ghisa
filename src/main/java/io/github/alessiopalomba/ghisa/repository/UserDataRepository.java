@@ -30,6 +30,8 @@ public class UserDataRepository {
             "morning_exercise",
             "morning_done",
             "run",
+            "wake_time",
+            "meal_time",
             "supplement_intake",
             "supplement",
             "plan_phase",
@@ -40,6 +42,9 @@ public class UserDataRepository {
             "hevy_resource_raw",
             "hevy_workout_raw",
             "hevy_sync_state");
+
+    private static final String PERSONAL_RESOURCES =
+            " AND (kind <> 'EXERCISE_TEMPLATE' OR payload ->> 'is_custom' = 'true')";
 
     private final JdbcClient jdbc;
 
@@ -58,13 +63,54 @@ public class UserDataRepository {
                 .single();
     }
 
+    /** Whether the person has any row at all; the public exercises a reset leaves behind do not count. */
+    public boolean hasData(UUID user) {
+        return TABLES.stream().anyMatch(table -> {
+            String sql = "SELECT EXISTS (SELECT 1 FROM " + table + " WHERE user_id = ?"
+                    + ("hevy_resource_raw".equals(table) ? PERSONAL_RESOURCES : "") + ")";
+            return jdbc.sql(sql) // NOSONAR S2077: constants of this class
+                    .param(user)
+                    .query(Boolean.class)
+                    .single();
+        });
+    }
+
     /** The data and the account. Call inside a transaction: all or nothing. */
     public void deleteEverythingOf(UUID user) {
-        for (String table : TABLES) {
-            jdbc.sql("DELETE FROM " + table + " WHERE user_id = ?") // NOSONAR S2077: names from the list above
-                    .param(user)
-                    .update();
-        }
+        TABLES.forEach(table -> delete(table, "", user));
         jdbc.sql("DELETE FROM app_user WHERE id = ?").param(user).update();
+    }
+
+    /**
+     * The data, keeping the account. Hevy's public exercises stay: who has no catalogue of their own reads the
+     * administrator's (ADR 0034). Call inside a transaction.
+     */
+    public void deleteDataOf(UUID user) {
+        TABLES.forEach(table -> delete(table, "hevy_resource_raw".equals(table) ? PERSONAL_RESOURCES : "", user));
+    }
+
+    private void delete(String table, String only, UUID user) {
+        jdbc.sql("DELETE FROM " + table + " WHERE user_id = ?" + only) // NOSONAR S2077: constants of this class
+                .param(user)
+                .update();
+    }
+
+    /** Every row of the person, account included, as one JSON object with a list for each table. */
+    public String exportOf(UUID user) {
+        StringBuilder json = new StringBuilder("{\"account\":").append(rows("app_user", "id", user));
+        for (String table : TABLES) {
+            json.append(",\"").append(table).append("\":").append(rows(table, "user_id", user));
+        }
+        return json.append('}').toString();
+    }
+
+    private String rows(String table, String owner, UUID user) {
+        // Postgres writes the JSON itself, so every column is there, jsonb payloads included.
+        String sql =
+                "SELECT coalesce(json_agg(t), '[]')::text FROM (SELECT * FROM " + table + " WHERE " + owner + " = ?) t";
+        return jdbc.sql(sql) // NOSONAR S2077: names from this class only
+                .param(user)
+                .query(String.class)
+                .single();
     }
 }

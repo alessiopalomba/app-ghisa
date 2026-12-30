@@ -29,6 +29,11 @@ export function useUnsaved(unsaved: boolean, saving = false, discard?: () => voi
   }, [unsaved, saving])
 }
 
+/** Forgets the open forms without asking: what they would save is gone. */
+export function abandonUnsaved(): void {
+  dirty.clear()
+}
+
 /** True when there is nothing to lose, or the user says to leave anyway. */
 export function confirmLeave(): boolean {
   if (dirty.size === 0) return true

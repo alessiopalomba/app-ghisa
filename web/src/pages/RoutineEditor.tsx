@@ -38,6 +38,7 @@ export function RoutineEditor({
   onReload,
   onChange,
   hideActions,
+  cancelTo = '/schede',
 }: {
   original: RoutineEdit
   templates: ExerciseTemplate[]
@@ -48,6 +49,7 @@ export function RoutineEditor({
   /** The draft after each edit, for a page that saves several routines together; {@code hideActions} then leaves saving to that page. */
   onChange?: (draft: RoutineEdit) => void
   hideActions?: boolean
+  cancelTo?: string
 }) {
   const creating = mode === 'create'
   const own = mode === 'own'
@@ -262,7 +264,7 @@ export function RoutineEditor({
               Rivedi le modifiche
             </button>
           )}
-          <Link className="btn btn-ghost" to="/schede" onClick={() => dropDraft()}>
+          <Link className="btn btn-ghost" to={cancelTo} onClick={() => dropDraft()}>
             Annulla
           </Link>
           {own && conflict && onReload && (

@@ -345,7 +345,7 @@ function FirstUse({ hasRoutines, onStart }: { hasRoutines: boolean; onStart: () 
           <Plus size={16} aria-hidden="true" />
           Aggiungi il primo allenamento
         </button>
-        <ol className="week-steps">
+        <ol className="week-steps setup-hide">
           <li>
             <Link className="link" to="/schede">
               Le schede
@@ -390,7 +390,8 @@ export function WeekPage() {
     keep(next)
   }
   const add = (over: Partial<Draft> = {}) => {
-    const session = newSession(over)
+    // With one routine only there is nothing to choose.
+    const session = newSession({ routineId: choices.length === 1 ? choices[0].id : '', ...over })
     change([...(draft ?? fromStored()), session])
     setOpen((ids) => [...ids, session.id])
     setAdded(session.id)
@@ -544,7 +545,7 @@ export function WeekPage() {
           )
         }
       </Loaded>
-      <div className="panel-actions">
+      <div className="panel-actions setup-hide">
         <Link className="btn btn-ghost" to="/mattino">
           <Sunrise size={16} aria-hidden="true" />
           Routine del mattino

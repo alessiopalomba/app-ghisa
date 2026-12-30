@@ -86,7 +86,7 @@ it('offers «Riprova» on the login page when the backend answers 500', async ()
 })
 
 it('does not save an empty routine, and says why', async () => {
-  backend({ '/api/own-routines': [], '/api/exercise-templates': [] })
+  backend({ '/api/own-routines': [], '/api/exercise-templates': [{ id: 't', title: 'Squat', custom: false }] })
   at('/schede/mie/nuova')
   const save = await screen.findByRole('button', { name: 'Salva scheda' })
   expect(save).toBeDisabled()

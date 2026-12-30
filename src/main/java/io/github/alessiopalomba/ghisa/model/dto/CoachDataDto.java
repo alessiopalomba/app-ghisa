@@ -17,4 +17,5 @@ public record CoachDataDto(
         List<CoachNoteDto> notes,
         NutritionSummaryDto nutrition,
         List<SupplementSummaryDto> supplements,
-        WeekDto week) {}
+        WeekDto week,
+        DayTimesDto dayTimes) {}

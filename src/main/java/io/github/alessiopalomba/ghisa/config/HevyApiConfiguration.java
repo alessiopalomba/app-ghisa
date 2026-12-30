@@ -3,9 +3,12 @@ package io.github.alessiopalomba.ghisa.config;
 import io.github.alessiopalomba.ghisa.controller.HevyApiController;
 import io.github.alessiopalomba.ghisa.utils.Constants;
 import io.github.alessiopalomba.ghisa.utils.RetrySleeper;
+import java.net.http.HttpClient;
+import java.time.Duration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 @Configuration(proxyBeanMethods = false)
@@ -14,8 +17,14 @@ public class HevyApiConfiguration {
 
     @Bean
     HevyApiController hevyApiController(HevyApiProperties properties) {
+        // Without a limit a call that hangs would also hold back «start over», which waits for the sync.
+        var factory = new JdkClientHttpRequestFactory(
+                HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build());
+        factory.setReadTimeout(Duration.ofSeconds(30));
         return new HevyApiController(
-                restClientBuilder(properties).build(), RetrySleeper.REAL, properties.maxRateLimitAttempts());
+                restClientBuilder(properties).requestFactory(factory).build(),
+                RetrySleeper.REAL,
+                properties.maxRateLimitAttempts());
     }
 
     /**

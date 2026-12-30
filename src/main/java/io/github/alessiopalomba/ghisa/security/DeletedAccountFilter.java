@@ -17,6 +17,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -28,8 +29,10 @@ import org.springframework.web.filter.OncePerRequestFilter;
 class DeletedAccountFilter extends OncePerRequestFilter {
 
     private final AppUserService users;
-    private final RequestMatcher deletion =
-            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.DELETE, "/api/account");
+    /** What erases the person's data: nothing of theirs may be written while it runs. */
+    private final RequestMatcher deletion = new OrRequestMatcher(
+            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.DELETE, "/api/account"),
+            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/account/reset"));
     // shortcut: in memory, so it holds for one backend only; with more, the writes must lock the account row.
     private final Map<UUID, ReadWriteLock> locks = new ConcurrentHashMap<>();
 

@@ -23,9 +23,9 @@ export function PrivacyPage() {
           <li>L&apos;account: email, codice di Google, ruolo, data di creazione e dell&apos;ultimo accesso.</li>
           <li>
             Quello che inserisci tu: allenamenti, schede, piano a fasi, programma settimanale, routine del mattino (gli
-            esercizi e i giorni in cui l&apos;hai fatta), corse, cibo e obiettivi, integratori, profilo (anno di
-            nascita, sesso, altezza, note sulla salute) e infortuni. Sono anche dati sulla tua salute: scrivi solo
-            quello che vuoi.
+            esercizi e i giorni in cui l&apos;hai fatta), ora della sveglia e orari dei pasti, corse, cibo e obiettivi,
+            integratori, profilo (anno di nascita, sesso, altezza, note sulla salute) e infortuni. Sono anche dati sulla
+            tua salute: scrivi solo quello che vuoi.
           </li>
         </ul>
       </Panel>
@@ -49,6 +49,12 @@ export function PrivacyPage() {
           Il coach Claude e la sincronizzazione con Hevy funzionano solo per l&apos;account dell&apos;amministratore. I
           tuoi dati non vengono inviati né a Claude né a Hevy. L&apos;elenco degli esercizi che vedi viene dal catalogo
           di Hevy scaricato dall&apos;amministratore.
+        </p>
+      </Panel>
+      <Panel title="Scaricare i tuoi dati o ricominciare">
+        <p>
+          In Profilo, «Ricomincia da zero» cancella tutti i tuoi dati e tiene l&apos;account e l&apos;accesso. Da lì,
+          prima, puoi scaricare un file con tutti i tuoi dati.
         </p>
       </Panel>
       <Panel title="Come cancellare tutto">

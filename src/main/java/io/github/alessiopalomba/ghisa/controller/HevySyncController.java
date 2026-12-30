@@ -70,6 +70,11 @@ public class HevySyncController {
         syncReferenceData();
     }
 
+    /** Runs {@code action} with no synchronization under way, and none starting until it ends. */
+    public synchronized void exclusively(Runnable action) {
+        action.run();
+    }
+
     /** Routines, body measurements and exercise templates have no change events: always the complete set. */
     private void syncReferenceData() {
         var routines = hevyApi.fetchAllRoutines();
