@@ -2956,3 +2956,35 @@ html:has(.linked-sheet) body {
 .linked-values > strong {
   display: block;
 }
+
+/* The coach at meal times (ADR 0036). */
+.meal-ingredients,
+.meal-steps {
+  margin: 0;
+  padding: 0;
+  list-style-position: inside;
+}
+
+.meal-ingredients {
+  list-style: none;
+}
+
+.meal-ingredients li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.25rem 0;
+}
+
+.meal-ingredients li span:last-child {
+  white-space: nowrap;
+}
+
+.meal-steps li {
+  padding: 0.25rem 0;
+}
+
+.meal-coach h3,
+.meal-coach p {
+  overflow-wrap: anywhere;
+}

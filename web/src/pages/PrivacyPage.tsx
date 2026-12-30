@@ -47,8 +47,15 @@ export function PrivacyPage() {
       <Panel title="Claude e Hevy">
         <p>
           Il coach Claude e la sincronizzazione con Hevy funzionano solo per l&apos;account dell&apos;amministratore. I
-          tuoi dati non vengono inviati né a Claude né a Hevy. L&apos;elenco degli esercizi che vedi viene dal catalogo
-          di Hevy scaricato dall&apos;amministratore.
+          dati degli altri utenti non vengono inviati né a Claude né a Hevy. L&apos;elenco degli esercizi che vedi viene
+          dal catalogo di Hevy scaricato dall&apos;amministratore.
+        </p>
+        <p>
+          All&apos;amministratore il coach propone cosa mangiare attorno agli orari dei pasti: quando apre l&apos;app in
+          quel momento (o solo quando lo chiede), a Claude vanno allergie e intolleranze, cibi da evitare, tempo per
+          cucinare, calorie e macro che restano, i nomi di ciò che ha già mangiato oggi, allenamento e corsa del giorno
+          e i nomi degli integratori non ancora presi. Allergie e preferenze sono anche nelle altre richieste al coach.
+          Ghisa conserva le proposte: si scaricano e si cancellano con il resto dei dati.
         </p>
       </Panel>
       <Panel title="Scaricare i tuoi dati o ricominciare">

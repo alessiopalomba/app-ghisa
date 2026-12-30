@@ -32,6 +32,8 @@ public class UserDataRepository {
             "run",
             "wake_time",
             "meal_time",
+            "meal_preference",
+            "meal_suggestion",
             "supplement_intake",
             "supplement",
             "plan_phase",

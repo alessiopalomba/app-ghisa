@@ -130,6 +130,9 @@ class LoginSecurityConfig {
                         // The Hevy key and Claude belong to the administrator (ADR 0021): the others cannot start them.
                         .requestMatchers(HttpMethod.POST, ADMIN_ONLY_POST)
                         .hasRole("ADMIN")
+                        // The coach at meal times, its preferences included (ADR 0036).
+                        .requestMatchers("/api/meal-coach/**")
+                        .hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/routines/*")
                         .hasRole("ADMIN")
                         .anyRequest()

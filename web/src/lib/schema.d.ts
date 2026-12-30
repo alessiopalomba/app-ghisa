@@ -156,7 +156,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_3"];
-        put: operations["save_4"];
+        put: operations["save_5"];
         post?: never;
         delete?: never;
         options?: never;
@@ -317,6 +317,54 @@ export interface paths {
         };
         get: operations["me"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/meal-coach/eaten": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["eaten"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/meal-coach/now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["now"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/meal-coach/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["preferences"];
+        put: operations["save_4"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1450,6 +1498,34 @@ export interface components {
             name: string | null;
             role: string | null;
         };
+        MealCoachDto: {
+            date: string | null;
+            eaten: boolean;
+            left: components["schemas"]["MacrosDto"] | null;
+            main: components["schemas"]["MealDishDto"] | null;
+            meal: string | null;
+            message: string | null;
+            /** Format: int32 */
+            othersLeft: number;
+            quick: components["schemas"]["MealDishDto"] | null;
+            /** @enum {string} */
+            state: "NO_TIMES" | "OUTSIDE" | "SETUP" | "ON_REQUEST" | "PENDING" | "READY" | "FAILED";
+            supplements: components["schemas"]["SupplementDayItemDto"][];
+            time: string | null;
+        };
+        MealDishDto: {
+            /** Format: double */
+            carbs: number;
+            /** Format: double */
+            fat: number;
+            ingredients: components["schemas"]["MealIngredientDto"][];
+            /** Format: double */
+            kcal: number;
+            name: string;
+            /** Format: double */
+            protein: number;
+            steps: string[];
+        };
         MealEntryDto: {
             /** Format: double */
             carbs: number;
@@ -1469,6 +1545,11 @@ export interface components {
             /** Format: double */
             protein: number;
         };
+        MealIngredientDto: {
+            /** Format: double */
+            grams: number;
+            name: string;
+        };
         MealItemDto: {
             /** Format: double */
             carbs: number;
@@ -1481,6 +1562,16 @@ export interface components {
             name: string;
             /** Format: double */
             protein: number;
+        };
+        MealPrefsDto: {
+            allergies: string;
+            avoid: string;
+            /** Format: int32 */
+            cookingMinutes: number;
+            onRequestOnly: boolean;
+        };
+        MealPrefsViewDto: {
+            preferences: components["schemas"]["MealPrefsDto"] | null;
         };
         MealTimeDto: {
             name: string;
@@ -2257,7 +2348,7 @@ export interface operations {
             };
         };
     };
-    save_4: {
+    save_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -2541,6 +2632,98 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MeDto"];
+                };
+            };
+        };
+    };
+    eaten: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": string;
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    now: {
+        parameters: {
+            query?: {
+                zone?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MealCoachDto"];
+                };
+            };
+        };
+    };
+    preferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MealPrefsViewDto"];
+                };
+            };
+        };
+    };
+    save_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MealPrefsViewDto"];
                 };
             };
         };

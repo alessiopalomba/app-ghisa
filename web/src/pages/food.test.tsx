@@ -61,7 +61,8 @@ function mockBackend(routes: Record<string, unknown> = {}) {
         : Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) })
     }),
   )
-  return { calls, net, writes: () => calls.filter((c) => c.method !== 'GET') }
+  // Looking for the suggestion of the meal is a POST that writes nothing.
+  return { calls, net, writes: () => calls.filter((c) => c.method !== 'GET' && !c.path.includes('/meal-coach/')) }
 }
 
 const open = (path = '/cibo') =>

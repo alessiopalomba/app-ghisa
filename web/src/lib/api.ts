@@ -29,7 +29,8 @@ export async function sendJson<T>(method: 'POST' | 'PUT' | 'DELETE', path: strin
   }
   if (!response.ok) throw new HttpError(await errorMessage(response), response.status)
   // A write changes what the pages show; asking Claude or computing a proposal does not.
-  if (!/\/(chat|advice)$|proposals$|linked-changes$/.test(path)) invalidateApi()
+  // Looking for the suggestion of the meal (ADR 0036) is not a write either: the box itself asks for it.
+  if (!/\/(chat|advice)$|proposals$|linked-changes$|meal-coach\/now/.test(path)) invalidateApi()
   if (response.status === 204) return undefined as T
   try {
     return (await response.json()) as T

@@ -369,4 +369,18 @@ class DataSeparationTests {
                 .getStatus();
         assertThat(status).isNotEqualTo(403);
     }
+
+    @Test
+    void theCoachAtMealTimesIsForTheAdministratorOnly() throws Exception {
+        for (var request : List.of(
+                post("/api/meal-coach/now"),
+                post("/api/meal-coach/eaten"),
+                put("/api/meal-coach/preferences"),
+                get("/api/meal-coach/preferences"))) {
+            mvc.perform(request.header("Host", "localhost")
+                            .with(as(ALICE, "USER"))
+                            .with(csrf()))
+                    .andExpect(status().isForbidden());
+        }
+    }
 }

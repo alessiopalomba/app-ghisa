@@ -58,6 +58,7 @@ public class ChatContextService {
                                         .map(n -> "- " + n.text() + "\n")
                                         .collect(Collectors.joining()));
         text.append(DayTimeSection.of(data.dayTimes()));
+        text.append(MealPrefsSection.of(data.mealPrefs()));
         text.append("\n== INFORTUNI\n").append(ContextSections.injuries(data.injuries()));
         text.append("\n== PIANO ANNUALE\n").append(PlanSection.plan(data.plan()));
         text.append(WeekSection.of(data.week()));
