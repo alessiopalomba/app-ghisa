@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useIsAdmin } from '../components/AuthGate'
 import { ErrorState, Loaded, PageTitle } from '../components/ui'
+import { dropDraft } from '../lib/nutrition'
 import { toEdit } from '../lib/ownRoutine'
 import type { ExerciseTemplate, OwnRoutine } from '../lib/types'
 import { load, useApi } from '../lib/useApi'
@@ -18,6 +19,8 @@ export function OwnRoutinePage() {
   const [reload, setReload] = useState(0)
   const [fetched, setFetched] = useState<{ all: OwnRoutine[]; version: number } | null>(null)
   const [failed, setFailed] = useState(false)
+  // Asked by the user: the draft goes only once the newer routine is here.
+  const discard = useRef(false)
   const templates = useApi<ExerciseTemplate[]>('/api/exercise-templates')
   const creating = id === 'nuova'
   const admin = useIsAdmin()
@@ -26,7 +29,10 @@ export function OwnRoutinePage() {
     setFailed(false)
     load<OwnRoutine[]>('/api/own-routines', true)
       .then((all) => {
-        if (!cancelled) setFetched({ all, version: reload })
+        if (cancelled) return
+        if (discard.current) dropDraft(`routine.${id === 'nuova' ? 'new' : id}`)
+        discard.current = false
+        setFetched({ all, version: reload })
       })
       .catch(() => {
         if (!cancelled) setFailed(true)
@@ -34,7 +40,7 @@ export function OwnRoutinePage() {
     return () => {
       cancelled = true
     }
-  }, [reload])
+  }, [reload, id])
   // A new routine needs the list only to suggest folders: it can be written without.
   const all = fetched?.all ?? (creating && failed ? [] : null)
   const found = all?.find((r) => r.id === id)
@@ -81,7 +87,10 @@ export function OwnRoutinePage() {
                 templates={list}
                 original={found ? toEdit(found) : { id: newId, title: '', folder: null, updatedAt: '', exercises: [] }}
                 folders={[...new Set(all.flatMap((r) => (r.folder ? [r.folder] : [])))]}
-                onReload={() => setReload((n) => n + 1)}
+                onReload={() => {
+                  discard.current = true
+                  setReload((n) => n + 1)
+                }}
                 onSaved={(routine) => navigate('/schede', { state: { saved: `Scheda «${routine.title}» salvata.` } })}
               />
             )

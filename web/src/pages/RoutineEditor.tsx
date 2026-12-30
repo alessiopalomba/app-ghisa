@@ -3,9 +3,19 @@ import { Link } from 'react-router-dom'
 import { SaveBar, SaveStatus } from '../components/Save'
 import { Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
+import { useDraft } from '../lib/nutrition'
 import { toOwnBody } from '../lib/ownRoutine'
 import { describeChanges } from '../lib/routineDiff'
-import { move, newExercise, normalize, removeAt, replaceAt, toCreateRequest, toRequest } from '../lib/routineEdit'
+import {
+  exerciseErrors,
+  move,
+  newExercise,
+  normalize,
+  removeAt,
+  replaceAt,
+  toCreateRequest,
+  toRequest,
+} from '../lib/routineEdit'
 import type { ExerciseTemplate, RoutineEdit } from '../lib/types'
 import { useUnsaved } from '../lib/unsaved'
 import { HttpError } from '../lib/useApi'
@@ -41,18 +51,36 @@ export function RoutineEditor({
 }) {
   const creating = mode === 'create'
   const own = mode === 'own'
-  const [draft, setDraft] = useState<RoutineEdit>(original)
+  // Changes to an existing routine, or a new one of Ghisa, stay on the phone until saved or cancelled. A draft keeps the
+  // version it started from, so the backend refuses it if the routine changed since. A proposal is not kept.
+  // As it was at the start: a page may build `original` anew at every render, and the draft must not change with it.
+  const [first] = useState(original)
+  const [draft, keepDraft, dropDraft] = useDraft<RoutineEdit>(
+    creating ? null : `routine.${own && !original.updatedAt ? 'new' : original.id}`,
+    first,
+  )
+  const setDraft = (next: RoutineEdit) =>
+    JSON.stringify(next) === JSON.stringify(original) ? dropDraft() : keepDraft(next)
   const [step, setStep] = useState<Step>('edit')
   const [error, setError] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
   // The routine changed (or went) since it was opened: only a reload, chosen by the user, gets past it.
   const [conflict, setConflict] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
   // Which exercises are unfolded, in the order of the draft; a single one is never folded at the start.
-  const [open, setOpen] = useState(() => original.exercises.map(() => original.exercises.length === 1))
+  const [open, setOpen] = useState(() => draft.exercises.map(() => draft.exercises.length === 1))
   const dirty = JSON.stringify(draft) !== JSON.stringify(original)
   // A routine to create is not saved anywhere, edited or not.
-  useUnsaved(!saved && (creating || dirty))
+  useUnsaved(!saved && (creating || dirty), saving)
+  // Leaving while it saves must not bring the user back when the answer arrives.
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+  const invalid = draft.exercises.some((e) => exerciseErrors(e).length > 0)
   const report = useRef(onChange)
   report.current = onChange
   useEffect(() => {
@@ -69,15 +97,17 @@ export function RoutineEditor({
     setSaving(true)
     setError(null)
     const request = own
-      ? sendJson<RoutineEdit>('PUT', `/api/own-routines/${original.id}`, {
+      ? sendJson<RoutineEdit>('PUT', `/api/own-routines/${draft.id}`, {
           ...toOwnBody(draft),
-          expectedUpdatedAt: original.updatedAt || undefined,
+          expectedUpdatedAt: draft.updatedAt || undefined,
         })
       : creating
         ? sendJson<RoutineEdit>('POST', '/api/routines', toCreateRequest(draft))
         : sendJson<RoutineEdit>('PUT', `/api/routines/${original.id}`, toRequest(draft))
     request
       .then((routine) => {
+        dropDraft(draft)
+        if (!mounted.current) return
         setSaved(true)
         onSaved(routine)
       })
@@ -107,7 +137,7 @@ export function RoutineEditor({
               : "Salvando, la scheda cambia anche nell'app Hevy. Prima di scrivere controllo che su Hevy non sia cambiato nulla e tengo copia della versione precedente."}
           </p>
           <SaveBar saving={saving} error={error} dirty={changes.length > 0 && 'Non ancora salvata su Hevy'}>
-            <button className="btn" type="button" disabled={saving || changes.length === 0} onClick={save}>
+            <button className="btn" type="button" disabled={saving || invalid || changes.length === 0} onClick={save}>
               {creating ? 'Crea su Hevy' : 'Salva su Hevy'}
             </button>
             <button className="btn btn-ghost" type="button" disabled={saving} onClick={() => setStep('edit')}>
@@ -204,6 +234,7 @@ export function RoutineEditor({
           Per salvare serve {missing.join(' e ')}.
         </p>
       )}
+      {invalid && <p className="state state-error">Correggi i valori segnalati prima di salvare.</p>}
       {hideActions ? (
         <SaveStatus dirty="Bozza non salvata" />
       ) : (
@@ -213,7 +244,7 @@ export function RoutineEditor({
               className="btn"
               type="button"
               aria-describedby={missing.length > 0 ? 'routine-missing' : undefined}
-              disabled={saving || missing.length > 0}
+              disabled={saving || invalid || missing.length > 0}
               onClick={save}
             >
               Salva scheda
@@ -223,13 +254,13 @@ export function RoutineEditor({
               className="btn"
               type="button"
               aria-describedby={missing.length > 0 ? 'routine-missing' : undefined}
-              disabled={missing.length > 0}
+              disabled={invalid || missing.length > 0}
               onClick={() => setStep('review')}
             >
               Rivedi le modifiche
             </button>
           )}
-          <Link className="btn btn-ghost" to="/schede">
+          <Link className="btn btn-ghost" to="/schede" onClick={() => dropDraft()}>
             Annulla
           </Link>
         </SaveBar>

@@ -3,9 +3,10 @@ import { useState } from 'react'
 import { useIsAdmin } from '../components/AuthGate'
 import { ConfirmAction } from '../components/ConfirmAction'
 import { DeleteAccount } from '../components/DeleteAccount'
-import { ReadView, SaveBar, SaveStatus } from '../components/Save'
+import { ReadView, SaveBar, SaveStatus, StaleDraft } from '../components/Save'
 import { Loaded, PageTitle } from '../components/ui'
 import { sendJson } from '../lib/api'
+import { dropDraft, hasDraft, useDraft } from '../lib/nutrition'
 import { useUnsaved } from '../lib/unsaved'
 import { useApi } from '../lib/useApi'
 import { CoachNotes } from './CoachNotes'
@@ -43,24 +44,32 @@ const SEX = { MALE: 'Uomo', FEMALE: 'Donna', OTHER: 'Altro' } as const
 const toForm = (profile: Profile): Record<string, string> =>
   Object.fromEntries(Object.entries(profile).map(([key, value]) => [key, value == null ? '' : String(value)]))
 
+const snapshot = (form: Record<string, string>) =>
+  JSON.stringify(['sex', ...TEXTS.map((t) => t.key), ...NUMBERS.map((n) => n.key)].map((key) => form[key] ?? ''))
+
 /** The saved profile as text; «Modifica» turns it into the form, saving or «Annulla» turns it back. */
 function ProfileSection({ initial }: { initial: Profile }) {
   // What this page saved wins over `initial` until the reload brings it.
   const [sent, setSent] = useState<Profile | null>(null)
   const current = sent ?? initial
-  const [form, setForm] = useState<Record<string, string> | null>(null)
+  // What is typed stays on the phone, with the data it started from, until saved or cancelled.
+  const [draft, setDraft, clear] = useDraft<{ form: Record<string, string>; base: string } | null>('profile', null)
+  const [editing, setEditing] = useState(() => hasDraft('profile'))
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [done, setDone] = useState(false)
   const stored = toForm(current)
-  const dirty =
-    form != null &&
-    ['sex', ...TEXTS.map((t) => t.key), ...NUMBERS.map((n) => n.key)].some(
-      (key) => (form[key] ?? '') !== (stored[key] ?? ''),
-    )
-  useUnsaved(dirty)
+  const base = snapshot(stored)
+  const form = draft?.form ?? stored
+  const dirty = snapshot(form) !== base
+  const stale = dirty && draft != null && draft.base !== base
+  useUnsaved(editing && dirty, saving)
+  const close = () => {
+    clear()
+    setEditing(false)
+  }
 
-  if (!form) {
+  if (!editing) {
     return (
       <>
         <SaveStatus saved={done && 'Profilo salvato.'} />
@@ -68,7 +77,7 @@ function ProfileSection({ initial }: { initial: Profile }) {
           onEdit={() => {
             setDone(false)
             setError(null)
-            setForm(stored)
+            setEditing(true)
           }}
           items={[
             ...NUMBERS.map(({ key, label }) => [label, current[key]?.toString()] as [string, string | undefined]),
@@ -81,7 +90,9 @@ function ProfileSection({ initial }: { initial: Profile }) {
   }
   const set = (key: string, value: string) => {
     setError(null)
-    setForm({ ...form, [key]: value })
+    const next = { ...form, [key]: value }
+    if (snapshot(next) === base) clear()
+    else setDraft({ form: next, base: draft?.base ?? base })
   }
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
@@ -95,7 +106,7 @@ function ProfileSection({ initial }: { initial: Profile }) {
     sendJson('PUT', '/api/profile', body)
       .then(() => {
         setSent(body)
-        setForm(null)
+        close()
         setDone(true)
       })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Errore sconosciuto'))
@@ -104,6 +115,7 @@ function ProfileSection({ initial }: { initial: Profile }) {
 
   return (
     <form className="form" onSubmit={submit}>
+      {stale && <StaleDraft onDrop={() => clear()} onKeep={() => setDraft({ form, base })} />}
       <div className="food-values">
         {NUMBERS.map(({ key, label, min, max }) => (
           <label className="field" key={key}>
@@ -145,10 +157,10 @@ function ProfileSection({ initial }: { initial: Profile }) {
         </label>
       ))}
       <SaveBar dirty={dirty} saving={saving} error={error}>
-        <button className="btn" type="submit" disabled={saving}>
+        <button className="btn" type="submit" disabled={saving || stale}>
           Salva il profilo
         </button>
-        <button className="btn btn-ghost" type="button" disabled={saving} onClick={() => setForm(null)}>
+        <button className="btn btn-ghost" type="button" disabled={saving} onClick={close}>
           Annulla
         </button>
       </SaveBar>
@@ -179,7 +191,10 @@ export function ProfilePage() {
         path="/api/profile"
         icon={Trash2}
         label="Elimina il profilo"
-        onDone={() => setReload((n) => n + 1)}
+        onDone={() => {
+          dropDraft('profile')
+          setReload((n) => n + 1)
+        }}
         question="Elimino tutte le risposte del profilo. Non si possono recuperare."
         confirm="Sì, elimina"
       />

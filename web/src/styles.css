@@ -2437,3 +2437,6 @@ html:has(.sheet-backdrop) body {
 .list-rows small {
   font-variant-numeric: tabular-nums;
 }
+.input[aria-invalid="true"] {
+  border-color: var(--bad);
+}

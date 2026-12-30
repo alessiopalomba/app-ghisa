@@ -1,7 +1,16 @@
 import { ArrowDown, ArrowUp, ChevronDown, Plus, Repeat, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { ExerciseName } from '../components/ExerciseName'
-import { addSet, emptySet, fieldsFor, parseNumber, removeAt, replaceAt } from '../lib/routineEdit'
+import {
+  addSet,
+  emptySet,
+  exerciseErrors,
+  fieldsFor,
+  limitError,
+  parseNumber,
+  removeAt,
+  replaceAt,
+} from '../lib/routineEdit'
 import type { ExerciseTemplate, RoutineEditExercise } from '../lib/types'
 import { AddExercise } from './AddExercise'
 import { SetRow } from './SetRow'
@@ -50,11 +59,14 @@ export function ExerciseEditor({
   const name = exercise.title ?? exercise.templateId
   const fields = fieldsFor(template?.type)
   const columns = [fields.weight && 'Kg', fields.reps && 'Rip.', fields.duration && 'Sec.', fields.distance && 'Metri']
+  // A value to correct keeps its exercise open.
+  const errors = exerciseErrors(exercise)
+  const shown = open || errors.length > 0
   return (
     <section className="exercise-editor" aria-label={name}>
       <div className="panel-head">
         <h3>
-          <button className="ex-toggle" type="button" aria-expanded={open} onClick={onToggle}>
+          <button className="ex-toggle" type="button" aria-expanded={shown} onClick={onToggle}>
             <span className="ex-index" aria-hidden="true">
               {position}
             </span>
@@ -103,7 +115,7 @@ export function ExerciseEditor({
       {replacing && replaceWith && (
         <AddExercise templates={replaceWith} label="Sostituisci con" action="Scegli" onAdd={replace} />
       )}
-      <div className="stack" hidden={!open}>
+      <div className="stack" hidden={!shown}>
         <div className="form-row">
           <label className="field">
             Recupero (secondi)
@@ -113,6 +125,7 @@ export function ExerciseEditor({
               min={0}
               max={3600}
               value={exercise.restSeconds ?? ''}
+              aria-invalid={limitError('restSeconds', exercise.restSeconds) != null}
               onChange={(e) => onChange({ ...exercise, restSeconds: parseNumber(e.target.value) })}
             />
           </label>
@@ -125,6 +138,7 @@ export function ExerciseEditor({
                 min={0}
                 max={30}
                 value={exercise.supersetId ?? ''}
+                aria-invalid={limitError('supersetId', exercise.supersetId) != null}
                 onChange={(e) => onChange({ ...exercise, supersetId: parseNumber(e.target.value) })}
               />
             </label>
@@ -157,6 +171,11 @@ export function ExerciseEditor({
             />
           ))}
         </ul>
+        {errors.map((error) => (
+          <p className="live-error" role="alert" key={error}>
+            {error}
+          </p>
+        ))}
         <button className="btn btn-ghost" type="button" onClick={() => onChange(addSet(exercise))}>
           <Plus size={16} aria-hidden="true" />
           Aggiungi serie

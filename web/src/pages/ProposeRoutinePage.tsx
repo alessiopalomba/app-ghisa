@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import type { ExerciseTemplate, RoutineEdit, RoutineProposal } from '../lib/types'
+import { confirmLeave } from '../lib/unsaved'
 import { useApi } from '../lib/useApi'
 import { RoutineEditor } from './RoutineEditor'
 
@@ -20,6 +21,8 @@ export function ProposeRoutinePage() {
 
   const ask = (event: React.FormEvent) => {
     event.preventDefault()
+    // A new answer replaces the one on screen and what was changed in it.
+    if (proposal && !created && !confirmLeave()) return
     setAsking(true)
     setError(null)
     setCreated(null)

@@ -17,7 +17,6 @@ import {
   parseNumber,
   useDraft,
 } from '../lib/nutrition'
-import { useUnsaved } from '../lib/unsaved'
 import { useApi } from '../lib/useApi'
 
 const GOALS: { value: GoalType; label: string }[] = [
@@ -76,7 +75,6 @@ function GoalForm({ saved }: { saved: GoalInput | null }) {
   const dirty = (Object.keys(stored) as (keyof Form)[]).some((key) => form[key] !== stored[key])
   // Nothing saved yet, or a draft left from before: straight to the form.
   const [editing, setEditing] = useState(saved == null || dirty)
-  useUnsaved(editing && dirty)
   const set = (over: Partial<Form>) => {
     setError(null)
     setDone(false)

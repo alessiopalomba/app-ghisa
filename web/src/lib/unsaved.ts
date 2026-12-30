@@ -5,27 +5,30 @@
 import { useEffect } from 'react'
 
 const LEAVE = 'Hai modifiche non salvate. Vuoi uscire lo stesso?'
-const dirty = new Set<symbol>()
+const SAVING = 'Sto ancora salvando. Vuoi uscire lo stesso?'
+/** Each open form with something to lose, and whether it is on its way to the server. */
+const dirty = new Map<symbol, boolean>()
 /** Where in the history the unsaved form is, to go back there when the user stays. */
 let at = 0
 let returning = false
 
 const index = () => (window.history.state as { idx?: number } | null)?.idx ?? 0
 
-export function useUnsaved(unsaved: boolean): void {
+export function useUnsaved(unsaved: boolean, saving = false): void {
   useEffect(() => {
-    if (!unsaved) return
+    if (!unsaved && !saving) return
     const form = Symbol()
-    dirty.add(form)
+    dirty.set(form, saving)
     at = index()
     return () => {
       dirty.delete(form)
     }
-  }, [unsaved])
+  }, [unsaved, saving])
 }
 
 /** True when there is nothing to lose, or the user says to leave anyway. */
-export const confirmLeave = (): boolean => dirty.size === 0 || window.confirm(LEAVE)
+export const confirmLeave = (): boolean =>
+  dirty.size === 0 || window.confirm([...dirty.values()].every(Boolean) ? SAVING : LEAVE)
 
 // Before React sees the click: an in-app link to another page.
 document.addEventListener(

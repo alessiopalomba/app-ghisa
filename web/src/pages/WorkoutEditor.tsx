@@ -1,10 +1,11 @@
 import { Plus, Save } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { ExerciseName } from '../components/ExerciseName'
-import { SaveBar } from '../components/Save'
+import { SaveBar, StaleDraft } from '../components/Save'
 import { PageTitle, Panel } from '../components/ui'
 import { csrfHeaders } from '../lib/csrf'
 import { formatDate } from '../lib/format'
+import { useDraft } from '../lib/nutrition'
 import type { ExerciseTemplate, WorkoutDetail } from '../lib/types'
 import { useUnsaved } from '../lib/unsaved'
 import { HttpError, invalidateApi, load } from '../lib/useApi'
@@ -87,17 +88,31 @@ export function WorkoutEditor({
   onClose,
 }: Awaited<ReturnType<typeof loadForEdit>> & { onClose: (saved?: boolean) => void }) {
   const { summary } = detail
-  const [exercises, setExercises] = useState(() => toDraft(detail.sets))
+  const [opened] = useState(() => toDraft(detail.sets))
+  // What is typed stays on the phone, with the workout it started from, until saved or cancelled.
+  const [draft, setDraft, clear] = useDraft<{ exercises: EditExercise[]; base: string } | null>(
+    `workout.${summary.id}`,
+    null,
+  )
+  const exercises = draft?.exercises ?? opened
+  const base = contentOf(detail)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // What the server may hold without it being someone else's change: what was opened, and what a save that got no answer sent.
-  const known = useRef([contentOf(detail)])
-  const change = (index: number, next: EditExercise) =>
-    setExercises(exercises.map((e) => (e.index === index ? next : e)))
+  const known = useRef([base])
+  const differs = (list: EditExercise[]) => JSON.stringify(toEditBody(detail, list)) !== base
+  const change = (index: number, next: EditExercise) => {
+    const list = exercises.map((e) => (e.index === index ? next : e))
+    // A field with a wrong text is kept too, even when the numbers are those of before.
+    if (differs(list) || list.some((e) => e.sets.some(isInvalid))) {
+      setDraft({ exercises: list, base: draft?.base ?? base })
+    } else clear()
+  }
   const sets = exercises.flatMap((e) => e.sets)
   const wrong = sets.some(isInvalid)
-  const dirty = JSON.stringify(toEditBody(detail, exercises)) !== contentOf(detail)
-  useUnsaved(dirty)
+  const dirty = differs(exercises)
+  const stale = dirty && draft != null && draft.base !== base
+  useUnsaved(dirty, saving)
   const save = () => {
     setSaving(true)
     setError(null)
@@ -106,6 +121,7 @@ export function WorkoutEditor({
     known.current = [...known.current, JSON.stringify(body)]
     sent
       .then(() => {
+        clear()
         invalidateApi()
         void load('/api/last-sets').catch(() => {}) // renews the copy the phone uses without network
         onClose(true)
@@ -118,6 +134,7 @@ export function WorkoutEditor({
   return (
     <div className="stack" data-no-swipe>
       <PageTitle title={summary.title ?? 'Allenamento'} subtitle={`Modifica · ${formatDate(summary.startTime)}`} />
+      {stale && <StaleDraft onDrop={() => clear()} onKeep={() => setDraft({ exercises, base })} />}
       {exercises.map((exercise) => (
         <Panel key={exercise.index} title={<ExerciseName title={exercise.title} />}>
           <ul className="live-sets">
@@ -158,11 +175,19 @@ export function WorkoutEditor({
       )}
       {wrong && <p className="state state-error">Correggi i valori segnalati prima di salvare.</p>}
       <SaveBar dirty={dirty} saving={saving} error={error}>
-        <button className="btn" type="button" disabled={saving || wrong || sets.length === 0} onClick={save}>
+        <button className="btn" type="button" disabled={saving || wrong || stale || sets.length === 0} onClick={save}>
           <Save size={16} aria-hidden="true" />
           Salva
         </button>
-        <button className="btn btn-ghost" type="button" disabled={saving} onClick={() => onClose()}>
+        <button
+          className="btn btn-ghost"
+          type="button"
+          disabled={saving}
+          onClick={() => {
+            clear()
+            onClose()
+          }}
+        >
           Annulla
         </button>
       </SaveBar>

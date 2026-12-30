@@ -54,6 +54,23 @@ export function SaveBar({ children, ...status }: { children: ReactNode } & Param
   )
 }
 
+/** A draft kept on the phone that started from data since changed: the user says which one wins. */
+export function StaleDraft({ onDrop, onKeep }: { onDrop: () => void; onKeep: () => void }) {
+  return (
+    <div className="state state-error" role="alert">
+      <p>I dati salvati sono cambiati dopo l'inizio di questa bozza.</p>
+      <div className="form-actions">
+        <button className="btn btn-ghost" type="button" onClick={onDrop}>
+          Usa i dati salvati
+        </button>
+        <button className="btn btn-ghost" type="button" onClick={onKeep}>
+          Tieni la mia bozza
+        </button>
+      </div>
+    </div>
+  )
+}
+
 /** Saved data, as text: a field appears only after «Modifica». */
 export function ReadView({
   items,

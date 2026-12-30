@@ -19,7 +19,6 @@ import {
   UNCHECKED,
   UNITS,
 } from '../lib/supplements'
-import { useUnsaved } from '../lib/unsaved'
 import { invalidateApi, load, useApi } from '../lib/useApi'
 
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : 'Errore sconosciuto')
@@ -69,7 +68,6 @@ function SupplementForm({
   // A draft without `base` that differs from the server counts as outdated too: there is no telling.
   const outdated = current !== undefined && (form.base ?? contentOf(form)) !== current
   const dirty = contentOf(form) !== (current ?? contentOf(BLANK))
-  useUnsaved(dirty)
   const set = (over: Partial<Form>) => {
     setMessage(null)
     setForm({ ...form, base: saved && (form.base ?? contentOf(form)), ...over })

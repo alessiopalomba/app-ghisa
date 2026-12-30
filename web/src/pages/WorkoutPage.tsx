@@ -1,5 +1,5 @@
 import { Pencil, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ConfirmAction } from '../components/ConfirmAction'
 import { ExerciseName } from '../components/ExerciseName'
@@ -7,6 +7,7 @@ import { SaveStatus } from '../components/Save'
 import { Kpi, Loaded, PageTitle, Panel } from '../components/ui'
 import { formatDate, formatDuration, formatSet, formatVolume } from '../lib/format'
 import { setTypeLabel } from '../lib/labels'
+import { dropDraft, hasDraft } from '../lib/nutrition'
 import type { WorkoutDetail } from '../lib/types'
 import { useApi } from '../lib/useApi'
 import { groupByExercise } from '../lib/workoutEdit'
@@ -29,6 +30,10 @@ export function WorkoutPage() {
       .catch((e: Error) => setError(e.message))
       .finally(() => setOpening(false))
   }
+  // A correction left half written opens again.
+  useEffect(() => {
+    if (hasDraft(`workout.${id}`)) edit()
+  }, [id])
   if (editing) {
     const close = (saved?: boolean) => {
       setDone(!!saved)
@@ -107,7 +112,10 @@ export function WorkoutPage() {
               label="Elimina allenamento"
               confirm="Sì, elimina"
               question="Elimino questo allenamento da Ghisa. Non si può recuperare."
-              onDone={() => navigate('/allenamenti', { replace: true })}
+              onDone={() => {
+                dropDraft(`workout.${summary.id}`)
+                navigate('/allenamenti', { replace: true })
+              }}
             />
           )}
         </>

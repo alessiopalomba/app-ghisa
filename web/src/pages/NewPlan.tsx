@@ -5,7 +5,7 @@ import { Chips, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { KIND_LABEL, MAX_PHASE_WEEKS, MAX_PHASES, MAX_TOTAL_WEEKS, weeksText } from '../lib/plan'
 import type { PhaseInput, Plan, PlanProposal } from '../lib/types'
-import { useUnsaved } from '../lib/unsaved'
+import { confirmLeave, useUnsaved } from '../lib/unsaved'
 
 const DAYS = ['1', '2', '3', '4', '5', '6']
 const MONTHS = ['3', '6', '9', '12']
@@ -24,10 +24,12 @@ export function NewPlan({ onCreated, onCancel }: { onCreated: (plan: Plan) => vo
   const [phases, setPhases] = useState<PhaseInput[]>([])
   const [name, setName] = useState('')
   const [startsOn, setStartsOn] = useState(today())
-  useUnsaved(proposal != null)
+  useUnsaved(proposal != null, saving)
 
   const ask = (event: React.FormEvent) => {
     event.preventDefault()
+    // A new answer replaces the one on screen and what was changed in it.
+    if (proposal && !confirmLeave()) return
     setAsking(true)
     setError(null)
     sendJson<PlanProposal>('POST', '/api/plan-proposals', {

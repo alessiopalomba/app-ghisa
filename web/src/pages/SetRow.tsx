@@ -1,15 +1,17 @@
 import { Trash2 } from 'lucide-react'
 import { Fragment } from 'react'
-import { fieldsFor, parseNumber, SET_TYPES } from '../lib/routineEdit'
+import { fieldsFor, type Limited, limitError, parseNumber, SET_TYPES } from '../lib/routineEdit'
 import type { RoutineEditSet } from '../lib/types'
 
 function NumberInput({
   label,
   value,
   step,
+  field,
   onChange,
 }: {
   label: string
+  field: Limited
   value: number | null
   step?: string
   onChange: (value: number | null) => void
@@ -21,6 +23,7 @@ function NumberInput({
       min={0}
       step={step ?? 'any'}
       aria-label={label}
+      aria-invalid={limitError(field, value) != null}
       value={value ?? ''}
       onChange={(e) => onChange(parseNumber(e.target.value))}
     />
@@ -48,13 +51,25 @@ export function SetRow({
   const patch = (changes: Partial<RoutineEditSet>) => onChange({ ...set, ...changes })
   const shown = [
     fields.weight && (
-      <NumberInput label={`${name}: peso (kg)`} value={set.weightKg} onChange={(weightKg) => patch({ weightKg })} />
+      <NumberInput
+        field="weightKg"
+        label={`${name}: peso (kg)`}
+        value={set.weightKg}
+        onChange={(weightKg) => patch({ weightKg })}
+      />
     ),
     fields.reps && (
-      <NumberInput label={`${name}: ripetizioni`} value={set.reps} step="1" onChange={(reps) => patch({ reps })} />
+      <NumberInput
+        field="reps"
+        label={`${name}: ripetizioni`}
+        value={set.reps}
+        step="1"
+        onChange={(reps) => patch({ reps })}
+      />
     ),
     fields.duration && (
       <NumberInput
+        field="durationSeconds"
         label={`${name}: durata (s)`}
         value={set.durationSeconds}
         step="1"
@@ -63,6 +78,7 @@ export function SetRow({
     ),
     fields.distance && (
       <NumberInput
+        field="distanceMeters"
         label={`${name}: distanza (m)`}
         value={set.distanceMeters}
         onChange={(distanceMeters) => patch({ distanceMeters })}
@@ -98,6 +114,7 @@ export function SetRow({
         <span className="range set-range">
           <span className="mute">Fascia rip.</span>
           <NumberInput
+            field="repRangeStart"
             label={`${name}: ripetizioni da`}
             value={set.repRangeStart}
             step="1"
@@ -105,6 +122,7 @@ export function SetRow({
           />
           <span aria-hidden="true">–</span>
           <NumberInput
+            field="repRangeEnd"
             label={`${name}: ripetizioni a`}
             value={set.repRangeEnd}
             step="1"
