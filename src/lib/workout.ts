@@ -39,7 +39,7 @@ export function readValue(key: keyof Values, text: string): { value: number | nu
 
 export const isInvalid = (set: LiveSet) => Object.values(set.typed ?? {}).some((text) => text != null)
 
-const values = (from: Partial<Values>): Values => ({
+export const values = (from: Partial<Values>): Values => ({
   weightKg: from.weightKg ?? null, reps: from.reps ?? null, durationSeconds: from.durationSeconds ?? null, distanceMeters: from.distanceMeters ?? null,
 })
 

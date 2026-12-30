@@ -7,7 +7,7 @@ import type { ExerciseSummary, MuscleVolume, Overview, SetItem } from '../lib/ty
 import { availableKeys } from './MeasurementsPage'
 import { filterExercises } from './ExercisesPage'
 import { pivotByWeek } from './MusclesPage'
-import { groupByExercise } from './WorkoutPage'
+import { groupByExercise } from '../lib/workoutEdit'
 
 const exercise = (templateId: string, title: string, primaryMuscleGroup: string | null): ExerciseSummary => ({
   templateId, title, primaryMuscleGroup, secondaryMuscleGroups: [], sessions: 1, maxWeightKg: 0, bestOneRepMaxKg: 0,

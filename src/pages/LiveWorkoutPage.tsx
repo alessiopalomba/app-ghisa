@@ -33,9 +33,12 @@ const shownNumber = (value: number | null) => String(value ?? '').replace('.', '
 /** 1 to 10 in half points: the backend takes any number in that range. */
 const RPE = Array.from({ length: 19 }, (_, i) => 1 + i / 2)
 
-function SetLine({ number, set, kind, onChange }: { number: number; set: LiveSet; kind: string | undefined; onChange: (changes: Partial<LiveSet>) => void }) {
+/** One set. With `onRemove` it belongs to a finished workout: a button takes it away, there is no tick and no "last time". */
+export function SetLine({ number, set, kind, onChange, onRemove }: {
+  number: number; set: LiveSet; kind: string | undefined; onChange: (changes: Partial<LiveSet>) => void; onRemove?: () => void
+}) {
   const shown = fieldsFor(kind)
-  const done = set.completedAt != null
+  const done = !onRemove && set.completedAt != null
   const name = `Serie ${number}`
   const invalid = isInvalid(set)
   return (
@@ -44,7 +47,7 @@ function SetLine({ number, set, kind, onChange }: { number: number; set: LiveSet
         <summary className="live-before">
           <span><strong>{name}</strong>{set.type !== 'normal' && ` · ${SET_TYPES[set.type] ?? set.type}`}{set.rpe != null && ` · RPE ${shownNumber(set.rpe)}`}</span>
           <ChevronDown size={16} aria-hidden="true" />
-          <span className="mute">{set.previous ? `prima ${previousText(set.previous)}` : 'nessun precedente'}</span>
+          {!onRemove && <span className="mute">{set.previous ? `prima ${previousText(set.previous)}` : 'nessun precedente'}</span>}
         </summary>
         <div className="live-extra">
           <label>Tipo
@@ -55,7 +58,7 @@ function SetLine({ number, set, kind, onChange }: { number: number; set: LiveSet
           <label>RPE (facoltativo)
             <select className="input" aria-label={`${name}: RPE`} value={set.rpe ?? ''} onChange={(e) => onChange({ rpe: e.target.value === '' ? null : Number(e.target.value) })}>
               <option value="">–</option>
-              {RPE.map((rpe) => <option key={rpe} value={rpe}>{shownNumber(rpe)}</option>)}
+              {(set.rpe == null || RPE.includes(set.rpe) ? RPE : [...RPE, set.rpe]).map((rpe) => <option key={rpe} value={rpe}>{shownNumber(rpe)}</option>)}
             </select>
           </label>
         </div>
@@ -74,10 +77,12 @@ function SetLine({ number, set, kind, onChange }: { number: number; set: LiveSet
             <span aria-hidden="true">{unit}</span>
           </label>
         ))}
-        <button className="live-tick" type="button" aria-pressed={done} aria-label={`${name} fatta`} disabled={invalid && !done}
+        {onRemove ? (
+          <button className="live-tick" type="button" aria-label={`${name}: togli`} onClick={onRemove}><Trash2 size={24} aria-hidden="true" /></button>
+        ) : <button className="live-tick" type="button" aria-pressed={done} aria-label={`${name} fatta`} disabled={invalid && !done}
           onClick={() => onChange({ completedAt: done ? null : new Date().toISOString() })}>
           <Check size={28} aria-hidden="true" />
-        </button>
+        </button>}
       </div>
       {FIELDS.filter(({ key }) => set.typed?.[key] != null).map(({ key, label }) => (
         <p className="live-error" role="alert" key={key}>{name}, {label}: scrivi {readValue(key, set.typed![key]!).error}.</p>

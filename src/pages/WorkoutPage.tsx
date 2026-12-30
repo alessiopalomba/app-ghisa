@@ -1,29 +1,29 @@
-import { Trash2 } from 'lucide-react'
+import { Pencil, Trash2 } from 'lucide-react'
+import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ConfirmAction } from '../components/ConfirmAction'
 import { Kpi, Loaded, PageTitle, Panel } from '../components/ui'
 import { formatDate, formatDuration, formatSet, formatVolume } from '../lib/format'
 import { setTypeLabel } from '../lib/labels'
-import type { SetItem, WorkoutDetail } from '../lib/types'
+import type { WorkoutDetail } from '../lib/types'
 import { useApi } from '../lib/useApi'
 import { ExerciseName } from '../components/ExerciseName'
-
-/** The sets of a workout grouped by exercise, in the order they were done. */
-export function groupByExercise(sets: SetItem[]): { index: number; title: string; templateId: string | null; sets: SetItem[] }[] {
-  const groups = new Map<number, SetItem[]>()
-  for (const set of sets) groups.set(set.exerciseIndex, [...(groups.get(set.exerciseIndex) ?? []), set])
-  return [...groups.entries()].sort(([a], [b]) => a - b).map(([index, items]) => ({
-    index,
-    title: items[0].exerciseTitle ?? 'Esercizio',
-    templateId: items[0].templateId,
-    sets: [...items].sort((a, b) => a.setIndex - b.setIndex),
-  }))
-}
+import { groupByExercise } from '../lib/workoutEdit'
+import { WorkoutEditor, loadForEdit } from './WorkoutEditor'
 
 export function WorkoutPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const detail = useApi<WorkoutDetail>(`/api/workouts/${id}`)
+  const [editing, setEditing] = useState<Awaited<ReturnType<typeof loadForEdit>> | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [opening, setOpening] = useState(false)
+  const edit = () => {
+    setOpening(true)
+    setError(null)
+    loadForEdit(id!).then(setEditing).catch((e: Error) => setError(e.message)).finally(() => setOpening(false))
+  }
+  if (editing) return <WorkoutEditor {...editing} onClose={() => setEditing(null)} />
   return (
     <Loaded state={detail}>
       {({ summary, sets }) => (
@@ -53,6 +53,12 @@ export function WorkoutPage() {
               </table>
             </Panel>
           ))}
+          {summary.source === 'GHISA' && (
+            <div className="stack">
+              <button className="btn" type="button" disabled={opening} onClick={edit}><Pencil size={16} aria-hidden="true" />Modifica</button>
+              {error && <p className="state state-error" role="alert">{error}</p>}
+            </div>
+          )}
           {summary.source === 'GHISA' && (
             <ConfirmAction method="DELETE" path={`/api/workouts/${summary.id}`} icon={Trash2} label="Cancella" confirm="Sì, cancella"
               question="Cancello questo allenamento da Ghisa. Non si può recuperare." onDone={() => navigate('/allenamenti', { replace: true })} />
