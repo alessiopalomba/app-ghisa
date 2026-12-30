@@ -1,6 +1,6 @@
 # Stato del progetto app-ghisa
 
-Ultimo aggiornamento: 2026-12-30 (controlli del template sul ramo `claude/159-checks`).
+Ultimo aggiornamento: 2026-12-30 (adeguamento al template unito e installato).
 Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo stato attuale e fatti verificati; le ipotesi sono marcate. La storia è in `stato-storico.md`.
 
 ## Fatto (su `main`)
@@ -33,11 +33,13 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - **Altro:** rilascio con tag `v*` non provato; linee guida basate solo su Ousterhout e Fowler (parziali); ADR 0001 e 0002 del workspace assenti; `mvnw` assente; repository `spring-commons` non creato (mancano account e chiave per Maven Central); copertura del catalogo `free-exercise-db`.
 
 ## In corso
-- **Ramo `claude/159-design`** (revisione grafica, non unito, 2026-12-30): conferme rosse, errori con «Riprova» e ritorno, pagina di accesso, foglio «Altro», utente ordinario senza Corpo né testi da amministratore, contrasti, bersagli da 44 px, Schede con «Inizia» in alto e menu, verbi coerenti, stati vuoti. Verificato con i test del web e con WebKit a 390 e 320 px (dati inventati); non provato su un iPhone vero.
-- **Ramo `claude/159-checks`** (ADR 0032, non unito): gitleaks in CI, Spotless, Biome, copertura del web (righe 90%, rami 84%), tipi generati da `openapi.json`. Verificato in locale; la CI di GitHub non ancora.
-- **Registrazione aperta** (PR app-ghisa #162, unita): registrazione aperta con tetti (50 account, righe per utente, corpo 1 MB), cancellazione dell'account, catalogo esercizi per i nuovi utenti, interfaccia per utenti ordinari, pagina `/privacy`. Verificato con i test automatici; non provato con un vero account Google né in un browser vero.
+- Niente rami aperti di questo lavoro.
+- **Adeguamento al template (issue #159, ADR 0032), unito e installato il 2026-12-30:** un solo repository (#160), registrazione aperta con tetti e cancellazione dell'account (#162), controlli del template (#163), revisione grafica (#165). CI verde; revisione finale senza «blocca».
+- **Ghisa in uso aggiornato** il 2026-12-30: copia cifrata del database fatta, immagini precedenti salvate come `:precedente`, `/actuator/health` UP, `/` e `/privacy` 200, `/api/me` senza accesso 401. Non provato: accesso con un vero account Google, iPhone, ritorno all'immagine precedente.
+- **Prima di far entrare altre persone:** in `/privacy` mancano titolare e contatto, consenso per i dati sulla salute, tempi di conservazione, esportazione completa; gli utenti nuovi vedono i nomi del catalogo preso da Hevy (termini da verificare).
+- Suggerimenti di design rimandati: app-ghisa#164.
 - Minori aperti: app-ghisa#151 (integratori), app-ghisa-ui#77 (modifica allenamento, moduli infortunio e piano).
-- Sonar: 1 segnalazione aperta precedente al ciclo (`NoteProposal.java`, S8786, regex lenta). L'interfaccia non ha un progetto Sonar.
+- Sonar: 1 segnalazione aperta precedente (`NoteProposal.java`, S8786, regex lenta). L'interfaccia non ha un progetto Sonar.
 
 ## Decisioni in attesa di Alessio
 - ADR 0024 (Proposta, issue #117): piano su Google Calendar (permesso, cifratura del token, cosa scrivere, app «Testing» o «In produzione»). Nessun codice.

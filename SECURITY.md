@@ -1,6 +1,6 @@
 # Security policy
 
-This is a personal project that reads the owner's Hevy data (read-only) and stores it in a private database.
+This is a personal project: a training and food diary that keeps its data in the owner's own database. Sign-in is with Google and, by default, anyone with a Google account can register. Hevy access is read-only unless writing is explicitly switched on (off by default).
 
 ## Reporting a vulnerability
 Please **do not open a public issue**. Use GitHub's private vulnerability reporting:

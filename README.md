@@ -40,7 +40,7 @@ Per usarlo davvero, con Docker: [docs/docker.md](docs/docker.md). **Non aprire l
 
 ## Limiti
 - Mai provato su un iPhone o un Android veri: le schermate sono prese da un browser largo 390 px.
-- Pensato per una persona sola: l'uso con più account non è verificato.
+- Pensato per una persona sola. La registrazione con Google è aperta di base (`GHISA_SIGNUP_OPEN=false` la chiude); con più account veri non è stato provato.
 - Niente notifiche e niente lettura di codici a barre.
 - Obiettivi, formule e integratori sono informazioni generali, verificate solo in parte: non sono consigli medici.
 - L'importazione da Hevy richiede Hevy Pro. Il coach richiede un proprio abbonamento Claude; usandolo, un riassunto dei dati va ad Anthropic.

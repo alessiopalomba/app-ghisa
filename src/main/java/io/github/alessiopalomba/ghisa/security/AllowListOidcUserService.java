@@ -12,7 +12,7 @@ import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 
 /**
- * After Google has said who the person is, lets in only the invited ones (ADR 0021). The refusal does not say which
+ * After Google has said who the person is, lets in who may enter: anyone when sign-up is open, else the invited (ADR 0021). The refusal does not say which
  * rule failed, so it cannot be used to find out who has an account.
  */
 public class AllowListOidcUserService implements OAuth2UserService<OidcUserRequest, OidcUser> {
