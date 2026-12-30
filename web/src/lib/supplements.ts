@@ -1,38 +1,17 @@
+import type { components } from './schema'
+
+type Schemas = components['schemas']
+
 /** Supplements (ADR 0031 of the backend): its types. */
-export type DoseUnit = 'G' | 'MG' | 'MCG' | 'IU' | 'UNIT'
+export type DoseUnit = Schemas['SupplementLimitDto']['unit']
 export const UNITS: Record<DoseUnit, string> = { G: 'g', MG: 'mg', MCG: 'µg', IU: 'UI', UNIT: 'unità' }
 
-export interface SupplementInput {
-  name: string
-  catalogKey: string | null
-  doseAmount: number | null
-  doseUnit: DoseUnit | null
-  timing: string | null
-  notes: string | null
-  active: boolean
-}
-export interface Supplement extends SupplementInput {
-  id: string
-  warning: string | null
-}
-export interface SupplementDay {
-  date: string
-  supplements: { taken: boolean; supplement: Supplement }[]
-}
+export type SupplementInput = Omit<Supplement, 'id' | 'warning'>
+export type Supplement = Schemas['SupplementDto']
+export type SupplementDay = Schemas['SupplementDayDto']
 
-export interface Claim {
-  text: string
-  sourceUrl: string
-}
-export interface CatalogEntry {
-  key: string
-  name: string
-  measures: string
-  usualDose: Claim
-  maxDaily: (Claim & { amount: number; unit: DoseUnit }) | null
-  evidence: Claim[]
-  cautions: Claim[]
-}
+export type Claim = Schemas['ClaimDto']
+export type CatalogEntry = Schemas['SupplementInfoDto']
 
 export const SUPPLEMENTS = '/api/supplements'
 

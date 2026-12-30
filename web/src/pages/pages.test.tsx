@@ -77,6 +77,7 @@ describe('pure helpers of the pages', () => {
       durationSeconds: null,
       distanceMeters: null,
       rpe: null,
+      completedAt: null,
     })
     const groups = groupByExercise([set(1, 1), set(0, 0), set(1, 0)])
     expect(groups.map((g) => g.index)).toEqual([0, 1])
