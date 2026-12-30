@@ -28,7 +28,7 @@ Senza `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` il backend **non parte** (è v
 3. Sul PC, con backend e frontend accesi (porta 5173): `tailscale serve --bg 5173`. Usa **serve**, non *funnel*: funnel apre l'app a internet.
 4. L'indirizzo è `https://<nome-macchina>.<rete>.ts.net`; dal telefono (con Tailscale acceso) aprilo e premi «Accedi con Google».
 
-Il frontend deve accettare quel nome: in `app-ghisa-ui` imposta `GHISA_UI_HOST=<nome-macchina>.<rete>.ts.net` prima di `npm run dev`.
+Il frontend deve accettare quel nome: in `web/` imposta `GHISA_UI_HOST=<nome-macchina>.<rete>.ts.net` prima di `npm run dev`.
 
 ## Cosa non è stato verificato
 Il login con un vero account Google, Tailscale Serve con questo server e il comportamento del telefono: i test automatici simulano l'accesso con OpenID Connect.

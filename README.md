@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/alessiopalomba/app-ghisa/actions/workflows/ci.yml/badge.svg)](https://github.com/alessiopalomba/app-ghisa/actions/workflows/ci.yml) [![Mutation testing](https://github.com/alessiopalomba/app-ghisa/actions/workflows/mutation.yml/badge.svg)](https://github.com/alessiopalomba/app-ghisa/actions/workflows/mutation.yml) ![Java 25](https://img.shields.io/badge/Java%2025-orange) ![Spring Boot 4](https://img.shields.io/badge/Spring%20Boot%204-6db33f)
 
-**Ghisa** è un diario di allenamento e alimentazione da tenere sul proprio computer, pensato per il telefono. Backend Java/Spring e Postgres; l'interfaccia è in [app-ghisa-ui](https://github.com/alessiopalomba/app-ghisa-ui).
+**Ghisa** è un diario di allenamento e alimentazione da tenere sul proprio computer, pensato per il telefono. Backend Java/Spring e Postgres; l'interfaccia React è in [web/](web/).
 
 ## Cosa fa
 - **In palestra:** scheda del giorno, serie con un tocco partendo dalla volta prima, timer di recupero, funziona senza rete.
@@ -22,14 +22,14 @@ Schermate dell'ambiente di prova: tutti i dati sono inventati.
 <img src="docs/img/integratori.png" width="260" alt="Integratori con avviso di dose alta">
 
 ## Provarlo con dati inventati
-Servono JDK 25, Maven, Docker, Node 24, Git Bash (su Windows) e i due repository uno accanto all'altro. Non servono chiavi né `.env`.
+Servono JDK 25, Maven, Docker, Node 24, Git Bash (su Windows) e questo repository. Non servono chiavi né `.env`.
 
 ```bash
-# in app-ghisa: resta in primo piano
+# resta in primo piano
 scripts/try.sh backend
 # in un secondo terminale, quando il backend è partito
 scripts/try.sh seed
-# in app-ghisa-ui
+cd web
 npm ci
 GHISA_API_URL=http://127.0.0.1:8081 npm run dev -- --port 5174 --strictPort
 ```

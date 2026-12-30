@@ -14,7 +14,7 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - **Ciclo 6 (issue app-ghisa-ui #73, #75):** note dell'esercizio, tipo di serie e RPE in allenamento; correzione di un allenamento finito (solo con rete). PR app-ghisa-ui #74 e #76 unite; collaudo con dati inventati, revisione senza «blocca». **Ghisa in uso aggiornato** il 2026-12-30 (copia del database fatta, health UP). Non provato su telefono. Minori in app-ghisa-ui#77.
 - **Sync su Neon rimossa** (2026-12-30, ADR 0010 superato): workflow e modalità «una sync e poi esci» tolti. Dati e secrets su Neon e GitHub non cancellati. Licenza MIT aggiunta ai due repository.
 - **Verificato il 2026-12-30** (ambiente di prova): piano e infortunio creati dai moduli (proposta di Claude simulata); volume, carico massimo e 1RM uguali a un calcolo indipendente.
-- Il repository `app-ghisa-ui` è pubblico.
+- L'interfaccia è in `web/` (ADR 0032, issue #159); `app-ghisa-ui` è fermo, da archiviare quando lo decide Alessio.
 - CI: su `main` obbligatori `build`, `docker`, `dependency-review`; PIT il lunedì mattina (cron) o a mano.
 
 ## Verificato nel ciclo 1

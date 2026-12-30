@@ -1,4 +1,6 @@
 .git
+# The web UI has its own image (web/Dockerfile).
+web
 .github
 .idea
 target

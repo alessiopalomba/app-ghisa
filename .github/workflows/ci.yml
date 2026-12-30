@@ -21,6 +21,10 @@ jobs:
       - uses: actions/checkout@v7
       - name: Build the image
         run: docker build -t app-ghisa .
+      - name: Build the web image and check the nginx configuration
+        run: |
+          docker build -t app-ghisa-ui web
+          docker run --rm app-ghisa-ui nginx -t
 
   build:
     runs-on: ubuntu-latest
@@ -29,6 +33,15 @@ jobs:
         with:
           # Full history: SonarQube Cloud uses it to tell new code from old code.
           fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      # In the same job as the backend, so the required check "build" covers the web app too.
+      - name: Web tests and build
+        working-directory: web
+        run: npm ci && npm test && npm run build
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
