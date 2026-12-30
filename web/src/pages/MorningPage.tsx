@@ -1,6 +1,6 @@
 import { Check, Circle, CircleCheck, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { BackToToday } from '../components/BackToToday'
+import { useMe } from '../components/AuthGate'
 import { reveal, SaveBar, SaveStatus } from '../components/Save'
 import { NOT_KEPT, useMorningDone } from '../components/TodayPlan'
 import { Loaded, PageTitle, Panel } from '../components/ui'
@@ -57,7 +57,8 @@ function Today({ exercises }: { exercises: MorningExercise[] }) {
   // The server knows the days done, planned or not; the phone knows what it has queued.
   const days = useApi<string[]>('/api/week/morning/days')
   const recorded = days.status === 'ok' && Array.isArray(days.data) && days.data.includes(today)
-  const queued = useOutbox().some((p) => p.id === `morning-${today}`)
+  const owner = useMe()?.email ?? null
+  const queued = useOutbox().some((p) => p.id === `morning-${today}` && p.owner === owner)
   const [tapped, setTapped] = useState(false)
   // Kept on the phone for the day: leaving the page half way loses nothing.
   const [ticked, setTicked] = useDraft<number[]>(`morning-ticks.${today}`, [])
@@ -158,7 +159,6 @@ export function MorningPage() {
   const set = (i: number, over: Partial<Draft>) => change(draft!.map((d, j) => (j === i ? { ...d, ...over } : d)))
   return (
     <>
-      <BackToToday />
       <PageTitle title="Routine del mattino" subtitle="Da fare appena sveglio" />
       <SaveStatus saved={saved && 'Routine salvata.'} />
       <Loaded state={routine}>

@@ -1,3 +1,4 @@
+import { formatInteger } from './format'
 import type { components } from './schema'
 
 type Schemas = components['schemas']
@@ -125,4 +126,11 @@ export function useDraft<T>(name: string | null, initial: T): [T, (value: T) => 
     }
   }
   return [kept ?? initial, set, clear]
+}
+
+/** "Restano 800 kcal", "120 kcal in più", or without a goal just what was eaten. */
+export function kcalText({ totals, targets }: Day): string {
+  if (!targets) return `${formatInteger(totals.kcal)} kcal`
+  const left = Math.round(targets.kcal - totals.kcal)
+  return left >= 0 ? `Restano ${formatInteger(left)} kcal` : `${formatInteger(-left)} kcal in più`
 }

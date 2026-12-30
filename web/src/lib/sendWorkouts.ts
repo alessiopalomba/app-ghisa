@@ -51,7 +51,7 @@ async function run(): Promise<SendResult> {
         body: JSON.stringify(item.body),
       })
       if (response.ok) {
-        if (!saveOutbox(readOutbox().filter((p) => p.id !== item.id))) break
+        if (!saveOutbox(readOutbox().filter((p) => p.id !== item.id || p.owner !== item.owner))) break
         result.sent += 1
         if (!item.path) result.workouts += 1
       } else if (response.status in REFUSED) {
@@ -76,5 +76,5 @@ async function reason(response: Response): Promise<string> {
 
 /** Keeps a refused workout with why it was refused; with no reason it goes back in the queue. */
 export function mark(item: Pending, error: string | undefined): boolean {
-  return saveOutbox(readOutbox().map((p) => (p.id === item.id ? { ...p, error } : p)))
+  return saveOutbox(readOutbox().map((p) => (p.id === item.id && p.owner === item.owner ? { ...p, error } : p)))
 }

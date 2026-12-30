@@ -64,19 +64,24 @@ afterEach(() => {
 })
 
 describe('own routines', () => {
-  it('lists them by folder, hides the imported Hevy one, imports and deletes after a yes', async () => {
+  it('lists them by folder, hides the imported Hevy one and deletes after a yes', async () => {
     const calls = online()
     open('/schede')
     const folder = await screen.findByRole('region', { name: 'Rientro' })
     expect(within(folder).getByRole('link', { name: 'Inizia' })).toHaveAttribute('href', '/allenati/own-1')
     expect(await screen.findByText('Gambe')).toBeInTheDocument()
     expect(screen.queryByText('Spinta Hevy')).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Importa da Hevy' }))
-    expect(await screen.findByText('Schede importate: 2.')).toBeInTheDocument()
     await userEvent.click(within(folder).getByRole('button', { name: 'Elimina scheda' }))
     expect(calls.some((c) => c.method === 'DELETE')).toBe(false)
     await userEvent.click(screen.getByRole('button', { name: 'Sì, eliminala' }))
     expect(calls.find((c) => c.method === 'DELETE')?.url).toBe('/api/own-routines/own-1')
+  })
+
+  it('imports the routines from Profilo', async () => {
+    online()
+    open('/profilo')
+    await userEvent.click(await screen.findByRole('button', { name: 'Importa da Hevy' }))
+    expect(await screen.findByText('Schede importate: 2.')).toBeInTheDocument()
   })
 
   it('creates a routine with a client id and keeps what was typed when saving fails', async () => {
@@ -288,10 +293,11 @@ describe('own routines, defects found by the tester', () => {
       ),
     )
     open('/schede')
-    const button = await screen.findByRole('button', { name: 'Importa da Hevy' })
-    await userEvent.click(button)
-    expect(await screen.findByText('Schede importate: 2.')).toBeInTheDocument()
-    expect(button).toBeInTheDocument() // the same node: the list never went back to loading
+    const folder = await screen.findByRole('region', { name: 'Rientro' })
+    await userEvent.click(within(folder).getByRole('button', { name: 'Elimina scheda' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sì, eliminala' }))
+    await vi.waitFor(() => expect(asked).toBeGreaterThan(1))
+    expect(folder).toBeInTheDocument() // the same node: the list never went back to loading
   })
 
   it('drops the values the replacing exercise does not use, and stops at 50 exercises', async () => {
@@ -320,7 +326,7 @@ describe('own routines, defects found by the tester', () => {
 
   it('says when the import skipped routines', async () => {
     changed({ '/api/own-routines/import': { imported: 1, skipped: 2 } })
-    open('/schede')
+    open('/profilo')
     await userEvent.click(await screen.findByRole('button', { name: 'Importa da Hevy' }))
     expect(await screen.findByText('Schede importate: 1. Non importate perché non leggibili: 2.')).toBeInTheDocument()
   })

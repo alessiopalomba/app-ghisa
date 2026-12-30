@@ -14,13 +14,16 @@ interface Props {
   /** The button that does it, e.g. "Sì, cancella". */
   confirm: string
   onDone?: () => void
+  /** Asked before doing it; false stops. */
+  guard?: () => boolean
 }
 
 /** A button that asks first: it says what will happen, and only the second tap does it. Used for deleting and hiding. */
-export function ConfirmAction({ method, path, action, label, icon: Icon, question, confirm, onDone }: Props) {
+export function ConfirmAction({ method, path, action, label, icon: Icon, question, confirm, onDone, guard }: Props) {
   const [step, setStep] = useState<'idle' | 'confirm' | 'busy'>('idle')
   const [error, setError] = useState<string | null>(null)
   const run = () => {
+    if (guard && !guard()) return
     if (action) {
       setStep('idle')
       action()

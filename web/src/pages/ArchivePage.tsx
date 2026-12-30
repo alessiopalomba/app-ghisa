@@ -1,5 +1,4 @@
-import { ArrowLeft, CloudCheck, Eye, EyeOff, Folder, HardDrive, Trash2 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { CloudCheck, Eye, EyeOff, Folder, HardDrive, Trash2 } from 'lucide-react'
 import { ConfirmAction } from '../components/ConfirmAction'
 import { ExerciseName } from '../components/ExerciseName'
 import { Empty, Loaded, PageTitle, Panel } from '../components/ui'
@@ -27,16 +26,10 @@ export function ArchivePage() {
         title="Archivio"
         subtitle="Le schede delle fasi finite: Ghisa ne tiene una copia completa, niente va perso"
       />
-      <div className="panel-actions">
-        <Link className="btn btn-ghost" to="/schede">
-          <ArrowLeft size={16} aria-hidden="true" />
-          Le schede attive
-        </Link>
-      </div>
       <Loaded state={archive}>
         {(list) =>
           list.length === 0 ? (
-            <Empty>Nessuna scheda in archivio. Si archivia dalla pagina Piano, quando una fase è finita.</Empty>
+            <Empty>Nessuna scheda in archivio. Si archivia dalla pagina Piano a fasi, quando una fase è finita.</Empty>
           ) : (
             <div className="stack">
               {groupByFolderTitle(list).map(([folder, entries]) => (

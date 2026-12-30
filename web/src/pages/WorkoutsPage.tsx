@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ProgressSwitch } from '../components/ProgressSwitch'
+import { MonthCalendar } from '../components/MonthCalendar'
 import { Chips, Empty, Loaded, PageTitle } from '../components/ui'
 import { formatDate, formatDuration, formatVolume } from '../lib/format'
 import type { WorkoutSummary } from '../lib/types'
@@ -14,8 +14,8 @@ export function WorkoutsPage() {
 
   return (
     <>
-      <PageTitle title="Allenamenti" subtitle="Tutte le sedute, dalla più recente" />
-      <ProgressSwitch />
+      <PageTitle title="Storico" subtitle="Il mese e tutti gli allenamenti, dal più recente" />
+      <MonthCalendar />
       <Loaded state={workouts}>{(list) => <WorkoutList list={list} title={title} onTitle={setTitle} />}</Loaded>
     </>
   )

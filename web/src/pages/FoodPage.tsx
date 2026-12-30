@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Copy, Target, Trash2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Copy, Plus, Target, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ConfirmAction } from '../components/ConfirmAction'
@@ -12,6 +12,7 @@ import {
   DECIMAL,
   type Entry,
   type Food,
+  kcalText,
   MACROS,
   MEALS,
   type MealType,
@@ -37,19 +38,22 @@ function mealNow(hour = new Date().getHours()): MealType {
   return hour < 11 ? 'BREAKFAST' : hour < 15 ? 'LUNCH' : hour >= 18 && hour < 22 ? 'DINNER' : 'SNACK'
 }
 
+const MEAL_FORM = 'segna-pasto'
+/** The form is below the numbers: one tap brings it up. */
+function toMeal() {
+  const form = document.getElementById(MEAL_FORM)
+  form?.scrollIntoView?.({ block: 'start' })
+  form?.focus({ preventScroll: true })
+}
+
 function Totals({ day }: { day: Day }) {
   const { totals, targets } = day
-  const left = targets && Math.round(targets.kcal - totals.kcal)
   return (
-    <Panel
-      title={
-        left == null
-          ? `${formatInteger(totals.kcal)} kcal`
-          : left >= 0
-            ? `Restano ${formatInteger(left)} kcal`
-            : `${formatInteger(-left)} kcal in più`
-      }
-    >
+    <Panel title={kcalText(day)}>
+      <button className="btn btn-ghost to-meal" type="button" onClick={toMeal}>
+        <Plus size={16} aria-hidden="true" />
+        Segna un pasto
+      </button>
       <ul className="macros">
         {MACROS.map(({ key, label, unit }) => {
           const text = targets
@@ -82,7 +86,7 @@ function Totals({ day }: { day: Day }) {
       {!targets && <p className="mute">Senza obiettivo non c'è un traguardo da confrontare.</p>}
       <Link className="btn btn-ghost" to="/cibo/obiettivo">
         <Target size={16} aria-hidden="true" />
-        Obiettivo
+        Obiettivo calorie
       </Link>
     </Panel>
   )
@@ -157,49 +161,49 @@ function SaveMeal({ label, entries }: { label: string; entries: Entry[] }) {
   )
 }
 
-/** The day's diary and supplements. One failure says it once: the supplements come back with the diary. */
+/** The calories of the day, first thing on the page. */
+function DayTotals({ date }: { date: string }) {
+  const day = useApi<Day>(`${API}/days/${date}`)
+  return <Loaded state={day}>{(data) => <Totals day={data} />}</Loaded>
+}
+
+/** The day's diary and supplements. A failure is said once, above: the supplements come back with the diary. */
 function DayView({ date, today }: { date: string; today: boolean }) {
   const day = useApi<Day>(`${API}/days/${date}`)
   return (
     <>
-      <Loaded state={day}>
-        {(data) => (
-          <>
-            <Totals day={data} />
-            {mealOptions.map(({ value, label }) => {
-              const entries = data.entries.filter((e) => e.meal === value)
-              return (
-                entries.length > 0 && (
-                  <Panel key={value} title={label}>
-                    <ul className="rows food-rows">
-                      {entries.map((e) => (
-                        <li key={e.id}>
-                          <span>
-                            {e.name}
-                            <small className="mute">
-                              {formatNumber(e.grams)} g, {formatInteger(e.kcal)} kcal
-                            </small>
-                          </span>
-                          <ConfirmAction
-                            method="DELETE"
-                            path={`${API}/entries/${e.id}`}
-                            icon={Trash2}
-                            label="Togli"
-                            confirm="Sì, togli"
-                            question={`Tolgo «${e.name}» dal diario.`}
-                          />
-                        </li>
-                      ))}
-                    </ul>
-                    <SaveMeal label={label} entries={entries} />
-                  </Panel>
-                )
-              )
-            })}
-          </>
-        )}
-      </Loaded>
-      <SupplementDayPanel key={`integratori/${date}`} date={date} today={today} diaryFailed={day.status === 'error'} />
+      {day.status === 'ok' &&
+        mealOptions.map(({ value, label }) => {
+          const entries = day.data.entries.filter((e) => e.meal === value)
+          return (
+            entries.length > 0 && (
+              <Panel key={value} title={label}>
+                <ul className="rows food-rows">
+                  {entries.map((e) => (
+                    <li key={e.id}>
+                      <span>
+                        {e.name}
+                        <small className="mute">
+                          {formatNumber(e.grams)} g, {formatInteger(e.kcal)} kcal
+                        </small>
+                      </span>
+                      <ConfirmAction
+                        method="DELETE"
+                        path={`${API}/entries/${e.id}`}
+                        icon={Trash2}
+                        label="Togli"
+                        confirm="Sì, togli"
+                        question={`Tolgo «${e.name}» dal diario.`}
+                      />
+                    </li>
+                  ))}
+                </ul>
+                <SaveMeal label={label} entries={entries} />
+              </Panel>
+            )
+          )
+        })}
+      <SupplementDayPanel date={date} today={today} diaryFailed={day.status === 'error'} />
     </>
   )
 }
@@ -513,7 +517,6 @@ export function FoodPage() {
   return (
     <>
       <PageTitle title="Cibo" />
-      <Guidance />
       <div className="day-nav">
         <button className="btn btn-ghost btn-icon" type="button" aria-label="Giorno precedente" onClick={() => go(-1)}>
           <ChevronLeft aria-hidden="true" />
@@ -523,15 +526,20 @@ export function FoodPage() {
           <ChevronRight aria-hidden="true" />
         </button>
       </div>
-      <DayView key={date} date={date} today={date === today} />
-      <Panel title="Aggiungi">
-        <div className="stack">
-          <CopyPrevious key={date} date={date} />
-          <Chips label="Pasto" options={mealOptions} value={meal} onChange={setMeal} />
-          <SavedMeals key={`${date}/${meal}`} date={date} meal={meal} />
-          <AddFood date={date} meal={meal} />
-        </div>
-      </Panel>
+      <DayTotals key={`totali/${date}`} date={date} />
+      {/* The coach's suggestion for this meal goes here. */}
+      <section id={MEAL_FORM} className="meal-form" tabIndex={-1} aria-label="Segna un pasto">
+        <Panel title="Segna un pasto">
+          <div className="stack">
+            <CopyPrevious key={date} date={date} />
+            <Chips label="Pasto" options={mealOptions} value={meal} onChange={setMeal} />
+            <SavedMeals key={`${date}/${meal}`} date={date} meal={meal} />
+            <AddFood date={date} meal={meal} />
+          </div>
+        </Panel>
+      </section>
+      <DayView key={`diario/${date}`} date={date} today={date === today} />
+      <Guidance />
     </>
   )
 }

@@ -36,6 +36,8 @@ export function confirmLeave(): boolean {
   if (!window.confirm(forms.every((f) => f.saving) ? SAVING : LEAVE)) return false
   // What is on its way to the server is kept: it may still fail.
   for (const form of forms) if (!form.saving) form.discard?.()
+  // Answered once: a full page load must not ask again (beforeunload).
+  dirty.clear()
   return true
 }
 

@@ -1,5 +1,8 @@
+import { Check } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { dayKey, parseDay, WEEKDAY_SHORT, weekDays, workoutsByDay } from '../lib/calendar'
+import { formatDay } from '../lib/plan'
+import { followedPhase, phaseProgress } from '../lib/today'
 import type { Plan, WorkoutSummary } from '../lib/types'
 import { NOT_FOUND, useApi } from '../lib/useApi'
 import { useIsAdmin } from './AuthGate'
@@ -18,12 +21,14 @@ export function WeekStrip() {
   const goal = plan.status === 'ok' && Array.isArray(plan.data.phases) ? plan.data.daysPerWeek : null
   const noPlan = plan.status === 'error' && plan.message === NOT_FOUND
   const todayKey = dayKey(today)
+  const phase = plan.status === 'ok' && Array.isArray(plan.data.phases) ? followedPhase(plan.data) : undefined
+  const progress = phase && phaseProgress(phase, today)
   return (
     <Panel
       title="Questa settimana"
       actions={
-        <Link className="link" to="/piano">
-          Calendario
+        <Link className="link" to="/allenamenti">
+          Storico
         </Link>
       }
     >
@@ -43,6 +48,7 @@ export function WeekStrip() {
               <span className="week-num" aria-hidden="true">
                 {Number(key.slice(8))}
               </span>
+              {n > 0 && <Check size={12} aria-hidden="true" />}
             </li>
           )
         })}
@@ -52,6 +58,16 @@ export function WeekStrip() {
         {goal ? ` di ${goal}` : ''} {(goal || count) === 1 ? 'allenamento' : 'allenamenti'}
         {goal ? (count >= goal ? ' · obiettivo raggiunto' : ` · ne mancano ${goal - count}`) : ' questa settimana'}
       </p>
+      {phase && progress && (
+        <p className="mute">
+          {phase.name}
+          {phase.state === 'UPCOMING'
+            ? `: parte il ${formatDay(phase.startsOn)}`
+            : phase.state === 'DUE'
+              ? ': le settimane previste sono finite'
+              : ` · settimana ${progress.week} di ${progress.weeks}`}
+        </p>
+      )}
       {admin && noPlan && (
         <p className="mute fineprint">
           Con un piano attivo qui vedi anche l&apos;obiettivo della settimana.{' '}

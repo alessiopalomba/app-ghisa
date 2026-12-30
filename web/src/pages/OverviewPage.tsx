@@ -1,12 +1,14 @@
+import { ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useIsAdmin } from '../components/AuthGate'
 import { WeeklyBars, weekLabel } from '../components/charts'
-import { ProgressSwitch } from '../components/ProgressSwitch'
+import { AllSignals } from '../components/Signals'
 import { Chips, Empty, Kpi, Loaded, PageTitle, Panel } from '../components/ui'
 import { formatDate, formatDuration, formatInteger, formatNumber, formatVolume } from '../lib/format'
 import type { Overview, WeekSummary, WorkoutSummary } from '../lib/types'
 import { useApi } from '../lib/useApi'
+import { CoachPanel } from './CoachPanel'
 
 type Metric = 'volumeKg' | 'sets' | 'workouts' | 'durationMinutes'
 
@@ -26,8 +28,25 @@ export function OverviewPage() {
 
   return (
     <>
-      <PageTitle title="Panoramica" subtitle="Tutto quello che hai fatto, in un colpo d'occhio" />
-      <ProgressSwitch />
+      <PageTitle title="Riepilogo" subtitle="A che punto sei e cosa guardare" />
+      <AllSignals />
+      {admin && <CoachPanel />}
+      <Link className="panel food-link" to="/muscoli">
+        <span>
+          <strong>Muscoli</strong>
+          <span className="mute">Quante serie hai fatto per ogni muscolo</span>
+        </span>
+        <ChevronRight aria-hidden="true" />
+      </Link>
+      {admin && (
+        <Link className="panel food-link" to="/corpo">
+          <span>
+            <strong>Corpo</strong>
+            <span className="mute">Peso e misure nel tempo</span>
+          </span>
+          <ChevronRight aria-hidden="true" />
+        </Link>
+      )}
       <Loaded state={overview}>
         {(data) =>
           data.workouts === 0 ? (

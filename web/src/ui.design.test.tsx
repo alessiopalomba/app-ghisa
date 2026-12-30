@@ -1,10 +1,9 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, vi } from 'vitest'
 import { App } from './App'
 import { AuthGate } from './components/AuthGate'
-import { TabBar } from './components/TabBar'
 import { clearApiCache } from './lib/useApi'
 import { saveActive } from './lib/workoutStore'
 
@@ -86,28 +85,6 @@ it('offers «Riprova» on the login page when the backend answers 500', async ()
   expect(await screen.findByText('app')).toBeInTheDocument()
 })
 
-it('keeps the focus inside the «Altro» sheet and gives it back', async () => {
-  render(
-    <MemoryRouter>
-      <TabBar />
-    </MemoryRouter>,
-  )
-  const more = screen.getByRole('button', { name: 'Altro' })
-  await userEvent.click(more)
-  const sheet = screen.getByRole('dialog')
-  expect(sheet).toHaveAttribute('aria-modal', 'true')
-  const first = within(sheet).getAllByRole('link')[0]
-  const close = within(sheet).getByRole('button', { name: 'Chiudi' })
-  expect(first).toHaveFocus()
-  await userEvent.tab({ shift: true })
-  expect(close).toHaveFocus()
-  await userEvent.tab()
-  expect(first).toHaveFocus()
-  await userEvent.click(close)
-  expect(screen.queryByRole('dialog')).toBeNull()
-  expect(more).toHaveFocus()
-})
-
 it('does not save an empty routine, and says why', async () => {
   backend({ '/api/own-routines': [], '/api/exercise-templates': [] })
   at('/schede/mie/nuova')
@@ -148,16 +125,22 @@ it('leaves «Riprendi» as the only primary button while a workout is under way'
   )
 })
 
-it('puts the routine to do at the top of Schede', async () => {
+it('starts from Schede only the routine to do, at the top; the others are closed', async () => {
   backend({
-    '/api/own-routines': [routine],
+    '/api/own-routines': [routine, { ...routine, id: 'own-2', title: 'Spinta' }],
     '/api/routines': [],
     '/api/routine-folders': [],
     '/api/routine-archive': [],
     '/api/workouts': [],
   })
-  at('/schede')
-  expect(await screen.findByRole('link', { name: 'Inizia Forza' })).toHaveAttribute('href', '/allenati/own-1')
+  const { container } = at('/schede')
+  await screen.findByRole('heading', { name: 'Forza' })
+  const primary = container.querySelectorAll('main .btn:not(.btn-ghost)')
+  expect([...primary].map((b) => b.getAttribute('href'))).toEqual(['/allenati/own-1'])
+  const closed = container.querySelectorAll('details.routine-closed')
+  expect(closed).toHaveLength(1)
+  expect(closed[0]).not.toHaveAttribute('open')
+  expect(closed[0]).toHaveTextContent('Spinta')
 })
 
 it('invites someone with no routine once, with the button that makes it', async () => {
@@ -179,6 +162,15 @@ it('invites someone with no routine once, with the button that makes it', async 
   expect(await screen.findByRole('link', { name: 'Crea la prima scheda' })).toHaveAttribute('href', '/schede/mie/nuova')
   expect(screen.queryByRole('link', { name: 'Nuova scheda' })).toBeNull()
   expect(screen.queryByText(/amministratore|Hevy/)).toBeNull()
+})
+
+it('keeps «Chiedi» in the header, but not on the workout screen', async () => {
+  backend({})
+  const first = at('/schede')
+  expect(await screen.findByRole('link', { name: 'Chiedi al coach' })).toHaveAttribute('href', '/chiedi')
+  first.unmount()
+  at('/allenati/own-1')
+  expect(screen.queryByRole('link', { name: 'Chiedi al coach' })).toBeNull()
 })
 
 it('offers no dead end in Piano to someone who cannot make a plan', async () => {

@@ -1,15 +1,17 @@
+import { ChevronLeft } from 'lucide-react'
 import { PageTitle, Panel } from '../components/ui'
 
 /** What Ghisa keeps, in plain words and only what the code does. Readable without a session. Change it with the code. */
 export function PrivacyPage() {
+  // A full page load brought us here: the way back is a plain link to where it started.
+  const from = new URL(document.referrer || '/', window.location.origin)
   return (
     <main className="main privacy">
+      <a className="link back-link" href={from.origin === window.location.origin ? from.pathname : '/'}>
+        <ChevronLeft size={18} aria-hidden="true" />
+        Indietro
+      </a>
       <PageTitle title="Privacy" subtitle="Quali dati tiene Ghisa, dove stanno e come cancellarli" />
-      <p>
-        <a className="link" href="/">
-          Torna a Ghisa
-        </a>
-      </p>
       <Panel title="Cosa arriva da Google">
         <p>
           Quando accedi, Google ci dice il tuo indirizzo email, se è verificato, e un codice che identifica il tuo
@@ -20,7 +22,8 @@ export function PrivacyPage() {
         <ul>
           <li>L&apos;account: email, codice di Google, ruolo, data di creazione e dell&apos;ultimo accesso.</li>
           <li>
-            Quello che inserisci tu: allenamenti, schede, piano, cibo e obiettivi, integratori, profilo (anno di
+            Quello che inserisci tu: allenamenti, schede, piano a fasi, programma settimanale, routine del mattino (gli
+            esercizi e i giorni in cui l&apos;hai fatta), corse, cibo e obiettivi, integratori, profilo (anno di
             nascita, sesso, altezza, note sulla salute) e infortuni. Sono anche dati sulla tua salute: scrivi solo
             quello che vuoi.
           </li>

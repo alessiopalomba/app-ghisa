@@ -1,10 +1,13 @@
-import { Trash2 } from 'lucide-react'
+import { HeartPulse, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { useIsAdmin } from '../components/AuthGate'
+import { Link } from 'react-router-dom'
+import { LogoutButton, useIsAdmin } from '../components/AuthGate'
 import { ConfirmAction } from '../components/ConfirmAction'
 import { DeleteAccount } from '../components/DeleteAccount'
+import { HevyActions } from '../components/HevyActions'
 import { ReadView, reveal, SaveBar, SaveStatus, StaleDraft } from '../components/Save'
-import { Loaded, PageTitle } from '../components/ui'
+import { ThemeToggle } from '../components/ThemeToggle'
+import { Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { dropDraft, hasDraft, useDraft } from '../lib/nutrition'
 import { useUnsaved } from '../lib/unsaved'
@@ -178,27 +181,57 @@ export function ProfilePage() {
         title="Profilo"
         subtitle={admin ? 'Quello che il coach deve sempre sapere di te' : 'Le tue informazioni e il tuo account'}
       />
-      <p className="mute fineprint">
-        Ogni campo è facoltativo.{' '}
-        {admin
-          ? 'Quello che scrivi viene salvato in Ghisa e inviato a Claude insieme alle tue domande.'
-          : 'Quello che scrivi resta in Ghisa e serve per i calcoli sull’alimentazione.'}
-      </p>
-      <Loaded state={profile}>{(data) => <ProfileSection key={reload} initial={data} />}</Loaded>
+      {/* «Completa il profilo» (the guided setup) goes here. */}
+      <Panel title="I tuoi dati">
+        <div className="stack">
+          <p className="mute fineprint">
+            Ogni campo è facoltativo.{' '}
+            {admin
+              ? 'Quello che scrivi viene salvato in Ghisa e inviato a Claude insieme alle tue domande.'
+              : 'Quello che scrivi resta in Ghisa e serve per i calcoli sull’alimentazione.'}
+          </p>
+          <Loaded state={profile}>{(data) => <ProfileSection key={reload} initial={data} />}</Loaded>
+          <ConfirmAction
+            method="DELETE"
+            path="/api/profile"
+            icon={Trash2}
+            label="Elimina il profilo"
+            onDone={() => {
+              dropDraft('profile')
+              setReload((n) => n + 1)
+            }}
+            question="Elimino tutte le risposte del profilo. Non si possono recuperare."
+            confirm="Sì, elimina"
+          />
+        </div>
+      </Panel>
       {admin && <CoachNotes />}
-      <ConfirmAction
-        method="DELETE"
-        path="/api/profile"
-        icon={Trash2}
-        label="Elimina il profilo"
-        onDone={() => {
-          dropDraft('profile')
-          setReload((n) => n + 1)
-        }}
-        question="Elimino tutte le risposte del profilo. Non si possono recuperare."
-        confirm="Sì, elimina"
-      />
-      <DeleteAccount />
+      <Panel title="Infortuni">
+        <Link className="btn btn-ghost" to="/infortuni">
+          <HeartPulse size={16} aria-hidden="true" />
+          Apri gli infortuni
+        </Link>
+      </Panel>
+      {admin && (
+        <Panel title="Hevy">
+          <HevyActions />
+        </Panel>
+      )}
+      <Panel title="Aspetto">
+        <ThemeToggle />
+      </Panel>
+      <Panel title="Privacy e account">
+        <div className="stack">
+          {/* A full load: the privacy page is outside the app, readable without a session. */}
+          <a className="link" href="/privacy">
+            Quali dati tiene Ghisa
+          </a>
+          <div className="form-actions">
+            <LogoutButton />
+          </div>
+          <DeleteAccount />
+        </div>
+      </Panel>
     </>
   )
 }

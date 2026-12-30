@@ -1,12 +1,13 @@
+import { Sparkles } from 'lucide-react'
 import { useEffect } from 'react'
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { AdminOnly, LogoutButton, useIsAdmin } from './components/AuthGate'
+import { AdminOnly, useIsAdmin } from './components/AuthGate'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { OfflineBanner } from './components/OfflineBanner'
+import { PageNav } from './components/PageNav'
 import { SendStatus } from './components/SendStatus'
 import { TabBar } from './components/TabBar'
-import { ThemeToggle } from './components/ThemeToggle'
-import { ADMIN_SECTIONS, isInSection, SECTIONS, sectionOf } from './lib/sections'
+import { isInSection, SECTIONS, sectionOf } from './lib/sections'
 import { useSwipeTabs } from './lib/swipe'
 import { useTableLabels } from './lib/tableLabels'
 import { ArchivePage } from './pages/ArchivePage'
@@ -38,7 +39,7 @@ import { WorkoutsPage } from './pages/WorkoutsPage'
 
 export function App() {
   const admin = useIsAdmin()
-  useSwipeTabs(admin)
+  useSwipeTabs()
   const { pathname } = useLocation()
   useTableLabels()
   // The colour of the whole page follows the section (styles.css).
@@ -50,18 +51,24 @@ export function App() {
       <nav className="nav" aria-label="Sezioni">
         <span className="brand">GHISA</span>
         <div className="nav-links">
-          {SECTIONS.filter((section) => admin || !ADMIN_SECTIONS.includes(section.to)).map((section) => (
+          {SECTIONS.map((section) => (
             <NavLink key={section.to} to={section.to} className={isInSection(section, pathname) ? 'active' : ''}>
               <section.icon size={16} aria-hidden="true" />
               <span>{section.label}</span>
             </NavLink>
           ))}
         </div>
-        <ThemeToggle />
-        <LogoutButton />
+        {/* Not on the workout screen: there nothing must take the thumb away. */}
+        {admin && !pathname.startsWith('/allenati/') && (
+          <NavLink to="/chiedi" className="btn btn-ghost ask">
+            <Sparkles size={16} aria-hidden="true" />
+            Chiedi al coach
+          </NavLink>
+        )}
       </nav>
       <OfflineBanner />
       <main className="main">
+        <PageNav />
         <SendStatus />
         <ErrorBoundary key={pathname}>
           <Routes>

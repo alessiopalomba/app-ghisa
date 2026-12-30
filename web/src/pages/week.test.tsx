@@ -7,7 +7,7 @@ import { TodayPlan } from '../components/TodayPlan'
 import { addDays, dayKey } from '../lib/calendar'
 import type { AgendaItem, Session } from '../lib/types'
 import { pace, withQueued } from '../lib/week'
-import { readOutbox } from '../lib/workoutStore'
+import { queuePut, readOutbox } from '../lib/workoutStore'
 import { MorningPage } from './MorningPage'
 import { RoutinesPage } from './RoutinesPage'
 import { RunPage } from './RunPage'
@@ -66,7 +66,47 @@ const show = (page: React.ReactNode, at = '/') => render(<MemoryRouter initialEn
 
 afterEach(() => vi.unstubAllGlobals())
 
+describe('the week page', () => {
+  const planned = { sessions: [session({ weekday: 2 })] }
+
+  it('says it holds every week, and opens the row tapped', async () => {
+    backend({
+      '/api/week/schedule': planned,
+      '/api/own-routines': [],
+      '/api/routines': [{ id: 'r-1', title: 'Spinta' }],
+    })
+    const user = userEvent.setup()
+    show(<WeekPage />)
+
+    await user.click(await screen.findByRole('button', { name: /18:00 Spinta/ }))
+    expect(screen.getByText('Vale per tutte le settimane.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Martedì 18:00 · Spinta/ })).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('lists what moved or is made up this week', async () => {
+    backend({
+      '/api/week/schedule': planned,
+      '/api/week/agenda': {
+        today,
+        items: [item({ title: 'Gambe', status: 'MOVED', movedTo: addDays(today, 1) }), item({ recovery: true })],
+      },
+    })
+    show(<WeekPage />)
+
+    expect(await screen.findByText('«Gambe» spostata a domani.')).toBeInTheDocument()
+    expect(screen.getByText('Oggi recuperi «Spinta».')).toBeInTheDocument()
+  })
+})
+
 describe('today plan', () => {
+  it('says the day is over, with the undo as a small link', async () => {
+    backend({ '/api/week/agenda': { today, items: [item({ session: morning, title: null, status: 'DONE' })] } })
+    show(<TodayPlan />)
+
+    expect(await screen.findByText('Per oggi hai finito.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: "Non l'ho fatta" })).toHaveClass('link')
+  })
+
   it('lists the day in order of time, says what slid and starts it', async () => {
     const tomorrow = addDays(today, 1)
     backend({
@@ -125,11 +165,40 @@ describe('today plan', () => {
     expect(calls.some((c) => c.method === 'DELETE')).toBe(false)
   })
 
+  it('keeps the queued morning of another account apart: read, replaced and cancelled only by its owner', async () => {
+    queuePut(`morning-${today}`, 'b@example.com', `/api/week/morning/days/${today}`, { title: 'di B' })
+    backend({ '/api/week/agenda': { today, items: [item({ session: morning, title: null })] } }, true)
+    const user = userEvent.setup()
+    show(<TodayPlan />)
+
+    // Login off: the owner here is null, so B's entry neither counts as done nor is touched.
+    await user.click(await screen.findByRole('button', { name: 'Segna fatta' }))
+    expect(readOutbox().map((p) => p.owner)).toEqual(['b@example.com', null])
+    await user.click(screen.getByRole('button', { name: "Non l'ho fatta" }))
+    expect(readOutbox().map((p) => p.owner)).toEqual(['b@example.com'])
+  })
+
   it('invites to set the program up when there is none', async () => {
     backend({ '/api/week/agenda': { today, items: [] } })
     show(<TodayPlan />)
 
-    expect(await screen.findByRole('link', { name: 'Imposta il programma settimanale' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Imposta la settimana' })).toHaveAttribute(
+      'href',
+      '/piano/settimana',
+    )
+  })
+
+  it('suggests a routine, the one full button, when the week has no strength session', async () => {
+    backend({
+      '/api/week/agenda': { today, items: [] },
+      '/api/routines': [{ id: 'r-9', title: 'Gambe', folderId: null, exercises: [] }],
+    })
+    show(<TodayPlan />)
+
+    const start = await screen.findByRole('link', { name: 'Inizia Gambe' })
+    expect(start).toHaveClass('btn')
+    expect(start).not.toHaveClass('btn-ghost')
+    expect(screen.getByRole('link', { name: 'Scegli una scheda' })).toHaveAttribute('href', '/schede')
   })
 })
 

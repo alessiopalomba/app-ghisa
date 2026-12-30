@@ -1,14 +1,15 @@
 import {
   Archive,
   CalendarDays,
-  Download,
+  ChevronDown,
   EyeOff,
   Folder,
+  Footprints,
   Pencil,
   Play,
   Plus,
-  RefreshCw,
   Sparkles,
+  Sunrise,
   Trash2,
 } from 'lucide-react'
 import { type ReactNode, useRef, useState } from 'react'
@@ -19,9 +20,7 @@ import { ConfirmAction } from '../components/ConfirmAction'
 import { ExerciseName } from '../components/ExerciseName'
 import { ResumeCard, useUnderWay } from '../components/ResumeCard'
 import { SaveStatus } from '../components/Save'
-import { StartLink } from '../components/TodayCard'
 import { Empty, Loaded, Menu, PageTitle, Panel } from '../components/ui'
-import { sendJson } from '../lib/api'
 import { formatRest } from '../lib/format'
 import { asPlans } from '../lib/ownRoutine'
 import { activeRoutines, groupByFolder, type RoutineGroup } from '../lib/routineFolders'
@@ -75,40 +74,49 @@ function RoutineTable({ exercises }: { exercises: RoutineExercise[] }) {
   )
 }
 
-/** Start is the one primary button of a routine; the rest is in its menu. */
-function RoutinePanel({ routine, children }: { routine: RoutinePlan; children: ReactNode }) {
+/** The next routine is open, with the one primary button; the others are closed, their actions inside. */
+function RoutinePanel({ routine, next, children }: { routine: RoutinePlan; next: boolean; children: ReactNode }) {
   const busy = useUnderWay() != null
+  const actions = (
+    <>
+      <Link className={next && !busy ? 'btn' : 'btn btn-ghost'} to={`/allenati/${routine.id}`}>
+        <Play size={16} aria-hidden="true" />
+        Inizia
+      </Link>
+      <Menu label="Altro">
+        <Link className="btn btn-ghost" to={`/piano/settimana?routine=${routine.id}`}>
+          <CalendarDays size={16} aria-hidden="true" />
+          Metti nel programma
+        </Link>
+        {children}
+      </Menu>
+    </>
+  )
+  const title = routine.title ?? 'Senza nome'
+  if (next)
+    return (
+      <Panel className="routine" title={title} actions={actions}>
+        <RoutineTable exercises={routine.exercises} />
+      </Panel>
+    )
   return (
-    <Panel
-      className="routine"
-      title={routine.title ?? 'Senza nome'}
-      actions={
-        <>
-          <Link className={busy ? 'btn btn-ghost' : 'btn'} to={`/allenati/${routine.id}`}>
-            <Play size={16} aria-hidden="true" />
-            Inizia
-          </Link>
-          <Menu label="Altro">
-            <Link className="btn btn-ghost" to={`/piano/settimana?routine=${routine.id}`}>
-              <CalendarDays size={16} aria-hidden="true" />
-              Metti nel programma
-            </Link>
-            {children}
-          </Menu>
-        </>
-      }
-    >
+    <details className="panel routine routine-closed">
+      <summary>
+        <h2>{title}</h2>
+        <ChevronDown className="chevron" size={20} aria-hidden="true" />
+      </summary>
+      <div className="panel-actions">{actions}</div>
       <RoutineTable exercises={routine.exercises} />
-    </Panel>
+    </details>
   )
 }
 
 /** A routine of Ghisa (ADR 0029): start, edit, delete. */
-function OwnPanel({ routine }: { routine: RoutinePlan }) {
+function OwnPanel({ routine, next }: { routine: RoutinePlan; next: boolean }) {
   const schedule = useApi<{ sessions: Session[] }>('/api/week/schedule')
   const planned = schedule.status === 'ok' && schedule.data?.sessions?.some((s) => s.routineId === routine.id)
   return (
-    <RoutinePanel routine={routine}>
+    <RoutinePanel routine={routine} next={next}>
       <Link className="btn btn-ghost" to={`/schede/mie/${routine.id}`}>
         <Pencil size={16} aria-hidden="true" />
         Modifica scheda
@@ -127,38 +135,6 @@ function OwnPanel({ routine }: { routine: RoutinePlan }) {
   )
 }
 
-/** The copy of the routines still only on Hevy. */
-function OwnActions() {
-  const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null)
-  const run = () => {
-    setBusy(true)
-    setMessage(null)
-    sendJson<{ imported: number; skipped?: number }>('POST', '/api/own-routines/import', {})
-      .then(({ imported, skipped = 0 }) => {
-        const done =
-          imported > 0 ? `Schede importate: ${imported}.` : skipped > 0 ? '' : 'Niente di nuovo da importare.'
-        const left = skipped > 0 ? `Non importate perché non leggibili: ${skipped}.` : ''
-        setMessage({ text: [done, left].filter(Boolean).join(' '), error: false })
-      })
-      .catch((e: unknown) => setMessage({ text: e instanceof Error ? e.message : 'Errore sconosciuto', error: true }))
-      .finally(() => setBusy(false))
-  }
-  return (
-    <>
-      <button className="btn btn-ghost" type="button" disabled={busy} onClick={run}>
-        <Download size={16} aria-hidden="true" />
-        {busy ? 'Importo…' : 'Importa da Hevy'}
-      </button>
-      {message && (
-        <span role={message.error ? 'alert' : 'status'} className={message.error ? 'state state-error' : 'mute'}>
-          {message.text}
-        </span>
-      )}
-    </>
-  )
-}
-
 /** Own and Hevy routines in one section per folder name: Hevy's folders in Hevy's order, then the own ones, then no folder. */
 function sections(hevy: RoutineGroup[], own: RoutineGroup[]) {
   const all = hevy.map((g) => ({ ...g, own: [] as RoutinePlan[] }))
@@ -169,36 +145,6 @@ function sections(hevy: RoutineGroup[], own: RoutineGroup[]) {
   }
   const last = (g: { title: string }) => Number(g.title === 'Senza cartella')
   return all.sort((a, b) => last(a) - last(b))
-}
-
-/** Pulls the latest from Hevy now (the schedule does it too), then reloads the list. */
-function SyncNow({ onDone }: { onDone: () => void }) {
-  const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null)
-  const run = () => {
-    setBusy(true)
-    setMessage(null)
-    sendJson<{ message: string }>('POST', '/api/sync', {})
-      .then((answer) => {
-        setMessage({ text: answer.message, error: false })
-        onDone()
-      })
-      .catch((e: unknown) => setMessage({ text: e instanceof Error ? e.message : 'Errore sconosciuto', error: true }))
-      .finally(() => setBusy(false))
-  }
-  return (
-    <>
-      <button className="btn btn-ghost" type="button" disabled={busy} onClick={run}>
-        <RefreshCw size={16} aria-hidden="true" />
-        {busy ? 'Sincronizzo…' : 'Sincronizza ora'}
-      </button>
-      {message && (
-        <span role={message.error ? 'alert' : 'status'} className={message.error ? 'state state-error' : 'mute'}>
-          {message.text}
-        </span>
-      )}
-    </>
-  )
 }
 
 /**
@@ -221,7 +167,6 @@ export function RoutinesPage() {
   const planState = useSettled(useApi<Plan>('/api/plans/active', reload))
   const ownState = useSettled(useApi<OwnRoutine[]>('/api/own-routines', reload))
   const workouts = useApi<WorkoutSummary[]>('/api/workouts', reload)
-  const underWay = useUnderWay()
   const own = ownState.status === 'ok' && Array.isArray(ownState.data) ? ownState.data : []
   const imported = new Set(own.map((r) => r.sourceHevyId))
   // No plan (404), an error or an unreadable answer: every active routine shows.
@@ -256,6 +201,11 @@ export function RoutinesPage() {
           shown.flatMap((g) => [...g.own, ...g.routines]),
           done,
         )
+  // Its folder comes first, and it first in the folder.
+  const isNext = (r: RoutinePlan) => r.id === next?.id
+  const nextFirst = (list: RoutinePlan[]) => [...list].sort((a, b) => Number(isNext(b)) - Number(isNext(a)))
+  const hasNext = (g: (typeof shown)[number]) => Number([...g.own, ...g.routines].some(isNext))
+  const ordered = [...shown].sort((a, b) => hasNext(b) - hasNext(a))
   // With nothing to show, the only invitation is to make the first one.
   const first = !waiting && shown.length === 0 && routines.status === 'ok' && ownState.status === 'ok'
   return (
@@ -266,11 +216,6 @@ export function RoutinesPage() {
       />
       <SaveStatus saved={saved} />
       <ResumeCard />
-      {!waiting && !underWay && next && (
-        <div className="panel-actions">
-          <StartLink routine={next} />
-        </div>
-      )}
       <div className="panel-actions">
         {!first && (
           <Link className="btn btn-ghost" to="/schede/mie/nuova">
@@ -278,15 +223,11 @@ export function RoutinesPage() {
             Nuova scheda
           </Link>
         )}
-        <Link className="btn btn-ghost" to="/piano/settimana">
-          <CalendarDays size={16} aria-hidden="true" />
-          Programma settimanale
-        </Link>
         {admin && (
           <Menu label="Altre azioni">
             <Link className="btn btn-ghost" to="/schede/programma">
               <Sparkles size={16} aria-hidden="true" />
-              Nuovo programma con Claude
+              Crea più schede con Claude
             </Link>
             <Link className="btn btn-ghost" to="/schede/nuova">
               <Sparkles size={16} aria-hidden="true" />
@@ -296,15 +237,13 @@ export function RoutinesPage() {
               <Archive size={16} aria-hidden="true" />
               Archivio
             </Link>
-            <OwnActions />
-            <SyncNow onDone={() => setReload((n) => n + 1)} />
           </Menu>
         )}
       </div>
       {open && (
         <p className="mute">
-          Piano «{plan.status === 'ok' ? plan.data.name : ''}»: ti mostro le schede della fase «{open.name}». Le altre
-          fasi sono in Piano.
+          Piano «{plan.status === 'ok' ? plan.data.name : ''}»: ti mostro le schede della fase «{open.name}».{' '}
+          {admin && ' Le altre fasi sono in Piano a fasi.'}
         </p>
       )}
       {ownState.status === 'error' && (
@@ -313,7 +252,7 @@ export function RoutinesPage() {
         </p>
       )}
       {/* Wait for everything that decides what shows, or an imported routine would show twice, or come and go. */}
-      {[ownState, routines, folders, archive, planState].some((s) => s.status === 'loading') ? (
+      {waiting ? (
         <Loaded state={{ status: 'loading' }}>{() => null}</Loaded>
       ) : (
         <>
@@ -323,7 +262,7 @@ export function RoutinesPage() {
               {admin ? 'Nessuna scheda attiva. Quelle archiviate sono nell’Archivio.' : 'Non hai ancora schede.'}
             </Empty>
           )}
-          {shown.map((group) => (
+          {ordered.map((group) => (
             <section key={group.key} className="stack folder-group" aria-label={group.title}>
               <h2 className="folder-title">
                 <Folder size={20} aria-hidden="true" />
@@ -341,11 +280,11 @@ export function RoutinesPage() {
                   label="Archivia la cartella"
                 />
               )}
-              {group.own.map((routine) => (
-                <OwnPanel key={routine.id} routine={routine} />
+              {nextFirst(group.own).map((routine) => (
+                <OwnPanel key={routine.id} routine={routine} next={isNext(routine)} />
               ))}
-              {group.routines.map((routine) => (
-                <RoutinePanel key={routine.id} routine={routine}>
+              {nextFirst(group.routines).map((routine) => (
+                <RoutinePanel key={routine.id} routine={routine} next={isNext(routine)}>
                   <Link className="btn btn-ghost" to={`/schede/${routine.id}/modifica`}>
                     <Pencil size={16} aria-hidden="true" />
                     Modifica scheda
@@ -365,6 +304,18 @@ export function RoutinesPage() {
           ))}
         </>
       )}
+      <Panel title="Altre attività">
+        <div className="form-actions">
+          <Link className="btn btn-ghost" to="/corsa">
+            <Footprints size={16} aria-hidden="true" />
+            Corsa
+          </Link>
+          <Link className="btn btn-ghost" to="/mattino">
+            <Sunrise size={16} aria-hidden="true" />
+            Routine del mattino
+          </Link>
+        </div>
+      </Panel>
     </>
   )
 }

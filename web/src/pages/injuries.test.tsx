@@ -144,29 +144,42 @@ describe('Oggi and Infortuni pages', () => {
     }
     mockBackend({ '/api/summary': summary })
     render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={['/panoramica']}>
         <App />
       </MemoryRouter>,
     )
 
     expect(await screen.findByText('Fermo da 30 giorni')).toBeInTheDocument()
-    expect(screen.getByText('30 giorni fa')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: "Apri l'esercizio" })).toHaveAttribute('href', '/esercizi/t1')
     expect(screen.getByRole('link', { name: 'Apri gli infortuni' })).toHaveAttribute('href', '/infortuni')
   })
 
-  it('shows no empty tiles to someone with no workout yet', async () => {
+  it('shows on Oggi one signal at most, the one to watch, with the way to the others', async () => {
+    const signal = (code: string, level: string, title: string) => ({
+      code,
+      level,
+      title,
+      detail: '',
+      templateId: null,
+    })
     mockBackend({
-      '/api/summary': { today: '2026-12-23', lastWorkoutOn: null, daysSinceLastWorkout: null, signals: [] },
+      '/api/summary': {
+        today: '2026-12-23',
+        lastWorkoutOn: '2026-12-20',
+        daysSinceLastWorkout: 3,
+        signals: [signal('PROGRESS', 'GOOD', 'Squat: +16%'), signal('INACTIVE', 'WARN', 'Fermo da 30 giorni')],
+      },
     })
     render(
       <MemoryRouter>
         <App />
       </MemoryRouter>,
     )
-    expect(await screen.findByText(/Le segnalazioni seguono regole/)).toBeInTheDocument()
+    expect(await screen.findByText('Fermo da 30 giorni')).toBeInTheDocument()
+    expect(screen.queryByText('Squat: +16%')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Vedi tutte (2)' })).toHaveAttribute('href', '/panoramica')
     expect(screen.queryByText('Ultimo allenamento')).toBeNull()
-    expect(screen.queryByText(/Nessuna segnalazione/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Cosa devo migliorare questa settimana?' })).toBeNull()
   })
 
   it('lists open and resolved injuries apart', async () => {

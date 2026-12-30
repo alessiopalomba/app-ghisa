@@ -43,7 +43,8 @@ function forget(prefix: string): void {
 function forgetDraftsOfOthers(email: string): void {
   try {
     const before = localStorage.getItem('ghisa.account')
-    if (before !== null && before !== email) forget('ghisa.draft.')
+    // No account kept (logged out, or cleared): whatever is left is nobody's to read.
+    if (before !== email) forget('ghisa.draft.')
     localStorage.setItem('ghisa.account', email)
   } catch {
     // Storage blocked: nothing was kept.

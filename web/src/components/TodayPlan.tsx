@@ -6,20 +6,23 @@ import { dayKey } from '../lib/calendar'
 import type { Agenda, AgendaItem } from '../lib/types'
 import { useApi } from '../lib/useApi'
 import { AGENDA, amounts, dayName, hhmm, sessionName, withQueued, zoned } from '../lib/week'
-import { queuePut, readOutbox, saveOutbox, useOutbox } from '../lib/workoutStore'
+import { type Pending, queuePut, readOutbox, saveOutbox, useOutbox } from '../lib/workoutStore'
 import { useMe } from './AuthGate'
 import { useUnderWay } from './ResumeCard'
 import { SaveStatus } from './Save'
+import { Suggestion } from './TodayCard'
 import { Panel } from './ui'
 
-/** The planned sessions as far as the phone knows them, or null while nothing can be read. */
-export function useAgenda(): AgendaItem[] | null {
+function useAgendaState(): { items: AgendaItem[] | null; loading: boolean } {
   const agenda = useApi<Agenda>(AGENDA)
   const owner = useMe()?.email ?? null
   const outbox = useOutbox().filter((p) => p.owner === owner)
-  if (agenda.status !== 'ok' || !Array.isArray(agenda.data?.items)) return null
-  return withQueued(agenda.data.items, outbox)
+  const readable = agenda.status === 'ok' && Array.isArray(agenda.data?.items)
+  return { items: readable ? withQueued(agenda.data.items, outbox) : null, loading: agenda.status === 'loading' }
 }
+
+/** The planned sessions as far as the phone knows them, or null while nothing can be read. */
+export const useAgenda = (): AgendaItem[] | null => useAgendaState().items
 
 export const NOT_KEPT = 'Il telefono non riesce a salvare: libera spazio e riprova.'
 
@@ -33,8 +36,9 @@ export function useMorningDone() {
     done: (date: string) =>
       queuePut(morningId(date), owner, zoned(morningPath(date)), { title: `Routine del mattino del ${date}` }),
     undo: async (date: string) => {
-      if (readOutbox().some((p) => p.id === morningId(date)))
-        saveOutbox(readOutbox().filter((p) => p.id !== morningId(date)))
+      // Only mine: another account on this phone may have the same day waiting.
+      const mine = (p: Pending) => p.id === morningId(date) && p.owner === owner
+      if (readOutbox().some(mine)) saveOutbox(readOutbox().filter((p) => !mine(p)))
       else await sendJson('DELETE', morningPath(date))
     },
   }
@@ -206,7 +210,7 @@ function Session({ item, primary }: { item: AgendaItem; primary: boolean }) {
         )}
         {status === 'DONE' && session.kind === 'MORNING' && (
           <button
-            className="btn btn-ghost"
+            className="link link-button"
             type="button"
             disabled={busy}
             onClick={() => run(() => morning.undo(item.date))}
@@ -220,26 +224,18 @@ function Session({ item, primary }: { item: AgendaItem; primary: boolean }) {
   )
 }
 
-/** On "Oggi": what is planned today in order of time, what slid, and the question about a missed strength session. */
+/** On "Oggi": the question about a missed strength session, then what to do today in order of time. */
 export function TodayPlan() {
-  const items = useAgenda()
+  const { items, loading } = useAgendaState()
   const { busy, error, run } = useAction()
   // A workout under way has the only full button of the page.
   const underWay = useUnderWay() != null
-  if (!items) return null
-  if (items.length === 0)
-    return (
-      <p>
-        <Link className="btn btn-ghost" to="/piano/settimana">
-          <CalendarDays size={16} aria-hidden="true" />
-          Imposta il programma settimanale
-        </Link>
-      </p>
-    )
+  if (loading) return null
+  const all = items ?? []
   const today = dayKey(new Date())
-  const ofDay = items.filter((i) => i.date === today)
-  const asked = items.filter((i) => i.recoverOn != null)
-  const moved = items.filter(
+  const ofDay = all.filter((i) => i.date === today).sort((a, b) => a.session.time.localeCompare(b.session.time))
+  const asked = all.filter((i) => i.recoverOn != null)
+  const moved = all.filter(
     (i) =>
       !i.recovery &&
       i.movedTo != null &&
@@ -252,48 +248,70 @@ export function TodayPlan() {
   const slips = [
     ...new Set(moved.map((i) => `«${sessionName(i.session, i.title)}» spostata a ${dayName(i.movedTo!)}.`)),
   ]
-  const next = items
-    .filter((i) => i.session.kind === 'ROUTINE' && i.status === 'PENDING' && i.date >= today)
-    .slice(0, 3)
+  const next = all.filter((i) => i.session.kind === 'ROUTINE' && i.status === 'PENDING' && i.date >= today).slice(0, 3)
   // One full button: the first question, else the first thing to start.
   const question = underWay ? undefined : asked.find((i) => i.recover == null)
   const first = underWay || question ? undefined : ofDay.find((i) => i.status === 'PENDING' && startOf(i) != null)
+  // With no strength session in the program, a routine is suggested.
+  const planned = all.some((i) => i.session.kind === 'ROUTINE')
+  const finished =
+    ofDay.some((i) => i.status === 'DONE') && ofDay.every((i) => i.status !== 'PENDING' || i.session.kind === 'REST')
   return (
-    <Panel
-      title="Il programma di oggi"
-      actions={
-        <Link className="link" to="/piano/settimana">
-          Settimana
-        </Link>
-      }
-    >
-      <div className="stack">
-        {asked.map((item) => (
-          <Recovery
-            key={`${item.date}-${item.session.id}`}
-            item={item}
-            next={next}
-            primary={item === question}
-            busy={busy}
-            run={run}
-          />
-        ))}
-        {slips.map((text) => (
-          <p className="state" role="status" key={text}>
-            {text}
-          </p>
-        ))}
-        {ofDay.length === 0 ? (
-          <p className="mute">Oggi non c'è niente in programma.</p>
-        ) : (
-          <ul className="today-sessions">
-            {ofDay.map((item) => (
-              <Session key={`${item.session.id}-${item.recovery}`} item={item} primary={item === first} />
-            ))}
-          </ul>
-        )}
-        <SaveStatus saving={busy} error={error} />
-      </div>
-    </Panel>
+    <>
+      {asked.length > 0 && (
+        <div className="stack">
+          {asked.map((item) => (
+            <Recovery
+              key={`${item.date}-${item.session.id}`}
+              item={item}
+              next={next}
+              primary={item === question}
+              busy={busy}
+              run={run}
+            />
+          ))}
+        </div>
+      )}
+      <Panel
+        title="Cosa fai oggi"
+        actions={
+          items && (
+            <Link className="link" to="/piano/settimana">
+              Settimana
+            </Link>
+          )
+        }
+      >
+        <div className="stack">
+          {slips.map((text) => (
+            <p className="state" role="status" key={text}>
+              {text}
+            </p>
+          ))}
+          {finished && (
+            <p>
+              <strong>Per oggi hai finito.</strong>
+            </p>
+          )}
+          {ofDay.length > 0 ? (
+            <ul className="today-sessions">
+              {ofDay.map((item) => (
+                <Session key={`${item.session.id}-${item.recovery}`} item={item} primary={item === first} />
+              ))}
+            </ul>
+          ) : (
+            planned && <p className="mute">Oggi non c'è niente in programma.</p>
+          )}
+          {!planned && <Suggestion primary={!underWay && !question && !first} />}
+          {items?.length === 0 && (
+            <Link className="btn btn-ghost" to="/piano/settimana">
+              <CalendarDays size={16} aria-hidden="true" />
+              Imposta la settimana
+            </Link>
+          )}
+          <SaveStatus saving={busy} error={error} />
+        </div>
+      </Panel>
+    </>
   )
 }

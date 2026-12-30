@@ -212,6 +212,25 @@ describe('drafts kept on the phone', () => {
     }
   })
 
+  it('does not call a goal stale when it is edited again right after saving', async () => {
+    const goal = { goal: 'MAINTAIN', activityFactor: 1.4, weightKg: 70 }
+    const view = { goal, targets: null, missing: [], notes: [] }
+    backend(
+      { '/api/nutrition/goal': view },
+      async () => new Response(JSON.stringify({ ...view, goal: { ...goal, weightKg: 71 } })),
+    )
+    at('/cibo/obiettivo', <App />)
+    const weight = () => screen.getByLabelText('Peso (kg)')
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifica' }))
+    await userEvent.clear(weight())
+    await userEvent.type(weight(), '71')
+    await userEvent.click(screen.getByRole('button', { name: /^Salva/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifica' }))
+    await userEvent.type(weight(), '5')
+    expect(screen.queryByText(/dati salvati sono cambiati/i)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Salva/ })).toBeEnabled()
+  })
+
   it('confirms a logged food only on its day', async () => {
     const day = { date: todayIso(), entries: [], totals: { kcal: 0, protein: 0, carbs: 0, fat: 0 }, targets: null }
     backend({

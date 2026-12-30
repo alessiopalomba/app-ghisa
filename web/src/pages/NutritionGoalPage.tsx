@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useIsAdmin } from '../components/AuthGate'
 import { Guidance } from '../components/Guidance'
-import { ReadView, reveal, SaveBar, SaveStatus } from '../components/Save'
+import { ReadView, reveal, SaveBar, SaveStatus, StaleDraft } from '../components/Save'
 import { Chips, Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { formatInteger } from '../lib/format'
@@ -66,19 +66,27 @@ function toForm(goal: GoalInput | null): Form {
 }
 
 function GoalForm({ saved }: { saved: GoalInput | null }) {
-  const [form, setForm, clear] = useDraft<Form>('goal', toForm(saved))
+  // What is typed stays on the phone with the data it started from.
+  const [kept, keep, clear] = useDraft<{ form: Form; base: string } | Form | null>('goal', null)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
   const [busy, setBusy] = useState(false)
   const admin = useIsAdmin()
-  const stored = toForm(saved)
+  // Just after a save from here `saved` is still the old one: what was written wins until new data arrives.
+  const [written, setWritten] = useState<{ over: GoalInput | null; goal: GoalInput | null } | null>(null)
+  const stored = toForm(written && written.over === saved ? written.goal : saved)
+  const base = JSON.stringify(stored)
+  // A draft of the earlier version has no base: the user says which wins.
+  const draft = kept && ('form' in kept ? kept : { form: kept, base: '' })
+  const form = draft?.form ?? stored
   const dirty = (Object.keys(stored) as (keyof Form)[]).some((key) => form[key] !== stored[key])
+  const stale = dirty && draft != null && draft.base !== base
   // Nothing saved yet, or a draft left from before: straight to the form.
   const [editing, setEditing] = useState(saved == null || dirty)
   const set = (over: Partial<Form>) => {
     setError(null)
     setDone(false)
-    setForm({ ...form, ...over })
+    keep({ form: { ...form, ...over }, base: draft?.base ?? base })
   }
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
@@ -93,7 +101,8 @@ function GoalForm({ saved }: { saved: GoalInput | null }) {
     }
     sendJson<GoalView>('PUT', '/api/nutrition/goal', body)
       .then((view) => {
-        clear(toForm(view.goal))
+        setWritten({ over: saved, goal: view.goal })
+        clear()
         setDone(true)
         setEditing(false)
       })
@@ -126,6 +135,7 @@ function GoalForm({ saved }: { saved: GoalInput | null }) {
   }
   return (
     <form className="form reveal" ref={saved ? reveal : undefined} onSubmit={submit}>
+      {stale && <StaleDraft onDrop={() => clear()} onKeep={() => keep({ form, base })} />}
       <Chips label="Obiettivo" options={GOALS} value={form.goal as GoalType} onChange={(goal) => set({ goal })} />
       <label className="field">
         Quanto ti muovi
@@ -179,7 +189,7 @@ function GoalForm({ saved }: { saved: GoalInput | null }) {
         </div>
       </details>
       <SaveBar dirty={dirty} saving={busy} error={error}>
-        <button className="btn" type="submit" disabled={busy}>
+        <button className="btn" type="submit" disabled={busy || stale}>
           Salva l'obiettivo
         </button>
         {(saved != null || dirty) && (
@@ -205,10 +215,7 @@ export function NutritionGoalPage() {
   const view = useApi<GoalView>('/api/nutrition/goal')
   return (
     <>
-      <PageTitle title="Obiettivo" subtitle="Quanto mangiare in un giorno" />
-      <Link className="link" to="/cibo">
-        Torna al diario
-      </Link>
+      <PageTitle title="Obiettivo calorie" subtitle="Quanto mangiare in un giorno" />
       <Guidance />
       <Loaded state={view}>
         {({ goal, targets, missing, notes }) => (
