@@ -1,7 +1,8 @@
+import { ChevronDown } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { sectionOf } from '../lib/sections'
-import type { ApiState } from '../lib/useApi'
+import { type ApiState, invalidateApi, NOT_FOUND } from '../lib/useApi'
 
 export function PageTitle({ title, subtitle }: { title: ReactNode; subtitle?: string }) {
   const Icon = sectionOf(useLocation().pathname)?.icon
@@ -28,9 +29,19 @@ export function Kpi({ label, value, hint }: { label: string; value: string; hint
   )
 }
 
-export function Panel({ title, children, actions }: { title?: ReactNode; children: ReactNode; actions?: ReactNode }) {
+export function Panel({
+  title,
+  children,
+  actions,
+  className,
+}: {
+  title?: ReactNode
+  children: ReactNode
+  actions?: ReactNode
+  className?: string
+}) {
   return (
-    <section className="panel">
+    <section className={className ? `panel ${className}` : 'panel'}>
       {(title || actions) && (
         <div className="panel-head">
           {title && <h2>{title}</h2>}
@@ -76,8 +87,68 @@ export function Chips<T extends string>({
   )
 }
 
+/** The less used actions, one tap away, so a single primary button stays in sight. */
+export function Menu({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <details className="more">
+      <summary className="btn btn-ghost">
+        {label}
+        <ChevronDown className="chevron" size={16} aria-hidden="true" />
+      </summary>
+      <div className="more-items">{children}</div>
+    </details>
+  )
+}
+
+export type Way = { to: string; label: string }
+
+/** What failed, a way to try again and a way back. With a `title` it is the whole page. */
+export function ErrorState({
+  title,
+  message,
+  back,
+  onRetry = invalidateApi,
+}: {
+  title?: string
+  message: string
+  back?: Way
+  onRetry?: () => void
+}) {
+  return (
+    <>
+      {title && <PageTitle title={title} />}
+      <div className="stack failure">
+        <p className="state state-error" role="alert">
+          {message}
+        </p>
+        <div className="form-actions">
+          <button className={title ? 'btn' : 'btn btn-ghost'} type="button" onClick={onRetry}>
+            Riprova
+          </button>
+          {back && (
+            <Link className="btn btn-ghost" to={back.to}>
+              {back.label}
+            </Link>
+          )}
+        </div>
+      </div>
+    </>
+  )
+}
+
 /** Shows the loading and error states of an API call, and the content once the data is there. */
-export function Loaded<T>({ state, children }: { state: ApiState<T>; children: (data: T) => ReactNode }) {
+export function Loaded<T>({
+  state,
+  children,
+  page,
+  back,
+}: {
+  state: ApiState<T>
+  children: (data: T) => ReactNode
+  /** For a page that is all one thing: the titles when it cannot be read, or is not there. */
+  page?: { title: string; notFound: string }
+  back?: Way
+}) {
   if (state.status === 'loading') {
     return (
       <div className="skeleton" role="status" aria-busy="true">
@@ -89,15 +160,27 @@ export function Loaded<T>({ state, children }: { state: ApiState<T>; children: (
     )
   }
   if (state.status === 'error') {
+    const missing = state.message === NOT_FOUND
     return (
-      <p className="state state-error" role="alert">
-        {state.message}
-      </p>
+      <ErrorState
+        title={page && (missing ? page.notFound : page.title)}
+        message={page && missing ? 'Forse è stato eliminato, o il link è sbagliato.' : state.message}
+        back={back}
+      />
     )
   }
   return <>{children(state.data)}</>
 }
 
-export function Empty({ children }: { children: ReactNode }) {
-  return <p className="state">{children}</p>
+/** Nothing to show: says why, with the button that changes it. */
+export function Empty({ children, action }: { children: ReactNode; action?: Way }) {
+  if (!action) return <p className="state">{children}</p>
+  return (
+    <div className="state empty">
+      <p>{children}</p>
+      <Link className="btn btn-ghost" to={action.to}>
+        {action.label}
+      </Link>
+    </div>
+  )
 }

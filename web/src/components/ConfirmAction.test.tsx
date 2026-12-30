@@ -18,7 +18,7 @@ function setup(status = 204, onDone = vi.fn()) {
       icon={Trash2}
       label="Cancella"
       question="Cancello l'infortunio."
-      confirm="Sì, cancella"
+      confirm="Sì, elimina"
       onDone={onDone}
     />,
   )
@@ -42,7 +42,7 @@ describe('confirm action', () => {
     const { fetchMock, onDone } = setup()
 
     await userEvent.click(screen.getByRole('button', { name: 'Cancella' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Sì, cancella' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sì, elimina' }))
 
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
     expect(fetchMock).toHaveBeenCalledWith('/api/injuries/1', expect.objectContaining({ method: 'DELETE' }))
@@ -52,7 +52,7 @@ describe('confirm action', () => {
     const { onDone } = setup(404)
 
     await userEvent.click(screen.getByRole('button', { name: 'Cancella' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Sì, cancella' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sì, elimina' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('No')
     expect(onDone).not.toHaveBeenCalled()

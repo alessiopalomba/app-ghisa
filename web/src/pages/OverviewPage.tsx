@@ -31,7 +31,7 @@ export function OverviewPage() {
       <Loaded state={overview}>
         {(data) =>
           data.workouts === 0 ? (
-            <Empty>
+            <Empty action={{ to: '/schede', label: 'Apri le schede' }}>
               {admin
                 ? 'Nessun allenamento ancora: appena la sincronizzazione con Hevy ne trova, compaiono qui.'
                 : 'Nessun allenamento ancora: compaiono qui appena ne finisci uno.'}
@@ -77,33 +77,35 @@ export function OverviewPage() {
           )
         }
       </Loaded>
-      <Loaded state={workouts}>
-        {(list) =>
-          list.length > 0 && (
-            <Panel
-              title="Ultimi allenamenti"
-              actions={
-                <Link className="link" to="/allenamenti">
-                  Vedi tutti
-                </Link>
-              }
-            >
-              <ul className="rows">
-                {list.slice(0, 5).map((workout) => (
-                  <li key={workout.id}>
-                    <Link className="link" to={`/allenamenti/${workout.id}`}>
-                      {workout.title ?? 'Allenamento'}
-                    </Link>
-                    <span className="mute">{formatDate(workout.startTime)}</span>
-                    <span className="mute">{formatDuration(workout.durationMinutes)}</span>
-                    <strong>{formatVolume(workout.volumeKg)}</strong>
-                  </li>
-                ))}
-              </ul>
-            </Panel>
-          )
-        }
-      </Loaded>
+      {overview.status !== 'error' && (
+        <Loaded state={workouts}>
+          {(list) =>
+            list.length > 0 && (
+              <Panel
+                title="Ultimi allenamenti"
+                actions={
+                  <Link className="link" to="/allenamenti">
+                    Vedi tutti
+                  </Link>
+                }
+              >
+                <ul className="rows">
+                  {list.slice(0, 5).map((workout) => (
+                    <li key={workout.id}>
+                      <Link className="link" to={`/allenamenti/${workout.id}`}>
+                        {workout.title ?? 'Allenamento'}
+                      </Link>
+                      <span className="mute">{formatDate(workout.startTime)}</span>
+                      <span className="mute">{formatDuration(workout.durationMinutes)}</span>
+                      <strong>{formatVolume(workout.volumeKg)}</strong>
+                    </li>
+                  ))}
+                </ul>
+              </Panel>
+            )
+          }
+        </Loaded>
+      )}
     </>
   )
 }

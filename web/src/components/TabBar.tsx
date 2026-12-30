@@ -1,5 +1,5 @@
 import { Ellipsis } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { ADMIN_SECTIONS, isInMore, isInSection, MORE, TABS } from '../lib/sections'
 import { useIsAdmin } from './AuthGate'
@@ -10,11 +10,28 @@ export function TabBar() {
   const admin = useIsAdmin()
   const [open, setOpen] = useState(false)
   useEffect(() => setOpen(false), [pathname])
+  const sheet = useRef<HTMLDivElement>(null)
+  const more = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    const inside = () => [...sheet.current!.querySelectorAll<HTMLElement>('a, button')]
+    inside()[0].focus()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') return setOpen(false)
+      if (e.key !== 'Tab') return
+      // The focus goes round inside the sheet.
+      const all = inside()
+      const from = all.indexOf(document.activeElement as HTMLElement)
+      const to = e.shiftKey ? (from <= 0 ? all.length - 1 : from - 1) : (from + 1) % all.length
+      e.preventDefault()
+      all[to].focus()
+    }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    const opener = more.current
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      opener?.focus()
+    }
   }, [open])
 
   return (
@@ -27,6 +44,7 @@ export function TabBar() {
           </NavLink>
         ))}
         <button
+          ref={more}
           type="button"
           className={isInMore(pathname) ? 'active' : ''}
           aria-haspopup="dialog"
@@ -41,14 +59,24 @@ export function TabBar() {
         // biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: a tap outside closes; the keyboard has Escape
         <div className="sheet-backdrop" onClick={() => setOpen(false)}>
           {/* biome-ignore lint/a11y/useKeyWithClickEvents: only keeps the tap from reaching the backdrop */}
-          <div className="sheet" role="dialog" aria-label="Altre sezioni" onClick={(e) => e.stopPropagation()}>
+          <div
+            ref={sheet}
+            className="sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Altre sezioni"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="sheet-handle" aria-hidden="true" />
-            {MORE.map((item) => (
+            {MORE.filter((item) => admin || !ADMIN_SECTIONS.includes(item.to)).map((item) => (
               <NavLink key={item.to} to={item.to} className={isInSection(item, pathname) ? 'active' : ''}>
                 <item.icon size={22} aria-hidden="true" />
                 {item.label}
               </NavLink>
             ))}
+            <button className="btn btn-ghost sheet-close" type="button" onClick={() => setOpen(false)}>
+              Chiudi
+            </button>
           </div>
         </div>
       )}

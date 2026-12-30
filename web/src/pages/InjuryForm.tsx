@@ -180,7 +180,7 @@ export function InjuryForm({
       )}
       <div className="form-actions">
         <button className="btn" type="submit" disabled={saving}>
-          {initial ? 'Salva le modifiche' : 'Aggiungi infortunio'}
+          {initial ? "Salva l'infortunio" : 'Aggiungi infortunio'}
         </button>
         <button className="btn btn-ghost" type="button" onClick={onCancel}>
           Annulla

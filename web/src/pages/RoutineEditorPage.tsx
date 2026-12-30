@@ -22,9 +22,9 @@ export function RoutineEditorPage() {
           </Link>
         </p>
       )}
-      <Loaded state={routine}>
+      <Loaded state={routine} back={{ to: '/schede', label: 'Torna alle schede' }}>
         {(current) => (
-          <Loaded state={templates}>
+          <Loaded state={templates} back={{ to: '/schede', label: 'Torna alle schede' }}>
             {(list) => (
               <RoutineEditor
                 key={current.updatedAt}

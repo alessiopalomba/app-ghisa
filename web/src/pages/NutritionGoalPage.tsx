@@ -1,5 +1,7 @@
+import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useIsAdmin } from '../components/AuthGate'
 import { Guidance } from '../components/Guidance'
 import { Chips, Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
@@ -66,6 +68,7 @@ function GoalForm({ saved }: { saved: GoalInput | null }) {
   const [form, setForm, clear] = useDraft<Form>('goal', toForm(saved))
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
+  const admin = useIsAdmin()
   const set = (over: Partial<Form>) => {
     setMessage(null)
     setForm({ ...form, ...over })
@@ -107,7 +110,9 @@ function GoalForm({ saved }: { saved: GoalInput | null }) {
               {label}
             </option>
           ))}
-          {custom && <option value={form.activityFactor}>Fattore {form.activityFactor}</option>}
+          {custom && (
+            <option value={form.activityFactor}>Personalizzato ({form.activityFactor.replace('.', ',')})</option>
+          )}
         </select>
       </label>
       <label className="field">
@@ -116,13 +121,16 @@ function GoalForm({ saved }: { saved: GoalInput | null }) {
           className="input"
           inputMode="decimal"
           pattern={DECIMAL}
-          placeholder="ultima misura in Corpo"
+          placeholder={admin ? 'ultima misura in Corpo' : 'es. 72,5'}
           value={form.weightKg}
           onChange={(e) => set({ weightKg: e.target.value })}
         />
       </label>
       <details open={MANUAL.some(({ key }) => form[key] !== '')}>
-        <summary>Decido io i numeri</summary>
+        <summary>
+          Decido io i numeri
+          <ChevronDown className="chevron" size={16} aria-hidden="true" />
+        </summary>
         <p className="mute fineprint">Facoltativi: quelli che lasci vuoti li calcola Ghisa.</p>
         <div className="food-values">
           {MANUAL.map(({ key, label }) => (

@@ -5,7 +5,7 @@ import { ArchiveAction } from '../components/ArchiveAction'
 import { useIsAdmin } from '../components/AuthGate'
 import { ConfirmAction } from '../components/ConfirmAction'
 import { MonthCalendar } from '../components/MonthCalendar'
-import { Loaded, PageTitle, Panel } from '../components/ui'
+import { Empty, Loaded, PageTitle, Panel } from '../components/ui'
 import { downloadPlanIcs } from '../lib/ics'
 import { formatDay, KIND_LABEL, phaseBrief, STATE_LABEL, weeksText } from '../lib/plan'
 import type { Plan, PlanPhase } from '../lib/types'
@@ -75,16 +75,21 @@ export function PlanPage() {
     <>
       <PageTitle
         title="Piano"
-        subtitle="L'anno diviso in fasi: quando una finisce, qui te lo dico e prepariamo le schede della prossima"
+        subtitle={
+          admin
+            ? "L'anno diviso in fasi: quando una finisce, qui te lo dico e prepariamo le schede della prossima"
+            : 'I giorni in cui ti sei allenato'
+        }
       />
-      {!admin && (
-        <p className="mute">
-          Il piano lo prepara Claude, che è solo dell&apos;amministratore: per ora non puoi crearne uno. Le tue schede
-          le fai in Schede.
-        </p>
-      )}
-      {none ? (
-        admin && <NewPlan onCreated={done} />
+      {none && !admin ? (
+        <>
+          <Empty action={{ to: '/schede', label: 'Apri le schede' }}>
+            Non hai un piano a fasi: allenati con le tue schede, i giorni fatti compaiono nel calendario.
+          </Empty>
+          <MonthCalendar />
+        </>
+      ) : none ? (
+        <NewPlan onCreated={done} />
       ) : (
         <Loaded state={plan}>
           {(current) => (
@@ -122,10 +127,10 @@ export function PlanPage() {
                     method="DELETE"
                     path={`/api/plans/${current.id}`}
                     icon={Trash2}
-                    label="Cancella il piano"
+                    label="Elimina il piano"
                     onDone={() => setReload((n) => n + 1)}
-                    question={`Cancello il piano «${current.name}» e le sue fasi da Ghisa. Le schede su Hevy e le copie dell'archivio restano.`}
-                    confirm="Sì, cancella il piano"
+                    question={`Elimino il piano «${current.name}» e le sue fasi da Ghisa. Le schede su Hevy e le copie dell'archivio restano.`}
+                    confirm="Sì, elimina il piano"
                   />
                 </div>
               </Panel>

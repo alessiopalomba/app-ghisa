@@ -14,7 +14,15 @@ import {
 import { useApi } from '../lib/useApi'
 
 /** The active supplements of a day: one tap marks one as taken, another takes it back. */
-export function SupplementDayPanel({ date, today }: { date: string; today: boolean }) {
+export function SupplementDayPanel({
+  date,
+  today,
+  diaryFailed,
+}: {
+  date: string
+  today: boolean
+  diaryFailed: boolean
+}) {
   const path = `${SUPPLEMENTS}/days/${date}`
   const day = useApi<SupplementDay>(path)
   const catalogState = useApi<CatalogEntry[]>(`${SUPPLEMENTS}/catalog`)
@@ -29,6 +37,8 @@ export function SupplementDayPanel({ date, today }: { date: string; today: boole
       .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Errore sconosciuto'))
       .finally(() => setBusy(false))
   }
+  // The diary above already says it failed, and its «Riprova» reloads this too.
+  if (diaryFailed && day.status === 'error') return null
   return (
     <Panel title={today ? 'Integratori di oggi' : 'Integratori del giorno'}>
       <div className="stack supplements">

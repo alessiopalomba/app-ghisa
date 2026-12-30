@@ -39,7 +39,7 @@ export function ConfirmAction({ method, path, action, label, icon: Icon, questio
       })
   }
   return (
-    <div className="stack">
+    <div className={step === 'idle' ? 'stack' : 'stack confirming'}>
       {step === 'idle' && (
         <button
           className="btn btn-ghost"

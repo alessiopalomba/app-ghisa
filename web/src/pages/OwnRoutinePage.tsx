@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
-import { Loaded, PageTitle } from '../components/ui'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useIsAdmin } from '../components/AuthGate'
+import { ErrorState, Loaded, PageTitle } from '../components/ui'
 import { toEdit } from '../lib/ownRoutine'
 import type { ExerciseTemplate, OwnRoutine } from '../lib/types'
 import { load, useApi } from '../lib/useApi'
@@ -19,6 +20,7 @@ export function OwnRoutinePage() {
   const [failed, setFailed] = useState(false)
   const templates = useApi<ExerciseTemplate[]>('/api/exercise-templates')
   const creating = id === 'nuova'
+  const admin = useIsAdmin()
   useEffect(() => {
     let cancelled = false
     setFailed(false)
@@ -38,19 +40,22 @@ export function OwnRoutinePage() {
   const found = all?.find((r) => r.id === id)
   return (
     <>
-      <PageTitle title={creating ? 'Nuova scheda' : 'Modifica scheda'} subtitle="Resta in Ghisa: Hevy non cambia" />
-      {failed && !creating && (
-        <>
-          <p className="state state-error" role="alert">
-            Non riesco a scaricare la scheda: controlla la connessione.
-          </p>
-          {/* With the editor on screen its own button retries. */}
-          {!fetched && (
-            <button className="btn btn-ghost" type="button" onClick={() => setReload((n) => n + 1)}>
-              Riprova
-            </button>
-          )}
-        </>
+      <PageTitle
+        title={creating ? 'Nuova scheda' : 'Modifica scheda'}
+        subtitle={admin ? 'Resta in Ghisa: Hevy non cambia' : undefined}
+      />
+      {failed && !creating && !fetched && (
+        <ErrorState
+          message="Non riesco a scaricare la scheda: controlla la connessione."
+          back={{ to: '/schede', label: 'Torna alle schede' }}
+          onRetry={() => setReload((n) => n + 1)}
+        />
+      )}
+      {/* With the editor on screen its own button retries. */}
+      {failed && !creating && fetched && (
+        <p className="state state-error" role="alert">
+          Non riesco a scaricare la scheda: controlla la connessione.
+        </p>
       )}
       {!all && !failed && (
         <p className="state" role="status">
@@ -61,9 +66,14 @@ export function OwnRoutinePage() {
         <Loaded state={templates}>
           {(list) =>
             !creating && !found ? (
-              <p className="state state-error" role="alert">
-                Scheda non trovata.
-              </p>
+              <>
+                <p className="state state-error" role="alert">
+                  Scheda non trovata.
+                </p>
+                <Link className="btn btn-ghost" to="/schede">
+                  Torna alle schede
+                </Link>
+              </>
             ) : (
               <RoutineEditor
                 key={creating ? id : `${id}-${fetched?.version}`}

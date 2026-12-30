@@ -185,7 +185,7 @@ describe('routines page: hide', () => {
       </MemoryRouter>,
     )
 
-    await user.click((await screen.findAllByRole('button', { name: 'Nascondi' }))[0])
+    await user.click((await screen.findAllByRole('button', { name: 'Nascondi scheda' }))[0])
     expect(screen.getByText(/Su Hevy la scheda resta dov'è/)).toBeInTheDocument()
     expect(calls.some((c) => c.url.endsWith('/hide'))).toBe(false)
     await user.click(screen.getByRole('button', { name: 'Sì, nascondila' }))

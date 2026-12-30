@@ -4,11 +4,17 @@ import { isOwn, isUnderWay, useActiveWorkout } from '../lib/workoutStore'
 import { useMe } from './AuthGate'
 import { Panel } from './ui'
 
-/** The way back to the workout in progress, on "Oggi". */
-export function ResumeCard() {
+/** My workout in progress, if any: then «Riprendi» is the only primary button on the page. */
+export function useUnderWay() {
   const owner = useMe()?.email ?? null
   const active = useActiveWorkout()
-  if (!isUnderWay(active) || !isOwn(active, owner)) return null
+  return isUnderWay(active) && isOwn(active, owner) ? active : null
+}
+
+/** The way back to the workout in progress, on "Oggi" and "Schede". */
+export function ResumeCard() {
+  const active = useUnderWay()
+  if (!active) return null
   const { done, total } = countSets(active)
   return (
     <Panel title="Allenamento in corso">

@@ -126,24 +126,24 @@ export function ChatPage() {
           send(text)
         }}
       >
-        <label className="sr-only" htmlFor="chat-text">
-          Il tuo messaggio
-        </label>
-        <textarea
-          id="chat-text"
-          className="input"
-          rows={2}
-          maxLength={4000}
-          value={text}
-          placeholder="Scrivi a Claude…"
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault()
-              send(text)
-            }
-          }}
-        />
+        <div className="field chat-field">
+          <label htmlFor="chat-text">Il tuo messaggio</label>
+          <textarea
+            id="chat-text"
+            className="input"
+            rows={2}
+            maxLength={4000}
+            value={text}
+            placeholder="Scrivi a Claude…"
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault()
+                send(text)
+              }
+            }}
+          />
+        </div>
         <button className="btn" type="submit" disabled={busy || !text.trim()}>
           <Send size={16} aria-hidden="true" />
           Invia

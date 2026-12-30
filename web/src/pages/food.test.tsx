@@ -118,7 +118,7 @@ describe('Cibo', () => {
     await screen.findByRole('option', { name: 'Riso' })
     await userEvent.selectOptions(screen.getByLabelText('Alimento'), 'f1')
     await userEvent.type(screen.getByLabelText('Grammi'), '80')
-    await userEvent.click(screen.getByRole('button', { name: 'Aggiungi' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Aggiungi al diario' }))
     await waitFor(() => expect(writes()).toHaveLength(1))
     expect(writes()[0].path).toMatch(/^\/api\/nutrition\/entries\/[0-9a-f-]{36}$/)
     expect(JSON.parse(writes()[0].body!)).toMatchObject({ date: today, name: 'Riso', grams: 80, kcal: 288 })
@@ -139,14 +139,14 @@ describe('Cibo', () => {
       await userEvent.type(screen.getByLabelText(label, { selector: 'input' }), value)
     }
     await userEvent.click(screen.getByLabelText('Salva tra i miei alimenti'))
-    await userEvent.click(screen.getByRole('button', { name: 'Aggiungi' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Il backend non risponde')
+    await userEvent.click(screen.getByRole('button', { name: 'Aggiungi al diario' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ghisa non risponde')
 
     first.unmount()
     open()
     expect(screen.getByLabelText('Nome')).toHaveValue('Panino')
     net.down = false
-    await userEvent.click(screen.getByRole('button', { name: 'Aggiungi' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Aggiungi al diario' }))
     await waitFor(() => expect(writes()).toHaveLength(3))
     const [failed, entry, food] = writes()
     expect(entry.path).toBe(failed.path)
@@ -162,7 +162,7 @@ describe('Cibo', () => {
     open()
     const button = await screen.findByRole('button', { name: /Colazione solita/ })
     await userEvent.click(button)
-    await screen.findByText(/Il backend non risponde/)
+    await screen.findByText(/Ghisa non risponde/)
     net.down = false
     await userEvent.click(button)
     await screen.findByText(/aggiunto a/)
@@ -199,7 +199,7 @@ async function fillByHand(name: string) {
     await userEvent.type(screen.getByLabelText(label, { selector: 'input' }), '10')
   }
 }
-const add = () => userEvent.click(screen.getByRole('button', { name: 'Aggiungi' }))
+const add = () => userEvent.click(screen.getByRole('button', { name: 'Aggiungi al diario' }))
 
 describe('Cibo, resending', () => {
   it('does not overwrite a line when something else is typed after a lost answer and a reload', async () => {
@@ -257,7 +257,7 @@ describe('Cibo, resending', () => {
     net.down = true
     const first = open()
     await userEvent.click(await screen.findByRole('button', { name: /Colazione solita/ }))
-    await screen.findByText(/Il backend non risponde/)
+    await screen.findByText(/Ghisa non risponde/)
     first.unmount()
     clearApiCache()
     net.down = false

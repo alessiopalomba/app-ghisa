@@ -98,7 +98,7 @@ describe('archive page: delete and show again', () => {
     )
 
     expect(await screen.findByText('Nascosta in Ghisa', { exact: false })).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: 'Cancella la copia' })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: 'Elimina la copia' })).toHaveLength(1)
     expect(screen.getByRole('button', { name: 'Mostra di nuovo tra le schede' })).toBeInTheDocument()
   })
 })

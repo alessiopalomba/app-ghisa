@@ -156,46 +156,50 @@ function SaveMeal({ label, entries }: { label: string; entries: Entry[] }) {
   )
 }
 
-function DayView({ date }: { date: string }) {
+/** The day's diary and supplements. One failure says it once: the supplements come back with the diary. */
+function DayView({ date, today }: { date: string; today: boolean }) {
   const day = useApi<Day>(`${API}/days/${date}`)
   return (
-    <Loaded state={day}>
-      {(data) => (
-        <>
-          <Totals day={data} />
-          {mealOptions.map(({ value, label }) => {
-            const entries = data.entries.filter((e) => e.meal === value)
-            return (
-              entries.length > 0 && (
-                <Panel key={value} title={label}>
-                  <ul className="rows food-rows">
-                    {entries.map((e) => (
-                      <li key={e.id}>
-                        <span>
-                          {e.name}
-                          <small className="mute">
-                            {formatNumber(e.grams)} g, {formatInteger(e.kcal)} kcal
-                          </small>
-                        </span>
-                        <ConfirmAction
-                          method="DELETE"
-                          path={`${API}/entries/${e.id}`}
-                          icon={Trash2}
-                          label="Togli"
-                          confirm="Sì, togli"
-                          question={`Tolgo «${e.name}» dal diario.`}
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                  <SaveMeal label={label} entries={entries} />
-                </Panel>
+    <>
+      <Loaded state={day}>
+        {(data) => (
+          <>
+            <Totals day={data} />
+            {mealOptions.map(({ value, label }) => {
+              const entries = data.entries.filter((e) => e.meal === value)
+              return (
+                entries.length > 0 && (
+                  <Panel key={value} title={label}>
+                    <ul className="rows food-rows">
+                      {entries.map((e) => (
+                        <li key={e.id}>
+                          <span>
+                            {e.name}
+                            <small className="mute">
+                              {formatNumber(e.grams)} g, {formatInteger(e.kcal)} kcal
+                            </small>
+                          </span>
+                          <ConfirmAction
+                            method="DELETE"
+                            path={`${API}/entries/${e.id}`}
+                            icon={Trash2}
+                            label="Togli"
+                            confirm="Sì, togli"
+                            question={`Tolgo «${e.name}» dal diario.`}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                    <SaveMeal label={label} entries={entries} />
+                  </Panel>
+                )
               )
-            )
-          })}
-        </>
-      )}
-    </Loaded>
+            })}
+          </>
+        )}
+      </Loaded>
+      <SupplementDayPanel key={`integratori/${date}`} date={date} today={today} diaryFailed={day.status === 'error'} />
+    </>
   )
 }
 
@@ -234,7 +238,7 @@ function SavedMeals({ date, meal }: { date: string; meal: MealType }) {
             method="DELETE"
             path={`${API}/saved-meals/${saved.id}`}
             icon={Trash2}
-            label="Elimina"
+            label="Elimina pasto"
             confirm="Sì, elimina"
             question={`Elimino il pasto salvato «${saved.name}». Il diario non cambia.`}
           />
@@ -399,7 +403,7 @@ function AddFood({ date, meal }: { date: string; meal: MealType }) {
       )}
       <div className="form-actions">
         <button className="btn" type="submit" disabled={busy}>
-          Aggiungi
+          Aggiungi al diario
         </button>
         {unkept && (
           <button className="btn btn-ghost" type="button" disabled={busy} onClick={keepFood}>
@@ -499,8 +503,7 @@ export function FoodPage() {
           <ChevronRight aria-hidden="true" />
         </button>
       </div>
-      <DayView key={date} date={date} />
-      <SupplementDayPanel key={`integratori/${date}`} date={date} today={date === today} />
+      <DayView key={date} date={date} today={date === today} />
       <Panel title="Aggiungi">
         <div className="stack">
           <CopyPrevious key={date} date={date} />

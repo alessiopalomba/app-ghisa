@@ -45,9 +45,9 @@ function List({ onOpen, onDeleted }: Props) {
                     method="DELETE"
                     path={`/api/conversations/${c.id}`}
                     icon={Trash2}
-                    label="Cancella"
-                    question={`Cancello la conversazione «${c.title}». Non si può recuperare.`}
-                    confirm="Sì, cancella"
+                    label="Elimina conversazione"
+                    question={`Elimino la conversazione «${c.title}». Non si può recuperare.`}
+                    confirm="Sì, elimina"
                     onDone={() => onDeleted(c.id)}
                   />
                 </li>
@@ -57,9 +57,9 @@ function List({ onOpen, onDeleted }: Props) {
               method="DELETE"
               path="/api/conversations"
               icon={Trash2}
-              label="Cancella tutte"
-              question="Cancello tutte le conversazioni salvate. Non si possono recuperare."
-              confirm="Sì, cancella tutte"
+              label="Elimina tutte le conversazioni"
+              question="Elimino tutte le conversazioni salvate. Non si possono recuperare."
+              confirm="Sì, elimina tutte"
               onDone={() => onDeleted(null)}
             />
           </>

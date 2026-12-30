@@ -96,7 +96,7 @@ describe('workout screen', () => {
     backend(null)
     open()
     await userEvent.click(await screen.findByRole('button', { name: 'Serie 1 fatta' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Termina' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Termina allenamento' }))
     await userEvent.click(screen.getByRole('button', { name: 'Sì, termina' }))
     expect(await screen.findByText('Allenamento salvato sul telefono, da inviare.')).toBeInTheDocument()
     expect(readActive()).toBeNull()
@@ -246,7 +246,7 @@ describe('workout screen', () => {
     expect(await screen.findByRole('button', { name: 'Serie 1 fatta' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('combobox', { name: 'Serie 1: tipo' })).toHaveValue('failure')
     expect(screen.getByRole('combobox', { name: 'Serie 1: RPE' })).toHaveValue('8.5')
-    await userEvent.click(screen.getByRole('button', { name: 'Termina' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Termina allenamento' }))
     await userEvent.click(screen.getByRole('button', { name: 'Sì, termina' }))
     await waitFor(() => expect(puts(fake)).toHaveLength(1))
     expect(JSON.parse(puts(fake)[0][1]!.body as string).sets[0]).toMatchObject({ type: 'failure', rpe: 8.5 })
@@ -272,7 +272,7 @@ describe('workout screen', () => {
       ],
     })
     open()
-    await userEvent.click(await screen.findByRole('button', { name: 'Termina' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Termina allenamento' }))
     await waitFor(() => expect(puts(fake)).toHaveLength(1))
     expect(JSON.parse(puts(fake)[0][1]!.body as string).sets[0]).toMatchObject({ weightKg: 40 })
   })
@@ -327,15 +327,15 @@ describe('deleting a workout', () => {
     backend()
     const hevy = open('/allenamenti/w-1')
     expect(await screen.findByText('Durata')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Cancella' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Elimina allenamento' })).toBeNull()
     hevy.unmount()
     clearApiCache()
 
     answers['/api/workouts/w-1'] = { summary: summary('GHISA'), sets: [] }
     const fake = backend()
     open('/allenamenti/w-1')
-    await userEvent.click(await screen.findByRole('button', { name: 'Cancella' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Sì, cancella' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Elimina allenamento' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sì, elimina' }))
     await waitFor(() =>
       expect(fake.mock.calls.some(([url, init]) => url === '/api/workouts/w-1' && init?.method === 'DELETE')).toBe(
         true,

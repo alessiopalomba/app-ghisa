@@ -110,7 +110,7 @@ function SupplementForm({
       else setMessage({ text: result.warning ?? `«${result.name}» aggiunto.`, error: result.warning != null })
     } catch (e) {
       // A failed read throws the network's own error, not a text for the user.
-      fail(e instanceof TypeError ? 'Il backend non risponde: controlla la connessione e riprova.' : messageOf(e))
+      fail(e instanceof TypeError ? 'Ghisa non risponde: controlla la connessione e riprova.' : messageOf(e))
     } finally {
       setBusy(false)
     }
@@ -218,7 +218,7 @@ function SupplementForm({
         )}
         <div className="form-actions">
           <button className="btn" type="submit" disabled={outdated}>
-            {saved ? 'Salva le modifiche' : 'Aggiungi'}
+            {saved ? 'Salva integratore' : 'Aggiungi integratore'}
           </button>
           {onDone && (
             <button
@@ -277,7 +277,7 @@ function Item({ supplement, catalog }: { supplement: Supplement; catalog: Catalo
           method="DELETE"
           path={`${SUPPLEMENTS}/${id}`}
           icon={Trash2}
-          label="Elimina"
+          label="Elimina integratore"
           confirm="Sì, elimina"
           question={`Elimino «${input.name}» e i giorni in cui l'hai segnato.`}
         />

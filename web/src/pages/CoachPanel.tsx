@@ -26,7 +26,7 @@ export function CoachPanel() {
   return (
     <Panel title="Il consiglio di Claude">
       {reply == null && (
-        <button className="btn" type="button" disabled={busy} onClick={ask}>
+        <button className="btn btn-ghost" type="button" disabled={busy} onClick={ask}>
           <Sparkles size={16} aria-hidden="true" />
           {busy ? 'Claude sta pensando… (10-60 secondi)' : 'Cosa devo migliorare questa settimana?'}
         </button>

@@ -140,10 +140,10 @@ export function ProfilePage() {
         method="DELETE"
         path="/api/profile"
         icon={Trash2}
-        label="Cancella il profilo"
+        label="Elimina il profilo"
         onDone={() => setReload((n) => n + 1)}
-        question="Cancello tutte le risposte del profilo. Non si possono recuperare."
-        confirm="Sì, cancella"
+        question="Elimino tutte le risposte del profilo. Non si possono recuperare."
+        confirm="Sì, elimina"
       />
       <DeleteAccount />
     </>

@@ -155,7 +155,7 @@ describe('Oggi and Infortuni pages', () => {
     expect(screen.getByRole('link', { name: 'Apri gli infortuni' })).toHaveAttribute('href', '/infortuni')
   })
 
-  it('says there is nothing to flag, and shows no date when there is no workout', async () => {
+  it('shows no empty tiles to someone with no workout yet', async () => {
     mockBackend({
       '/api/summary': { today: '2026-12-23', lastWorkoutOn: null, daysSinceLastWorkout: null, signals: [] },
     })
@@ -164,7 +164,9 @@ describe('Oggi and Infortuni pages', () => {
         <App />
       </MemoryRouter>,
     )
-    expect(await screen.findByText(/Nessuna segnalazione/)).toBeInTheDocument()
+    expect(await screen.findByText(/Le segnalazioni seguono regole/)).toBeInTheDocument()
+    expect(screen.queryByText('Ultimo allenamento')).toBeNull()
+    expect(screen.queryByText(/Nessuna segnalazione/)).toBeNull()
   })
 
   it('lists open and resolved injuries apart', async () => {
@@ -240,7 +242,7 @@ describe('Oggi and Infortuni pages', () => {
     )
 
     await userEvent.click(await screen.findByRole('button', { name: 'Modifica' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Salva le modifiche' }))
+    await userEvent.click(screen.getByRole('button', { name: /^Salva (l'infortunio|integratore)$/ }))
 
     await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true))
     expect(calls.find((c) => c.method === 'PUT')!.path).toBe('/api/injuries/i1')

@@ -58,20 +58,23 @@ export function SummaryPage() {
       <Loaded state={summary}>
         {(data) => (
           <>
-            <div className="kpis">
-              <Kpi
-                label="Ultimo allenamento"
-                value={data.lastWorkoutOn ? formatDateCompact(data.lastWorkoutOn) : '–'}
-                hint={data.daysSinceLastWorkout == null ? undefined : formatDaysAgo(data.daysSinceLastWorkout)}
-              />
-              <Kpi
-                label="Da guardare"
-                value={String(data.signals.filter((s) => s.level === 'WARN').length)}
-                hint={`su ${data.signals.length} segnalazioni`}
-              />
-            </div>
+            {/* Someone new has nothing to count yet: no empty tiles. */}
+            {data.lastWorkoutOn && (
+              <div className="kpis">
+                <Kpi
+                  label="Ultimo allenamento"
+                  value={formatDateCompact(data.lastWorkoutOn)}
+                  hint={data.daysSinceLastWorkout == null ? undefined : formatDaysAgo(data.daysSinceLastWorkout)}
+                />
+                <Kpi
+                  label="Da guardare"
+                  value={String(data.signals.filter((s) => s.level === 'WARN').length)}
+                  hint={`su ${data.signals.length} segnalazioni`}
+                />
+              </div>
+            )}
             {data.signals.length === 0 ? (
-              <Empty>Nessuna segnalazione: con i dati che ho non c'è niente da correggere.</Empty>
+              data.lastWorkoutOn && <Empty>Nessuna segnalazione: con i dati che ho non c'è niente da correggere.</Empty>
             ) : (
               <ul className="signals">
                 {data.signals.map((signal) => (

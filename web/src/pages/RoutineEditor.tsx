@@ -53,6 +53,9 @@ export function RoutineEditor({
   const byId = new Map(templates.map((t) => [t.id, t]))
   const base: RoutineEdit = creating ? { ...original, title: '', exercises: [] } : original
   const changes = describeChanges(normalize(base), normalize(draft))
+  const missing = [!draft.title?.trim() && 'un nome', draft.exercises.length === 0 && 'almeno un esercizio'].filter(
+    Boolean,
+  )
 
   const save = () => {
     setSaving(true)
@@ -184,14 +187,31 @@ export function RoutineEditor({
           </button>
         </>
       )}
+      {!hideActions && missing.length > 0 && (
+        <p className="mute" id="routine-missing">
+          Per salvare serve {missing.join(' e ')}.
+        </p>
+      )}
       {!hideActions && (
         <div className="form-actions">
           {own ? (
-            <button className="btn" type="button" disabled={saving || !draft.title?.trim()} onClick={save}>
+            <button
+              className="btn"
+              type="button"
+              aria-describedby={missing.length > 0 ? 'routine-missing' : undefined}
+              disabled={saving || missing.length > 0}
+              onClick={save}
+            >
               {saving ? 'Salvo…' : 'Salva scheda'}
             </button>
           ) : (
-            <button className="btn" type="button" onClick={() => setStep('review')}>
+            <button
+              className="btn"
+              type="button"
+              aria-describedby={missing.length > 0 ? 'routine-missing' : undefined}
+              disabled={missing.length > 0}
+              onClick={() => setStep('review')}
+            >
               Rivedi le modifiche
             </button>
           )}

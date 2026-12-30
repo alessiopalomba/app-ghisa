@@ -11,7 +11,7 @@ import { addEditSet, type EditExercise, toDraft, toEditBody } from '../lib/worko
 import { readOutbox } from '../lib/workoutStore'
 import { SetLine } from './LiveWorkoutPage'
 
-const NO_NETWORK = 'Il backend non risponde: per modificare serve la connessione.'
+const NO_NETWORK = 'Ghisa non risponde: per modificare serve la connessione.'
 const EXPIRED = 'Sessione scaduta: accedi di nuovo in un’altra scheda, poi riprova.'
 const GONE = 'Questo allenamento non esiste più.'
 const SAVE_TIMEOUT_MS = 15_000
@@ -27,8 +27,7 @@ export async function loadForEdit(
   id: string,
 ): Promise<{ detail: WorkoutDetail; templates: ExerciseTemplate[]; owner: string | null | undefined }> {
   // A copy still waiting to be sent would later overwrite the correction.
-  if (readOutbox().some((p) => p.id === id))
-    throw new Error('Questo allenamento è ancora da inviare: prima mandalo al backend.')
+  if (readOutbox().some((p) => p.id === id)) throw new Error('Questo allenamento è ancora da inviare: prima invialo.')
   try {
     const [detail, templates, me] = await Promise.all([
       load<WorkoutDetail>(`/api/workouts/${id}`, true),
@@ -54,7 +53,7 @@ async function put(id: string, body: unknown, owner: string | null | undefined, 
     if (response.status === 404) throw new Stop(GONE)
     if (!response.ok) {
       const answer = (await response.json().catch(() => null)) as { message?: string } | null
-      throw new Stop(answer?.message || `Non salvato: errore del server (${response.status}).`)
+      throw new Stop(answer?.message || 'Non salvato: qualcosa è andato storto. Riprova tra poco.')
     }
     return response
   }
@@ -149,7 +148,9 @@ export function WorkoutEditor({
         </Panel>
       ))}
       {sets.length === 0 && (
-        <p className="state state-error">Senza serie non si salva: per togliere l&apos;allenamento usa «Cancella».</p>
+        <p className="state state-error">
+          Senza serie non si salva: per togliere l&apos;allenamento usa «Elimina allenamento».
+        </p>
       )}
       {wrong && <p className="state state-error">Correggi i valori segnalati prima di salvare.</p>}
       {error && (
