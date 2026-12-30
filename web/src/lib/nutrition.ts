@@ -2,7 +2,8 @@
 import { useState } from 'react'
 import { toDate } from './format'
 
-export const GUIDANCE = 'Sono indicazioni generali, non consigli medici. Quando usi il coach, un riassunto va a Claude.'
+/** The note under the food pages. Only the administrator has the coach. */
+export const guidance = (admin: boolean) => `Sono indicazioni generali, non consigli medici.${admin ? ' Quando usi il coach, un riassunto va a Claude.' : ''}`
 
 export type MealType = 'BREAKFAST' | 'LUNCH' | 'DINNER' | 'SNACK'
 export const MEALS: Record<MealType, string> = { BREAKFAST: 'Colazione', LUNCH: 'Pranzo', DINNER: 'Cena', SNACK: 'Spuntino' }

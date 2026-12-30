@@ -52,7 +52,7 @@ function LoginPage({ message, offerLogin }: { message: string; offerLogin: boole
     <main className="gate">
       <h1 className="brand">GHISA</h1>
       <p>I tuoi allenamenti, in un posto solo.</p>
-      {denied && <p role="alert" className="gate-error">Accesso non riuscito. Serve un account Google con l&apos;email verificata; se le registrazioni sono chiuse entrano solo gli account già registrati.</p>}
+      {denied && <p role="alert" className="gate-error">Accesso non riuscito. Serve un account Google con l&apos;email verificata; se le registrazioni sono chiuse o i posti sono finiti entrano solo gli account già registrati.</p>}
       {!denied && offerLogin && wasLoggedIn() && (
         <p role="status">La sessione è scaduta o è stata chiusa: accedi di nuovo per continuare.</p>
       )}
@@ -74,11 +74,11 @@ export function LogoutButton() {
   const me = useMe()
   if (!me?.login) return null
   const logout = () => {
-    if (hasUnsent() && !window.confirm('Hai un allenamento non ancora inviato: uscendo lo cancello dal telefono. Esco?')) return
+    if (hasUnsent(me.email) && !window.confirm('Hai un allenamento non ancora inviato: uscendo lo cancello dal telefono. Esco?')) return
     void fetch('/api/logout', { method: 'POST', headers: csrfHeaders() })
       // Only once the session is really over: offline the user stays logged in, and keeps the workouts.
       .then((response) => {
-        if (response.ok || response.status === 401) forgetPersonalData()
+        if (response.ok || response.status === 401) forgetPersonalData(me.email)
         window.location.assign('/')
       })
       .catch(() => window.alert('Per uscire serve la connessione: sei ancora dentro.'))

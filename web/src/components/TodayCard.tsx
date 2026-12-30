@@ -22,10 +22,19 @@ function QuickStart() {
   const archive = useApi<RoutineArchiveEntry[]>('/api/routine-archive')
   const workouts = useApi<WorkoutSummary[]>('/api/workouts')
   const own = useApi<OwnRoutine[]>('/api/own-routines')
+  const admin = useIsAdmin()
   // Wait for all five, or the suggestion would change under the finger.
   if ([routines, folders, archive, workouts, own].some((s) => s.status === 'loading')) return null
   const next = leastRecent(withOwn(activeRoutines(list(routines), list(folders), list(archive)), list(own)), list(workouts))
-  return next && <p><StartLink routine={next} /></p>
+  if (next) return <p><StartLink routine={next} /></p>
+  // Someone new, with no routine yet: the way in. Not when the list just could not be read.
+  if (admin || own.status !== 'ok') return null
+  return (
+    <Panel title="La tua prima scheda">
+      <p>Non hai ancora schede: creane una e da qui la avvii con un tocco.</p>
+      <Link className="btn" to="/schede/mie/nuova">Crea la prima scheda</Link>
+    </Panel>
+  )
 }
 
 /** The day's picture on "Oggi": the phase being followed with its progress, the routine to do next, and a nudge when something is missing. */

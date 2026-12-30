@@ -29,7 +29,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @SpringBootTest(properties = {
         "ghisa.security.login=true",
         "ghisa.security.google-client-id=test-id",
-        "ghisa.security.google-client-secret=test-secret"})
+        "ghisa.security.google-client-secret=test-secret",
+        "ghisa.limits.workouts=1", "ghisa.limits.meal-entries=1"})
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class NewUserJourneyTests {
@@ -46,6 +47,7 @@ class NewUserJourneyTests {
     @BeforeEach
     void theOwnerHasSyncedAndSomeoneJustSignedUp() {
         jdbc.sql("DELETE FROM workout").update();
+        jdbc.sql("DELETE FROM meal_entry").update();
         jdbc.sql("DELETE FROM own_routine").update();
         jdbc.sql("DELETE FROM hevy_resource_raw").update();
         jdbc.sql("DELETE FROM app_user").update();
@@ -92,6 +94,27 @@ class NewUserJourneyTests {
         mvc.perform(asNewcomer(get("/api/exercise-templates")))
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value("N1"));
+    }
+
+    @Test
+    void atTheCeilingNothingNewIsKeptButWhatIsThereCanStillBeChanged() throws Exception {
+        String first = "/api/workouts/" + UUID.randomUUID();
+        String body = """
+                {"title": "Spinta", "startTime": "2026-11-09T18:00:00Z", "endTime": "2026-11-09T19:00:00Z", "sets": [
+                  {"exerciseIndex": 0, "templateId": "T1", "exerciseTitle": "Bench Press", "setIndex": 0, "type": "normal"}]}
+                """;
+        mvc.perform(asNewcomer(put(first)).contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isOk());
+
+        mvc.perform(asNewcomer(put("/api/workouts/" + UUID.randomUUID())).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("limite di 1 allenamenti")));
+        mvc.perform(asNewcomer(put(first)).contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isOk());
+    }
+
+    @Test
+    void aBodyOverTheLimitIsRefused() throws Exception {
+        mvc.perform(asNewcomer(put("/api/workouts/" + UUID.randomUUID())).contentType(MediaType.APPLICATION_JSON)
+                .content("x".repeat(1_100_000))).andExpect(status().is(413));
     }
 
     @Test

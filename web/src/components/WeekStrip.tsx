@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { useIsAdmin } from './AuthGate'
 import { Panel } from './ui'
 import { dayKey, parseDay, WEEKDAY_SHORT, weekDays, workoutsByDay } from '../lib/calendar'
 import type { Plan, WorkoutSummary } from '../lib/types'
@@ -8,6 +9,7 @@ import { NOT_FOUND, useApi } from '../lib/useApi'
 export function WeekStrip() {
   const workouts = useApi<WorkoutSummary[]>('/api/workouts')
   const plan = useApi<Plan>('/api/plans/active')
+  const admin = useIsAdmin()
   if (workouts.status !== 'ok' || !Array.isArray(workouts.data)) return null
   const today = new Date()
   const days = weekDays(today)
@@ -34,7 +36,7 @@ export function WeekStrip() {
         <strong>{count}</strong>{goal ? ` di ${goal}` : ''} {(goal || count) === 1 ? 'allenamento' : 'allenamenti'}
         {goal ? (count >= goal ? ' · obiettivo raggiunto' : ` · ne mancano ${goal - count}`) : ' questa settimana'}
       </p>
-      {noPlan && <p className="mute fineprint">Con un piano attivo qui vedi anche l&apos;obiettivo della settimana. <Link className="link" to="/piano">Crea il piano</Link></p>}
+      {admin && noPlan && <p className="mute fineprint">Con un piano attivo qui vedi anche l&apos;obiettivo della settimana. <Link className="link" to="/piano">Crea il piano</Link></p>}
     </Panel>
   )
 }

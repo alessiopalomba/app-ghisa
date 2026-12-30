@@ -33,7 +33,7 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - **Altro:** rilascio con tag `v*` non provato; linee guida basate solo su Ousterhout e Fowler (parziali); ADR 0001 e 0002 del workspace assenti; `mvnw` assente; repository `spring-commons` non creato (mancano account e chiave per Maven Central); copertura del catalogo `free-exercise-db`.
 
 ## In corso
-- **Ramo `claude/159-login`** (ADR 0032, non unito): registrazione aperta, cancellazione dell'account, catalogo esercizi per i nuovi utenti, interfaccia per utenti ordinari, pagina `/privacy`. Verificato con i test automatici; non provato con un vero account Google né in un browser vero.
+- **Ramo `claude/159-login`** (ADR 0032, non unito): registrazione aperta con tetti (50 account, righe per utente, corpo 1 MB), cancellazione dell'account, catalogo esercizi per i nuovi utenti, interfaccia per utenti ordinari, pagina `/privacy`. Verificato con i test automatici; non provato con un vero account Google né in un browser vero.
 - Minori aperti: app-ghisa#151 (integratori), app-ghisa-ui#77 (modifica allenamento, moduli infortunio e piano).
 - Sonar: 1 segnalazione aperta precedente al ciclo (`NoteProposal.java`, S8786, regex lenta). L'interfaccia non ha un progetto Sonar.
 

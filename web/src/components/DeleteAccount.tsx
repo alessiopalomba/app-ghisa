@@ -10,7 +10,7 @@ export function DeleteAccount() {
   const me = useMe()
   if (!me?.login) return null
   const done = () => {
-    forgetPersonalData()
+    forgetPersonalData(me.email)
     window.location.assign('/')
   }
   return (
@@ -20,7 +20,7 @@ export function DeleteAccount() {
         <p className="mute">L&apos;account dell&apos;amministratore non si può cancellare: possiede i dati importati da Hevy.</p>
       ) : (
         <ConfirmAction method="DELETE" path="/api/account" icon={UserX} label="Cancella l'account" confirm="Sì, cancella tutto" onDone={done}
-          question={`${hasUnsent() ? 'Hai un allenamento non ancora inviato: lo perdi. ' : ''}Cancello il tuo account e tutti i tuoi dati: allenamenti, schede, cibo, integratori, profilo, infortuni. Non si può recuperare.`} />
+          question={`${hasUnsent(me.email) ? 'Hai un allenamento non ancora inviato: lo perdi. ' : ''}Cancello il tuo account e tutti i tuoi dati: allenamenti, schede, cibo, integratori, profilo, infortuni. Non si può recuperare.`} />
       )}
     </Panel>
   )

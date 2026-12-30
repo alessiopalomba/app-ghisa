@@ -43,4 +43,6 @@ Deciso da Alessio; supera il punto 1 («solo su invito») e la nota del punto 9.
 - `DELETE /api/account`: cancella in una transazione tutte le righe dell'utente e la riga `app_user`, poi chiude la sessione. L'amministratore è rifiutato. Le altre sessioni dello stesso utente vengono chiuse alla richiesta successiva, e la cancellazione aspetta le richieste in corso (blocco in memoria: vale con un solo backend). Una tabella nuova con `user_id` fa fallire `AccountDeletionTests` finché non è in `UserDataRepository`.
 - Esercizi: chi non ha modelli propri vede quelli sincronizzati dall'amministratore, esclusi i personalizzati (`is_custom`).
 - Una richiesta anonima non crea sessioni; Google chiede sempre quale account usare.
+- Tetti contro l'abuso: `GHISA_MAX_USERS` (50; l'amministratore entra sempre), righe per utente ordinario (`LimitProperties`), corpo delle richieste 1 MB (backend e nginx). La sessione di un accesso non completato scade in 10 minuti.
+- Se `GHISA_ADMIN_EMAIL` è di un account ordinario l'app non parte: promuoverlo non gli darebbe i dati dell'amministratore.
 - L'interfaccia non mostra a un utente ordinario ciò che usa Claude o Hevy; pagina `/privacy` senza accesso. Il testo della pagina non è un parere legale.

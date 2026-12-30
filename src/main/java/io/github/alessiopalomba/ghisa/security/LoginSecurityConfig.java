@@ -2,6 +2,9 @@ package io.github.alessiopalomba.ghisa.security;
 
 import io.github.alessiopalomba.ghisa.config.SecurityProperties;
 import io.github.alessiopalomba.ghisa.service.AppUserService;
+import jakarta.servlet.http.HttpSessionEvent;
+import jakarta.servlet.http.HttpSessionListener;
+import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
@@ -17,6 +20,7 @@ import org.springframework.security.oauth2.client.registration.ClientRegistratio
 import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
 import org.springframework.security.config.oauth2.client.CommonOAuth2Provider;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
@@ -37,6 +41,8 @@ import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 @ConditionalOnProperty(name = "ghisa.security.login", havingValue = "true", matchIfMissing = true)
 class LoginSecurityConfig {
 
+    /** A session with nobody logged in only holds the state of a login under way. */
+    static final int ANONYMOUS_SESSION_SECONDS = 600;
     static final String LOGIN_START = "/api/auth";
     static final String LOGIN_RETURN = "/api/auth/callback/*";
     /** Everything that calls Hevy (sync, writes) or Claude (chat, advice, proposals). */
@@ -73,8 +79,28 @@ class LoginSecurityConfig {
         return (base.isEmpty() ? "{baseUrl}" : base) + path;
     }
 
+    /** Anyone can start a login: what they leave behind must not live as long as a real session. */
     @Bean
-    SecurityFilterChain loginChain(HttpSecurity http, AppUserService users) throws Exception {
+    HttpSessionListener shortAnonymousSessions() {
+        return new HttpSessionListener() {
+            @Override
+            public void sessionCreated(HttpSessionEvent event) {
+                event.getSession().setMaxInactiveInterval(ANONYMOUS_SESSION_SECONDS);
+            }
+        };
+    }
+
+    /** Once logged in, the session gets the normal length back. */
+    static AuthenticationSuccessHandler afterLogin(Duration sessionTimeout) {
+        return (request, response, authentication) -> {
+            request.getSession().setMaxInactiveInterval((int) sessionTimeout.toSeconds());
+            response.sendRedirect("/");
+        };
+    }
+
+    @Bean
+    SecurityFilterChain loginChain(HttpSecurity http, AppUserService users,
+            @Value("${server.servlet.session.timeout:14d}") Duration sessionTimeout) throws Exception {
         http
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers("/actuator/health", "/api/auth/**").permitAll()
@@ -89,18 +115,19 @@ class LoginSecurityConfig {
                         .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
                 .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
                 .addFilterAfter(new DeletedAccountFilter(users), SecurityContextHolderFilter.class)
-                .oauth2Login(login -> configureGoogle(login, users))
+                .oauth2Login(login -> configureGoogle(login, users, afterLogin(sessionTimeout)))
                 .logout(logout -> logout.logoutUrl("/api/logout")
                         .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler())
                         .deleteCookies("JSESSIONID"));
         return http.build();
     }
 
-    private static void configureGoogle(OAuth2LoginConfigurer<HttpSecurity> login, AppUserService users) {
+    private static void configureGoogle(OAuth2LoginConfigurer<HttpSecurity> login, AppUserService users,
+            AuthenticationSuccessHandler success) {
         login.authorizationEndpoint(endpoint -> endpoint.baseUri(LOGIN_START))
                 .redirectionEndpoint(endpoint -> endpoint.baseUri(LOGIN_RETURN))
                 .userInfoEndpoint(info -> info.oidcUserService(new AllowListOidcUserService(users)))
-                .defaultSuccessUrl("/", true)
+                .successHandler(success)
                 .failureHandler((request, response, error) -> response.sendRedirect("/?accesso=negato"));
     }
 }

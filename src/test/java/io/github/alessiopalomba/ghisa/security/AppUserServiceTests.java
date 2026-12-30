@@ -1,6 +1,7 @@
 package io.github.alessiopalomba.ghisa.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.alessiopalomba.ghisa.TestcontainersConfiguration;
 import io.github.alessiopalomba.ghisa.model.AppUser;
@@ -91,6 +92,16 @@ class AppUserServiceTests {
         users.signIn("alessio@example.com", "sub-1", true);
 
         assertThat(users.signIn("friend@example.com", "sub-1", true)).isEmpty();
+    }
+
+    @Test
+    void theApplicationDoesNotStartWithTheAdministratorsAddressOnAnOrdinaryAccount() {
+        jdbc.sql("INSERT INTO app_user (id, email, role, created_at) VALUES (:id, 'friend@example.com', 'USER', now())")
+                .param("id", UUID.randomUUID()).update();
+
+        assertThatThrownBy(() -> users.ensureAdmin("friend@example.com", ADMIN_ID))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("GHISA_ADMIN_EMAIL");
+        assertThat(column("role", "friend@example.com")).isEqualTo("USER");
     }
 
     @Test

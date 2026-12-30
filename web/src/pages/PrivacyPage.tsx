@@ -21,7 +21,8 @@ export function PrivacyPage() {
         <p>In un database sul computer di chi gestisce questa installazione di Ghisa. L&apos;amministratore ha accesso a quel
           computer, quindi tecnicamente può leggere i dati. Gli altri utenti non vedono i tuoi.</p>
         <p>Nel browser del telefono restano copie per usare l&apos;app senza rete: allenamento in corso, allenamenti da
-          inviare, schede e bozze. Uscendo dall&apos;account vengono cancellate.</p>
+          inviare, schede e bozze. Uscendo dall&apos;account le tue vengono cancellate; su un telefono condiviso gli allenamenti
+          non ancora inviati di un altro account restano.</p>
         <p>Ghisa usa due cookie tecnici: uno per tenerti dentro (la sessione, al massimo 14 giorni senza usarla) e uno che
           protegge le modifiche. Nessuna pubblicità e nessuna statistica.</p>
       </Panel>

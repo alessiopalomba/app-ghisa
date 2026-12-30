@@ -15,7 +15,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** Signup open, the default: whoever has a verified Google email gets an account at the first login (ADR 0021). */
-@SpringBootTest
+@SpringBootTest(properties = "ghisa.limits.users=3")
 @Import(TestcontainersConfiguration.class)
 class OpenSignupTests {
 
@@ -52,6 +52,16 @@ class OpenSignupTests {
         assertThat(admin.id()).isEqualTo(ADMIN_ID);
         assertThat(admin.role()).isEqualTo(UserRole.ADMIN);
         assertThat(users.signIn("admin@example.com", "sub-other", true)).isEmpty();
+    }
+
+    @Test
+    void withAllTheSeatsTakenNobodyNewGetsInButWhoIsInStillDoes() {
+        users.signIn("one@example.com", "sub-1", true);
+        users.signIn("two@example.com", "sub-2", true);
+
+        assertThat(users.signIn("three@example.com", "sub-3", true)).isEmpty();
+        assertThat(users.signIn("one@example.com", "sub-1", true)).isPresent();
+        assertThat(users.signIn("admin@example.com", "sub-admin", true)).isPresent();
     }
 
     @Test

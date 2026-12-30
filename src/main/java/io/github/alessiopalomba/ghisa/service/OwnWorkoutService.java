@@ -21,13 +21,16 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class OwnWorkoutService {
 
+    private final RowQuota quota;
     private final WorkoutRepository workouts;
     private final HevyWorkoutRawRepository imported;
     private final CurrentUser currentUser;
     private final Clock clock;
 
     public OwnWorkoutService(WorkoutRepository workouts, HevyWorkoutRawRepository imported, CurrentUser currentUser,
-            Clock clock) {
+            Clock clock,
+            RowQuota quota) {
+        this.quota = quota;
         this.workouts = workouts;
         this.imported = imported;
         this.currentUser = currentUser;
@@ -45,7 +48,10 @@ public class OwnWorkoutService {
         Workout workout = workouts.findById(key).map(stored -> {
             stored.replace(content);
             return stored;
-        }).orElseGet(() -> workouts.save(new Workout(key, content)));
+        }).orElseGet(() -> {
+            quota.requireRoomFor(RowQuota.Kind.WORKOUTS);
+            return workouts.save(new Workout(key, content));
+        });
         return details(workout.toDto());
     }
 

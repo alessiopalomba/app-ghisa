@@ -3,6 +3,9 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, vi } from 'vitest'
 import { App } from '../App'
 import { clearApiCache } from '../lib/useApi'
+import { forgetPersonalData } from '../lib/offlineCopy'
+import { guidance } from '../lib/nutrition'
+import { hasUnsent } from '../lib/workoutStore'
 import { AuthGate } from './AuthGate'
 import { DeleteAccount } from './DeleteAccount'
 
@@ -99,5 +102,41 @@ describe('deleting the account', () => {
     show()
     expect(await screen.findByText(/non si può cancellare/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: "Cancella l'account" })).toBeNull()
+  })
+})
+
+describe('a new ordinary user on Oggi', () => {
+  it('is invited to make the first routine and offered no plan', async () => {
+    const fetch = vi.fn((path: string) => Promise.resolve(
+      path === '/api/me' ? new Response(JSON.stringify(person('USER')))
+        : path === '/api/plans/active' ? new Response('{}', { status: 404 })
+          : path === '/api/summary' ? new Response(JSON.stringify({ lastWorkoutOn: null, daysSinceLastWorkout: null, signals: [] }))
+            : new Response('[]')))
+    vi.stubGlobal('fetch', fetch)
+    app('/')
+    expect(await screen.findByRole('link', { name: 'Crea la prima scheda' })).toHaveAttribute('href', '/schede/mie/nuova')
+    expect(await screen.findByRole('heading', { name: 'Questa settimana' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Crea il piano/ })).toBeNull()
+  })
+
+  it('is not told that anything goes to Claude', () => {
+    expect(guidance(false)).not.toMatch(/Claude/)
+    expect(guidance(true)).toMatch(/va a Claude/)
+  })
+})
+
+describe('a shared phone', () => {
+  it('keeps the unsent workouts of the other account', () => {
+    localStorage.setItem('ghisa.outbox', JSON.stringify([{ id: '1', owner: 'a@example.com' }, { id: '2', owner: 'b@example.com' }]))
+    localStorage.setItem('ghisa.workout', JSON.stringify({ id: '3', owner: 'b@example.com', exercises: [] }))
+    localStorage.setItem('ghisa.draft.x', 'mine')
+
+    forgetPersonalData('a@example.com')
+
+    expect(JSON.parse(localStorage.getItem('ghisa.outbox')!)).toEqual([{ id: '2', owner: 'b@example.com' }])
+    expect(localStorage.getItem('ghisa.workout')).toContain('b@example.com')
+    expect(localStorage.getItem('ghisa.draft.x')).toBeNull()
+    expect(hasUnsent('a@example.com')).toBe(false)
+    expect(hasUnsent('b@example.com')).toBe(true)
   })
 })

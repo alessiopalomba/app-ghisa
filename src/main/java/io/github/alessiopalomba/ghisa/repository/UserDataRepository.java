@@ -22,6 +22,14 @@ public class UserDataRepository {
         this.jdbc = jdbc;
     }
 
+    /** How many rows the person has in one of the tables above. */
+    public long count(String table, UUID user) {
+        if (!TABLES.contains(table)) {
+            throw new IllegalArgumentException("Unknown table " + table);
+        }
+        return jdbc.sql("SELECT count(*) FROM " + table + " WHERE user_id = ?").param(user).query(Long.class).single(); // NOSONAR S2077: checked above
+    }
+
     /** The data and the account. Call inside a transaction: all or nothing. */
     public void deleteEverythingOf(UUID user) {
         for (String table : TABLES) {

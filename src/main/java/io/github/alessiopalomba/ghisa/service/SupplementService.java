@@ -15,10 +15,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class SupplementService {
 
+    private final RowQuota quota;
     private final SupplementRepository supplements;
     private final CurrentUser currentUser;
 
-    public SupplementService(SupplementRepository supplements, CurrentUser currentUser) {
+    public SupplementService(SupplementRepository supplements, CurrentUser currentUser,
+            RowQuota quota) {
+        this.quota = quota;
         this.supplements = supplements;
         this.currentUser = currentUser;
     }
@@ -41,7 +44,10 @@ public class SupplementService {
     public SupplementDto save(UUID id, SupplementDto content) {
         SupplementValidator.validate(content);
         UserItemId key = locked(id);
-        Supplement supplement = supplements.findById(key).orElseGet(() -> new Supplement(key));
+        Supplement supplement = supplements.findById(key).orElseGet(() -> {
+            quota.requireRoomFor(RowQuota.Kind.SUPPLEMENTS);
+            return new Supplement(key);
+        });
         supplement.apply(content);
         supplements.save(supplement);
         return get(id);

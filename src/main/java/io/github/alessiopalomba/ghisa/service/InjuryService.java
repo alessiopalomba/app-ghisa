@@ -26,12 +26,15 @@ public class InjuryService {
     static final Pattern MUSCLE_KEY = Pattern.compile("[a-z_]{2,30}");
     private static final int MAX_TEXT = 1000;
 
+    private final RowQuota quota;
     private final InjuryRepository injuries;
     private final CurrentUser currentUser;
     private final ZoneId zone;
     private final Clock clock;
 
-    public InjuryService(InjuryRepository injuries, GhisaProperties properties, CurrentUser currentUser, Clock clock) {
+    public InjuryService(InjuryRepository injuries, GhisaProperties properties, CurrentUser currentUser, Clock clock,
+            RowQuota quota) {
+        this.quota = quota;
         this.injuries = injuries;
         this.currentUser = currentUser;
         this.zone = properties.zone();
@@ -49,6 +52,7 @@ public class InjuryService {
     public InjuryDto create(InjuryInputDto input) {
         LocalDate today = today();
         validate(input, today);
+        quota.requireRoomFor(RowQuota.Kind.INJURIES);
         Injury injury = new Injury(UUID.randomUUID(), currentUser.id(), input, today, clock.instant());
         return toDto(injuries.save(injury), today);
     }

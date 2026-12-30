@@ -1,5 +1,6 @@
 package io.github.alessiopalomba.ghisa.service;
 
+import io.github.alessiopalomba.ghisa.config.LimitProperties;
 import io.github.alessiopalomba.ghisa.config.SecurityProperties;
 import io.github.alessiopalomba.ghisa.model.AppUser;
 import io.github.alessiopalomba.ghisa.model.UserRole;
@@ -19,7 +20,10 @@ public class AppUserService {
 
     private final SecurityProperties security;
 
-    public AppUserService(AppUserRepository users, Clock clock, SecurityProperties security) {
+    private final LimitProperties limits;
+
+    public AppUserService(AppUserRepository users, Clock clock, SecurityProperties security, LimitProperties limits) {
+        this.limits = limits;
         this.users = users;
         this.security = security;
         this.clock = clock;
@@ -34,6 +38,11 @@ public class AppUserService {
         String normalized = AppUser.normalize(email);
         Optional<AppUser> byEmail = users.findByEmail(normalized);
         if (byEmail.isPresent()) {
+            if (byEmail.get().role() != UserRole.ADMIN) {
+                // Not promoted: the stored data belongs to another id.
+                throw new IllegalStateException("GHISA_ADMIN_EMAIL belongs to an ordinary account. Use another address, "
+                        + "or start with the previous one, delete that account from Profilo, then set this address again.");
+            }
             return byEmail.get();
         }
         AppUser existing = users.findById(id).orElse(null);
@@ -58,7 +67,7 @@ public class AppUserService {
         AppUser user = users.findByEmail(normalized).orElse(null);
         if (user == null) {
             // A Google id already in use means the address changed at Google: never a second account for one person.
-            if (!security.signupOpen() || users.findByGoogleSub(googleSub).isPresent()) {
+            if (!security.signupOpen() || users.count() >= limits.users() || users.findByGoogleSub(googleSub).isPresent()) {
                 return Optional.empty();
             }
             // Two first logins at the same instant: the unique email makes one fail, and trying again works.

@@ -40,6 +40,7 @@ public class PlanService {
     private static final int MAX_GOAL = 200;
     private static final int MAX_NOTES = 600;
 
+    private final RowQuota quota;
     private final TrainingPlanRepository plans;
     private final PlanPhaseRepository phases;
     private final CurrentUser currentUser;
@@ -47,7 +48,9 @@ public class PlanService {
     private final Clock clock;
 
     public PlanService(TrainingPlanRepository plans, PlanPhaseRepository phases, GhisaProperties properties, CurrentUser currentUser,
-            Clock clock) {
+            Clock clock,
+            RowQuota quota) {
+        this.quota = quota;
         this.plans = plans;
         this.phases = phases;
         this.currentUser = currentUser;
@@ -67,6 +70,7 @@ public class PlanService {
     public PlanDto create(PlanInputDto input) {
         LocalDate today = today();
         validate(input);
+        quota.requireRoomFor(RowQuota.Kind.PLANS);
         plans.findByUserIdAndStatus(currentUser.id(), PlanStatus.ACTIVE).forEach(old -> old.end(clock.instant()));
         TrainingPlan plan = plans.save(new TrainingPlan(UUID.randomUUID(), currentUser.id(), input,
                 input.startsOn() == null ? today : input.startsOn(), clock.instant()));
