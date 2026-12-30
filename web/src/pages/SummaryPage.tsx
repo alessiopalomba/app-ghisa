@@ -1,0 +1,68 @@
+import { Info, TrendingUp, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Empty, Kpi, Loaded, PageTitle } from '../components/ui'
+import { PhaseDueBanner } from '../components/PhaseDueBanner'
+import { ResumeCard } from '../components/ResumeCard'
+import { TodayCard } from '../components/TodayCard'
+import { WeekStrip } from '../components/WeekStrip'
+import { CoachPanel } from './CoachPanel'
+import { formatDaysAgo, formatDateCompact } from '../lib/format'
+import type { Signal, SignalLevel, Summary } from '../lib/types'
+import { useApi } from '../lib/useApi'
+
+const LEVEL_LABEL: Record<SignalLevel, string> = { WARN: 'Da guardare', INFO: 'Da sapere', GOOD: 'Va bene' }
+const LEVEL_ICON: Record<SignalLevel, LucideIcon> = { WARN: TriangleAlert, INFO: Info, GOOD: TrendingUp }
+
+export function SignalCard({ signal }: { signal: Signal }) {
+  const Icon = LEVEL_ICON[signal.level]
+  return (
+    <li className={`signal signal-${signal.level.toLowerCase()}`}>
+      <div className="signal-head">
+        <span className="badge"><Icon size={18} aria-hidden="true" /></span>
+        <span className="signal-tag">{LEVEL_LABEL[signal.level]}</span>
+      </div>
+      <h3>{signal.title}</h3>
+      <p>{signal.detail}</p>
+      {signal.templateId && <Link className="link" to={`/esercizi/${signal.templateId}`}>Apri l'esercizio</Link>}
+      {(signal.code.startsWith('PHASE_') || signal.code.startsWith('PLAN_')) && <Link className="link" to="/piano">Apri il piano</Link>}
+      {signal.code.startsWith('INJURY') && <Link className="link" to="/infortuni">Apri gli infortuni</Link>}
+    </li>
+  )
+}
+
+export function SummaryPage() {
+  const summary = useApi<Summary>('/api/summary')
+  return (
+    <>
+      <PageTitle title="Oggi" subtitle="A che punto sei e cosa guardare" />
+      <PhaseDueBanner />
+      <ResumeCard />
+      <TodayCard />
+      <WeekStrip />
+      <Loaded state={summary}>
+        {(data) => (
+          <>
+            <div className="kpis">
+              <Kpi label="Ultimo allenamento" value={data.lastWorkoutOn ? formatDateCompact(data.lastWorkoutOn) : '–'}
+                hint={data.daysSinceLastWorkout == null ? undefined : formatDaysAgo(data.daysSinceLastWorkout)} />
+              <Kpi label="Da guardare" value={String(data.signals.filter((s) => s.level === 'WARN').length)}
+                hint={`su ${data.signals.length} segnalazioni`} />
+            </div>
+            {data.signals.length === 0 ? (
+              <Empty>Nessuna segnalazione: con i dati che ho non c'è niente da correggere.</Empty>
+            ) : (
+              <ul className="signals">
+                {data.signals.map((signal) => <SignalCard key={`${signal.code}-${signal.title}`} signal={signal} />)}
+              </ul>
+            )}
+            <CoachPanel />
+            <p className="mute fineprint">
+              Le segnalazioni seguono regole fisse sui tuoi dati, con soglie provvisorie: con pochi allenamenti vanno
+              prese come spunti, non come verdetti.
+            </p>
+          </>
+        )}
+      </Loaded>
+    </>
+  )
+}

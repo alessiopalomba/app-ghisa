@@ -1,0 +1,93 @@
+import { useEffect } from 'react'
+import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { LogoutButton } from './components/AuthGate'
+import { ErrorBoundary } from './components/ErrorBoundary'
+import { OfflineBanner } from './components/OfflineBanner'
+import { SendStatus } from './components/SendStatus'
+import { ThemeToggle } from './components/ThemeToggle'
+import { ArchivePage } from './pages/ArchivePage'
+import { ChatPage } from './pages/ChatPage'
+import { ExercisePage } from './pages/ExercisePage'
+import { ExercisesPage } from './pages/ExercisesPage'
+import { FoodPage } from './pages/FoodPage'
+import { MeasurementsPage } from './pages/MeasurementsPage'
+import { MusclesPage } from './pages/MusclesPage'
+import { NotFoundPage } from './pages/NotFoundPage'
+import { NutritionGoalPage } from './pages/NutritionGoalPage'
+import { OwnRoutinePage } from './pages/OwnRoutinePage'
+import { LiveWorkoutPage } from './pages/LiveWorkoutPage'
+import { InjuriesPage } from './pages/InjuriesPage'
+import { OverviewPage } from './pages/OverviewPage'
+import { PlanPage } from './pages/PlanPage'
+import { ProfilePage } from './pages/ProfilePage'
+import { ProgramPage } from './pages/ProgramPage'
+import { ProposeRoutinePage } from './pages/ProposeRoutinePage'
+import { RoutineEditorPage } from './pages/RoutineEditorPage'
+import { RoutinesPage } from './pages/RoutinesPage'
+import { SummaryPage } from './pages/SummaryPage'
+import { SupplementsPage } from './pages/SupplementsPage'
+import { WorkoutPage } from './pages/WorkoutPage'
+import { WorkoutsPage } from './pages/WorkoutsPage'
+import { TabBar } from './components/TabBar'
+import { SECTIONS, isInSection, sectionOf } from './lib/sections'
+import { useSwipeTabs } from './lib/swipe'
+import { useTableLabels } from './lib/tableLabels'
+
+export function App() {
+  useSwipeTabs()
+  const { pathname } = useLocation()
+  useTableLabels()
+  // The colour of the whole page follows the section (styles.css).
+  useEffect(() => {
+    document.documentElement.dataset.section = sectionOf(pathname)?.to ?? '/'
+  }, [pathname])
+  return (
+    <>
+      <nav className="nav" aria-label="Sezioni">
+        <span className="brand">GHISA</span>
+        <div className="nav-links">
+          {SECTIONS.map((section) => (
+            <NavLink key={section.to} to={section.to} className={isInSection(section, pathname) ? 'active' : ''}>
+              <section.icon size={16} aria-hidden="true" />
+              <span>{section.label}</span>
+            </NavLink>
+          ))}
+        </div>
+        <ThemeToggle />
+        <LogoutButton />
+      </nav>
+      <OfflineBanner />
+      <main className="main">
+        <SendStatus />
+        <ErrorBoundary key={pathname}>
+        <Routes>
+          <Route path="/" element={<SummaryPage />} />
+          <Route path="/panoramica" element={<OverviewPage />} />
+          <Route path="/allenamenti" element={<WorkoutsPage />} />
+          <Route path="/allenamenti/:id" element={<WorkoutPage />} />
+          <Route path="/allenati/:routineId" element={<LiveWorkoutPage />} />
+          <Route path="/esercizi" element={<ExercisesPage />} />
+          <Route path="/esercizi/:templateId" element={<ExercisePage />} />
+          <Route path="/muscoli" element={<MusclesPage />} />
+          <Route path="/piano" element={<PlanPage />} />
+          <Route path="/schede" element={<RoutinesPage />} />
+          <Route path="/schede/archivio" element={<ArchivePage />} />
+          <Route path="/schede/nuova" element={<ProposeRoutinePage />} />
+          <Route path="/schede/programma" element={<ProgramPage />} />
+          <Route path="/schede/:id/modifica" element={<RoutineEditorPage />} />
+          <Route path="/schede/mie/:id" element={<OwnRoutinePage />} />
+          <Route path="/corpo" element={<MeasurementsPage />} />
+          <Route path="/cibo" element={<FoodPage />} />
+          <Route path="/cibo/obiettivo" element={<NutritionGoalPage />} />
+          <Route path="/cibo/integratori" element={<SupplementsPage />} />
+          <Route path="/infortuni" element={<InjuriesPage />} />
+          <Route path="/profilo" element={<ProfilePage />} />
+          <Route path="/chiedi" element={<ChatPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+        </ErrorBoundary>
+      </main>
+      <TabBar />
+    </>
+  )
+}
