@@ -47,18 +47,18 @@ public class UserDataRepository {
         if (!TABLES.contains(table)) {
             throw new IllegalArgumentException("Unknown table " + table);
         }
-        return jdbc.sql("SELECT count(*) FROM " + table + " WHERE user_id = ?")
+        return jdbc.sql("SELECT count(*) FROM " + table + " WHERE user_id = ?") // NOSONAR S2077: table checked above
                 .param(user)
                 .query(Long.class)
-                .single(); // NOSONAR S2077: checked above
+                .single();
     }
 
     /** The data and the account. Call inside a transaction: all or nothing. */
     public void deleteEverythingOf(UUID user) {
         for (String table : TABLES) {
-            jdbc.sql("DELETE FROM " + table + " WHERE user_id = ?")
+            jdbc.sql("DELETE FROM " + table + " WHERE user_id = ?") // NOSONAR S2077: names from the list above
                     .param(user)
-                    .update(); // NOSONAR S2077: names from the list above
+                    .update();
         }
         jdbc.sql("DELETE FROM app_user WHERE id = ?").param(user).update();
     }
