@@ -11,6 +11,8 @@ Sempre in Cibo gli integratori (ADR 0031 del backend): si segnano presi con un t
 
 In Schede ci sono le schede di Ghisa (creare, modificare, eliminare, «Importa da Hevy»; ADR 0029 del backend) e quelle di Hevy non ancora importate.
 
+Nel dettaglio di un allenamento registrato in Ghisa, «Modifica» corregge valori, tipo e RPE, toglie o aggiunge serie e lo reinvia con gli stessi orari; serve la rete, niente finisce in coda.
+
 Ci si allena con «Inizia»: ogni serie spuntata resta sul telefono (`localStorage`) e fa partire il recupero; sotto l'esercizio ci sono le note della scheda; toccando «Serie N» si scelgono tipo di serie e RPE (facoltativo); esercizi e serie si possono cambiare per quel solo allenamento; «Termina» invia l'allenamento al backend, e se non risponde lo tiene in coda. L'uscita dall'account cancella i dati tenuti sul telefono.
 
 Senza rete (dopo almeno un'apertura con la rete) un service worker scritto a mano (`public/sw.js`, mai su `/api`) apre l'app e il telefono usa la sua copia di schede, ultime serie ed esercizi. Funziona solo nella build (`npm run build` e `npx vite preview`) e servita in HTTPS o su 127.0.0.1.

@@ -34,6 +34,8 @@ export interface SetItem {
   durationSeconds: number | null
   distanceMeters: number | null
   rpe: number | null
+  /** Only Ghisa workouts have it. */
+  completedAt?: string | null
 }
 export interface WorkoutDetail { summary: WorkoutSummary; sets: SetItem[] }
 /** The sets of an exercise in the latest workout that has it. */
