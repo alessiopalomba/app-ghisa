@@ -116,3 +116,11 @@ ull invece di 0 quando non c'è stima, controllo dell'header Host su /api/** e s
 
 ## Per il coordinatore
 - Nessuna richiesta.
+
+## Voci tolte da STATO.md il 2026-12-30
+
+- Correzione sul ramo `claude/141-late-routines` (non ancora unita): la copia importata e la scheda Hevy d'origine contano come una sola nei riepiloghi e nel contesto del coach (niente falso «scheda in ritardo»).
+- **Ciclo 5, parte dimostrativa (ramo `claude/ciclo5-readme`, non unito, 2026-12-29):** dati di prova più ricchi, schermate in `docs/img`, README breve, dettaglio tecnico in `sviluppo.md`. Verificato con `scripts/try.sh` (seed eseguito due volte su database vuoto); CI non letta.
+- **Numeri:** volume e 1RM da confrontare a mano; soglie del riepilogo da tarare (ipotesi); recupero sul JSON salvato su Neon non controllato.
+- **Ciclo 1:** nessun giro PIT completo su `main` dopo il merge (il primo è il cron di domattina); ritorno all'immagine precedente non provato; allenamento di Ghisa e di Hevy insieme con dati veri; creazione di piano e infortunio dai moduli della UI.
+- Issue app-ghisa-ui#66: allenamento senza proprietario se due account usano lo stesso telefono, `sw.js` dopo un ritorno indietro, due ritocchi alla pagina Piano. Da fare prima di invitare altri.
