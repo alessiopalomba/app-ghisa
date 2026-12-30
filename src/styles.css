@@ -424,8 +424,9 @@ body { background: radial-gradient(120% 420px at 20% -80px, color-mix(in srgb, v
 .live-before::-webkit-details-marker { display: none; }
 .live-before .mute { margin-left: auto; }
 .live-more[open] > summary > svg { transform: rotate(180deg); }
-.live-extra { display: grid; grid-template-columns: 3fr 2fr; gap: 8px; margin-bottom: 8px; }
-.live-extra label { display: grid; gap: 4px; min-width: 0; font-size: 13px; color: var(--mute); }
+.live-extra { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.live-extra label { display: grid; flex: 2 1 110px; gap: 4px; min-width: 0; font-size: 13px; color: var(--mute); }
+.live-extra label:first-child { flex: 3 1 170px; }
 .live-extra .input { width: 100%; min-width: 0; min-height: 44px; font-size: 16px; }
 .live-notes { margin: 0 0 8px; white-space: pre-line; overflow-wrap: anywhere; }
 .live-values { display: flex; align-items: center; gap: 8px; }

@@ -44,8 +44,9 @@ const values = (from: Partial<Values>): Values => ({
 })
 
 /**
- * The rows of an exercise, filled with what was done last time (the nth set of a type takes the nth of that type),
- * else with the numbers planned. `seen` counts the sets already given to each exercise and type.
+ * The rows of an exercise, filled with what was done last time, else with the numbers planned. The nth warmup takes the
+ * nth warmup and the nth working set the nth working set: normal, failure and dropset say how a set went, not which it was.
+ * `seen` counts the sets already given to each exercise and group.
  */
 function fill(exercise: RoutineEditExercise, templates: ExerciseTemplate[], lastSets: LastSets[], seen: Map<string, number>): LiveExercise {
   const kind = templates.find((t) => t.id === exercise.templateId)?.type
@@ -60,10 +61,11 @@ function fill(exercise: RoutineEditExercise, templates: ExerciseTemplate[], last
     key: crypto.randomUUID(), templateId: exercise.templateId, title: (exercise.title || exercise.templateId).slice(0, 200), kind,
     notes: exercise.notes, restSeconds: exercise.restSeconds,
     sets: planned.map((set) => {
-      const id = `${exercise.templateId} ${set.type}`
+      const warmup = set.type === 'warmup'
+      const id = `${exercise.templateId} ${warmup}`
       const nth = seen.get(id) ?? 0
       seen.set(id, nth + 1)
-      const found = before.filter((s) => s.type === set.type)[nth]
+      const found = before.filter((s) => (s.type === 'warmup') === warmup)[nth]
       const previous = found ? values(found) : null
       const fallback = values({ ...set, reps: set.reps ?? set.repRangeStart })
       const filled = values({})

@@ -29,6 +29,12 @@ describe('live workout', () => {
     expect(trazioni.sets).toHaveLength(1)
   })
 
+  it('matches last time by position, keeping apart only the warmups', () => {
+    const sets = [done(0, { type: 'warmup', weightKg: 25, reps: 10 }), done(1, { weightKg: 60, reps: 8 }), done(2, { type: 'failure', weightKg: 62.5, reps: 6 })]
+    const [panca] = startWorkout(routine, templates, [{ ...last[0], sets }], 'id-3').exercises
+    expect(panca.sets.map((s) => [s.type, s.weightKg, s.reps])).toEqual([['warmup', 25, 10], ['normal', 60, 8], ['normal', 62.5, 6]])
+  })
+
   it('sends only the ticked sets, numbered without gaps', () => {
     let workout = changeSet(started(), 0, 2, { completedAt: '2026-12-29T18:05:00.000Z' })
     workout = changeSet(workout, 2, 0, { reps: 9, completedAt: '2026-12-29T18:10:00.000Z' })
