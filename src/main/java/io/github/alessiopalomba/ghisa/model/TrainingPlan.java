@@ -67,6 +67,12 @@ public class TrainingPlan {
         this.updatedAt = now;
     }
 
+    /** The weekly goal, changed on its own when the user confirms it (ADR 0035). */
+    public void retarget(int days, Instant now) {
+        this.daysPerWeek = days;
+        this.updatedAt = now;
+    }
+
     public UUID id() {
         return id;
     }

@@ -23,7 +23,8 @@ function backend(routes: Record<string, unknown>, write: () => Promise<Response>
   vi.stubGlobal(
     'fetch',
     vi.fn((path: string, init?: RequestInit) => {
-      if (init?.method) {
+      // Asking what follows from a save writes nothing (ADR 0035).
+      if (init?.method && path !== '/api/linked-changes') {
         writes.push({ method: init.method, path, body: init.body as string })
         return write()
       }

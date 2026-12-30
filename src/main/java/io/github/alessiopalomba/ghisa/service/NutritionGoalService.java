@@ -58,7 +58,7 @@ public class NutritionGoalService {
         goals.save(goal);
     }
 
-    private static Double latestWeight(List<BodyMeasurementDto> measurements) {
+    static Double latestWeight(List<BodyMeasurementDto> measurements) {
         return measurements.stream()
                 .filter(m -> Objects.requireNonNullElse(m.values().get(WEIGHT), 0.0) > 0)
                 .max(Comparator.comparing(BodyMeasurementDto::date))

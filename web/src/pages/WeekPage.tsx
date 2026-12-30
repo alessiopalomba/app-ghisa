@@ -6,6 +6,7 @@ import { useAgenda } from '../components/TodayPlan'
 import { Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { weekDays } from '../lib/calendar'
+import { followChange } from '../lib/linked'
 import { parseNumber, useDraft } from '../lib/nutrition'
 import type { OwnRoutine, RoutinePlan, RunKind, Session, SessionKind } from '../lib/types'
 import { useUnsaved } from '../lib/unsaved'
@@ -452,6 +453,7 @@ export function WeekPage() {
       .then(() => {
         cancel()
         setSaved(true)
+        if (stored) followChange({ kind: 'SCHEDULE', sessions: stored })
       })
       .catch((e: unknown) => setError({ text: e instanceof Error ? `Non salvato. ${e.message}` : 'Non salvato.' }))
       .finally(() => setSaving(false))

@@ -12,11 +12,20 @@ const MONTHS = ['3', '6', '9', '12']
 const today = () => new Date().toLocaleDateString('sv-SE')
 
 /** Ask Claude for the phases of the plan, change them, then confirm: only then is anything saved. */
-export function NewPlan({ onCreated, onCancel }: { onCreated: (plan: Plan) => void; onCancel?: () => void }) {
+export function NewPlan({
+  onCreated,
+  onCancel,
+  request: given = '',
+}: {
+  onCreated: (plan: Plan) => void
+  onCancel?: () => void
+  /** Already written in the box; Claude is asked only on the button. */
+  request?: string
+}) {
   const [days, setDays] = useState('4')
   const [months, setMonths] = useState('12')
   const [goal, setGoal] = useState('')
-  const [request, setRequest] = useState('')
+  const [request, setRequest] = useState(given)
   const [asking, setAsking] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)

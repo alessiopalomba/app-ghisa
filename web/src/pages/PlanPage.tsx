@@ -1,6 +1,6 @@
 import { CalendarArrowDown, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { ArchiveAction } from '../components/ArchiveAction'
 import { useIsAdmin } from '../components/AuthGate'
 import { ConfirmAction } from '../components/ConfirmAction'
@@ -64,7 +64,9 @@ function PhaseCard({ plan, phase, onAdvanced }: { plan: Plan; phase: PlanPhase; 
 export function PlanPage() {
   const admin = useIsAdmin()
   const [reload, setReload] = useState(0)
-  const [creating, setCreating] = useState(false)
+  // From «Chiedi al coach di adeguare»: the form for a new plan is already open, with the request written.
+  const request = (useLocation().state as { request?: string } | null)?.request
+  const [creating, setCreating] = useState(admin && request != null)
   const [done, setDone] = useState(false)
   const plan = useApi<Plan>('/api/plans/active', reload)
   const none = plan.status === 'error' && plan.message === NOT_FOUND
@@ -84,7 +86,7 @@ export function PlanPage() {
           Non hai un piano a fasi: allenati con le tue schede, i giorni fatti compaiono in Progressi, nello Storico.
         </Empty>
       ) : none ? (
-        <NewPlan onCreated={created} />
+        <NewPlan onCreated={created} request={request} />
       ) : (
         <Loaded state={plan}>
           {(current) => (
@@ -138,7 +140,7 @@ export function PlanPage() {
                     Se crei un piano nuovo, questo finisce nello storico e il nuovo prende il suo posto. Le schede su
                     Hevy non cambiano.
                   </p>
-                  <NewPlan onCreated={created} onCancel={() => setCreating(false)} />
+                  <NewPlan onCreated={created} onCancel={() => setCreating(false)} request={request} />
                 </>
               )}
             </>

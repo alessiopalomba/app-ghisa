@@ -7,6 +7,7 @@ import { ReadView, reveal, SaveBar, SaveStatus, StaleDraft } from '../components
 import { Chips, Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { formatInteger } from '../lib/format'
+import { followChange } from '../lib/linked'
 import {
   DECIMAL,
   type GoalInput,
@@ -17,6 +18,7 @@ import {
   parseNumber,
   useDraft,
 } from '../lib/nutrition'
+import type { LinkedRequest } from '../lib/types'
 import { useUnsaved } from '../lib/unsaved'
 import { useApi } from '../lib/useApi'
 
@@ -75,7 +77,8 @@ function GoalForm({ saved }: { saved: GoalInput | null }) {
   const admin = useIsAdmin()
   // Just after a save from here `saved` is still the old one: what was written wins until new data arrives.
   const [written, setWritten] = useState<{ over: GoalInput | null; goal: GoalInput | null } | null>(null)
-  const stored = toForm(written && written.over === saved ? written.goal : saved)
+  const last = written && written.over === saved ? written.goal : saved
+  const stored = toForm(last)
   const base = JSON.stringify(stored)
   // A draft of the earlier version has no base: the user says which wins.
   const draft = kept && ('form' in kept ? kept : { form: kept, base: '' })
@@ -109,6 +112,7 @@ function GoalForm({ saved }: { saved: GoalInput | null }) {
         clear()
         setDone(true)
         setEditing(false)
+        if (last) followChange({ kind: 'NUTRITION_GOAL', goal: last as LinkedRequest['goal'] })
       })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Errore sconosciuto'))
       .finally(() => setBusy(false))

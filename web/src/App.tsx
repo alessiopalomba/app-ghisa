@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { AdminOnly, useIsAdmin } from './components/AuthGate'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { LinkedSheet } from './components/LinkedSheet'
 import { OfflineBanner } from './components/OfflineBanner'
 import { PageNav } from './components/PageNav'
 import { SendStatus } from './components/SendStatus'
@@ -143,6 +144,7 @@ export function App() {
         </ErrorBoundary>
       </main>
       {!setup && <TabBar />}
+      <LinkedSheet />
     </>
   )
 }

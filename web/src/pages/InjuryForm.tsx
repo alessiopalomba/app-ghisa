@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { reveal, SaveBar, StaleDraft } from '../components/Save'
 import { sendJson } from '../lib/api'
 import { INJURY_KINDS, INJURY_STATUSES, MUSCLE_KEYS, muscleLabel } from '../lib/labels'
+import { followChange } from '../lib/linked'
 import { useDraft } from '../lib/nutrition'
 import type { EstimateSource, Injury, InjuryInput, InjuryKind, InjuryStatus } from '../lib/types'
 import { useUnsaved } from '../lib/unsaved'
@@ -95,8 +96,16 @@ export function InjuryForm({
       { bodyArea, kind, status, muscleGroups, description, currentCondition, startedOn, days },
       initial,
     )
-    sendJson(initial ? 'PUT' : 'POST', initial ? `/api/injuries/${initial.id}` : '/api/injuries', input)
-      .then(() => {
+    sendJson<Injury>(initial ? 'PUT' : 'POST', initial ? `/api/injuries/${initial.id}` : '/api/injuries', input)
+      .then((answer) => {
+        const id = initial?.id ?? answer?.id
+        if (id)
+          followChange({
+            kind: 'INJURY',
+            injuryId: id,
+            injuryStatus: initial?.status ?? null,
+            injuryMuscles: initial?.muscleGroups ?? null,
+          })
         clear()
         onSaved()
       })

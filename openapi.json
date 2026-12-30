@@ -686,6 +686,145 @@
         "required" : [ "sets", "startTime", "templateId", "workoutId" ],
         "type" : "object"
       },
+      "LinkedChangeDto" : {
+        "properties" : {
+          "action" : {
+            "enum" : [ "APPLY", "INFO", "COACH" ],
+            "type" : "string"
+          },
+          "from" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "page" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "request" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "to" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "why" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "action", "from", "id", "page", "request", "title", "to", "why" ],
+        "type" : "object"
+      },
+      "LinkedRequestDto" : {
+        "properties" : {
+          "dayTimes" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/DayTimesDto"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "goal" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/NutritionGoalDto"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "injuryId" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "injuryMuscles" : {
+            "anyOf" : [ {
+              "items" : {
+                "type" : "string"
+              },
+              "type" : "array"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "injuryStatus" : {
+            "anyOf" : [ {
+              "enum" : [ "ACTIVE", "RECOVERING", "RESOLVED" ],
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "kind" : {
+            "enum" : [ "PROFILE", "NUTRITION_GOAL", "SCHEDULE", "DAY_TIMES", "INJURY", "ROUTINE_DELETED" ],
+            "type" : "string"
+          },
+          "profile" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AthleteProfileDto"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "routineId" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "sessions" : {
+            "anyOf" : [ {
+              "items" : {
+                "$ref" : "#/components/schemas/SessionDto"
+              },
+              "type" : "array"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "dayTimes", "goal", "injuryId", "injuryMuscles", "injuryStatus", "kind", "profile", "routineId", "sessions" ],
+        "type" : "object"
+      },
+      "LinkedResultDto" : {
+        "properties" : {
+          "followUp" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LinkedRequestDto"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LinkedChangeDto"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "followUp", "items" ],
+        "type" : "object"
+      },
       "MacrosDto" : {
         "properties" : {
           "carbs" : {
@@ -3160,6 +3299,72 @@
           }
         },
         "tags" : [ "workout-controller" ]
+      }
+    },
+    "/api/linked-changes" : {
+      "post" : {
+        "operationId" : "follow",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "format" : "byte",
+                "type" : "string"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LinkedResultDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "linked-change-controller" ]
+      }
+    },
+    "/api/linked-changes/apply" : {
+      "post" : {
+        "operationId" : "apply",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "zone",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "format" : "byte",
+                "type" : "string"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LinkedResultDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "linked-change-controller" ]
       }
     },
     "/api/me" : {

@@ -22,6 +22,7 @@ import { ResumeCard, useUnderWay } from '../components/ResumeCard'
 import { SaveStatus } from '../components/Save'
 import { Empty, Loaded, Menu, PageTitle, Panel } from '../components/ui'
 import { formatRest } from '../lib/format'
+import { followChange } from '../lib/linked'
 import { asPlans } from '../lib/ownRoutine'
 import { activeRoutines, groupByFolder, type RoutineGroup } from '../lib/routineFolders'
 import { leastRecent, nextOfPhase } from '../lib/today'
@@ -130,6 +131,7 @@ function OwnPanel({ routine, next }: { routine: RoutinePlan; next: boolean }) {
           planned ? ' È nel programma settimanale: esce dalla rotazione e le altre schede scalano.' : ''
         }`}
         confirm="Sì, eliminala"
+        onDone={() => followChange({ kind: 'ROUTINE_DELETED', routineId: routine.id })}
       />
     </RoutinePanel>
   )

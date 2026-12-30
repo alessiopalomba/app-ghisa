@@ -91,6 +91,13 @@ public class PlanService {
         return toDto(plan, today);
     }
 
+    /** The weekly goal of the active plan; nothing else changes. */
+    @Transactional
+    public void setDaysPerWeek(int days) {
+        plans.findByUserIdAndStatus(currentUser.id(), PlanStatus.ACTIVE)
+                .forEach(plan -> plan.retarget(days, clock.instant()));
+    }
+
     /** Remembers a routine just made on Hevy for a phase of the active plan. */
     @Transactional
     public PlanDto addRoutine(UUID planId, UUID phaseId, String routineId) {

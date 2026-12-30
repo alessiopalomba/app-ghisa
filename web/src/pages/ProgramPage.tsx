@@ -15,7 +15,10 @@ const DAY_OPTIONS = [1, 2, 3, 4, 5, 6]
 export function ProgramPage() {
   const templates = useApi<ExerciseTemplate[]>('/api/exercise-templates')
   const [params] = useSearchParams()
-  const brief = (useLocation().state as { brief?: string } | null)?.brief ?? ''
+  // `brief` comes from a phase of the plan, `request` from «Chiedi al coach di adeguare».
+  const state = useLocation().state as { brief?: string; request?: string } | null
+  const brief = state?.request ?? state?.brief ?? ''
+  const adapting = state?.request != null
   const plan = useApi<Plan>('/api/plans/active')
   const phase =
     plan.status === 'ok' && params.get('plan') === plan.data.id
@@ -27,11 +30,11 @@ export function ProgramPage() {
   const [linkError, setLinkError] = useState<string | null>(null)
   const planData = plan.status === 'ok' ? plan.data : null
   useEffect(() => {
-    if (planData && params.get('plan') === planData.id) {
+    if (planData && (adapting || params.get('plan') === planData.id)) {
       setDays(planData.daysPerWeek)
       setGoal(planData.goal ?? '')
     }
-  }, [planData, params])
+  }, [planData, params, adapting])
   const [asking, setAsking] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [program, setProgram] = useState<{ id: number; data: ProgramProposal } | null>(null)
