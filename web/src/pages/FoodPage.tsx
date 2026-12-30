@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ConfirmAction } from '../components/ConfirmAction'
 import { Guidance } from '../components/Guidance'
+import { MealCoach } from '../components/MealCoach'
 import { SaveStatus } from '../components/Save'
 import { Chips, Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
@@ -527,7 +528,7 @@ export function FoodPage() {
         </button>
       </div>
       <DayTotals key={`totali/${date}`} date={date} />
-      {/* The coach's suggestion for this meal goes here. */}
+      {date === today && <MealCoach />}
       <section id={MEAL_FORM} className="meal-form" tabIndex={-1} aria-label="Segna un pasto">
         <Panel title="Segna un pasto">
           <div className="stack">

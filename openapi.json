@@ -877,6 +877,117 @@
         "required" : [ "email", "login", "name", "role" ],
         "type" : "object"
       },
+      "MealCoachDto" : {
+        "properties" : {
+          "date" : {
+            "anyOf" : [ {
+              "format" : "date",
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "eaten" : {
+            "type" : "boolean"
+          },
+          "left" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/MacrosDto"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "main" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/MealDishDto"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "meal" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "message" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "othersLeft" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "quick" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/MealDishDto"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "state" : {
+            "enum" : [ "NO_TIMES", "OUTSIDE", "SETUP", "ON_REQUEST", "PENDING", "READY", "FAILED" ],
+            "type" : "string"
+          },
+          "supplements" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplementDayItemDto"
+            },
+            "type" : "array"
+          },
+          "time" : {
+            "anyOf" : [ {
+              "format" : "time-local",
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "date", "eaten", "left", "main", "meal", "message", "othersLeft", "quick", "state", "supplements", "time" ],
+        "type" : "object"
+      },
+      "MealDishDto" : {
+        "properties" : {
+          "carbs" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "fat" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "ingredients" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MealIngredientDto"
+            },
+            "type" : "array"
+          },
+          "kcal" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "protein" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "steps" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "carbs", "fat", "ingredients", "kcal", "name", "protein", "steps" ],
+        "type" : "object"
+      },
       "MealEntryDto" : {
         "properties" : {
           "carbs" : {
@@ -918,6 +1029,19 @@
         "required" : [ "carbs", "date", "fat", "grams", "id", "kcal", "meal", "name", "protein" ],
         "type" : "object"
       },
+      "MealIngredientDto" : {
+        "properties" : {
+          "grams" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "grams", "name" ],
+        "type" : "object"
+      },
       "MealItemDto" : {
         "properties" : {
           "carbs" : {
@@ -945,6 +1069,38 @@
           }
         },
         "required" : [ "carbs", "fat", "grams", "kcal", "name", "protein" ],
+        "type" : "object"
+      },
+      "MealPrefsDto" : {
+        "properties" : {
+          "allergies" : {
+            "type" : "string"
+          },
+          "avoid" : {
+            "type" : "string"
+          },
+          "cookingMinutes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "onRequestOnly" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "allergies", "avoid", "cookingMinutes", "onRequestOnly" ],
+        "type" : "object"
+      },
+      "MealPrefsViewDto" : {
+        "properties" : {
+          "preferences" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/MealPrefsDto"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "preferences" ],
         "type" : "object"
       },
       "MealTimeDto" : {
@@ -3056,7 +3212,7 @@
         "tags" : [ "day-time-controller" ]
       },
       "put" : {
-        "operationId" : "save_4",
+        "operationId" : "save_5",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -3383,6 +3539,110 @@
           }
         },
         "tags" : [ "me-controller" ]
+      }
+    },
+    "/api/meal-coach/eaten" : {
+      "post" : {
+        "operationId" : "eaten",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "format" : "byte",
+                "type" : "string"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "meal-coach-controller" ]
+      }
+    },
+    "/api/meal-coach/now" : {
+      "post" : {
+        "operationId" : "now",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "zone",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "format" : "byte",
+                "type" : "string"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MealCoachDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "meal-coach-controller" ]
+      }
+    },
+    "/api/meal-coach/preferences" : {
+      "get" : {
+        "operationId" : "preferences",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MealPrefsViewDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "meal-coach-controller" ]
+      },
+      "put" : {
+        "operationId" : "save_4",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "format" : "byte",
+                "type" : "string"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MealPrefsViewDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "meal-coach-controller" ]
       }
     },
     "/api/measurements" : {

@@ -26,6 +26,7 @@ import io.github.alessiopalomba.ghisa.service.DayTimeService;
 import io.github.alessiopalomba.ghisa.service.FoodDiaryService;
 import io.github.alessiopalomba.ghisa.service.InjuryAdviceParser;
 import io.github.alessiopalomba.ghisa.service.InjuryService;
+import io.github.alessiopalomba.ghisa.service.MealCoachService;
 import io.github.alessiopalomba.ghisa.service.NoteProposal;
 import io.github.alessiopalomba.ghisa.service.NutritionGoalService;
 import io.github.alessiopalomba.ghisa.service.OwnRoutineService;
@@ -63,6 +64,7 @@ public class CoachController {
     private final ExerciseCatalog catalog;
     private final WeekData week;
     private final DayTimeService dayTimes;
+    private final MealCoachService mealCoach;
     private final StoredDataService storedData;
     private final HevyStoredDataReader reader;
     private final AllWorkouts allWorkouts;
@@ -103,7 +105,9 @@ public class CoachController {
             SupplementIntakeService supplementIntakes,
             ExerciseCatalog catalog,
             WeekData week,
-            DayTimeService dayTimes) {
+            DayTimeService dayTimes,
+            MealCoachService mealCoach) {
+        this.mealCoach = mealCoach;
         this.dayTimes = dayTimes;
         this.week = week;
         this.catalog = catalog;
@@ -206,6 +210,7 @@ public class CoachController {
                 foodDiary.summary(nutritionGoals.view(measurements)),
                 supplementIntakes.summary(),
                 week.forCoach(),
-                dayTimes.get());
+                dayTimes.get(),
+                mealCoach.preferences().orElse(null));
     }
 }

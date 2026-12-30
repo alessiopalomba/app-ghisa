@@ -44,7 +44,9 @@ function mockBackend() {
     'fetch',
     vi.fn((path: string, init?: RequestInit) => {
       if (init?.method) {
-        writes.push({ method: init.method, path, body: init.body as string | undefined })
+        // Looking for the suggestion of the meal is a POST that writes nothing.
+        if (!path.includes('/meal-coach/'))
+          writes.push({ method: init.method, path, body: init.body as string | undefined })
         return net.down
           ? Promise.reject(new TypeError('offline'))
           : Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(creatine) })

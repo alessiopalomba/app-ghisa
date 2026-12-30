@@ -4,6 +4,7 @@ import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-route
 import { useIsAdmin } from '../components/AuthGate'
 import { DayTimes } from '../components/DayTimes'
 import { HevyActions } from '../components/HevyActions'
+import { MealPrefsSection } from '../components/MealPrefsForm'
 import { SaveStatus } from '../components/Save'
 import { Loaded, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
@@ -119,20 +120,30 @@ function MorningInToday() {
   )
 }
 
+function TimesStep() {
+  const admin = useIsAdmin()
+  return (
+    <>
+      <Panel>
+        <DayTimes open />
+      </Panel>
+      <MorningInToday />
+      {admin && (
+        <Panel title="Cosa mangi">
+          <MealPrefsSection />
+        </Panel>
+      )}
+    </>
+  )
+}
+
 const CONTENT: Record<StepId, () => React.ReactNode> = {
   profilo: ProfileStep,
   obiettivo: NutritionGoalPage,
   allenamento: TrainingStep,
   infortuni: InjuriesPage,
   mattino: MorningPage,
-  orari: () => (
-    <>
-      <Panel>
-        <DayTimes open />
-      </Panel>
-      <MorningInToday />
-    </>
-  ),
+  orari: TimesStep,
   integratori: SupplementsPage,
 }
 

@@ -6,6 +6,7 @@ import { ConfirmAction } from '../components/ConfirmAction'
 import { DayTimes } from '../components/DayTimes'
 import { DeleteAccount } from '../components/DeleteAccount'
 import { HevyActions } from '../components/HevyActions'
+import { MealPrefsSection } from '../components/MealPrefsForm'
 import { ResetData } from '../components/ResetData'
 import { ReadView, reveal, SaveBar, SaveStatus, StaleDraft } from '../components/Save'
 import { SetupCard } from '../components/Setup'
@@ -288,6 +289,11 @@ export function ProfilePage() {
       <Panel title="Orari di sveglia e pasti">
         <DayTimes />
       </Panel>
+      {admin && (
+        <Panel title="Cosa mangiare">
+          <MealPrefsSection />
+        </Panel>
+      )}
       {admin && <CoachNotes />}
       <Panel title="Infortuni">
         <Link className="btn btn-ghost" to="/infortuni">

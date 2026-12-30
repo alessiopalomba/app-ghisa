@@ -5,6 +5,8 @@ package io.github.alessiopalomba.ghisa.model;
  * answer needs less than a plan for a whole year. Model names are Claude Code aliases, so they follow new releases.
  */
 public enum ClaudeTask {
+    /** One dish from a short list of facts (ADR 0036). */
+    MEAL("haiku", "low"),
     CHAT("sonnet", "low"),
     INJURY_ADVICE("sonnet", "high"),
     ROUTINE("sonnet", "medium"),

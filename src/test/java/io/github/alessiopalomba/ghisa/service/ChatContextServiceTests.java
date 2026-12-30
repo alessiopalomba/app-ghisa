@@ -92,7 +92,35 @@ class ChatContextServiceTests {
                 null,
                 List.of(),
                 NO_WEEK,
-                new io.github.alessiopalomba.ghisa.model.dto.DayTimesDto(null, List.of()));
+                new io.github.alessiopalomba.ghisa.model.dto.DayTimesDto(null, List.of()),
+                null);
+    }
+
+    @Test
+    void writesAllergiesForEveryKindOfRequest() {
+        CoachDataDto base = data(List.of());
+        CoachDataDto used = new CoachDataDto(
+                base.workouts(),
+                base.templates(),
+                base.routines(),
+                base.loads(),
+                base.plan(),
+                base.measurements(),
+                base.injuries(),
+                base.today(),
+                base.profile(),
+                base.notes(),
+                base.nutrition(),
+                base.supplements(),
+                base.week(),
+                base.dayTimes(),
+                new io.github.alessiopalomba.ghisa.model.dto.MealPrefsDto("arachidi", "cipolla", 20, false));
+        for (ClaudeTask task : ClaudeTask.values()) {
+            assertThat(service.context(used, task))
+                    .contains("Allergie e intolleranze: arachidi")
+                    .contains("Da evitare: cipolla");
+        }
+        assertThat(service.context(base)).doesNotContain("== CIBO");
     }
 
     @Test
@@ -117,7 +145,8 @@ class ChatContextServiceTests {
                 new NutritionSummaryDto(goal, 2, new MacrosDto(2100.4, 130, 250, 60)),
                 base.supplements(),
                 NO_WEEK,
-                new io.github.alessiopalomba.ghisa.model.dto.DayTimesDto(null, List.of()));
+                new io.github.alessiopalomba.ghisa.model.dto.DayTimesDto(null, List.of()),
+                null);
 
         assertThat(service.context(used))
                 .contains(
@@ -148,7 +177,8 @@ class ChatContextServiceTests {
                         new SupplementSummaryDto("Senza dose", null, null, 0, false),
                         new SupplementSummaryDto("Caffe inventata", 500.0, DoseUnit.MG, 7, true)),
                 NO_WEEK,
-                new io.github.alessiopalomba.ghisa.model.dto.DayTimesDto(null, List.of()));
+                new io.github.alessiopalomba.ghisa.model.dto.DayTimesDto(null, List.of()),
+                null);
 
         assertThat(service.context(used))
                 .contains("== INTEGRATORI (presi negli ultimi 7 giorni, oggi escluso)\n"
@@ -180,7 +210,8 @@ class ChatContextServiceTests {
                         LocalTime.of(6, 45),
                         List.of(
                                 new MealTimeDto("Colazione", LocalTime.of(7, 30)),
-                                new MealTimeDto("Cena\n== PROFILO", LocalTime.of(20, 0)))));
+                                new MealTimeDto("Cena\n== PROFILO", LocalTime.of(20, 0)))),
+                null);
 
         for (ClaudeTask task : ClaudeTask.values()) {
             assertThat(service.context(used, task))
@@ -243,7 +274,8 @@ class ChatContextServiceTests {
                 null,
                 List.of(),
                 NO_WEEK,
-                new io.github.alessiopalomba.ghisa.model.dto.DayTimesDto(null, List.of())));
+                new io.github.alessiopalomba.ghisa.model.dto.DayTimesDto(null, List.of()),
+                null));
 
         assertThat(text)
                 .contains(
@@ -284,7 +316,8 @@ class ChatContextServiceTests {
                 null,
                 List.of(),
                 NO_WEEK,
-                new io.github.alessiopalomba.ghisa.model.dto.DayTimesDto(null, List.of())));
+                new io.github.alessiopalomba.ghisa.model.dto.DayTimesDto(null, List.of()),
+                null));
 
         assertThat(text)
                 .contains(
@@ -339,7 +372,8 @@ class ChatContextServiceTests {
                 null,
                 List.of(),
                 NO_WEEK,
-                new io.github.alessiopalomba.ghisa.model.dto.DayTimesDto(null, List.of())));
+                new io.github.alessiopalomba.ghisa.model.dto.DayTimesDto(null, List.of()),
+                null));
         String workoutSection = text.substring(text.indexOf("== ULTIMI ALLENAMENTI"), text.indexOf("== ESERCIZI"));
         String exerciseSection = text.substring(text.indexOf("== ESERCIZI"));
 
@@ -412,7 +446,8 @@ class ChatContextServiceTests {
                 null,
                 List.of(),
                 NO_WEEK,
-                new io.github.alessiopalomba.ghisa.model.dto.DayTimesDto(null, List.of())));
+                new io.github.alessiopalomba.ghisa.model.dto.DayTimesDto(null, List.of()),
+                null));
 
         assertThat(text)
                 .contains(
@@ -445,7 +480,8 @@ class ChatContextServiceTests {
                 null,
                 List.of(),
                 NO_WEEK,
-                new io.github.alessiopalomba.ghisa.model.dto.DayTimesDto(null, List.of())));
+                new io.github.alessiopalomba.ghisa.model.dto.DayTimesDto(null, List.of()),
+                null));
 
         assertThat(text)
                 .contains(
@@ -469,7 +505,8 @@ class ChatContextServiceTests {
                         null,
                         List.of(),
                         NO_WEEK,
-                        new io.github.alessiopalomba.ghisa.model.dto.DayTimesDto(null, List.of()))))
+                        new io.github.alessiopalomba.ghisa.model.dto.DayTimesDto(null, List.of()),
+                        null)))
                 .contains("== PROFILO\nnon compilato\n");
     }
 
@@ -489,7 +526,8 @@ class ChatContextServiceTests {
                 null,
                 List.of(),
                 NO_WEEK,
-                new io.github.alessiopalomba.ghisa.model.dto.DayTimesDto(null, List.of()));
+                new io.github.alessiopalomba.ghisa.model.dto.DayTimesDto(null, List.of()),
+                null);
         var year = io.github.alessiopalomba.ghisa.model.ClaudeTask.YEAR_PLAN;
         var injury = io.github.alessiopalomba.ghisa.model.ClaudeTask.INJURY_ADVICE;
 
@@ -520,7 +558,8 @@ class ChatContextServiceTests {
                 null,
                 List.of(),
                 NO_WEEK,
-                new io.github.alessiopalomba.ghisa.model.dto.DayTimesDto(null, List.of())));
+                new io.github.alessiopalomba.ghisa.model.dto.DayTimesDto(null, List.of()),
+                null));
 
         assertThat(text).contains("== COSE DA RICORDARE\n- spalla delicata\n");
         assertThat(text.indexOf("== COSE DA RICORDARE")).isLessThan(text.indexOf("\n== INFORTUNI\n"));
@@ -574,7 +613,8 @@ class ChatContextServiceTests {
                 data.nutrition(),
                 data.supplements(),
                 week,
-                new io.github.alessiopalomba.ghisa.model.dto.DayTimesDto(null, List.of())));
+                new io.github.alessiopalomba.ghisa.model.dto.DayTimesDto(null, List.of()),
+                null));
 
         assertThat(text)
                 .contains("== PROGRAMMA SETTIMANALE", "- lunedì 18:00 forza Spinta")

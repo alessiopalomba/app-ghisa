@@ -82,6 +82,10 @@ class AccountDeletionTests {
             "run (user_id, id, date, kind, duration_seconds) VALUES (:u, :x, current_date, 'EASY', 60)",
             "wake_time (user_id, at_time) VALUES (:u, '07:00')",
             "meal_time (user_id, position, name, at_time) VALUES (:u, 0, 'Pranzo', '13:00')",
+            "meal_preference (user_id, allergies, avoid, cooking_minutes, on_request_only)"
+                    + " VALUES (:u, 'a', '', 30, false)",
+            "meal_suggestion (user_id, date, at_time, pending, calls, others, eaten, updated_at)"
+                    + " VALUES (:u, current_date, '13:00', false, 1, 0, false, now())",
             "training_plan (id, user_id, name, days_per_week, starts_on, status, created_at, updated_at)"
                     + " VALUES (:x, :u, 'p', 3, current_date, 'ACTIVE', now(), now())",
             "plan_phase (id, plan_id, user_id, position, kind, name, weeks) VALUES (:y, :x, :u, 0, 'k', 'n', 1)",

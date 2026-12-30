@@ -26,9 +26,11 @@ describe('ProfilePage', () => {
         new Response(
           path === '/api/coach-notes'
             ? '[]'
-            : init?.body
-              ? String(init.body)
-              : JSON.stringify({ ...empty, goal: 'forza' }),
+            : path.startsWith('/api/meal-coach/')
+              ? '{}'
+              : init?.body
+                ? String(init.body)
+                : JSON.stringify({ ...empty, goal: 'forza' }),
         ),
       ),
     )
