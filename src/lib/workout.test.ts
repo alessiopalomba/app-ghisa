@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ExerciseTemplate, LastSets, RoutineEdit, SetItem } from './types'
 import { emptySet } from './routineEdit'
-import { bounded, changeSet, countSets, readValue, startWorkout, toPutBody } from './workout'
+import { addLiveSet, bounded, changeSet, countSets, readValue, replaceExercise, startWorkout, toPutBody } from './workout'
 
 const template = (id: string, type: string) => ({ id, title: id, type }) as ExerciseTemplate
 const exercise = (templateId: string, sets: RoutineEdit['exercises'][number]['sets']) =>
@@ -29,6 +29,12 @@ describe('live workout', () => {
     expect(trazioni.sets).toHaveLength(1)
   })
 
+  it('matches last time by position, keeping apart only the warmups', () => {
+    const sets = [done(0, { type: 'warmup', weightKg: 25, reps: 10 }), done(1, { weightKg: 60, reps: 8 }), done(2, { type: 'failure', weightKg: 62.5, reps: 6 })]
+    const [panca] = startWorkout(routine, templates, [{ ...last[0], sets }], 'id-3').exercises
+    expect(panca.sets.map((s) => [s.type, s.weightKg, s.reps])).toEqual([['warmup', 25, 10], ['normal', 60, 8], ['normal', 62.5, 6]])
+  })
+
   it('sends only the ticked sets, numbered without gaps', () => {
     let workout = changeSet(started(), 0, 2, { completedAt: '2026-12-29T18:05:00.000Z' })
     workout = changeSet(workout, 2, 0, { reps: 9, completedAt: '2026-12-29T18:10:00.000Z' })
@@ -38,6 +44,20 @@ describe('live workout', () => {
     expect(body.sets.map((s) => [s.exerciseIndex, s.setIndex, s.templateId])).toEqual([[0, 0, 'panca'], [1, 0, 'trazioni']])
     expect(body.sets[1]).toMatchObject({ reps: 9, weightKg: null, completedAt: '2026-12-29T18:10:00.000Z' })
     expect(body.sets[0]).not.toHaveProperty('previous')
+  })
+
+  it('sends type and RPE, and copies neither RPE nor notes where they do not belong', () => {
+    const noted = { ...routine, exercises: [{ ...routine.exercises[0], notes: ['Scapole chiuse'] }] }
+    let workout = startWorkout(noted, templates, [{ ...last[0], sets: [done(0, { rpe: 9 })] }], 'id-2')
+    expect(workout.exercises[0].notes).toEqual(['Scapole chiuse'])
+    expect(workout.exercises[0].sets[1].rpe).toBeUndefined()
+    workout = changeSet(workout, 0, 2, { completedAt: '2026-12-29T18:05:00.000Z' })
+    workout = changeSet(workout, 0, 2, { type: 'failure', rpe: 9.5 })
+    expect(workout).toMatchObject({ edited: true })
+    expect(toPutBody(workout, new Date('2026-12-29T18:30:00Z')).sets[0]).toMatchObject({ type: 'failure', rpe: 9.5, completedAt: '2026-12-29T18:05:00.000Z' })
+    expect(addLiveSet(workout, 0).exercises[0].sets[3]).toMatchObject({ type: 'failure', completedAt: null })
+    expect(addLiveSet(workout, 0).exercises[0].sets[3].rpe).toBeUndefined()
+    expect(replaceExercise(workout, 0, templates[2], []).exercises[0].notes).toEqual([])
   })
 
   it('ends at the last tick when "Termina" comes more than an hour later', () => {

@@ -4,8 +4,8 @@ import type { ExerciseTemplate, LastSets, RoutineEdit, RoutineEditExercise, SetI
 
 export interface Values { weightKg: number | null; reps: number | null; durationSeconds: number | null; distanceMeters: number | null }
 /** `typed` holds the text of a field that is not a valid number: the value is empty until it is corrected. */
-export interface LiveSet extends Values { type: string; completedAt: string | null; previous: Values | null; typed?: Partial<Record<keyof Values, string>> }
-export interface LiveExercise { key: string; templateId: string; title: string; kind: string | undefined; restSeconds: number | null; sets: LiveSet[] }
+export interface LiveSet extends Values { type: string; rpe?: number | null; completedAt: string | null; previous: Values | null; typed?: Partial<Record<keyof Values, string>> }
+export interface LiveExercise { key: string; templateId: string; title: string; notes?: string[]; kind: string | undefined; restSeconds: number | null; sets: LiveSet[] }
 /** `restUntil` is when the rest ends (ms): the time left is read from the clock, so it holds through a locked screen or a reload. */
 export interface LiveWorkout { id: string; routineId: string; owner?: string | null; title: string; exercises: LiveExercise[]; restUntil?: number | null; restFrom?: string; edited?: boolean }
 
@@ -44,8 +44,9 @@ const values = (from: Partial<Values>): Values => ({
 })
 
 /**
- * The rows of an exercise, filled with what was done last time (the nth set of a type takes the nth of that type),
- * else with the numbers planned. `seen` counts the sets already given to each exercise and type.
+ * The rows of an exercise, filled with what was done last time, else with the numbers planned. The nth warmup takes the
+ * nth warmup and the nth working set the nth working set: normal, failure and dropset say how a set went, not which it was.
+ * `seen` counts the sets already given to each exercise and group.
  */
 function fill(exercise: RoutineEditExercise, templates: ExerciseTemplate[], lastSets: LastSets[], seen: Map<string, number>): LiveExercise {
   const kind = templates.find((t) => t.id === exercise.templateId)?.type
@@ -58,12 +59,13 @@ function fill(exercise: RoutineEditExercise, templates: ExerciseTemplate[], last
   const planned = exercise.sets.length > 0 ? exercise.sets : [emptySet()]
   return {
     key: crypto.randomUUID(), templateId: exercise.templateId, title: (exercise.title || exercise.templateId).slice(0, 200), kind,
-    restSeconds: exercise.restSeconds,
+    notes: exercise.notes, restSeconds: exercise.restSeconds,
     sets: planned.map((set) => {
-      const id = `${exercise.templateId} ${set.type}`
+      const warmup = set.type === 'warmup'
+      const id = `${exercise.templateId} ${warmup}`
       const nth = seen.get(id) ?? 0
       seen.set(id, nth + 1)
-      const found = before.filter((s) => s.type === set.type)[nth]
+      const found = before.filter((s) => (s.type === 'warmup') === warmup)[nth]
       const previous = found ? values(found) : null
       const fallback = values({ ...set, reps: set.reps ?? set.repRangeStart })
       const filled = values({})
@@ -152,7 +154,7 @@ export function toPutBody(workout: LiveWorkout, now: Date) {
     title: workout.title, routineId: workout.routineId, startTime: new Date(start).toISOString(), endTime: new Date(end).toISOString(),
     sets: done.flatMap((exercise, exerciseIndex) => exercise.sets.map((set, setIndex) => ({
       exerciseIndex, templateId: exercise.templateId, exerciseTitle: exercise.title, setIndex, type: set.type,
-      ...values(set), completedAt: new Date(Math.min(end, Date.parse(set.completedAt!))).toISOString(),
+      ...values(set), ...(set.rpe != null && { rpe: set.rpe }), completedAt: new Date(Math.min(end, Date.parse(set.completedAt!))).toISOString(),
     }))),
   }
 }
