@@ -1,6 +1,6 @@
 # Ghisa su Docker (ADR 0025)
 
-Servono Docker e i repository `app-ghisa`, `app-ghisa-ui` (accanto) e `platform-infra` (in `..\..\platform\`).
+Servono Docker e i repository `app-ghisa` e `platform-infra` (in `..\..\platform\`).
 
 ## La prima volta
 
@@ -12,7 +12,7 @@ Servono Docker e i repository `app-ghisa`, `app-ghisa-ui` (accanto) e `platform-
 ## Dopo
 
 - Ripartono da soli con Docker (`restart: unless-stopped`); accendi l'avvio automatico di Docker Desktop.
-- Aggiornare: `git pull` nei due repository, poi `docker compose up -d --build`.
+- Aggiornare: `git pull`, poi `docker compose up -d --build`.
 - Fermare: `docker compose stop` (il database si ferma a parte).
 - Log: `docker compose logs -f backend`.
 - Sviluppo con Vite: prima `docker compose stop web`, la porta 5173 è la stessa.

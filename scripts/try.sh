@@ -3,7 +3,7 @@
 # Usage (Git Bash): scripts/try.sh backend   (stays in the foreground)
 #                   scripts/try.sh seed      (once the backend is up)
 #                   scripts/try.sh down
-# UI, from app-ghisa-ui: GHISA_API_URL=http://127.0.0.1:8081 npm run dev -- --port 5174 --strictPort
+# UI, from web/: GHISA_API_URL=http://127.0.0.1:8081 npm run dev -- --port 5174 --strictPort
 set -euo pipefail
 cd "$(dirname "$0")/.."
 DB=ghisa-try-db
