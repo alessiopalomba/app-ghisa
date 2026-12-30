@@ -14,8 +14,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** Who may log in, against a real database (ADR 0021). */
-@SpringBootTest
+/** Who may log in with signup closed, against a real database (ADR 0021). */
+@SpringBootTest(properties = "ghisa.security.signup-open=false")
 @Import(TestcontainersConfiguration.class)
 class AppUserServiceTests {
 

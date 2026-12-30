@@ -34,3 +34,13 @@ Oggi l'app non ha login: il backend accetta solo richieste con `Host` locale (`L
 - La sync (`HevySyncService`, `HevyResourceSyncService`) resta sul proprietario: la chiave Hevy è sua.
 - Solo l'amministratore può avviare ciò che usa la chiave Hevy o Claude: `POST /api/sync`, `/api/routines`, `/api/routine-programs`, `/api/chat`, `/api/injuries/*/advice`, `/api/routine-proposals`, `/api/program-proposals`, `/api/plan-proposals` e `PUT /api/routines/*`. Gli altri ricevono 403. Con il login spento queste regole non si applicano (solo sviluppo locale).
 - Non fatto: l'interfaccia non nasconde ancora i pulsanti riservati all'amministratore a un utente ordinario (riceverebbe 403); le tabelle `hevy_*` di un secondo utente restano vuote finché non c'è un modo per dargli i suoi dati.
+
+## Addendum - registrazione aperta e cancellazione dell'account (2026-12-30, ADR 0032, issue #159)
+
+Deciso da Alessio; supera il punto 1 («solo su invito») e la nota del punto 9.
+- `GHISA_SIGNUP_OPEN` (predefinito `true`): chi ha un'email verificata da Google ed è sconosciuto diventa un nuovo `app_user` con ruolo `USER`. `false`: comportamento di prima. Amministratore e legame con `google_sub` invariati; un `google_sub` già noto con un'altra email non crea un secondo account.
+- Finché il client Google è «In test», entrano comunque solo gli utenti di prova elencati su Google.
+- `DELETE /api/account`: cancella in una transazione tutte le righe dell'utente e la riga `app_user`, poi chiude la sessione. L'amministratore è rifiutato. Le altre sessioni dello stesso utente vengono chiuse alla richiesta successiva, e la cancellazione aspetta le richieste in corso (blocco in memoria: vale con un solo backend). Una tabella nuova con `user_id` fa fallire `AccountDeletionTests` finché non è in `UserDataRepository`.
+- Esercizi: chi non ha modelli propri vede quelli sincronizzati dall'amministratore, esclusi i personalizzati (`is_custom`).
+- Una richiesta anonima non crea sessioni; Google chiede sempre quale account usare.
+- L'interfaccia non mostra a un utente ordinario ciò che usa Claude o Hevy; pagina `/privacy` senza accesso. Il testo della pagina non è un parere legale.

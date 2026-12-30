@@ -29,6 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api")
 public class MetricsController {
 
+    private final ExerciseCatalog catalog;
     private final StoredDataService storedData;
     private final HevyStoredDataReader reader;
     private final AllWorkouts allWorkouts;
@@ -38,7 +39,8 @@ public class MetricsController {
 
     public MetricsController(StoredDataService storedData, HevyStoredDataReader reader,
             AllWorkouts allWorkouts, WorkoutMetricsService workoutMetrics, ExerciseMetricsService exerciseMetrics,
-            MuscleMetricsService muscleMetrics) {
+            MuscleMetricsService muscleMetrics, ExerciseCatalog catalog) {
+        this.catalog = catalog;
         this.storedData = storedData;
         this.reader = reader;
         this.allWorkouts = allWorkouts;
@@ -94,6 +96,6 @@ public class MetricsController {
     }
 
     private List<ExerciseTemplateDto> templates() {
-        return reader.exerciseTemplates(storedData.resourceJson(HevyResourceKind.EXERCISE_TEMPLATE));
+        return catalog.list();
     }
 }

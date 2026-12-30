@@ -1,5 +1,6 @@
 import { Info, TrendingUp, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { useIsAdmin } from '../components/AuthGate'
 import { Empty, Kpi, Loaded, PageTitle } from '../components/ui'
 import { PhaseDueBanner } from '../components/PhaseDueBanner'
 import { ResumeCard } from '../components/ResumeCard'
@@ -32,10 +33,11 @@ export function SignalCard({ signal }: { signal: Signal }) {
 
 export function SummaryPage() {
   const summary = useApi<Summary>('/api/summary')
+  const admin = useIsAdmin()
   return (
     <>
       <PageTitle title="Oggi" subtitle="A che punto sei e cosa guardare" />
-      <PhaseDueBanner />
+      {admin && <PhaseDueBanner />}
       <ResumeCard />
       <TodayCard />
       <WeekStrip />
@@ -55,7 +57,7 @@ export function SummaryPage() {
                 {data.signals.map((signal) => <SignalCard key={`${signal.code}-${signal.title}`} signal={signal} />)}
               </ul>
             )}
-            <CoachPanel />
+            {admin && <CoachPanel />}
             <p className="mute fineprint">
               Le segnalazioni seguono regole fisse sui tuoi dati, con soglie provvisorie: con pochi allenamenti vanno
               prese come spunti, non come verdetti.

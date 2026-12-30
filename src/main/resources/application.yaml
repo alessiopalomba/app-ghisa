@@ -27,9 +27,12 @@ ghisa:
     initial-delay: PT30S
     interval: PT6H
   security:
-    # Login with Google, invited people only (ADR 0021). true = every request needs a login and the app does not start
+    # Login with Google (ADR 0021). true = every request needs a login and the app does not start
     # without the Google credentials. false = development on this machine only, nothing may come through a proxy.
     login: ${GHISA_LOGIN:true}
+    # true = whoever has a verified Google email gets an account (role USER) at the first login. false = only those
+    # already in app_user. Claude and Hevy stay the administrator's either way.
+    signup-open: ${GHISA_SIGNUP_OPEN:true}
     # Host names accepted on /api (without port). Add the .ts.net name of this machine to use Tailscale.
     allowed-hosts: ${GHISA_ALLOWED_HOSTS:127.0.0.1,localhost,[::1]}
     # The Google address of the administrator; the row is created at startup (owner of the stored data).
@@ -50,6 +53,9 @@ hevy:
 
 server:
   port: 8080
+  tomcat:
+    # "Location: /" instead of an http:// address when a proxy speaks https outside.
+    use-relative-redirects: true
   # Behind Tailscale Serve (a proxy on this machine) the app must build https addresses for the login (ADR 0021).
   forward-headers-strategy: framework
   servlet:

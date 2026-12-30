@@ -1,6 +1,7 @@
 import { Archive, Download, EyeOff, Folder, Pencil, Play, Plus, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useIsAdmin } from '../components/AuthGate'
 import { Empty, Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { formatRest } from '../lib/format'
@@ -52,6 +53,7 @@ function OwnPanel({ routine }: { routine: RoutinePlan }) {
 
 /** A new routine of Ghisa, or the copy of those still only on Hevy. */
 function OwnActions() {
+  const admin = useIsAdmin()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null)
   const run = () => {
@@ -69,9 +71,11 @@ function OwnActions() {
   return (
     <div className="panel-actions">
       <Link className="btn" to="/schede/mie/nuova"><Plus size={16} aria-hidden="true" />Nuova scheda</Link>
-      <button className="btn btn-ghost" type="button" disabled={busy} onClick={run}>
-        <Download size={16} aria-hidden="true" />{busy ? 'Importo…' : 'Importa da Hevy'}
-      </button>
+      {admin && (
+        <button className="btn btn-ghost" type="button" disabled={busy} onClick={run}>
+          <Download size={16} aria-hidden="true" />{busy ? 'Importo…' : 'Importa da Hevy'}
+        </button>
+      )}
       {message && <span role={message.error ? 'alert' : 'status'} className={message.error ? 'state state-error' : 'mute'}>{message.text}</span>}
     </div>
   )
@@ -125,6 +129,7 @@ function useSettled<T>(state: ApiState<T>): ApiState<T> {
 }
 
 export function RoutinesPage() {
+  const admin = useIsAdmin()
   const [reload, setReload] = useState(0)
   const routines = useSettled(useApi<RoutinePlan[]>('/api/routines', reload))
   const folders = useSettled(useApi<RoutineFolder[]>('/api/routine-folders', reload))
@@ -150,13 +155,17 @@ export function RoutinesPage() {
   const shown = sections(groupByFolder(visible.filter((r) => !imported.has(r.id)), known), groupByFolder(mine.plans, mine.folders))
   return (
     <>
-      <PageTitle title="Schede" subtitle="Le tue schede di Ghisa e quelle di Hevy non ancora importate" />
-      <div className="panel-actions">
-        <Link className="btn" to="/schede/programma"><Sparkles size={16} aria-hidden="true" />Nuovo programma con Claude</Link>
-        <Link className="btn btn-ghost" to="/schede/nuova"><Sparkles size={16} aria-hidden="true" />Una sola scheda</Link>
-        <Link className="btn btn-ghost" to="/schede/archivio"><Archive size={16} aria-hidden="true" />Archivio</Link>
-        <SyncNow onDone={() => setReload((n) => n + 1)} />
-      </div>
+      <PageTitle title="Schede" subtitle={admin ? 'Le tue schede di Ghisa e quelle di Hevy non ancora importate' : 'Le tue schede di Ghisa'} />
+      {admin ? (
+        <div className="panel-actions">
+          <Link className="btn" to="/schede/programma"><Sparkles size={16} aria-hidden="true" />Nuovo programma con Claude</Link>
+          <Link className="btn btn-ghost" to="/schede/nuova"><Sparkles size={16} aria-hidden="true" />Una sola scheda</Link>
+          <Link className="btn btn-ghost" to="/schede/archivio"><Archive size={16} aria-hidden="true" />Archivio</Link>
+          <SyncNow onDone={() => setReload((n) => n + 1)} />
+        </div>
+      ) : (
+        <p className="mute">Le schede le crei tu. Le proposte di Claude e la sincronizzazione con Hevy sono solo dell&apos;amministratore.</p>
+      )}
       {open && <p className="mute">Piano «{plan.status === 'ok' ? plan.data.name : ''}»: ti mostro le schede della fase «{open.name}». Le altre fasi sono in Piano.</p>}
       {ownState.status === 'error' && <p className="state state-error" role="alert">Le tue schede non si leggono: {ownState.message}</p>}
       {/* Wait for everything that decides what shows, or an imported routine would show twice, or come and go. */}
@@ -164,12 +173,12 @@ export function RoutinesPage() {
         <>
           <OwnActions />
           {routines.status === 'error' && <Loaded state={routines}>{() => null}</Loaded>}
-          {shown.length === 0 && routines.status === 'ok' && <Empty>Nessuna scheda attiva. Quelle archiviate sono nell&apos;Archivio.</Empty>}
+          {shown.length === 0 && routines.status === 'ok' && <Empty>{admin ? 'Nessuna scheda attiva. Quelle archiviate sono nell’Archivio.' : 'Nessuna scheda ancora: parti da «Nuova scheda».'}</Empty>}
           {shown.map((group) => (
             <section key={group.key} className="stack folder-group" aria-label={group.title}>
               <h2 className="folder-title"><Folder size={20} aria-hidden="true" />{group.title}
                 <span className="mute">{group.routines.length + group.own.length === 1 ? '1 scheda' : `${group.routines.length + group.own.length} schede`}</span></h2>
-              {/^\d+$/.test(group.key) && group.title.toLowerCase() !== 'archivio' && (
+              {admin && /^\d+$/.test(group.key) && group.title.toLowerCase() !== 'archivio' && (
                 <ArchiveAction path={`/api/routine-folders/${group.key}/archive`} count={group.routines.length} label="Archivia la cartella" />
               )}
               {group.own.map((routine) => <OwnPanel key={routine.id} routine={routine} />)}

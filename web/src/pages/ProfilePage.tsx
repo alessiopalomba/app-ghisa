@@ -1,6 +1,8 @@
 import { Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { useIsAdmin } from '../components/AuthGate'
 import { ConfirmAction } from '../components/ConfirmAction'
+import { DeleteAccount } from '../components/DeleteAccount'
 import { Loaded, PageTitle } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { useApi } from '../lib/useApi'
@@ -83,18 +85,20 @@ function ProfileForm({ initial, onSaved }: { initial: Profile; onSaved: () => vo
 export function ProfilePage() {
   const [reload, setReload] = useState(0)
   const profile = useApi<Profile>('/api/profile', reload)
+  const admin = useIsAdmin()
   return (
     <>
-      <PageTitle title="Profilo" subtitle="Quello che il coach deve sempre sapere di te" />
+      <PageTitle title="Profilo" subtitle={admin ? 'Quello che il coach deve sempre sapere di te' : 'Le tue informazioni e il tuo account'} />
       <p className="mute fineprint">
-        Ogni campo è facoltativo. Quello che scrivi viene salvato in Ghisa e inviato a Claude insieme alle tue domande.
+        Ogni campo è facoltativo. {admin ? 'Quello che scrivi viene salvato in Ghisa e inviato a Claude insieme alle tue domande.' : 'Quello che scrivi resta in Ghisa e serve per i calcoli sull’alimentazione.'}
       </p>
       <Loaded state={profile}>
         {(data) => <ProfileForm key={reload} initial={data} onSaved={() => undefined} />}
       </Loaded>
-      <CoachNotes />
+      {admin && <CoachNotes />}
       <ConfirmAction method="DELETE" path="/api/profile" icon={Trash2} label="Cancella il profilo" onDone={() => setReload((n) => n + 1)}
         question="Cancello tutte le risposte del profilo. Non si possono recuperare." confirm="Sì, cancella" />
+      <DeleteAccount />
     </>
   )
 }

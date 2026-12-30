@@ -1,3 +1,4 @@
+import { useIsAdmin } from './AuthGate'
 import { Play } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Panel } from './ui'
@@ -33,7 +34,9 @@ export function TodayCard() {
   const routines = useApi<RoutinePlan[]>('/api/routines')
   const workouts = useApi<WorkoutSummary[]>('/api/workouts')
   const own = useApi<OwnRoutine[]>('/api/own-routines')
+  const admin = useIsAdmin()
   if (plan.status === 'error' && plan.message === NOT_FOUND) {
+    if (!admin) return <QuickStart />
     return (
       <Panel title="Il tuo piano">
         <p>Non hai un piano attivo. Con un piano Ghisa ti dice in che fase sei e cosa fare oggi.</p>
@@ -73,7 +76,7 @@ export function TodayCard() {
       {phase.routineIds.length === 0 ? (
         <>
           <p>Questa fase non ha ancora schede.</p>
-          <Link className="btn" to={`/schede/programma?plan=${plan.data.id}&phase=${phase.id}`} state={{ brief }}>Crea le schede</Link>
+          {admin && <Link className="btn" to={`/schede/programma?plan=${plan.data.id}&phase=${phase.id}`} state={{ brief }}>Crea le schede</Link>}
         </>
       ) : next ? (
         <>
@@ -81,7 +84,7 @@ export function TodayCard() {
           <StartLink routine={next} />
         </>
       ) : own.status === 'loading' ? null : (
-        <p className="mute">Le schede della fase non sono ancora tra quelle sincronizzate: <Link className="link" to="/schede">apri Schede</Link> e sincronizza.</p>
+        <p className="mute">Le schede della fase non sono ancora tra quelle sincronizzate: <Link className="link" to="/schede">apri Schede</Link>{admin && ' e sincronizza'}.</p>
       )}
     </Panel>
   )

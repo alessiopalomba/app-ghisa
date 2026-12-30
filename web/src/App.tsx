@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { LogoutButton } from './components/AuthGate'
+import { AdminOnly, LogoutButton, useIsAdmin } from './components/AuthGate'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { OfflineBanner } from './components/OfflineBanner'
 import { SendStatus } from './components/SendStatus'
@@ -29,12 +29,13 @@ import { SupplementsPage } from './pages/SupplementsPage'
 import { WorkoutPage } from './pages/WorkoutPage'
 import { WorkoutsPage } from './pages/WorkoutsPage'
 import { TabBar } from './components/TabBar'
-import { SECTIONS, isInSection, sectionOf } from './lib/sections'
+import { ADMIN_SECTIONS, SECTIONS, isInSection, sectionOf } from './lib/sections'
 import { useSwipeTabs } from './lib/swipe'
 import { useTableLabels } from './lib/tableLabels'
 
 export function App() {
-  useSwipeTabs()
+  const admin = useIsAdmin()
+  useSwipeTabs(admin)
   const { pathname } = useLocation()
   useTableLabels()
   // The colour of the whole page follows the section (styles.css).
@@ -46,7 +47,7 @@ export function App() {
       <nav className="nav" aria-label="Sezioni">
         <span className="brand">GHISA</span>
         <div className="nav-links">
-          {SECTIONS.map((section) => (
+          {SECTIONS.filter((section) => admin || !ADMIN_SECTIONS.includes(section.to)).map((section) => (
             <NavLink key={section.to} to={section.to} className={isInSection(section, pathname) ? 'active' : ''}>
               <section.icon size={16} aria-hidden="true" />
               <span>{section.label}</span>
@@ -72,9 +73,9 @@ export function App() {
           <Route path="/piano" element={<PlanPage />} />
           <Route path="/schede" element={<RoutinesPage />} />
           <Route path="/schede/archivio" element={<ArchivePage />} />
-          <Route path="/schede/nuova" element={<ProposeRoutinePage />} />
-          <Route path="/schede/programma" element={<ProgramPage />} />
-          <Route path="/schede/:id/modifica" element={<RoutineEditorPage />} />
+          <Route path="/schede/nuova" element={<AdminOnly title="Nuova scheda con Claude"><ProposeRoutinePage /></AdminOnly>} />
+          <Route path="/schede/programma" element={<AdminOnly title="Nuovo programma con Claude"><ProgramPage /></AdminOnly>} />
+          <Route path="/schede/:id/modifica" element={<AdminOnly title="Modifica scheda"><RoutineEditorPage /></AdminOnly>} />
           <Route path="/schede/mie/:id" element={<OwnRoutinePage />} />
           <Route path="/corpo" element={<MeasurementsPage />} />
           <Route path="/cibo" element={<FoodPage />} />
@@ -82,7 +83,7 @@ export function App() {
           <Route path="/cibo/integratori" element={<SupplementsPage />} />
           <Route path="/infortuni" element={<InjuriesPage />} />
           <Route path="/profilo" element={<ProfilePage />} />
-          <Route path="/chiedi" element={<ChatPage />} />
+          <Route path="/chiedi" element={<AdminOnly title="Chiedi a Claude"><ChatPage /></AdminOnly>} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
         </ErrorBoundary>

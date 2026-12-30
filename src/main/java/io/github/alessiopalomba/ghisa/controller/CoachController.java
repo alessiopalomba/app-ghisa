@@ -59,6 +59,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api")
 public class CoachController {
 
+    private final ExerciseCatalog catalog;
     private final StoredDataService storedData;
     private final HevyStoredDataReader reader;
     private final AllWorkouts allWorkouts;
@@ -83,7 +84,8 @@ public class CoachController {
             ChatContextService contextService, CoachPromptService prompts, ClaudeCodeApiController claude,
             AdviceMemo advices, Clock clock,
             GhisaProperties properties, OwnRoutineService ownRoutines, NutritionGoalService nutritionGoals,
-            FoodDiaryService foodDiary, SupplementIntakeService supplementIntakes) {
+            FoodDiaryService foodDiary, SupplementIntakeService supplementIntakes, ExerciseCatalog catalog) {
+        this.catalog = catalog;
         this.supplementIntakes = supplementIntakes;
         this.nutritionGoals = nutritionGoals;
         this.foodDiary = foodDiary;
@@ -163,7 +165,7 @@ public class CoachController {
         List<BodyMeasurementDto> measurements =
                 reader.bodyMeasurements(storedData.resourceJson(HevyResourceKind.BODY_MEASUREMENT));
         return new CoachDataDto(allWorkouts.byRoutine(),
-                reader.exerciseTemplates(storedData.resourceJson(HevyResourceKind.EXERCISE_TEMPLATE)),
+                catalog.list(),
                 OwnRoutineUnion.details(own, reader.routines(routines)),
                 OwnRoutineUnion.loads(own, routines.stream().map(reader::routineForEdit).toList()), plans.active().orElse(null),
                 measurements, injuries.list(),

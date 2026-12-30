@@ -1,6 +1,7 @@
 package io.github.alessiopalomba.ghisa.service;
 
 import io.github.alessiopalomba.ghisa.security.CurrentUser;
+import io.github.alessiopalomba.ghisa.config.GhisaProperties;
 import io.github.alessiopalomba.ghisa.model.HevyResourceKind;
 import io.github.alessiopalomba.ghisa.model.HevyResourceRaw;
 import io.github.alessiopalomba.ghisa.model.HevyResourceRawId;
@@ -9,6 +10,7 @@ import io.github.alessiopalomba.ghisa.repository.HevyResourceRawRepository;
 import io.github.alessiopalomba.ghisa.repository.HevyWorkoutRawRepository;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,8 +23,11 @@ public class StoredDataService {
     private final HevyResourceRawRepository resources;
     private final CurrentUser currentUser;
 
+    private final UUID ownerId;
+
     public StoredDataService(HevyWorkoutRawRepository workouts, HevyResourceRawRepository resources,
-            CurrentUser currentUser) {
+            CurrentUser currentUser, GhisaProperties properties) {
+        this.ownerId = properties.userId();
         this.workouts = workouts;
         this.resources = resources;
         this.currentUser = currentUser;
@@ -38,6 +43,16 @@ public class StoredDataService {
     public Optional<String> resourceJson(HevyResourceKind kind, String hevyId) {
         return resources.findById(new HevyResourceRawId(currentUser.id(), kind, hevyId)).filter(r -> r.deletedAt() == null)
                 .map(HevyResourceRaw::payload);
+    }
+
+    /**
+     * The exercise templates of the owner of the app, the administrator, whose sync brings the catalogue. Includes
+     * their custom ones: whoever shows them to someone else must leave those out.
+     */
+    @Transactional(readOnly = true)
+    public List<String> ownerTemplateJson() {
+        return resources.findByIdUserIdAndIdKindAndDeletedAtIsNull(ownerId, HevyResourceKind.EXERCISE_TEMPLATE).stream()
+                .map(HevyResourceRaw::payload).toList();
     }
 
     @Transactional(readOnly = true)

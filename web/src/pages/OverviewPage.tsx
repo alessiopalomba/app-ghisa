@@ -1,3 +1,4 @@
+import { useIsAdmin } from '../components/AuthGate'
 import { ProgressSwitch } from '../components/ProgressSwitch'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -19,6 +20,7 @@ const METRICS: { value: Metric; label: string; unit: string }[] = [
 export function OverviewPage() {
   const overview = useApi<Overview>('/api/overview')
   const workouts = useApi<WorkoutSummary[]>('/api/workouts')
+  const admin = useIsAdmin()
   const [metric, setMetric] = useState<Metric>('volumeKg')
   const current = METRICS.find((m) => m.value === metric)!
 
@@ -28,7 +30,7 @@ export function OverviewPage() {
       <ProgressSwitch />
       <Loaded state={overview}>
         {(data) => data.workouts === 0 ? (
-          <Empty>Nessun allenamento ancora: appena la sincronizzazione con Hevy ne trova, compaiono qui.</Empty>
+          <Empty>{admin ? 'Nessun allenamento ancora: appena la sincronizzazione con Hevy ne trova, compaiono qui.' : 'Nessun allenamento ancora: compaiono qui appena ne finisci uno.'}</Empty>
         ) : (
           <>
             <div className="kpis">

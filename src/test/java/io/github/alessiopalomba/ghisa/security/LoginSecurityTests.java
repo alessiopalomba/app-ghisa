@@ -64,6 +64,19 @@ class LoginSecurityTests {
     }
 
     @Test
+    void theRoleIsTheRoleAuthorityNotWhatSpringAdds() throws Exception {
+        mvc.perform(get("/api/me").header("Host", "localhost").with(oidcLogin().authorities(
+                        new SimpleGrantedAuthority("FACTOR_AUTHORIZATION_CODE"), new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(jsonPath("$.role").value("ADMIN"));
+    }
+
+    @Test
+    void googleAlwaysAsksWhichAccount() throws Exception {
+        mvc.perform(get("/api/auth/google")).andExpect(header().string("Location",
+                org.hamcrest.Matchers.containsString("prompt=select_account")));
+    }
+
+    @Test
     void aPostWithASessionButNoCsrfTokenIsRefused() throws Exception {
         mvc.perform(post("/api/sync").with(oidcLogin())).andExpect(status().isForbidden());
     }

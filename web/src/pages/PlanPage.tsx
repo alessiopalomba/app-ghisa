@@ -2,6 +2,7 @@ import { CalendarArrowDown, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArchiveAction } from '../components/ArchiveAction'
+import { useIsAdmin } from '../components/AuthGate'
 import { ConfirmAction } from '../components/ConfirmAction'
 import { MonthCalendar } from '../components/MonthCalendar'
 import { Loaded, PageTitle, Panel } from '../components/ui'
@@ -12,6 +13,7 @@ import { NOT_FOUND, useApi } from '../lib/useApi'
 import { NewPlan } from './NewPlan'
 
 function PhaseCard({ plan, phase, onAdvanced }: { plan: Plan; phase: PlanPhase; onAdvanced: () => void }) {
+  const admin = useIsAdmin()
   const last = phase.position === plan.phases.length - 1
   const brief = phaseBrief(phase.name, phase.kind, phase.weeks, phase.notes)
   const to = `/schede/programma?plan=${plan.id}&phase=${phase.id}`
@@ -31,12 +33,12 @@ function PhaseCard({ plan, phase, onAdvanced }: { plan: Plan; phase: PlanPhase; 
       <p className="mute">
         {phase.routineIds.length === 0 ? 'Nessuna scheda ancora.' : `${phase.routineIds.length} ${phase.routineIds.length === 1 ? 'scheda creata' : 'schede create'}.`}
       </p>
-      {phase.state !== 'ENDED' && (
+      {admin && phase.state !== 'ENDED' && (
         <Link className="btn btn-ghost" to={to} state={{ brief }}>
           {phase.routineIds.length === 0 ? 'Crea le schede di questa fase' : 'Aggiungi altre schede'}
         </Link>
       )}
-      {(phase.state === 'CURRENT' || phase.state === 'DUE') && (
+      {admin && (phase.state === 'CURRENT' || phase.state === 'DUE') && (
         <ArchiveAction advance path={`/api/plans/${plan.id}/advance`} count={phase.routineIds.length} onDone={onAdvanced}
           label={last ? 'Concludi il piano' : 'Passa alla fase successiva'} />
       )}
@@ -46,6 +48,7 @@ function PhaseCard({ plan, phase, onAdvanced }: { plan: Plan; phase: PlanPhase; 
 
 /** The plan the user follows: its phases with dates, and the way to make the routines of each one. */
 export function PlanPage() {
+  const admin = useIsAdmin()
   const [reload, setReload] = useState(0)
   const [creating, setCreating] = useState(false)
   const plan = useApi<Plan>('/api/plans/active', reload)
@@ -54,7 +57,8 @@ export function PlanPage() {
   return (
     <>
       <PageTitle title="Piano" subtitle="L'anno diviso in fasi: quando una finisce, qui te lo dico e prepariamo le schede della prossima" />
-      {none ? <NewPlan onCreated={done} /> : (
+      {!admin && <p className="mute">Il piano lo prepara Claude, che è solo dell&apos;amministratore: per ora non puoi crearne uno. Le tue schede le fai in Schede.</p>}
+      {none ? admin && <NewPlan onCreated={done} /> : (
         <Loaded state={plan}>
           {(current) => (
             <>
@@ -65,7 +69,7 @@ export function PlanPage() {
                   {current.goal && ` · ${current.goal}`}
                 </p>
                 <ol className="phase-timeline">{current.phases.map((phase) => <PhaseCard key={phase.id} plan={current} phase={phase} onAdvanced={() => setReload((n) => n + 1)} />)}</ol>
-                {!creating && (
+                {admin && !creating && (
                   <div className="form-actions">
                     <button className="btn btn-ghost" type="button" onClick={() => setCreating(true)}>Un piano nuovo</button>
                   </div>

@@ -17,7 +17,7 @@ const mine: OwnRoutine = {
   exercises: [{ templateId: 'T1', title: 'Bench Press', restSeconds: 120, notes: 'Piano\nStretto', sets: [set] }],
 }
 const answers: Record<string, unknown> = {
-  '/api/me': { login: true, email: 'a@example.com', name: 'A', role: 'USER' },
+  '/api/me': { login: true, email: 'a@example.com', name: 'A', role: 'ADMIN' }, // the import from Hevy is the administrator's
   '/api/own-routines': [mine],
   '/api/routines': [{ id: 'r-1', title: 'Spinta Hevy', folderId: null, exercises: [] }, { id: 'r-2', title: 'Gambe', folderId: null, exercises: [] }],
   '/api/exercise-templates': [{ id: 'T1', title: 'Bench Press', type: 'weight_reps' }, { id: 'T2', title: 'Squat', type: 'weight_reps' }],

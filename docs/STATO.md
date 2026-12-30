@@ -1,6 +1,6 @@
 # Stato del progetto app-ghisa
 
-Ultimo aggiornamento: 2026-12-30 (sync su Neon rimossa, licenza MIT).
+Ultimo aggiornamento: 2026-12-30 (registrazione aperta e cancellazione dell'account sul ramo `claude/159-login`).
 Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo stato attuale e fatti verificati; le ipotesi sono marcate. La storia è in `stato-storico.md`.
 
 ## Fatto (su `main`)
@@ -25,7 +25,7 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 
 ## Non verificato / da fare
 - **Telefono:** niente provato su un iPhone vero (installazione, icona, uso senza rete, schermo acceso, vibrazione, tema scuro); Tailscale e service worker dietro nginx/Tailscale.
-- **Accesso:** login Google vero, sessione scaduta vera, secondo utente, interfaccia per un utente ordinario, scritture attraverso nginx.
+- **Accesso:** login Google vero, sessione scaduta vera, secondo utente vero, interfaccia per un utente ordinario su un telefono, scritture attraverso nginx.
 - **Ciclo 1:** nessun giro PIT completo su `main` concluso (quello programmato del 2026-12-30 non risultava partito alle 09:00 UTC); ritorno all'immagine precedente non provato; allenamento di Ghisa e di Hevy insieme con dati veri.
 - **Hevy vero:** campo omesso in un `PUT`, note e cartella della scheda, `folder_id` conservato, programma a più giorni, limite di schede, cartelle oltre la seconda pagina, archiviazione di cartella, passaggio di fase. Paginazione ed eventi di modifica/cancellazione su più pagine; limiti di frequenza (429 mai visto).
 - **Claude:** risposta nel contenitore, contesto del coach dal vivo con gli allenamenti di Ghisa, qualità sportiva delle proposte, principi di allenamento delle istruzioni (non verificati su fonti), termini d'uso per lanciare Claude Code da un'app.
@@ -33,6 +33,7 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - **Altro:** rilascio con tag `v*` non provato; linee guida basate solo su Ousterhout e Fowler (parziali); ADR 0001 e 0002 del workspace assenti; `mvnw` assente; repository `spring-commons` non creato (mancano account e chiave per Maven Central); copertura del catalogo `free-exercise-db`.
 
 ## In corso
+- **Ramo `claude/159-login`** (ADR 0032, non unito): registrazione aperta, cancellazione dell'account, catalogo esercizi per i nuovi utenti, interfaccia per utenti ordinari, pagina `/privacy`. Verificato con i test automatici; non provato con un vero account Google né in un browser vero.
 - Minori aperti: app-ghisa#151 (integratori), app-ghisa-ui#77 (modifica allenamento, moduli infortunio e piano).
 - Sonar: 1 segnalazione aperta precedente al ciclo (`NoteProposal.java`, S8786, regex lenta). L'interfaccia non ha un progetto Sonar.
 

@@ -15,11 +15,13 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  *                     the Google credentials. false: no login, for development on this machine only; requests that
  *                     come through a proxy are refused then (ADR 0021).
  * @param adminEmail   the Google address of the administrator, created at startup; blank for none
+ * @param signupOpen   true (the default): a person with a verified Google email who is not known yet gets an account
+ *                     at the first login, with the role USER. false: only those already in {@code app_user} (ADR 0021)
  * @param publicUrl    the address the user types in the browser, for the return address of the Google login (for
  *                     example the {@code https://...ts.net} of Tailscale); blank: taken from the request
  */
 @ConfigurationProperties("ghisa.security")
 public record SecurityProperties(@DefaultValue({"127.0.0.1", "localhost", "[::1]"}) List<String> allowedHosts,
         @DefaultValue("true") boolean login, @DefaultValue("") String adminEmail,
-        @DefaultValue("") String publicUrl) {
+        @DefaultValue("") String publicUrl, @DefaultValue("true") boolean signupOpen) {
 }

@@ -19,12 +19,14 @@ import org.springframework.security.config.oauth2.client.CommonOAuth2Provider;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
+import org.springframework.security.web.savedrequest.NullRequestCache;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 
 /**
- * Login with Google, invited people only (ADR 0021). Everything under {@code /api} needs a session, except the start
+ * Login with Google (ADR 0021); who gets in is decided by {@code AppUserService}. Everything under {@code /api} needs a session, except the start
  * and the return of the Google login and the health check. No session answers 401 (the UI shows its own login page).
  * The session is a server-side cookie (HttpOnly, Secure, SameSite=Lax, see application.yaml); every POST and PUT must
  * carry the CSRF token the UI reads from the {@code XSRF-TOKEN} cookie.
@@ -54,6 +56,9 @@ class LoginSecurityConfig {
                 .clientId(clientId).clientSecret(clientSecret)
                 .redirectUri(returnAddress(security.publicUrl()))
                 .scope("openid", "email")
+                // Someone on the wrong Google account (or just logged out) must be able to pick another one.
+                .authorizationUri(CommonOAuth2Provider.GOOGLE.getBuilder("google").clientId("-").build()
+                        .getProviderDetails().getAuthorizationUri() + "?prompt=select_account")
                 .build();
         return new InMemoryClientRegistrationRepository(google);
     }
@@ -77,10 +82,13 @@ class LoginSecurityConfig {
                         .requestMatchers(HttpMethod.POST, ADMIN_ONLY_POST).hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/routines/*").hasRole("ADMIN")
                         .anyRequest().authenticated())
+                // An anonymous request must not open a session, or anyone could fill the memory. After the login: "/".
+                .requestCache(cache -> cache.requestCache(new NullRequestCache()))
                 .exceptionHandling(errors -> errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .csrf(csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()) // NOSONAR S3330: the page must read the token to send it back (double-submit cookie)
                         .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
                 .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
+                .addFilterAfter(new DeletedAccountFilter(users), SecurityContextHolderFilter.class)
                 .oauth2Login(login -> configureGoogle(login, users))
                 .logout(logout -> logout.logoutUrl("/api/logout")
                         .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler())

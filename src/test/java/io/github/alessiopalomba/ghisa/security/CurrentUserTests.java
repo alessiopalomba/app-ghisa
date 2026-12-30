@@ -27,7 +27,7 @@ class CurrentUserTests {
     private static final UUID PERSON = UUID.fromString("00000000-0000-0000-0000-0000000000bb");
 
     private static CurrentUser current(boolean login) {
-        return new CurrentUser(new SecurityProperties(List.of("localhost"), login, "", ""), new GhisaProperties(OWNER, ZoneId.of("Europe/Rome")));
+        return new CurrentUser(new SecurityProperties(List.of("localhost"), login, "", "", true), new GhisaProperties(OWNER, ZoneId.of("Europe/Rome")));
     }
 
     private static void loggedInAs(UUID id) {

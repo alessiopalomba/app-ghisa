@@ -49,6 +49,15 @@ function forgetDraftsOfOthers(email: string): void {
   }
 }
 
+/** True if someone logged in from this browser and has not logged out: the login page then says why it is back. */
+export function wasLoggedIn(): boolean {
+  try {
+    return Boolean(localStorage.getItem('ghisa.account'))
+  } catch {
+    return false
+  }
+}
+
 export const dropCopy = (path: string) => forget(PREFIX + path)
 export const dropCopies = () => forget(PREFIX)
 
