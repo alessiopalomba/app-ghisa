@@ -15,7 +15,7 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - **Sync su Neon rimossa** (2026-12-30, ADR 0010 superato): workflow e modalità «una sync e poi esci» tolti. Dati e secrets su Neon e GitHub non cancellati. Licenza MIT aggiunta ai due repository.
 - **Verificato il 2026-12-30** (ambiente di prova): piano e infortunio creati dai moduli (proposta di Claude simulata); volume, carico massimo e 1RM uguali a un calcolo indipendente.
 - Il repository `app-ghisa-ui` è pubblico.
-- CI: su `main` obbligatori `build`, `docker`, `dependency-review`; PIT solo col cron del mattino.
+- CI: su `main` obbligatori `build`, `docker`, `dependency-review`; PIT il lunedì mattina (cron) o a mano.
 
 ## Verificato nel ciclo 1
 - Collaudo su ambiente di prova (dati inventati, 390 px): i difetti gravi e medi trovati sono corretti (scritture contemporanee, date e durata sbagliate, serie perse con «Sostituisci»). Revisione finale: nessun «blocca».

@@ -77,3 +77,7 @@ Deciso da Alessio il 2026-12-29, supera i due addendum precedenti su PIT: gira s
 
 ## Addendum: PIT ogni mattina (2026-12-29)
 Proposto e deciso da Alessio il 2026-12-29: il giro completo parte ogni giorno alle 03:41 UTC (oltre che a mano), e durante il giorno si sistema ciò che ha trovato. Resta fuori da PR e rilasci. Il repository è pubblico, quindi i minuti di Actions non si pagano.
+
+## Addendum: PIT il lunedì (2026-12-30)
+
+PIT gira una volta a settimana, il lunedì alle 03:41 UTC, e a mano. Sostituisce la cadenza giornaliera dell'addendum del 2026-12-29: un test debole può restare su `main` fino a una settimana.
