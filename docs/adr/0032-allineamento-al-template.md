@@ -13,3 +13,9 @@ workspace ADR 0005. Issue #159.
 ## Conseguenze
 Con dati su salute, cibo e corpo di altre persone servono informativa privacy e cancellazione dell'account, prima di
 esporre l'app. Finché il client Google è «In test», entrano solo gli utenti di prova elencati su Google.
+
+## Addendum (2026-12-30): controlli portati
+- `deploy.sh` del template **non** adottato: avvia un suo Postgres, mentre il database di Ghisa è quello di `platform-infra`.
+- Nuove dipendenze, come nel template: springdoc 3.2.0 (solo `/v3/api-docs`, senza interfaccia), Spotless, Biome, `openapi-typescript`. TypeScript passa da 7 a ~5.9.
+- Biome: cinque regole spente, con il motivo in `web/biome.jsonc`.
+- Copertura del web: righe 90%, rami 84% (misurati 84,5%; il template chiede 85%).
