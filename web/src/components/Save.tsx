@@ -1,0 +1,85 @@
+/** The one way the app shows where the data stands: read, unsaved, saving, saved or failed. */
+import { Check, Pencil } from 'lucide-react'
+import type { ReactNode } from 'react'
+
+export function SaveStatus({
+  dirty,
+  saving,
+  saved,
+  error,
+}: {
+  /** Changes not saved yet; a text says it in other words. */
+  dirty?: boolean | string
+  saving?: boolean
+  /** The confirmation after a success; `true` for the plain word. */
+  saved?: boolean | string | null
+  /** What failed. What was typed stays in the form. */
+  error?: string | null
+}) {
+  if (saving)
+    return (
+      <p className="save-status mute" role="status">
+        Salvataggio…
+      </p>
+    )
+  if (error)
+    return (
+      <p className="state state-error" role="alert">
+        {error}
+      </p>
+    )
+  if (dirty)
+    return (
+      <p className="save-status save-dirty" role="status">
+        {dirty === true ? 'Modifiche non salvate' : dirty}
+      </p>
+    )
+  if (saved)
+    return (
+      <p className="save-status save-done" role="status">
+        <Check size={16} aria-hidden="true" />
+        {saved === true ? 'Salvato.' : saved}
+      </p>
+    )
+  return null
+}
+
+/** The status and the buttons of a form, fixed above the tab bar while the form is longer than the screen. */
+export function SaveBar({ children, ...status }: { children: ReactNode } & Parameters<typeof SaveStatus>[0]) {
+  return (
+    <div className="save-bar">
+      <SaveStatus {...status} />
+      <div className="form-actions">{children}</div>
+    </div>
+  )
+}
+
+/** Saved data, as text: a field appears only after «Modifica». */
+export function ReadView({
+  items,
+  onEdit,
+  label = 'Modifica',
+}: {
+  items: [string, string | null | undefined][]
+  onEdit: () => void
+  label?: string
+}) {
+  return (
+    <div className="stack">
+      <dl className="read-view">
+        {items.map(([name, value]) => (
+          <div key={name}>
+            <dt>{name}</dt>
+            <dd className={value ? undefined : 'mute'}>{value || 'Non indicato'}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="form-actions">
+        <button className="btn btn-ghost" type="button" onClick={onEdit}>
+          <Pencil size={16} aria-hidden="true" />
+          {label}
+        </button>
+      </div>
+    </div>
+  )
+}

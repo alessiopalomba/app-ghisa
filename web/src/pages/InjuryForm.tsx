@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import { SaveBar } from '../components/Save'
 import { sendJson } from '../lib/api'
 import { INJURY_KINDS, INJURY_STATUSES, MUSCLE_KEYS, muscleLabel } from '../lib/labels'
 import type { EstimateSource, Injury, InjuryInput, InjuryKind, InjuryStatus } from '../lib/types'
+import { useUnsaved } from '../lib/unsaved'
 
 export const todayIso = (): string => {
   const now = new Date()
@@ -58,6 +60,11 @@ export function InjuryForm({
   const [days, setDays] = useState(initial?.estimatedRecoveryDays == null ? '' : String(initial.estimatedRecoveryDays))
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+
+  const typed = JSON.stringify([bodyArea, kind, status, muscleGroups, description, currentCondition, startedOn, days])
+  const [opened] = useState(typed)
+  const dirty = typed !== opened
+  useUnsaved(dirty)
 
   const toggle = (key: string) =>
     setMuscleGroups((current) => (current.includes(key) ? current.filter((k) => k !== key) : [...current, key]))
@@ -173,19 +180,14 @@ export function InjuryForm({
           li stabilisce lui, io non faccio diagnosi.
         </span>
       </label>
-      {error && (
-        <p className="state state-error" role="alert">
-          {error}
-        </p>
-      )}
-      <div className="form-actions">
+      <SaveBar dirty={dirty} saving={saving} error={error}>
         <button className="btn" type="submit" disabled={saving}>
           {initial ? "Salva l'infortunio" : 'Aggiungi infortunio'}
         </button>
         <button className="btn btn-ghost" type="button" onClick={onCancel}>
           Annulla
         </button>
-      </div>
+      </SaveBar>
     </form>
   )
 }

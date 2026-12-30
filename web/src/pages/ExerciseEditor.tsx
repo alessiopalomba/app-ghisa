@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Plus, Repeat, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, Plus, Repeat, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { ExerciseName } from '../components/ExerciseName'
 import { addSet, emptySet, fieldsFor, parseNumber, removeAt, replaceAt } from '../lib/routineEdit'
@@ -11,6 +11,8 @@ export function ExerciseEditor({
   exercise,
   position,
   template,
+  open,
+  onToggle,
   first,
   last,
   replaceWith,
@@ -21,6 +23,8 @@ export function ExerciseEditor({
   exercise: RoutineEditExercise
   position: number
   template: ExerciseTemplate | undefined
+  open: boolean
+  onToggle: () => void
   first: boolean
   last: boolean
   onChange: (exercise: RoutineEditExercise) => void
@@ -44,14 +48,22 @@ export function ExerciseEditor({
     })
   }
   const name = exercise.title ?? exercise.templateId
+  const fields = fieldsFor(template?.type)
+  const columns = [fields.weight && 'Kg', fields.reps && 'Rip.', fields.duration && 'Sec.', fields.distance && 'Metri']
   return (
     <section className="exercise-editor" aria-label={name}>
       <div className="panel-head">
         <h3>
-          <span className="ex-index" aria-hidden="true">
-            {position}
-          </span>
-          <ExerciseName title={name} />
+          <button className="ex-toggle" type="button" aria-expanded={open} onClick={onToggle}>
+            <span className="ex-index" aria-hidden="true">
+              {position}
+            </span>
+            <span className="ex-title">
+              <ExerciseName title={name} />
+              <small className="mute">{exercise.sets.length} serie</small>
+            </span>
+            <ChevronDown className="chevron" size={20} aria-hidden="true" />
+          </button>
         </h3>
         <span className="row-actions">
           <button
@@ -91,75 +103,65 @@ export function ExerciseEditor({
       {replacing && replaceWith && (
         <AddExercise templates={replaceWith} label="Sostituisci con" action="Scegli" onAdd={replace} />
       )}
-      <div className="form-row">
-        <label className="field">
-          Recupero (secondi)
-          <input
-            className="input"
-            type="number"
-            min={0}
-            max={3600}
-            value={exercise.restSeconds ?? ''}
-            onChange={(e) => onChange({ ...exercise, restSeconds: parseNumber(e.target.value) })}
-          />
-        </label>
-        {!own && (
+      <div className="stack" hidden={!open}>
+        <div className="form-row">
           <label className="field">
-            Superserie (numero del gruppo)
+            Recupero (secondi)
             <input
               className="input"
               type="number"
               min={0}
-              max={30}
-              value={exercise.supersetId ?? ''}
-              onChange={(e) => onChange({ ...exercise, supersetId: parseNumber(e.target.value) })}
+              max={3600}
+              value={exercise.restSeconds ?? ''}
+              onChange={(e) => onChange({ ...exercise, restSeconds: parseNumber(e.target.value) })}
             />
           </label>
-        )}
-      </div>
-      <label className="field">
-        Note (una per riga)
-        <textarea
-          className="input"
-          rows={2}
-          value={exercise.notes.join('\n')}
-          maxLength={own ? 1000 : undefined}
-          onChange={(e) => onChange({ ...exercise, notes: e.target.value.split('\n') })}
-        />
-      </label>
-      <div className="table-scroll">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Tipo</th>
-              <th>Kg</th>
-              <th>Rip.</th>
-              {!own && <th>Fascia rip.</th>}
-              <th>Sec.</th>
-              <th>Metri</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {exercise.sets.map((set, i) => (
-              <SetRow
-                key={i}
-                index={i}
-                set={set}
-                exerciseType={template?.type}
-                noRange={own}
-                onChange={(next) => onChange({ ...exercise, sets: replaceAt(exercise.sets, i, next) })}
-                onRemove={() => onChange({ ...exercise, sets: removeAt(exercise.sets, i) })}
+          {!own && (
+            <label className="field">
+              Superserie (numero del gruppo)
+              <input
+                className="input"
+                type="number"
+                min={0}
+                max={30}
+                value={exercise.supersetId ?? ''}
+                onChange={(e) => onChange({ ...exercise, supersetId: parseNumber(e.target.value) })}
               />
-            ))}
-          </tbody>
-        </table>
+            </label>
+          )}
+        </div>
+        <label className="field">
+          Note (una per riga)
+          <textarea
+            className="input"
+            rows={2}
+            value={exercise.notes.join('\n')}
+            maxLength={own ? 1000 : undefined}
+            onChange={(e) => onChange({ ...exercise, notes: e.target.value.split('\n') })}
+          />
+        </label>
+        <div className="set-head" aria-hidden="true">
+          <span>Tipo</span>
+          <span>{columns.filter(Boolean).join(' × ')}</span>
+        </div>
+        <ul className="set-lines">
+          {exercise.sets.map((set, i) => (
+            <SetRow
+              key={i}
+              index={i}
+              set={set}
+              exerciseType={template?.type}
+              noRange={own}
+              onChange={(next) => onChange({ ...exercise, sets: replaceAt(exercise.sets, i, next) })}
+              onRemove={() => onChange({ ...exercise, sets: removeAt(exercise.sets, i) })}
+            />
+          ))}
+        </ul>
+        <button className="btn btn-ghost" type="button" onClick={() => onChange(addSet(exercise))}>
+          <Plus size={16} aria-hidden="true" />
+          Aggiungi serie
+        </button>
       </div>
-      <button className="btn btn-ghost" type="button" onClick={() => onChange(addSet(exercise))}>
-        <Plus size={16} aria-hidden="true" />
-        Aggiungi serie
-      </button>
     </section>
   )
 }

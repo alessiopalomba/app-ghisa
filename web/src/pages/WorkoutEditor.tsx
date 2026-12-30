@@ -1,10 +1,12 @@
 import { Plus, Save } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { ExerciseName } from '../components/ExerciseName'
+import { SaveBar } from '../components/Save'
 import { PageTitle, Panel } from '../components/ui'
 import { csrfHeaders } from '../lib/csrf'
 import { formatDate } from '../lib/format'
 import type { ExerciseTemplate, WorkoutDetail } from '../lib/types'
+import { useUnsaved } from '../lib/unsaved'
 import { HttpError, invalidateApi, load } from '../lib/useApi'
 import { isInvalid } from '../lib/workout'
 import { addEditSet, type EditExercise, toDraft, toEditBody } from '../lib/workoutEdit'
@@ -83,7 +85,7 @@ export function WorkoutEditor({
   templates,
   owner,
   onClose,
-}: Awaited<ReturnType<typeof loadForEdit>> & { onClose: () => void }) {
+}: Awaited<ReturnType<typeof loadForEdit>> & { onClose: (saved?: boolean) => void }) {
   const { summary } = detail
   const [exercises, setExercises] = useState(() => toDraft(detail.sets))
   const [saving, setSaving] = useState(false)
@@ -94,6 +96,8 @@ export function WorkoutEditor({
     setExercises(exercises.map((e) => (e.index === index ? next : e)))
   const sets = exercises.flatMap((e) => e.sets)
   const wrong = sets.some(isInvalid)
+  const dirty = JSON.stringify(toEditBody(detail, exercises)) !== contentOf(detail)
+  useUnsaved(dirty)
   const save = () => {
     setSaving(true)
     setError(null)
@@ -104,7 +108,7 @@ export function WorkoutEditor({
       .then(() => {
         invalidateApi()
         void load('/api/last-sets').catch(() => {}) // renews the copy the phone uses without network
-        onClose()
+        onClose(true)
       })
       .catch((e: Error) => {
         setError(e.message)
@@ -153,20 +157,15 @@ export function WorkoutEditor({
         </p>
       )}
       {wrong && <p className="state state-error">Correggi i valori segnalati prima di salvare.</p>}
-      {error && (
-        <p className="state state-error" role="alert">
-          {error}
-        </p>
-      )}
-      <div className="form-actions">
+      <SaveBar dirty={dirty} saving={saving} error={error}>
         <button className="btn" type="button" disabled={saving || wrong || sets.length === 0} onClick={save}>
           <Save size={16} aria-hidden="true" />
           Salva
         </button>
-        <button className="btn btn-ghost" type="button" disabled={saving} onClick={onClose}>
+        <button className="btn btn-ghost" type="button" disabled={saving} onClick={() => onClose()}>
           Annulla
         </button>
-      </div>
+      </SaveBar>
     </div>
   )
 }

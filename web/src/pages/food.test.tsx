@@ -303,12 +303,14 @@ describe('Obiettivo', () => {
     }
     mockBackend({ '/api/nutrition/goal': { ...view, goal } })
     const first = open('/cibo/obiettivo')
-    expect(await screen.findByLabelText('Peso (kg)')).toHaveValue('70')
+    expect(await screen.findByText('70')).toBeInTheDocument()
     first.unmount()
     // Changed elsewhere: the page opens with the old answer and then receives the new one.
     mockBackend({ '/api/nutrition/goal': { ...view, goal: { ...goal, weightKg: 68 } } })
     open('/cibo/obiettivo')
-    await waitFor(() => expect(screen.getByLabelText('Peso (kg)')).toHaveValue('68'))
+    expect(await screen.findByText('68')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Modifica' }))
+    expect(screen.getByLabelText('Peso (kg)')).toHaveValue('68')
   })
 
   it('says what is missing, the notes and that it is not medical advice, and saves', async () => {

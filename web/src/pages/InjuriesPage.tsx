@@ -2,6 +2,7 @@ import { CircleCheck, HeartPulse, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useIsAdmin } from '../components/AuthGate'
 import { ConfirmAction } from '../components/ConfirmAction'
+import { SaveStatus } from '../components/Save'
 import { Empty, Loaded, PageTitle, Panel } from '../components/ui'
 import { formatDate } from '../lib/format'
 import { ESTIMATE_SOURCES, INJURY_KINDS, INJURY_STATUSES, muscleLabel } from '../lib/labels'
@@ -23,7 +24,17 @@ export function estimateLine(injury: Injury): string {
   return `${who}: ${injury.estimatedRecoveryDays} giorni dal ${formatDate(injury.estimateSetOn!)}, rientro previsto il ${formatDate(injury.expectedReturnOn)} (${left})`
 }
 
-function InjuryCard({ injury, onEdit, onSaved }: { injury: Injury; onEdit: () => void; onSaved: () => void }) {
+function InjuryCard({
+  injury,
+  onEdit,
+  onSaved,
+  onDeleted,
+}: {
+  injury: Injury
+  onEdit: () => void
+  onSaved: () => void
+  onDeleted: () => void
+}) {
   const admin = useIsAdmin()
   return (
     <li className={`signal ${injury.status === 'RESOLVED' ? 'signal-good' : 'signal-warn'}`}>
@@ -61,7 +72,7 @@ function InjuryCard({ injury, onEdit, onSaved }: { injury: Injury; onEdit: () =>
         path={`/api/injuries/${injury.id}`}
         icon={Trash2}
         label="Elimina infortunio"
-        onDone={onSaved}
+        onDone={onDeleted}
         question={`Elimino l'infortunio «${injury.bodyArea}» da Ghisa. Non si può recuperare.`}
         confirm="Sì, elimina"
       />
@@ -74,10 +85,17 @@ export function InjuriesPage() {
   const [reload, setReload] = useState(0)
   const [editing, setEditing] = useState<Injury | 'new' | null>(null)
   const injuries = useApi<Injury[]>('/api/injuries', reload)
+  const [done, setDone] = useState(false)
   const close = () => setEditing(null)
+  const reloadList = () => setReload((n) => n + 1)
   const saved = () => {
     close()
-    setReload((n) => n + 1)
+    setDone(true)
+    reloadList()
+  }
+  const edit = (injury: Injury | 'new') => {
+    setDone(false)
+    setEditing(injury)
   }
   return (
     <>
@@ -91,10 +109,11 @@ export function InjuriesPage() {
           <InjuryForm initial={editing === 'new' ? null : editing} onSaved={saved} onCancel={close} />
         </Panel>
       ) : (
-        <button className="btn" type="button" onClick={() => setEditing('new')}>
+        <button className="btn" type="button" onClick={() => edit('new')}>
           Aggiungi un infortunio
         </button>
       )}
+      <SaveStatus saved={done} />
       <Loaded state={injuries}>
         {(list) => {
           const open = list.filter((i) => i.status !== 'RESOLVED')
@@ -107,7 +126,7 @@ export function InjuriesPage() {
                 <Panel title="In corso">
                   <ul className="signals">
                     {open.map((i) => (
-                      <InjuryCard key={i.id} injury={i} onEdit={() => setEditing(i)} onSaved={saved} />
+                      <InjuryCard key={i.id} injury={i} onEdit={() => edit(i)} onSaved={saved} onDeleted={reloadList} />
                     ))}
                   </ul>
                 </Panel>
@@ -116,7 +135,7 @@ export function InjuriesPage() {
                 <Panel title="Risolti">
                   <ul className="signals">
                     {done.map((i) => (
-                      <InjuryCard key={i.id} injury={i} onEdit={() => setEditing(i)} onSaved={saved} />
+                      <InjuryCard key={i.id} injury={i} onEdit={() => edit(i)} onSaved={saved} onDeleted={reloadList} />
                     ))}
                   </ul>
                 </Panel>

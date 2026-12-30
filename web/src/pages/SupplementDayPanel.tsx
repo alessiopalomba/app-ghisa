@@ -1,6 +1,7 @@
 import { Circle, CircleCheck, Pill } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { SaveStatus } from '../components/Save'
 import { Loaded, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import {
@@ -30,11 +31,14 @@ export function SupplementDayPanel({
   const stale = day.status === 'ok' && !!day.stale
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [done, setDone] = useState(false)
   const toggle = (id: string, taken: boolean) => {
     setBusy(true)
     setError(null)
+    setDone(false)
     sendJson(taken ? 'DELETE' : 'PUT', `${path}/${id}`, taken ? undefined : {})
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Errore sconosciuto'))
+      .then(() => setDone(true))
+      .catch((e: unknown) => setError(e instanceof Error ? `Non salvato. ${e.message}` : 'Non salvato.'))
       .finally(() => setBusy(false))
   }
   // The diary above already says it failed, and its «Riprova» reloads this too.
@@ -70,11 +74,8 @@ export function SupplementDayPanel({
             Aspetto lo stato aggiornato dalla rete: poi la spunta si attiva.
           </p>
         )}
-        {error && (
-          <p className="state state-error" role="alert">
-            {error}
-          </p>
-        )}
+        <p className="mute fineprint">Le spunte si salvano da sole.</p>
+        <SaveStatus saving={busy} saved={done} error={error} />
         <Link className="btn btn-ghost" to="/cibo/integratori">
           <Pill size={16} aria-hidden="true" />
           Gestisci integratori

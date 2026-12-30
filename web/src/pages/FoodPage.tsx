@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ConfirmAction } from '../components/ConfirmAction'
 import { Guidance } from '../components/Guidance'
+import { SaveStatus } from '../components/Save'
 import { Chips, Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { formatInteger, formatNumber, toDate } from '../lib/format'
@@ -22,6 +23,7 @@ import {
   shiftDate,
   useDraft,
 } from '../lib/nutrition'
+import { useUnsaved } from '../lib/unsaved'
 import { HttpError, useApi } from '../lib/useApi'
 import { todayIso } from './InjuryForm'
 import { SupplementDayPanel } from './SupplementDayPanel'
@@ -281,8 +283,13 @@ function AddFood({ date, meal }: { date: string; meal: MealType }) {
   const food = list.find((f) => f.id === draft.foodId)
   // The chosen food may not be loaded yet (no network): do not turn it into a hand-written one.
   const byHand = draft.foodId === ''
+  const [done, setDone] = useState(false)
+  const { sent: _sent, ...typed } = draft
+  const dirty = JSON.stringify(typed) !== JSON.stringify(BLANK)
+  useUnsaved(dirty)
   const set = (over: Partial<AddDraft>) => {
     setError(null)
+    setDone(false)
     setDraft({ ...draft, ...over })
   }
 
@@ -312,6 +319,7 @@ function AddFood({ date, meal }: { date: string; meal: MealType }) {
       await sendJson('PUT', `${API}/entries/${sent.entry}`, body)
       logged = true
       clear()
+      setDone(true)
       if (byHand && draft.keep) await sendJson('PUT', `${API}/foods/${sent.food}`, per100(portion))
     } catch (e) {
       if (logged && !isRefused(e)) setUnkept({ id: sent.food, food: per100(portion) })
@@ -396,15 +404,29 @@ function AddFood({ date, meal }: { date: string; meal: MealType }) {
           </label>
         </>
       )}
-      {error && (
-        <p className="state state-error" role="alert">
-          {error}
-        </p>
-      )}
+      <SaveStatus
+        saving={busy}
+        error={error}
+        dirty={dirty && 'Non ancora nel diario (la bozza resta sul telefono)'}
+        saved={done && 'Salvato nel diario.'}
+      />
       <div className="form-actions">
         <button className="btn" type="submit" disabled={busy}>
           Aggiungi al diario
         </button>
+        {dirty && (
+          <button
+            className="btn btn-ghost"
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              clear()
+              setError(null)
+            }}
+          >
+            Annulla
+          </button>
+        )}
         {unkept && (
           <button className="btn btn-ghost" type="button" disabled={busy} onClick={keepFood}>
             Salva «{unkept.food.name}» tra i miei alimenti

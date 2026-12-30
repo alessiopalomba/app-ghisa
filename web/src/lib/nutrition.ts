@@ -73,6 +73,15 @@ export function shiftDate(iso: string, days: number): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
+/** Whether a form of {@link useDraft} was left half written. */
+export function hasDraft(name: string): boolean {
+  try {
+    return localStorage.getItem(`ghisa.draft.${name}`) != null
+  } catch {
+    return false
+  }
+}
+
 /**
  * A form that stays on the phone until it is saved: closing the app, changing page or losing the network loses nothing.
  * The logout removes it with the rest (keys under "ghisa.").

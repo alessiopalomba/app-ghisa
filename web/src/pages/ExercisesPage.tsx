@@ -59,36 +59,27 @@ export function ExercisesPage() {
                   ...muscles.map((m) => ({ value: m, label: muscleLabel(m === NONE ? null : m) })),
                 ]}
               />
-              <table className="table table-stats">
-                <thead>
-                  <tr>
-                    <th>Esercizio</th>
-                    <th>Muscolo</th>
-                    <th>Sedute</th>
-                    <th className="num">Max</th>
-                    <th className="num">1RM stimato</th>
-                    <th className="num">Volume</th>
-                    <th>Ultima volta</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {shown.map((e) => (
-                    <tr key={e.templateId}>
-                      <td>
-                        <Link className="link" to={`/esercizi/${e.templateId}`}>
-                          <ExerciseName title={e.title} />
-                        </Link>
-                      </td>
-                      <td>{muscleLabel(e.primaryMuscleGroup)}</td>
-                      <td>{e.sessions}</td>
-                      <td className="num">{e.maxWeightKg > 0 ? formatKg(e.maxWeightKg) : '–'}</td>
-                      <td className="num">{e.bestOneRepMaxKg > 0 ? formatKg(e.bestOneRepMaxKg) : '–'}</td>
-                      <td className="num">{e.totalVolumeKg > 0 ? formatVolume(e.totalVolumeKg) : '–'}</td>
-                      <td>{formatDate(e.lastDone)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <ul className="rows list-rows">
+                {shown.map((e) => (
+                  <li key={e.templateId}>
+                    <Link className="link" to={`/esercizi/${e.templateId}`}>
+                      <ExerciseName title={e.title} />
+                    </Link>
+                    <small className="mute">
+                      {[
+                        muscleLabel(e.primaryMuscleGroup),
+                        e.sessions === 1 ? '1 seduta' : `${e.sessions} sedute`,
+                        e.maxWeightKg > 0 && `max ${formatKg(e.maxWeightKg)}`,
+                        e.bestOneRepMaxKg > 0 && `1RM stimato ${formatKg(e.bestOneRepMaxKg)}`,
+                        e.totalVolumeKg > 0 && `volume ${formatVolume(e.totalVolumeKg)}`,
+                        `ultima ${formatDate(e.lastDone)}`,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </small>
+                  </li>
+                ))}
+              </ul>
               {shown.length === 0 && <Empty>Nessun esercizio corrisponde ai filtri.</Empty>}
             </>
           )

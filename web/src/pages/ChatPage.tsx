@@ -1,9 +1,11 @@
 import { Send, SquarePen } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { NoteOffer } from '../components/NoteOffer'
+import { SaveStatus } from '../components/Save'
 import { PageTitle } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { loadChat, loadChatId, saveChat } from '../lib/chatMemory'
+import { useDraft } from '../lib/nutrition'
 import type { ChatMessage, ChatReply } from '../lib/types'
 import { SavedChats } from './SavedChats'
 
@@ -21,7 +23,8 @@ export function messagesToSend(history: ChatMessage[]): ChatMessage[] {
 
 export function ChatPage() {
   const [history, setHistory] = useState<ChatMessage[]>(loadChat)
-  const [text, setText] = useState('')
+  // The half-written question survives leaving the page.
+  const [text, setText] = useDraft('chat', '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
@@ -113,6 +116,7 @@ export function ChatPage() {
           </li>
         )}
       </ol>
+      <SaveStatus saved={!busy && history.length > 0 && loadChatId() != null && 'La conversazione si salva da sola.'} />
       {note && <NoteOffer key={note} note={note} onClose={() => setNote(null)} />}
       {error && (
         <p className="state state-error" role="alert">

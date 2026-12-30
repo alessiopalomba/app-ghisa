@@ -82,7 +82,7 @@ export function OwnRoutinePage() {
                 original={found ? toEdit(found) : { id: newId, title: '', folder: null, updatedAt: '', exercises: [] }}
                 folders={[...new Set(all.flatMap((r) => (r.folder ? [r.folder] : [])))]}
                 onReload={() => setReload((n) => n + 1)}
-                onSaved={() => navigate('/schede')}
+                onSaved={(routine) => navigate('/schede', { state: { saved: `Scheda «${routine.title}» salvata.` } })}
               />
             )
           }

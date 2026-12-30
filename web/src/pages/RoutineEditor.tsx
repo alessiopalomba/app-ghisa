@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { SaveBar, SaveStatus } from '../components/Save'
 import { Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { toOwnBody } from '../lib/ownRoutine'
 import { describeChanges } from '../lib/routineDiff'
 import { move, newExercise, normalize, removeAt, replaceAt, toCreateRequest, toRequest } from '../lib/routineEdit'
 import type { ExerciseTemplate, RoutineEdit } from '../lib/types'
+import { useUnsaved } from '../lib/unsaved'
 import { HttpError } from '../lib/useApi'
 import { AddExercise } from './AddExercise'
 import { ExerciseEditor } from './ExerciseEditor'
@@ -45,6 +47,12 @@ export function RoutineEditor({
   const [saving, setSaving] = useState(false)
   // The routine changed (or went) since it was opened: only a reload, chosen by the user, gets past it.
   const [conflict, setConflict] = useState(false)
+  const [saved, setSaved] = useState(false)
+  // Which exercises are unfolded, in the order of the draft; a single one is never folded at the start.
+  const [open, setOpen] = useState(() => original.exercises.map(() => original.exercises.length === 1))
+  const dirty = JSON.stringify(draft) !== JSON.stringify(original)
+  // A routine to create is not saved anywhere, edited or not.
+  useUnsaved(!saved && (creating || dirty))
   const report = useRef(onChange)
   report.current = onChange
   useEffect(() => {
@@ -69,7 +77,10 @@ export function RoutineEditor({
         ? sendJson<RoutineEdit>('POST', '/api/routines', toCreateRequest(draft))
         : sendJson<RoutineEdit>('PUT', `/api/routines/${original.id}`, toRequest(draft))
     request
-      .then(onSaved)
+      .then((routine) => {
+        setSaved(true)
+        onSaved(routine)
+      })
       .catch((e: unknown) => {
         setConflict(e instanceof HttpError && e.status === 409)
         setError(e instanceof Error ? e.message : 'Errore sconosciuto')
@@ -95,12 +106,7 @@ export function RoutineEditor({
               ? "Creando, la scheda compare anche nell'app Hevy, nella cartella predefinita. Se la crei per sbaglio la cancelli da lì: Ghisa non cancella mai nulla su Hevy."
               : "Salvando, la scheda cambia anche nell'app Hevy. Prima di scrivere controllo che su Hevy non sia cambiato nulla e tengo copia della versione precedente."}
           </p>
-          {error && (
-            <p className="state state-error" role="alert">
-              {error}
-            </p>
-          )}
-          <div className="form-actions">
+          <SaveBar saving={saving} error={error} dirty={changes.length > 0 && 'Non ancora salvata su Hevy'}>
             <button className="btn" type="button" disabled={saving || changes.length === 0} onClick={save}>
               {creating ? 'Crea su Hevy' : 'Salva su Hevy'}
             </button>
@@ -112,7 +118,7 @@ export function RoutineEditor({
                 Ricarica la scheda da Hevy
               </button>
             )}
-          </div>
+          </SaveBar>
         </Panel>
       </div>
     )
@@ -153,12 +159,20 @@ export function RoutineEditor({
             exercise={exercise}
             position={i + 1}
             template={byId.get(exercise.templateId)}
+            open={!!open[i]}
+            onToggle={() => setOpen(replaceAt(open, i, !open[i]))}
             first={i === 0}
             last={i === draft.exercises.length - 1}
             replaceWith={own ? templates : undefined}
             onChange={(next) => setDraft({ ...draft, exercises: replaceAt(draft.exercises, i, next) })}
-            onMove={(by) => setDraft({ ...draft, exercises: move(draft.exercises, i, i + by) })}
-            onRemove={() => setDraft({ ...draft, exercises: removeAt(draft.exercises, i) })}
+            onMove={(by) => {
+              setOpen(move(open, i, i + by))
+              setDraft({ ...draft, exercises: move(draft.exercises, i, i + by) })
+            }}
+            onRemove={() => {
+              setOpen(removeAt(open, i))
+              setDraft({ ...draft, exercises: removeAt(draft.exercises, i) })
+            }}
           />
         </Panel>
       ))}
@@ -168,15 +182,13 @@ export function RoutineEditor({
         ) : (
           <AddExercise
             templates={templates}
-            onAdd={(t) => setDraft({ ...draft, exercises: [...draft.exercises, newExercise(t)] })}
+            onAdd={(t) => {
+              setOpen([...draft.exercises.map((_, i) => !!open[i]), true])
+              setDraft({ ...draft, exercises: [...draft.exercises, newExercise(t)] })
+            }}
           />
         )}
       </Panel>
-      {own && error && (
-        <p className="state state-error" role="alert">
-          {error}
-        </p>
-      )}
       {own && conflict && onReload && (
         <>
           <p className="mute">
@@ -192,8 +204,10 @@ export function RoutineEditor({
           Per salvare serve {missing.join(' e ')}.
         </p>
       )}
-      {!hideActions && (
-        <div className="form-actions">
+      {hideActions ? (
+        <SaveStatus dirty="Bozza non salvata" />
+      ) : (
+        <SaveBar saving={saving} error={own ? error : null} dirty={(creating || dirty) && 'Modifiche non salvate'}>
           {own ? (
             <button
               className="btn"
@@ -202,7 +216,7 @@ export function RoutineEditor({
               disabled={saving || missing.length > 0}
               onClick={save}
             >
-              {saving ? 'Salvo…' : 'Salva scheda'}
+              Salva scheda
             </button>
           ) : (
             <button
@@ -218,7 +232,7 @@ export function RoutineEditor({
           <Link className="btn btn-ghost" to="/schede">
             Annulla
           </Link>
-        </div>
+        </SaveBar>
       )}
     </div>
   )
