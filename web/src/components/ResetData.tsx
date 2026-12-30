@@ -96,7 +96,9 @@ export function ResetData() {
         window.location.assign('/guida?azzerato')
       })
       .catch((e: unknown) => {
-        setError(e instanceof Error ? e.message : 'Errore sconosciuto')
+        setError(
+          `${e instanceof Error ? e.message : 'Errore sconosciuto'} Potrebbe essere già avvenuto: ricarica per controllare.`,
+        )
         setBusy(false)
       })
   }
@@ -129,6 +131,7 @@ export function ResetData() {
           {me && hasUnsent(me.email) && (
             <p className="state state-error">Hai un allenamento non ancora inviato: lo perdi, e non è nel file.</p>
           )}
+          <p className="mute">Se un altro telefono ha allenamenti non inviati, potrebbe rimandarli dopo.</p>
           <ExportData />
           <label className="field">
             Per confermare scrivi {WORD}
