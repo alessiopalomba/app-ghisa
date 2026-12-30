@@ -1,7 +1,7 @@
 import { Check, Circle, CircleCheck, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { reveal, SaveBar, SaveStatus } from '../components/Save'
-import { useAgenda, useMorningDone } from '../components/TodayPlan'
+import { NOT_KEPT, useMorningDone } from '../components/TodayPlan'
 import { Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { dayKey } from '../lib/calendar'
@@ -52,12 +52,24 @@ const amountText = (e: MorningExercise) =>
 function Today({ exercises }: { exercises: MorningExercise[] }) {
   const today = dayKey(new Date())
   const morning = useMorningDone()
-  // The server says it through the agenda (when the routine is planned); the phone knows what it has queued.
-  const planned = useAgenda()?.some((i) => i.date === today && i.session.kind === 'MORNING' && i.status === 'DONE')
+  // The server knows the days done, planned or not; the phone knows what it has queued.
+  const days = useApi<string[]>('/api/week/morning/days')
+  const recorded = days.status === 'ok' && Array.isArray(days.data) && days.data.includes(today)
   const queued = useOutbox().some((p) => p.id === `morning-${today}`)
   const [tapped, setTapped] = useState(false)
   const [ticked, setTicked] = useState<number[]>([])
-  const done = planned || queued || tapped
+  const [error, setError] = useState<string | null>(null)
+  const done = recorded || queued || tapped
+  const undo = () => {
+    setError(null)
+    morning
+      .undo(today)
+      .then(() => {
+        setTapped(false)
+        setTicked([])
+      })
+      .catch((e: unknown) => setError(e instanceof Error ? `Non salvato. ${e.message}` : 'Non salvato.'))
+  }
   return (
     <>
       <ul className="stack morning-list">
@@ -79,22 +91,29 @@ function Today({ exercises }: { exercises: MorningExercise[] }) {
         ))}
       </ul>
       {done ? (
-        <p className="state state-ok" role="status">
-          Fatta per oggi.
-        </p>
+        <>
+          <p className="state state-ok" role="status">
+            Fatta per oggi.
+          </p>
+          <button className="btn btn-ghost" type="button" onClick={undo}>
+            Annulla
+          </button>
+        </>
       ) : (
         <button
           className="btn"
           type="button"
           onClick={() => {
-            setTapped(true)
-            morning.done(today)
+            setError(null)
+            if (morning.done(today)) setTapped(true)
+            else setError(NOT_KEPT)
           }}
         >
           <Check size={16} aria-hidden="true" />
           Segna come fatta
         </button>
       )}
+      <SaveStatus error={error} />
     </>
   )
 }

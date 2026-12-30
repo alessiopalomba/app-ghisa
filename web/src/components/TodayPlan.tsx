@@ -20,6 +20,8 @@ export function useAgenda(): AgendaItem[] | null {
   return withQueued(agenda.data.items, outbox)
 }
 
+export const NOT_KEPT = 'Il telefono non riesce a salvare: libera spazio e riprova.'
+
 const morningId = (date: string) => `morning-${date}`
 const morningPath = (date: string) => `/api/week/morning/days/${date}`
 
@@ -125,7 +127,15 @@ function Session({ item, busy, run }: { item: AgendaItem; busy: boolean; run: Ru
           </Link>
         )}
         {status === 'PENDING' && session.kind === 'MORNING' && (
-          <button className="btn btn-ghost" type="button" onClick={() => morning.done(item.date)}>
+          <button
+            className="btn btn-ghost"
+            type="button"
+            onClick={() =>
+              run(() => {
+                if (!morning.done(item.date)) throw new Error(NOT_KEPT)
+              })
+            }
+          >
             <Check size={16} aria-hidden="true" />
             Fatta
           </button>

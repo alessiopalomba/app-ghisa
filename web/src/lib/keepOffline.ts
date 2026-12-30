@@ -18,6 +18,7 @@ export async function keepOffline(): Promise<void> {
       AGENDA,
       '/api/week/schedule',
       '/api/week/morning',
+      '/api/week/morning/days',
       '/api/week/runs',
     ].map(quietly),
   )

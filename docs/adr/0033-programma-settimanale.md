@@ -33,7 +33,10 @@ Opzione 1.
 - **Forza** è una sequenza: l'ordine delle schede nella settimana. Un puntatore avanza solo quando una scheda della sequenza viene fatta, in qualsiasi giorno e ora. Una scheda non fatta resta la prossima e le altre scalano: nessuna si perde, mai due nello stesso posto.
 - Una scheda fatta fuori turno non viene riproposta quando arriva il suo turno. Gli allenamenti che non hanno una scheda della sequenza (liberi, o senza `routine_id`) non contano.
 - Una scheda importata da Hevy e l'originale sono la stessa scheda.
-- Cambiando il programma, resta prossima la scheda che lo era; se non c'è più, si riparte dal primo posto di forza da quel giorno (le schede fatte in anticipo non si ricordano: al più una si ripete, nessuna si perde).
+- Cambiando il programma, resta prossima la scheda che lo era; se non c'è più, quella che la seguiva; di una scheda ripetuta (A, B, A, C) resta la stessa ripetizione (le schede fatte in anticipo non si ricordano: al più una si ripete, nessuna si perde).
+- Chi inizia a metà settimana parte dalla prima scheda della sequenza (quella del primo giorno di forza della settimana), non da quella del posto in cui si trova (scelta del PM).
+- Una scheda eliminata esce dalla rotazione (i posti di forza restano e li prendono le altre); il giorno in cui era stata fatta resta «fatta». La cancellazione avvisa se la scheda è in programma.
+- Se la sessione da recuperare viene fatta comunque, il recupero sparisce.
 
 ### Recupero: decide la persona
 - Dopo un salto di forza (o subito, se segnato a mano) «Oggi» chiede «Riesci a recuperare martedì?». Il giorno proposto è il primo, da oggi in poi, dopo quello saltato e prima del prossimo giorno di forza, senza forza né riposo in programma. Se non c'è, non si chiede e scala.
@@ -41,7 +44,7 @@ Opzione 1.
 - Se anche il recupero salta, si scala senza altre domande.
 
 ### Senza rete
-Corsa e «fatta» della routine del mattino passano dalla stessa coda degli allenamenti (`PUT` ripetibili). Programma, agenda, routine e corse hanno una copia sul telefono. «Salto», recupero e modifiche richiedono la rete. La copia dell'agenda è quella dell'ultima apertura: senza rete gli slittamenti dei giorni successivi non si ricalcolano.
+Corse e mattine non si registrano nel futuro. Corsa e «fatta» della routine del mattino passano dalla stessa coda degli allenamenti (`PUT` ripetibili). Programma, agenda, routine e corse hanno una copia sul telefono. «Salto», recupero e modifiche richiedono la rete. La copia dell'agenda è quella dell'ultima apertura: senza rete gli slittamenti dei giorni successivi non si ricalcolano.
 
 ## Conseguenze
 - L'agenda ripercorre i giorni dall'inizio del programma a ogni richiesta: per anni di uso sono poche migliaia di passi.

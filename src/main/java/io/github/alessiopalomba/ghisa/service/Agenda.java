@@ -8,6 +8,7 @@ import io.github.alessiopalomba.ghisa.model.dto.SessionDto;
 import io.github.alessiopalomba.ghisa.model.dto.SessionVersionDto;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -36,6 +37,9 @@ public final class Agenda {
     private final Done done;
     private final LocalDate today;
     private final Map<String, String> sameRoutine;
+    /** Routines of the program that no longer exist: out of the rotation. */
+    private final Set<String> gone;
+
     private final List<Item> items = new ArrayList<>();
     /** Missed or skipped strength sessions still waiting for their day. */
     private final List<Item> waiting = new ArrayList<>();
@@ -62,17 +66,23 @@ public final class Agenda {
         }
     }
 
-    private Agenda(List<SessionVersionDto> versions, Done done, LocalDate today, Map<String, String> sameRoutine) {
+    private Agenda(
+            List<SessionVersionDto> versions,
+            Done done,
+            LocalDate today,
+            Map<String, String> sameRoutine,
+            Set<String> gone) {
         this.versions = versions;
         this.done = done;
         this.today = today;
         this.sameRoutine = sameRoutine;
+        this.gone = gone;
     }
 
     /**
      * The planned sessions from {@code from} to {@code to}, in order of day and time. {@code sameRoutine} maps the id
-     * of a routine to the one that stands for it (an imported copy and its Hevy original are one). Titles are left
-     * empty.
+     * of a routine to the one that stands for it (an imported copy and its Hevy original are one); {@code gone} holds
+     * the ids, after that mapping, of the deleted ones. Titles are left empty.
      */
     public static List<AgendaItemDto> of(
             List<SessionVersionDto> versions,
@@ -80,8 +90,9 @@ public final class Agenda {
             LocalDate today,
             LocalDate from,
             LocalDate to,
-            Map<String, String> sameRoutine) {
-        Agenda agenda = new Agenda(versions, done, today, sameRoutine);
+            Map<String, String> sameRoutine,
+            Set<String> gone) {
+        Agenda agenda = new Agenda(versions, done, today, sameRoutine, gone);
         versions.stream()
                 .map(SessionVersionDto::validFrom)
                 .min(Comparator.naturalOrder())
@@ -135,10 +146,11 @@ public final class Agenda {
     }
 
     private void day(LocalDate date) {
-        follow(date, active(date));
+        follow(active(date));
+        // Before the day's workouts: one of them may be the recovery itself.
+        List<SessionDto> recoveries = recoveries(date);
         List<String> workouts = date.isAfter(today) ? List.of() : turns(date);
         List<SessionDto> ofDay = new ArrayList<>(planned(date));
-        List<SessionDto> recoveries = recoveries(date);
         ofDay.addAll(recoveries);
         ofDay.sort(Comparator.comparing(SessionDto::time));
         int strength = 0;
@@ -159,10 +171,13 @@ public final class Agenda {
         }
     }
 
-    /** The missed strength sessions the user said they would make up on this day. */
+    /** The strength sessions still missing that the user said they would make up on this day. */
     private List<SessionDto> recoveries(LocalDate date) {
         return done.choices().stream()
                 .filter(c -> date.equals(c.recoverOn()))
+                // One done after all, on its own day or since, leaves nothing to make up.
+                .filter(c -> waiting.stream()
+                        .anyMatch(i -> i.date.equals(c.date()) && i.session.id().equals(c.sessionId())))
                 .flatMap(c -> planned(c.date()).stream()
                         .filter(s -> s.id().equals(c.sessionId()) && s.kind() == SessionKind.ROUTINE))
                 .toList();
@@ -216,6 +231,10 @@ public final class Agenda {
         for (String id : done.workouts().getOrDefault(date, List.of())) {
             String routine = sameRoutine.getOrDefault(id, id);
             if (!sequence.contains(routine)) {
+                // A deleted routine still fills the slot it was done in, without moving the others.
+                if (gone.contains(routine)) {
+                    counted.add(routine);
+                }
                 continue;
             }
             int at = next(pointer);
@@ -246,26 +265,50 @@ public final class Agenda {
         });
     }
 
-    /** Keeps the routine that was next when the program changes; on the first day, the one of the first slot to come. */
-    private void follow(LocalDate date, List<SessionDto> active) {
+    /** Keeps what was next when the program changes; on the first day it is the first routine of the week. */
+    private void follow(List<SessionDto> active) {
         List<String> now = new ArrayList<>();
-        int before = 0;
         for (int weekday = 1; weekday <= DAYS_IN_WEEK; weekday++) {
             for (SessionDto s : active) {
                 if (s.kind() == SessionKind.ROUTINE && isOn(s, weekday)) {
-                    now.add(sameRoutine.getOrDefault(s.routineId(), s.routineId()));
-                    before += weekday < date.getDayOfWeek().getValue() ? 1 : 0;
+                    String routine = sameRoutine.getOrDefault(s.routineId(), s.routineId());
+                    if (!gone.contains(routine)) {
+                        now.add(routine);
+                    }
                 }
             }
         }
         if (now.equals(sequence)) {
             return;
         }
-        int kept = sequence.isEmpty() ? -1 : now.indexOf(sequence.get(position(next(pointer))));
-        // An emptied week keeps nothing: the next program starts from its own day.
-        pointer = kept >= 0 ? kept : now.isEmpty() ? 0 : before % now.size();
+        pointer = resume(now);
         ahead.clear();
         sequence = now;
+    }
+
+    /**
+     * Where the new sequence goes on: at the first of the routines still to come that it has, the same one of its
+     * repetitions (in A, B, A, C the second A stays the second A).
+     */
+    private int resume(List<String> now) {
+        for (int turn = pointer; turn < pointer + sequence.size(); turn++) {
+            if (ahead.contains(turn)) {
+                continue;
+            }
+            String routine = sequence.get(position(turn));
+            int repetition = Collections.frequency(sequence.subList(0, position(turn)), routine);
+            int at = -1;
+            for (int i = 0; i < now.size() && repetition >= 0; i++) {
+                if (now.get(i).equals(routine)) {
+                    at = i;
+                    repetition--;
+                }
+            }
+            if (at >= 0) {
+                return at;
+            }
+        }
+        return 0;
     }
 
     private int position(int turn) {

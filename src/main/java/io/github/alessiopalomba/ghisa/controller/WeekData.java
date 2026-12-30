@@ -8,6 +8,7 @@ import io.github.alessiopalomba.ghisa.model.dto.AgendaItemDto;
 import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineDetailsDto;
 import io.github.alessiopalomba.ghisa.model.dto.RunDto;
+import io.github.alessiopalomba.ghisa.model.dto.SessionVersionDto;
 import io.github.alessiopalomba.ghisa.model.dto.WeekDto;
 import io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailsDto;
 import io.github.alessiopalomba.ghisa.service.Agenda;
@@ -24,7 +25,10 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 
 /** Puts together what the agenda of the weekly program is worked out from (ADR 0033), for the page and the coach. */
@@ -102,14 +106,19 @@ public class WeekData {
                         w -> LocalDate.ofInstant(w.startTime(), at),
                         Collectors.mapping(WorkoutDetailsDto::routineId, Collectors.toList())));
         Map<LocalDate, Integer> ran = runs.all().stream().collect(Collectors.toMap(RunDto::date, r -> 1, Integer::sum));
-        Agenda.Done done = new Agenda.Done(workouts, ran, java.util.Set.copyOf(morning.days()), schedule.choices());
+        Agenda.Done done = new Agenda.Done(workouts, ran, Set.copyOf(morning.days()), schedule.choices());
+        List<SessionVersionDto> versions = schedule.versions();
+        Set<String> existing = Stream.concat(
+                        hevy.stream().map(RoutineDetailsDto::id), own.stream().map(r -> r.id().toString()))
+                .collect(Collectors.toSet());
+        Set<String> gone = versions.stream()
+                .map(v -> v.session().routineId())
+                .filter(Objects::nonNull)
+                .map(id -> copies.getOrDefault(id, id))
+                .filter(id -> !existing.contains(id))
+                .collect(Collectors.toSet());
         List<AgendaItemDto> items = Agenda.of(
-                        schedule.versions(),
-                        done,
-                        today,
-                        today.minusDays(DAYS_BACK),
-                        today.plusDays(DAYS_AHEAD),
-                        copies)
+                        versions, done, today, today.minusDays(DAYS_BACK), today.plusDays(DAYS_AHEAD), copies, gone)
                 .stream()
                 .map(i -> new AgendaItemDto(
                         i.date(),

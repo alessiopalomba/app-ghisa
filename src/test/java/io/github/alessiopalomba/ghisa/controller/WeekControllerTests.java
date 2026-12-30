@@ -132,6 +132,30 @@ class WeekControllerTests {
     }
 
     @Test
+    void nothingIsDoneInTheFutureAndTheMorningDaysCanBeRead() throws Exception {
+        String tomorrow = today.plusDays(1).toString();
+        assertThat(sendJson(
+                                put("/api/week/runs/" + RUN),
+                                "{\"date\": \"" + tomorrow + "\", \"kind\": \"EASY\", \"durationSeconds\": 60}")
+                        .getStatus())
+                .isEqualTo(400);
+        assertThat(sendJson(put("/api/week/morning/days/" + tomorrow), "{}").getStatus())
+                .isEqualTo(400);
+
+        sendJson(put("/api/week/morning/days/" + today), "{}");
+
+        assertThat(read(send(get("/api/week/morning/days"))).get(0).asString()).isEqualTo(today.toString());
+    }
+
+    @Test
+    void aRoutineIdIsNeverUnlimited() throws Exception {
+        String session =
+                morningAt("07:00").replace("\"MORNING\"", "\"MORNING\", \"routineId\": \"" + "x".repeat(201) + "\"");
+
+        assertThat(sendJson(put("/api/week/schedule"), session).getStatus()).isEqualTo(400);
+    }
+
+    @Test
     void whatIsNotAProgramIsRefused() throws Exception {
         assertThat(sendJson(put("/api/week/schedule"), morningAt("25:00")).getStatus())
                 .isEqualTo(400);

@@ -63,7 +63,7 @@ public class MorningService {
     /** Marking the same day twice keeps one. */
     @Transactional
     public void done(LocalDate date, LocalDate today) {
-        NutritionValidator.date(date, today);
+        ScheduleValidator.past(date, today);
         MorningDayId id = new MorningDayId(currentUser.id(), date);
         days.lock("morning-day/" + id.userId() + "/" + date);
         if (!days.existsById(id)) {

@@ -43,7 +43,7 @@ final class ScheduleValidator {
     private static void session(SessionDto s) {
         require(s.kind() != null && s.time() != null, "Ogni sessione ha un tipo e un orario");
         require(isWithin(s.weekday(), 1, 7), "Giorno: da 1 (lunedì) a 7");
-        require(s.kind() != SessionKind.ROUTINE || isText(s.routineId()), "Scegli la scheda");
+        require(s.routineId() == null ? s.kind() != SessionKind.ROUTINE : isText(s.routineId()), "Scegli la scheda");
         require(s.kind() != SessionKind.RUN || s.runKind() != null, "Scegli il tipo di corsa");
         targets(s.durationSeconds(), s.distanceMeters());
         notes(s.notes());
@@ -65,12 +65,18 @@ final class ScheduleValidator {
     }
 
     static void run(RunDto run, LocalDate today) {
-        NutritionValidator.date(run.date(), today);
+        past(run.date(), today);
         require(run.kind() != null, "Scegli il tipo di corsa");
         require(run.durationSeconds() != null || run.distanceMeters() != null, "Indica la durata o la distanza");
         targets(run.durationSeconds(), run.distanceMeters());
         require(isWithin(run.effort(), 1, 10), "Sforzo: da 1 a 10");
         notes(run.notes());
+    }
+
+    /** What has been done cannot be in the future. */
+    static void past(LocalDate date, LocalDate today) {
+        NutritionValidator.date(date, today);
+        require(!date.isAfter(today), "Data: oggi o prima");
     }
 
     private static void targets(Integer seconds, Double meters) {

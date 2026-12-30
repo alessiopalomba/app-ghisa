@@ -33,6 +33,7 @@ import type {
   RoutineExercise,
   RoutineFolder,
   RoutinePlan,
+  Session,
   WorkoutSummary,
 } from '../lib/types'
 import { type ApiState, useApi } from '../lib/useApi'
@@ -104,6 +105,8 @@ function RoutinePanel({ routine, children }: { routine: RoutinePlan; children: R
 
 /** A routine of Ghisa (ADR 0029): start, edit, delete. */
 function OwnPanel({ routine }: { routine: RoutinePlan }) {
+  const schedule = useApi<{ sessions: Session[] }>('/api/week/schedule')
+  const planned = schedule.status === 'ok' && schedule.data?.sessions?.some((s) => s.routineId === routine.id)
   return (
     <RoutinePanel routine={routine}>
       <Link className="btn btn-ghost" to={`/schede/mie/${routine.id}`}>
@@ -115,7 +118,9 @@ function OwnPanel({ routine }: { routine: RoutinePlan }) {
         path={`/api/own-routines/${routine.id}`}
         icon={Trash2}
         label="Elimina scheda"
-        question={`Elimino «${routine.title ?? 'Senza nome'}» da Ghisa. Non si può recuperare.`}
+        question={`Elimino «${routine.title ?? 'Senza nome'}» da Ghisa. Non si può recuperare.${
+          planned ? ' È nel programma settimanale: esce dalla rotazione e le altre schede scalano.' : ''
+        }`}
         confirm="Sì, eliminala"
       />
     </RoutinePanel>

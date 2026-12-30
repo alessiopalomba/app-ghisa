@@ -9,6 +9,7 @@ import io.github.alessiopalomba.ghisa.model.dto.WeekExportDto;
 import io.github.alessiopalomba.ghisa.service.MorningService;
 import io.github.alessiopalomba.ghisa.service.RunService;
 import io.github.alessiopalomba.ghisa.service.ScheduleService;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
@@ -92,6 +93,12 @@ public class WeekController {
     @PutMapping(path = "/morning", consumes = MediaType.APPLICATION_JSON_VALUE)
     public MorningDto saveMorning(@RequestBody byte[] body) {
         return morning.replace(NutritionRequest.body(body, MorningDto.class));
+    }
+
+    /** The days the morning routine was done, planned or not. */
+    @GetMapping("/morning/days")
+    public List<LocalDate> morningDays() {
+        return morning.days();
     }
 
     @PutMapping(path = "/morning/days/{date}", consumes = MediaType.APPLICATION_JSON_VALUE)

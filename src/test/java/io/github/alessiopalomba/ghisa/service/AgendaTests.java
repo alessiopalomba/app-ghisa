@@ -74,7 +74,8 @@ class AgendaTests {
     void aWorkoutOfAnImportedCopyCountsForItsOriginal() {
         workouts.put(day(2), List.of("copy-of-A"));
 
-        List<AgendaItemDto> days = Agenda.of(program, done(), day(3), day(2), day(4), Map.of("A", "copy-of-A"));
+        List<AgendaItemDto> days =
+                Agenda.of(program, done(), day(3), day(2), day(4), Map.of("A", "copy-of-A"), Set.of());
 
         assertThat(line(days)).containsExactly("2 copy-of-A DONE", "4 B PENDING");
     }
@@ -85,7 +86,7 @@ class AgendaTests {
         List<SessionVersionDto> changed = new ArrayList<>(week(START, day(9), 1, 3, 5));
         changed.addAll(week(day(9), null, 2, 4, 6));
 
-        List<AgendaItemDto> days = Agenda.of(changed, done(), day(9), day(2), day(14), Map.of());
+        List<AgendaItemDto> days = Agenda.of(changed, done(), day(9), day(2), day(14), Map.of(), Set.of());
 
         // Wednesday and Friday were missed: B is still next on the new days.
         assertThat(line(days))
@@ -100,7 +101,7 @@ class AgendaTests {
                 version(session(2, 2, "18:00", SessionKind.RUN, null), START, null));
         Agenda.Done done = new Agenda.Done(Map.of(), Map.of(day(10), 1), Set.of(day(2)), List.of());
 
-        List<AgendaItemDto> days = Agenda.of(mixed, done, day(10), day(2), day(10), Map.of());
+        List<AgendaItemDto> days = Agenda.of(mixed, done, day(10), day(2), day(10), Map.of(), Set.of());
 
         assertThat(days)
                 .filteredOn(i -> i.session().kind() == SessionKind.RUN)
@@ -171,10 +172,62 @@ class AgendaTests {
     void noQuestionWhenTheNextDayIsAlreadyStrength() {
         List<SessionVersionDto> consecutive = week(START, null, 1, 2, 4);
 
-        List<AgendaItemDto> days = Agenda.of(consecutive, done(), day(3), day(2), day(5), Map.of());
+        List<AgendaItemDto> days = Agenda.of(consecutive, done(), day(3), day(2), day(5), Map.of(), Set.of());
 
         assertThat(line(days)).containsExactly("2 A MOVED>3", "3 A PENDING", "5 B PENDING");
         assertThat(days.getFirst().recoverOn()).isNull();
+    }
+
+    @Test
+    void aRecoveryVanishesWhenTheSessionIsDoneAfterAllOnItsDay() {
+        choices.add(choice(day(2), true, true, day(3)));
+        workouts.put(day(2), List.of("A"));
+
+        assertThat(line(agenda(day(3), day(4)))).containsExactly("2 A DONE", "4 B PENDING");
+    }
+
+    @Test
+    void aRecoveryDoneOnItsDayStaysAsDone() {
+        choices.add(choice(day(2), false, true, day(3)));
+        workouts.put(day(3), List.of("A"));
+
+        assertThat(line(agenda(day(3), day(4)))).containsExactly("2 A MOVED>3", "3 A DONE", "4 B PENDING");
+    }
+
+    @Test
+    void aDeletedRoutineLeavesTheRotationButStillFillsTheDayItWasDone() {
+        workouts.put(day(2), List.of("A"));
+        workouts.put(day(4), List.of("B"));
+
+        List<AgendaItemDto> days = Agenda.of(program, done(), day(9), START, day(13), Map.of(), Set.of("A"));
+
+        assertThat(line(days))
+                .containsExactly("2 A DONE", "4 B DONE", "6 C MOVED>9", "9 C PENDING", "11 B PENDING", "13 C PENDING");
+    }
+
+    @Test
+    void aChangeKeepsWhichRepetitionOfARoutineIsNext() {
+        List<SessionVersionDto> repeated = new ArrayList<>(List.of(
+                version(session(1, 1, "18:00", SessionKind.ROUTINE, "A"), START, null),
+                version(session(2, 2, "18:00", SessionKind.ROUTINE, "B"), START, null),
+                version(session(3, 4, "18:00", SessionKind.ROUTINE, "A"), START, null),
+                version(session(4, 5, "18:00", SessionKind.ROUTINE, "C"), START, null),
+                version(session(5, 6, "18:00", SessionKind.ROUTINE, "D"), day(4), null)));
+        workouts.put(day(2), List.of("A"));
+        workouts.put(day(3), List.of("B"));
+
+        List<AgendaItemDto> days = Agenda.of(repeated, done(), day(4), day(4), day(7), Map.of(), Set.of());
+
+        assertThat(line(days)).containsExactly("5 A PENDING", "6 C PENDING", "7 D PENDING");
+    }
+
+    @Test
+    void whoStartsMidWeekStartsFromTheFirstRoutine() {
+        List<SessionVersionDto> late = week(day(5), null, 1, 3, 5);
+
+        List<AgendaItemDto> days = Agenda.of(late, done(), day(5), day(5), day(11), Map.of(), Set.of());
+
+        assertThat(line(days)).containsExactly("6 A PENDING", "9 B PENDING", "11 C PENDING");
     }
 
     private static LocalDate day(int ofNovember) {
@@ -214,7 +267,7 @@ class AgendaTests {
     }
 
     private List<AgendaItemDto> agenda(LocalDate today, LocalDate to) {
-        return Agenda.of(program, done(), today, START, to, Map.of());
+        return Agenda.of(program, done(), today, START, to, Map.of(), Set.of());
     }
 
     /** "day routine status>movedTo". */

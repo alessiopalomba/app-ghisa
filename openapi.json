@@ -4562,6 +4562,28 @@
         "tags" : [ "week-controller" ]
       }
     },
+    "/api/week/morning/days" : {
+      "get" : {
+        "operationId" : "morningDays",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "format" : "date",
+                    "type" : "string"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "week-controller" ]
+      }
+    },
     "/api/week/morning/days/{date}" : {
       "delete" : {
         "operationId" : "morningUndone",

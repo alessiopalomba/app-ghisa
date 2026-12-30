@@ -1,9 +1,10 @@
 import { Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useMe } from '../components/AuthGate'
 import { ConfirmAction } from '../components/ConfirmAction'
 import { SaveStatus } from '../components/Save'
+import { NOT_KEPT } from '../components/TodayPlan'
 import { Loaded, PageTitle, Panel } from '../components/ui'
 import { dayKey } from '../lib/calendar'
 import { formatDate } from '../lib/format'
@@ -11,29 +12,68 @@ import { parseNumber, useDraft } from '../lib/nutrition'
 import type { Run, RunKind } from '../lib/types'
 import { useApi } from '../lib/useApi'
 import { pace, RUN_KINDS, runText, zoned } from '../lib/week'
-import { queuePut } from '../lib/workoutStore'
+import { queuePut, useOutbox } from '../lib/workoutStore'
 
 const SHOWN = 20
+
+function RunList({ runs }: { runs: (Run & { waiting?: boolean })[] }) {
+  return (
+    <ul className="stack morning-list">
+      {runs.map((r) => (
+        <li key={r.id}>
+          <strong>{formatDate(r.date)}</strong>
+          <p className="mute">
+            {[runText(r), r.effort && `sforzo ${r.effort}`, r.notes, r.waiting && 'da inviare']
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+          {!r.waiting && (
+            <ConfirmAction
+              method="DELETE"
+              path={`/api/week/runs/${r.id}`}
+              icon={Trash2}
+              label="Elimina"
+              question={`Elimino la corsa del ${formatDate(r.date)}. Non si può recuperare.`}
+              confirm="Sì, eliminala"
+            />
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 /** A run typed in by hand: kept on the phone first, then sent, so it holds without network. */
 export function RunPage() {
   const runs = useApi<Run[]>('/api/week/runs')
   const owner = useMe()?.email ?? null
   const [params] = useSearchParams()
+  // Still on the phone: shown with the others, or it would look lost.
+  const waiting = useOutbox().flatMap((p) => {
+    const id = p.owner === owner ? p.path?.match(/^\/api\/week\/runs\/([^?]+)/)?.[1] : undefined
+    return id ? [{ ...(p.body as unknown as Omit<Run, 'id'>), id, waiting: true }] : []
+  })
+  const today = dayKey(new Date())
+  // A start from the program wins over what was typed before for something else.
+  const from = params.size > 0 ? `${params}|${today}` : ''
   const initial = {
-    id: '',
-    date: dayKey(new Date()),
+    from,
+    date: today,
     kind: (params.get('tipo') ?? 'EASY') as RunKind,
     minutes: params.get('minuti') ?? '',
     km: params.get('km')?.replace('.', ',') ?? '',
     effort: '',
     notes: '',
   }
-  const [run, keep, clear] = useDraft('run', initial)
+  const [kept, keep, clear] = useDraft<typeof initial | null>('run', null)
+  const run = kept && (!from || kept.from === from) ? kept : initial
+  // A second tap on «Salva la corsa» right after the first says and saves nothing.
+  const justSaved = useRef(false)
   const [message, setMessage] = useState<{ saved?: boolean; error?: string }>({})
   const set = (over: Partial<typeof initial>) => {
+    justSaved.current = false
     setMessage({})
-    keep({ ...run, ...over })
+    keep({ ...run, ...over, from })
   }
   const minutes = parseNumber(run.minutes)
   const km = parseNumber(run.km)
@@ -49,6 +89,7 @@ export function RunPage() {
     return null
   }
   const save = () => {
+    if (justSaved.current) return
     const error = problem()
     if (error) return setMessage({ error })
     const id = crypto.randomUUID()
@@ -61,7 +102,8 @@ export function RunPage() {
       effort,
       notes: run.notes.trim() || null,
     })
-    if (!queued) return setMessage({ error: 'Il telefono non riesce a salvare: libera spazio e riprova.' })
+    if (!queued) return setMessage({ error: NOT_KEPT })
+    justSaved.current = true
     clear()
     setMessage({ saved: true })
   }
@@ -143,34 +185,13 @@ export function RunPage() {
         </form>
       </Panel>
       <Panel title="Le ultime corse">
+        {waiting.length > 0 && <RunList runs={waiting} />}
         <Loaded state={runs}>
-          {(list) =>
-            list.length === 0 ? (
-              <p className="mute">Nessuna corsa registrata.</p>
-            ) : (
-              <ul className="stack morning-list">
-                {[...list]
-                  .reverse()
-                  .slice(0, SHOWN)
-                  .map((r) => (
-                    <li key={r.id}>
-                      <strong>{formatDate(r.date)}</strong>
-                      <p className="mute">
-                        {[runText(r), r.effort && `sforzo ${r.effort}`, r.notes].filter(Boolean).join(' · ')}
-                      </p>
-                      <ConfirmAction
-                        method="DELETE"
-                        path={`/api/week/runs/${r.id}`}
-                        icon={Trash2}
-                        label="Elimina"
-                        question={`Elimino la corsa del ${formatDate(r.date)}. Non si può recuperare.`}
-                        confirm="Sì, eliminala"
-                      />
-                    </li>
-                  ))}
-              </ul>
-            )
-          }
+          {(list) => {
+            const sent = list.filter((r) => !waiting.some((w) => w.id === r.id))
+            if (sent.length === 0 && waiting.length === 0) return <p className="mute">Nessuna corsa registrata.</p>
+            return <RunList runs={[...sent].sort((a, b) => b.date.localeCompare(a.date)).slice(0, SHOWN)} />
+          }}
         </Loaded>
       </Panel>
     </>

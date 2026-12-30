@@ -9,6 +9,7 @@ import type { AgendaItem, Session } from '../lib/types'
 import { pace, withQueued } from '../lib/week'
 import { readOutbox } from '../lib/workoutStore'
 import { MorningPage } from './MorningPage'
+import { RoutinesPage } from './RoutinesPage'
 import { RunPage } from './RunPage'
 import { WeekPage } from './WeekPage'
 
@@ -172,6 +173,21 @@ describe('week page', () => {
   })
 })
 
+describe('deleting a planned routine', () => {
+  it('says it leaves the program', async () => {
+    backend({
+      '/api/own-routines': [{ id: 'r-1', title: 'Spinta', folder: null, sourceHevyId: null, exercises: [] }],
+      '/api/week/schedule': { sessions: [session({})] },
+    })
+    const user = userEvent.setup()
+    show(<RoutinesPage />)
+
+    await user.click(await screen.findByRole('button', { name: 'Elimina scheda' }))
+
+    expect(screen.getByText(/È nel programma settimanale/)).toBeInTheDocument()
+  })
+})
+
 describe('morning page', () => {
   it('writes the routine, then ticks it and marks it done', async () => {
     const calls = backend({ '/api/week/morning': { exercises: [] } })
@@ -197,6 +213,37 @@ describe('morning page', () => {
     expect(exercise).toHaveAttribute('aria-pressed', 'true')
     await user.click(screen.getByRole('button', { name: 'Segna come fatta' }))
     expect(screen.getByText('Fatta per oggi.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Annulla' }))
+    expect(screen.getByRole('button', { name: 'Segna come fatta' })).toBeInTheDocument()
+  })
+
+  it('knows a routine out of the program was done, after a reload too', async () => {
+    const calls = backend({
+      '/api/week/morning': { exercises: [{ name: 'Gatto', sets: 1, reps: 10, seconds: null }] },
+      '/api/week/morning/days': [today],
+    })
+    const user = userEvent.setup()
+    show(<MorningPage />)
+
+    await user.click(await screen.findByRole('button', { name: 'Annulla' }))
+
+    expect(calls.find((c) => c.method === 'DELETE')?.path).toBe(`/api/week/morning/days/${today}`)
+  })
+
+  it('does not say done when the phone cannot keep it', async () => {
+    backend({ '/api/week/morning': { exercises: [{ name: 'Gatto', sets: 1, reps: 10, seconds: null }] } })
+    const user = userEvent.setup()
+    show(<MorningPage />)
+    await screen.findByRole('button', { name: 'Segna come fatta' })
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('full')
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Segna come fatta' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent('non riesce a salvare')
+    expect(screen.queryByText('Fatta per oggi.')).not.toBeInTheDocument()
+    full.mockRestore()
   })
 })
 
@@ -212,6 +259,31 @@ describe('run page', () => {
 
     expect(screen.getByText('Corsa salvata.')).toBeInTheDocument()
     expect(readOutbox()[0].body).toMatchObject({ kind: 'LONG', distanceMeters: 5000, durationSeconds: 1800 })
+  })
+
+  it('takes a double tap for one and lists what is still to send', async () => {
+    backend({ '/api/week/runs': [] }, true)
+    const user = userEvent.setup()
+    show(<RunPage />)
+
+    await user.type(await screen.findByLabelText('Minuti'), '20')
+    await user.dblClick(screen.getByRole('button', { name: 'Salva la corsa' }))
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(readOutbox()).toHaveLength(1)
+    expect(screen.getByText('Lento · 20 min · da inviare')).toBeInTheDocument()
+  })
+
+  it('starts from the program even with an older draft', async () => {
+    localStorage.setItem(
+      'ghisa.draft.run',
+      JSON.stringify({ from: '', date: '2020-01-01', kind: 'EASY', minutes: '', km: '', effort: '', notes: 'x' }),
+    )
+    backend({ '/api/week/runs': [] })
+    show(<RunPage />, '/corsa?tipo=LONG&minuti=45')
+
+    expect(await screen.findByLabelText('Minuti')).toHaveValue('45')
+    expect(screen.getByLabelText('Giorno')).toHaveValue(today)
   })
 
   it('asks for a duration or a distance, and lists the runs', async () => {
