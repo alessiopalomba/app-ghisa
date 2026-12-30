@@ -2950,3 +2950,9 @@ html:has(.linked-sheet),
 html:has(.linked-sheet) body {
   overflow: hidden;
 }
+
+/* One line for the old value and one for the new: on a narrow phone a single line cannot be read. */
+.linked-values > span,
+.linked-values > strong {
+  display: block;
+}

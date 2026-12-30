@@ -96,6 +96,7 @@ export function LinkedSheet() {
       <h2 id="linked-title" tabIndex={-1}>
         {asks ? 'Cambia anche questo' : 'Si è aggiornato da solo'}
       </h2>
+      {asks && <p className="mute">Il salvataggio è fatto. Qui scegli se cambiare anche altro.</p>}
       <ul>
         {pending.map((entry) => (
           <Entry key={entry.item.id} entry={entry} busy={busy} onBusy={setBusy} />

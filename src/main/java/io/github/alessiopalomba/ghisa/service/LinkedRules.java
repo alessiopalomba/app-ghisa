@@ -165,7 +165,7 @@ final class LinkedRules {
         items.add(coach(
                 "profile",
                 equipment || now.plan() == null ? "Le schede" : "Il piano e le schede",
-                "Cose così non si ricalcolano con una formula. È cambiato: " + what + ".",
+                "Hai cambiato " + what + ". Piano e schede non si adeguano da soli.",
                 equipment || now.plan() == null ? "PROGRAM" : "PLAN",
                 "Nel mio profilo è cambiato questo: " + what + ". Adegua "
                         + (equipment ? "le schede" : "il piano e le schede") + " di conseguenza."));
@@ -448,7 +448,8 @@ final class LinkedRules {
     }
 
     private static String line(NutritionTargetsDto t) {
-        return t.kcal() + " kcal, P " + t.protein() + " · C " + t.carbs() + " · G " + t.fat() + " g";
+        return t.kcal() + " kcal, proteine " + t.protein() + " g, carboidrati " + t.carbs() + " g, grassi " + t.fat()
+                + " g";
     }
 
     private static String day(@Nullable Integer weekday) {
