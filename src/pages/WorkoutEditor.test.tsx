@@ -102,6 +102,51 @@ describe('editing a finished workout', () => {
     expect(readOutbox()).toEqual([])
   })
 
+  it.each([
+    ['another account', '/api/me', { email: 'b@example.com' }, 200, /altro account/],
+    ['changed meanwhile', '/api/workouts/w-1', { summary: summary(), sets: sets.slice(1) }, 200, /cambiato nel frattempo/],
+    ['deleted meanwhile', '/api/workouts/w-1', {}, 404, /non esiste più/],
+  ])('does not send and keeps the text: %s', async (_, path, answer, status, message) => {
+    const fake = backend()
+    open()
+    await tap('Modifica')
+    await userEvent.clear(weight())
+    await userEvent.type(weight(), '45')
+    const usual = fake.getMockImplementation()!
+    fake.mockImplementation((url, init) => (url === path ? Promise.resolve(new Response(JSON.stringify(answer), { status })) : usual(url, init)))
+    await tap('Salva')
+    expect(await screen.findByText(message)).toBeInTheDocument()
+    expect(weight()).toHaveValue('45')
+    expect(puts(fake)).toHaveLength(0)
+  })
+
+  it('gives up on a save with no answer and lets it be tried again', async () => {
+    const fake = backend()
+    open()
+    await tap('Modifica')
+    const late = new AbortController()
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(late.signal)
+    const usual = fake.getMockImplementation()!
+    fake.mockImplementation((url, init) => (init?.method === 'PUT'
+      ? new Promise((_, reject) => init.signal!.addEventListener('abort', () => reject(new DOMException('', 'TimeoutError')))) : usual(url, init)))
+    await tap('Salva')
+    await waitFor(() => expect(puts(fake)).toHaveLength(1))
+    late.abort()
+    expect(await screen.findByText(/non ha risposto in tempo/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Salva' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Annulla' })).toBeEnabled()
+    timeout.mockRestore()
+  })
+
+  it.each([[404, /non esiste più/], [401, /Sessione scaduta/]])('says why it cannot open the editor: %s', async (status, message) => {
+    const fake = backend()
+    open()
+    await screen.findByRole('button', { name: 'Modifica' })
+    fake.mockImplementation(() => Promise.resolve(new Response('{}', { status })))
+    await tap('Modifica')
+    expect(await screen.findByText(message)).toBeInTheDocument()
+  })
+
   it('is not offered for a Hevy workout', async () => {
     backend(200, 'HEVY')
     open()

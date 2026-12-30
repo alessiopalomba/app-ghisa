@@ -1,62 +1,88 @@
 import { Plus, Save } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ExerciseName } from '../components/ExerciseName'
 import { PageTitle, Panel } from '../components/ui'
 import { csrfHeaders } from '../lib/csrf'
 import { formatDate } from '../lib/format'
 import type { ExerciseTemplate, WorkoutDetail } from '../lib/types'
-import { invalidateApi, load } from '../lib/useApi'
+import { HttpError, invalidateApi, load } from '../lib/useApi'
 import { isInvalid } from '../lib/workout'
 import { addEditSet, toDraft, toEditBody, type EditExercise } from '../lib/workoutEdit'
 import { readOutbox } from '../lib/workoutStore'
 import { SetLine } from './LiveWorkoutPage'
 
 const NO_NETWORK = 'Il backend non risponde: per modificare serve la connessione.'
+const EXPIRED = 'Sessione scaduta: accedi di nuovo in un’altra scheda, poi riprova.'
+const GONE = 'Questo allenamento non esiste più.'
+const SAVE_TIMEOUT_MS = 15_000
+
+/** A reason to show as it is, not a network failure. */
+class Stop extends Error {}
+
+/** What a workout holds, in one form, to tell whether it changed. */
+const contentOf = (detail: WorkoutDetail) => JSON.stringify(toEditBody(detail, toDraft(detail.sets)))
 
 /** What the editor starts from, read afresh: never the copy on the phone, which would be written back. */
-export async function loadForEdit(id: string): Promise<{ detail: WorkoutDetail; templates: ExerciseTemplate[] }> {
+export async function loadForEdit(id: string): Promise<{ detail: WorkoutDetail; templates: ExerciseTemplate[]; owner: string | null | undefined }> {
   // A copy still waiting to be sent would later overwrite the correction.
   if (readOutbox().some((p) => p.id === id)) throw new Error('Questo allenamento è ancora da inviare: prima mandalo al backend.')
   try {
-    const [detail, templates] = await Promise.all([
-      load<WorkoutDetail>(`/api/workouts/${id}`, true), load<ExerciseTemplate[]>('/api/exercise-templates'),
+    const [detail, templates, me] = await Promise.all([
+      load<WorkoutDetail>(`/api/workouts/${id}`, true), load<ExerciseTemplate[]>('/api/exercise-templates'), load<{ email: string | null }>('/api/me', true),
     ])
-    return { detail, templates }
-  } catch {
-    throw new Error(NO_NETWORK)
+    return { detail, templates, owner: me.email }
+  } catch (e) {
+    const status = e instanceof HttpError ? e.status : 0
+    throw new Error(status === 401 ? EXPIRED : status === 404 ? GONE : NO_NETWORK)
   }
 }
 
-/** Not sendJson: it reloads the page on a 401, losing what was typed. */
-async function put(id: string, body: unknown): Promise<void> {
-  const expired = 'Sessione scaduta: accedi di nuovo in un’altra scheda, poi salva.'
-  let response: Response
+/**
+ * Sends only if the account is still the one that opened the editor and the workout on the server is one of `known`.
+ * Not sendJson: it reloads the page on a 401, losing what was typed.
+ */
+async function put(id: string, body: unknown, owner: string | null | undefined, known: string[]): Promise<void> {
+  const signal = AbortSignal.timeout(SAVE_TIMEOUT_MS)
+  const ask = async (path: string, init?: RequestInit) => {
+    const response = await fetch(path, { ...init, signal })
+    if (response.status === 401) throw new Stop(EXPIRED)
+    if (response.status === 404) throw new Stop(GONE)
+    if (!response.ok) {
+      const answer = (await response.json().catch(() => null)) as { message?: string } | null
+      throw new Stop(answer?.message || `Non salvato: errore del server (${response.status}).`)
+    }
+    return response
+  }
   try {
     // Asking who we are also renews the anti-forgery cookie the PUT needs.
-    if ((await fetch('/api/me')).status === 401) throw new Error(expired)
-    response = await fetch(`/api/workouts/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', ...csrfHeaders() }, body: JSON.stringify(body) })
+    const me = (await (await ask('/api/me')).json()) as { email: string | null }
+    if (me.email !== owner) throw new Stop('Ora sei entrato con un altro account: non salvo. Rientra con quello di prima.')
+    const current = (await (await ask(`/api/workouts/${id}`)).json()) as WorkoutDetail
+    if (!known.includes(contentOf(current))) throw new Stop('L’allenamento è cambiato nel frattempo: non salvo. Segnati le correzioni, tocca «Annulla» e rifalle.')
+    await ask(`/api/workouts/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', ...csrfHeaders() }, body: JSON.stringify(body) })
   } catch (e) {
-    throw e instanceof Error && e.message === expired ? e : new Error(NO_NETWORK)
-  }
-  if (response.status === 401) throw new Error(expired)
-  if (!response.ok) {
-    const answer = (await response.json().catch(() => null)) as { message?: string } | null
-    throw new Error(answer?.message || `Non salvato: errore del server (${response.status}).`)
+    if (e instanceof Stop) throw e
+    throw new Error(signal.aborted ? 'Il salvataggio non ha risposto in tempo: riprova.' : NO_NETWORK)
   }
 }
 
-export function WorkoutEditor({ detail, templates, onClose }: { detail: WorkoutDetail; templates: ExerciseTemplate[]; onClose: () => void }) {
+export function WorkoutEditor({ detail, templates, owner, onClose }: Awaited<ReturnType<typeof loadForEdit>> & { onClose: () => void }) {
   const { summary } = detail
   const [exercises, setExercises] = useState(() => toDraft(detail.sets))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // What the server may hold without it being someone else's change: what was opened, and what a save that got no answer sent.
+  const known = useRef([contentOf(detail)])
   const change = (index: number, next: EditExercise) => setExercises(exercises.map((e) => (e.index === index ? next : e)))
   const sets = exercises.flatMap((e) => e.sets)
   const wrong = sets.some(isInvalid)
   const save = () => {
     setSaving(true)
     setError(null)
-    put(summary.id, toEditBody(detail, exercises)).then(() => {
+    const body = toEditBody(detail, exercises)
+    const sent = put(summary.id, body, owner, known.current)
+    known.current = [...known.current, JSON.stringify(body)]
+    sent.then(() => {
       invalidateApi()
       void load('/api/last-sets').catch(() => {}) // renews the copy the phone uses without network
       onClose()
