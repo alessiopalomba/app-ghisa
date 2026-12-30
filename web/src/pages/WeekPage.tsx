@@ -413,7 +413,7 @@ export function WeekPage() {
   )
   return (
     <div className="week-page">
-      <PageTitle title="Programma settimanale" subtitle="Cosa fai in ogni giorno e a che ora" />
+      <PageTitle title="Settimana" subtitle="Cosa fai in ogni giorno e a che ora" />
       <SaveStatus saved={saved && 'Programma salvato.'} />
       <Loaded state={schedule}>
         {() =>

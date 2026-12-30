@@ -142,7 +142,7 @@ describe('App', () => {
       vi.fn(() => Promise.reject(new Error('Failed to fetch'))),
     )
     render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={['/panoramica']}>
         <App />
       </MemoryRouter>,
     )

@@ -859,7 +859,7 @@ svg {
   font-weight: 500;
 }
 
-/* Tab bar and its sheet: only on the phone (see the media query at the end). */
+/* Tab bar: only on the phone (see the media query at the end). */
 .tabbar {
   display: none;
 }
@@ -1173,8 +1173,7 @@ svg {
     backdrop-filter: saturate(180%) blur(20px);
     -webkit-backdrop-filter: saturate(180%) blur(20px);
   }
-  .tabbar a,
-  .tabbar button {
+  .tabbar a {
     flex: 1;
     display: flex;
     flex-direction: column;
@@ -1191,8 +1190,7 @@ svg {
     text-decoration: none;
     cursor: pointer;
   }
-  .tabbar a.active,
-  .tabbar button.active {
+  .tabbar a.active {
     color: var(--accent-link);
   }
   .tabbar span {
@@ -1201,66 +1199,8 @@ svg {
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-
-  .sheet-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 30;
-    display: flex;
-    align-items: flex-end;
-    background: rgba(0, 0, 0, 0.4);
-  }
-  .sheet {
-    width: 100%;
-    max-height: 80vh;
-    overflow-y: auto;
-    padding: 8px max(16px, env(safe-area-inset-left)) calc(16px + env(safe-area-inset-bottom));
-    background: var(--card);
-    border-radius: 20px 20px 0 0;
-  }
-  .sheet-handle {
-    width: 36px;
-    height: 5px;
-    margin: 4px auto 8px;
-    border-radius: 3px;
-    background: var(--hairline);
-  }
-  .sheet a {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    min-height: 52px;
-    padding: 0 4px;
-    border-bottom: 1px solid var(--soft);
-    color: var(--ink);
-    font-size: 17px;
-    text-decoration: none;
-  }
-  .sheet a:last-child {
-    border-bottom: 0;
-  }
-  .sheet a.active {
-    color: var(--accent-link);
-    font-weight: 600;
-  }
 }
 @media (max-width: 720px) and (prefers-reduced-motion: no-preference) {
-  @keyframes sheet-up {
-    from {
-      transform: translateY(100%);
-    }
-    to {
-      transform: none;
-    }
-  }
-  @keyframes fade-in {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
   @keyframes from-right {
     from {
       opacity: 0;
@@ -1281,12 +1221,6 @@ svg {
       transform: none;
     }
   }
-  .sheet {
-    animation: sheet-up 0.28s cubic-bezier(0.32, 0.72, 0, 1);
-  }
-  .sheet-backdrop {
-    animation: fade-in 0.2s ease;
-  }
   /* After a swipe the new page comes in from the side the finger moved away from. */
   :root[data-swipe="next"] .main > * {
     animation: from-right 0.3s cubic-bezier(0.32, 0.72, 0, 1) both;
@@ -1294,8 +1228,7 @@ svg {
   :root[data-swipe="back"] .main > * {
     animation: from-left 0.3s cubic-bezier(0.32, 0.72, 0, 1) both;
   }
-  .tabbar a,
-  .tabbar button {
+  .tabbar a {
     transition: color 0.15s;
   }
 }
@@ -1604,37 +1537,17 @@ svg {
   --hue: #7c3aed;
   --hue-2: #c026d3;
 }
-:root[data-section="/esercizi"] {
-  --hue: #0e7490;
-  --hue-2: #2563eb;
-}
-:root[data-section="/piano"] {
-  --hue: #4f46e5;
-  --hue-2: #7c3aed;
-}
 :root[data-section="/schede"] {
   --hue: #0f766e;
   --hue-2: #0369a1;
-}
-:root[data-section="/corpo"] {
-  --hue: #be185d;
-  --hue-2: #9333ea;
 }
 :root[data-section="/cibo"] {
   --hue: #3f6212;
   --hue-2: #15803d;
 }
-:root[data-section="/infortuni"] {
-  --hue: #b45309;
-  --hue-2: #c2410c;
-}
 :root[data-section="/profilo"] {
   --hue: #475569;
   --hue-2: #4f46e5;
-}
-:root[data-section="/chiedi"] {
-  --hue: #6d28d9;
-  --hue-2: #2563eb;
 }
 :root {
   --hue-ink: color-mix(in srgb, var(--hue) 85%, #000);
@@ -1721,9 +1634,7 @@ body {
   background: color-mix(in srgb, var(--hue) 14%, transparent);
   color: var(--hue-ink);
 }
-.tabbar a.active,
-.tabbar button.active,
-.sheet a.active {
+.tabbar a.active {
   color: var(--hue-ink);
 }
 .input:focus,
@@ -2179,16 +2090,6 @@ details > summary::-webkit-details-marker {
   position: static;
 }
 
-/* The sheet is open: the page behind stays still (never position: fixed on body, it breaks iOS). */
-html:has(.sheet-backdrop),
-html:has(.sheet-backdrop) body {
-  overflow: hidden;
-}
-.sheet-close {
-  width: 100%;
-  margin-top: 8px;
-}
-
 /* A link inside a line of text answers to a taller area, without moving the text. */
 .panel p .link,
 .state .link {
@@ -2522,7 +2423,8 @@ html:has(.sheet-backdrop) body {
 }
 /* One row of buttons under each session: three stacked ones would push the next hour off the screen. */
 .today-session .form-actions .btn {
-  flex: 1 1 0;
+  flex: 1 1 auto;
+  white-space: nowrap;
   min-height: 44px;
   padding-inline: 8px;
 }
@@ -2658,4 +2560,72 @@ fieldset.week-edit {
   width: 11px;
   height: 3px;
   border-radius: 2px;
+}
+
+/* ---------- Navigation: the views of a section, the way back, «Chiedi» and the closed routines. ---------- */
+.ask {
+  min-height: 44px;
+  margin-left: auto;
+  padding-inline: 14px;
+  text-decoration: none;
+}
+.views .chip {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.back-link {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+/* A whole panel that opens another section. */
+.food-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+.food-link strong,
+.food-link span span {
+  display: block;
+}
+.routine-closed > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  list-style: none;
+  cursor: pointer;
+}
+.routine-closed > summary::-webkit-details-marker {
+  display: none;
+}
+.routine-closed > summary h2 {
+  font-size: 19px;
+}
+.routine-closed[open] > summary {
+  margin-bottom: 12px;
+}
+.routine-closed[open] > summary .chevron {
+  transform: rotate(180deg);
+}
+.phase-timeline + .more {
+  margin-top: 16px;
+}
+.week-strip li {
+  justify-content: center;
+  aspect-ratio: 1 / 1.35;
+  border-radius: 9999px;
+}
+@media (max-width: 360px) {
+  .week-strip {
+    gap: 2px;
+  }
 }

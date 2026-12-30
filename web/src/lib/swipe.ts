@@ -31,7 +31,7 @@ export function swipeDirection(dx: number, dy: number, millis: number): 1 | -1 |
 }
 
 /** Swiping left or right with a finger changes section, like the tabs of an iPhone app. */
-export function useSwipeTabs(admin = true): void {
+export function useSwipeTabs(): void {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   useEffect(() => {
@@ -48,7 +48,7 @@ export function useSwipeTabs(admin = true): void {
       const t = e.changedTouches[0]
       const direction = swipeDirection(t.clientX - start.x, t.clientY - start.y, Date.now() - start.at)
       start = null
-      const to = direction && swipeTarget(pathname, direction, admin)
+      const to = direction && swipeTarget(pathname, direction)
       if (!to || !confirmLeave()) return
       document.documentElement.dataset.swipe = direction === 1 ? 'next' : 'back' // read by the page animation in styles.css
       navigate(to)
@@ -65,5 +65,5 @@ export function useSwipeTabs(admin = true): void {
       document.removeEventListener('touchend', onEnd)
       document.removeEventListener('touchcancel', cancel)
     }
-  }, [pathname, navigate, admin])
+  }, [pathname, navigate])
 }

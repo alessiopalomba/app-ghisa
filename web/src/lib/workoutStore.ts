@@ -83,7 +83,7 @@ export function saveActive(workout: LiveWorkout | null): boolean {
 }
 export const saveOutbox = (items: Pending[]) => write(OUTBOX, items.length > 0 ? items : null)
 
-/** Queues something else than a workout: the same id again takes the place of the first. */
+/** Queues something else than a workout: the same id again takes the place of the first of the same owner. */
 export function queuePut(
   id: string,
   owner: string | null,
@@ -91,7 +91,7 @@ export function queuePut(
   body: { title: string; [key: string]: unknown },
 ): boolean {
   return saveOutbox([
-    ...readOutbox().filter((p) => p.id !== id),
+    ...readOutbox().filter((p) => p.id !== id || p.owner !== owner),
     { id, owner, path, body: body as unknown as Pending['body'] },
   ])
 }

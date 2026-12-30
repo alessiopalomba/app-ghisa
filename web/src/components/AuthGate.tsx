@@ -108,8 +108,9 @@ export function LogoutButton() {
       .catch(() => window.alert('Per uscire serve la connessione: sei ancora dentro.'))
   }
   return (
-    <button type="button" className="icon-btn" onClick={logout} aria-label={`Esci (${me.email ?? ''})`} title="Esci">
-      <LogOut size={18} aria-hidden="true" />
+    <button type="button" className="btn btn-ghost" onClick={logout} aria-label={`Esci (${me.email ?? ''})`}>
+      <LogOut size={16} aria-hidden="true" />
+      Esci
     </button>
   )
 }

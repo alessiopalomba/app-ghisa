@@ -175,7 +175,7 @@ describe('week strip', () => {
       </MemoryRouter>,
     )
 
-    expect(await screen.findByText(/di 4/, { selector: 'p' })).toHaveTextContent('1 di 4 allenamenti')
+    expect(await screen.findByText(/di 4 allenamenti/, { selector: 'p' })).toHaveTextContent('1 di 4 allenamenti')
   })
 
   it('without a plan counts the workouts and invites to create one', async () => {

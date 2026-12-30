@@ -1,6 +1,5 @@
 import { Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { ConfirmAction } from '../components/ConfirmAction'
 import { Guidance } from '../components/Guidance'
 import { reveal, SaveBar, SaveStatus } from '../components/Save'
@@ -335,9 +334,6 @@ export function SupplementsPage() {
   return (
     <>
       <PageTitle title="Integratori" />
-      <Link className="link source" to="/cibo">
-        Torna a Cibo
-      </Link>
       <Guidance />
       <Panel title="I tuoi">
         <Loaded state={all}>

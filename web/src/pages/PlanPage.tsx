@@ -1,28 +1,16 @@
-import { CalendarArrowDown, CalendarDays, Trash2 } from 'lucide-react'
+import { CalendarArrowDown, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArchiveAction } from '../components/ArchiveAction'
 import { useIsAdmin } from '../components/AuthGate'
 import { ConfirmAction } from '../components/ConfirmAction'
-import { MonthCalendar } from '../components/MonthCalendar'
 import { SaveStatus } from '../components/Save'
-import { Empty, Loaded, PageTitle, Panel } from '../components/ui'
+import { Empty, Loaded, Menu, PageTitle, Panel } from '../components/ui'
 import { downloadPlanIcs } from '../lib/ics'
 import { formatDay, KIND_LABEL, phaseBrief, STATE_LABEL, weeksText } from '../lib/plan'
 import type { Plan, PlanPhase } from '../lib/types'
 import { NOT_FOUND, useApi } from '../lib/useApi'
 import { NewPlan } from './NewPlan'
-
-function WeekLink() {
-  return (
-    <div className="panel-actions">
-      <Link className="btn btn-ghost" to="/piano/settimana">
-        <CalendarDays size={16} aria-hidden="true" />
-        Programma settimanale
-      </Link>
-    </div>
-  )
-}
 
 function PhaseCard({ plan, phase, onAdvanced }: { plan: Plan; phase: PlanPhase; onAdvanced: () => void }) {
   const admin = useIsAdmin()
@@ -88,21 +76,13 @@ export function PlanPage() {
   return (
     <>
       <PageTitle
-        title="Piano"
-        subtitle={
-          admin
-            ? "L'anno diviso in fasi: quando una finisce, qui te lo dico e prepariamo le schede della prossima"
-            : 'I giorni in cui ti sei allenato'
-        }
+        title="Piano a fasi"
+        subtitle="L'anno diviso in fasi: quando una finisce, qui te lo dico e prepariamo le schede della prossima"
       />
-      <WeekLink />
       {none && !admin ? (
-        <>
-          <Empty action={{ to: '/schede', label: 'Apri le schede' }}>
-            Non hai un piano a fasi: allenati con le tue schede, i giorni fatti compaiono nel calendario.
-          </Empty>
-          <MonthCalendar />
-        </>
+        <Empty action={{ to: '/schede', label: 'Apri le schede' }}>
+          Non hai un piano a fasi: allenati con le tue schede, i giorni fatti compaiono in Progressi, nello Storico.
+        </Empty>
       ) : none ? (
         <NewPlan onCreated={created} />
       ) : (
@@ -110,7 +90,6 @@ export function PlanPage() {
           {(current) => (
             <>
               <SaveStatus saved={done && 'Piano salvato.'} />
-              <MonthCalendar />
               <Panel title={current.name}>
                 <p className="mute">
                   {current.daysPerWeek} giorni a settimana · {formatDay(current.startsOn)} – {formatDay(current.endsOn)}
@@ -121,8 +100,8 @@ export function PlanPage() {
                     <PhaseCard key={phase.id} plan={current} phase={phase} onAdvanced={() => setReload((n) => n + 1)} />
                   ))}
                 </ol>
-                {admin && !creating && (
-                  <div className="form-actions new-plan">
+                <Menu label="Altre azioni">
+                  {admin && !creating && (
                     <button
                       className="btn btn-ghost"
                       type="button"
@@ -133,15 +112,11 @@ export function PlanPage() {
                     >
                       Un piano nuovo
                     </button>
-                  </div>
-                )}
-                <div className="plan-actions">
-                  <div className="form-actions">
-                    <button className="btn btn-ghost" type="button" onClick={() => downloadPlanIcs(current)}>
-                      <CalendarArrowDown size={16} aria-hidden="true" />
-                      Scarica il piano (.ics)
-                    </button>
-                  </div>
+                  )}
+                  <button className="btn btn-ghost" type="button" onClick={() => downloadPlanIcs(current)}>
+                    <CalendarArrowDown size={16} aria-hidden="true" />
+                    Scarica il piano (.ics)
+                  </button>
                   <p className="mute fineprint">
                     Il file si importa in Google Calendar da «Impostazioni › Importa ed esporta». Contiene solo i nomi e
                     le date delle fasi.
@@ -155,7 +130,7 @@ export function PlanPage() {
                     question={`Elimino il piano «${current.name}» e le sue fasi da Ghisa. Le schede su Hevy e le copie dell'archivio restano.`}
                     confirm="Sì, elimina il piano"
                   />
-                </div>
+                </Menu>
               </Panel>
               {creating && (
                 <>

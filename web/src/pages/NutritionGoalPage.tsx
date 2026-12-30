@@ -205,10 +205,7 @@ export function NutritionGoalPage() {
   const view = useApi<GoalView>('/api/nutrition/goal')
   return (
     <>
-      <PageTitle title="Obiettivo" subtitle="Quanto mangiare in un giorno" />
-      <Link className="link" to="/cibo">
-        Torna al diario
-      </Link>
+      <PageTitle title="Obiettivo calorie" subtitle="Quanto mangiare in un giorno" />
       <Guidance />
       <Loaded state={view}>
         {({ goal, targets, missing, notes }) => (

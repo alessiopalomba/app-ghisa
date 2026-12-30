@@ -2,7 +2,6 @@ import { Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useMe } from '../components/AuthGate'
-import { BackToToday } from '../components/BackToToday'
 import { ConfirmAction } from '../components/ConfirmAction'
 import { SaveStatus } from '../components/Save'
 import { NOT_KEPT } from '../components/TodayPlan'
@@ -111,7 +110,6 @@ export function RunPage() {
   const speed = pace(seconds, meters)
   return (
     <>
-      <BackToToday />
       <PageTitle title="Corsa" subtitle="Scrivi com'è andata" />
       <Panel title="Registra una corsa">
         <form

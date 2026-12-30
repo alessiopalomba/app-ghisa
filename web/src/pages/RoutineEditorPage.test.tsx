@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { HevyActions } from '../components/HevyActions'
 import type { ExerciseTemplate, RoutineEdit } from '../lib/types'
 import { RoutineEditorPage } from './RoutineEditorPage'
 import { RoutinesPage } from './RoutinesPage'
@@ -174,35 +175,22 @@ describe('routine editor', () => {
 })
 
 describe('routines page', () => {
-  it('syncs now and reloads the list, and says when it cannot', async () => {
-    const plans = [{ id: 'r-1', title: 'Gambe A', exercises: [] }]
+  it('syncs with Hevy now, and says when it cannot', async () => {
     let syncStatus = 200
     vi.stubGlobal(
       'fetch',
-      vi.fn((url: string, init?: RequestInit) => {
-        if (init?.method === 'POST') {
-          return Promise.resolve({
-            ok: syncStatus < 400,
-            status: syncStatus,
-            json: () =>
-              Promise.resolve({ message: syncStatus < 400 ? 'Sincronizzazione completata.' : 'Manca HEVY_API_KEY.' }),
-          } as Response)
-        }
-        return Promise.resolve({
-          ok: true,
-          status: 200,
-          json: () => Promise.resolve(url === '/api/own-routines' ? [] : plans),
-        } as Response)
-      }),
+      vi.fn(() =>
+        Promise.resolve({
+          ok: syncStatus < 400,
+          status: syncStatus,
+          json: () =>
+            Promise.resolve({ message: syncStatus < 400 ? 'Sincronizzazione completata.' : 'Manca HEVY_API_KEY.' }),
+        } as Response),
+      ),
     )
     const user = userEvent.setup()
-    render(
-      <MemoryRouter>
-        <RoutinesPage />
-      </MemoryRouter>,
-    )
+    render(<HevyActions />)
 
-    expect(await screen.findByRole('link', { name: /Modifica/ })).toHaveAttribute('href', '/schede/r-1/modifica')
     await user.click(screen.getByRole('button', { name: /Sincronizza ora/ }))
     expect(await screen.findByText('Sincronizzazione completata.')).toBeInTheDocument()
 

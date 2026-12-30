@@ -92,7 +92,7 @@ export function SendStatus() {
               confirm="Sì, eliminalo"
               question="Lo elimino dal telefono. Non si può recuperare."
               action={() => {
-                saveOutbox(readOutbox().filter((p) => p.id !== item.id))
+                saveOutbox(readOutbox().filter((p) => p.id !== item.id || p.owner !== item.owner))
               }}
             />
           </div>

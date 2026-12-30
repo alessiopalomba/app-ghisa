@@ -7,7 +7,7 @@ import { TodayPlan } from '../components/TodayPlan'
 import { addDays, dayKey } from '../lib/calendar'
 import type { AgendaItem, Session } from '../lib/types'
 import { pace, withQueued } from '../lib/week'
-import { readOutbox } from '../lib/workoutStore'
+import { queuePut, readOutbox } from '../lib/workoutStore'
 import { MorningPage } from './MorningPage'
 import { RoutinesPage } from './RoutinesPage'
 import { RunPage } from './RunPage'
@@ -125,11 +125,39 @@ describe('today plan', () => {
     expect(calls.some((c) => c.method === 'DELETE')).toBe(false)
   })
 
+  it('keeps the queued morning of another account apart: read, replaced and cancelled only by its owner', async () => {
+    queuePut(`morning-${today}`, 'b@example.com', `/api/week/morning/days/${today}`, { title: 'di B' })
+    backend({ '/api/week/agenda': { today, items: [item({ session: morning, title: null })] } }, true)
+    const user = userEvent.setup()
+    show(<TodayPlan />)
+
+    // Login off: the owner here is null, so B's entry neither counts as done nor is touched.
+    await user.click(await screen.findByRole('button', { name: 'Segna fatta' }))
+    expect(readOutbox().map((p) => p.owner)).toEqual(['b@example.com', null])
+    await user.click(screen.getByRole('button', { name: "Non l'ho fatta" }))
+    expect(readOutbox().map((p) => p.owner)).toEqual(['b@example.com'])
+  })
+
   it('invites to set the program up when there is none', async () => {
     backend({ '/api/week/agenda': { today, items: [] } })
     show(<TodayPlan />)
 
-    expect(await screen.findByRole('link', { name: 'Imposta il programma settimanale' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Imposta la settimana' })).toHaveAttribute(
+      'href',
+      '/piano/settimana',
+    )
+  })
+
+  it('suggests a routine, the one full button, when the week has no strength session', async () => {
+    backend({
+      '/api/week/agenda': { today, items: [] },
+      '/api/routines': [{ id: 'r-9', title: 'Gambe', folderId: null, exercises: [] }],
+    })
+    show(<TodayPlan />)
+
+    const start = await screen.findByRole('link', { name: 'Inizia Gambe' })
+    expect(start).toHaveClass('btn')
+    expect(start).not.toHaveClass('btn-ghost')
   })
 })
 

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, vi } from 'vitest'
 import { App } from '../App'
@@ -103,8 +103,11 @@ describe('an ordinary user', () => {
   it('the administrator keeps them', async () => {
     backend(person('ADMIN'))
     app('/schede')
+    expect(await screen.findByRole('link', { name: 'Chiedi' })).toBeInTheDocument()
+    cleanup()
+    app('/profilo')
     expect(await screen.findByRole('button', { name: 'Sincronizza ora' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Chiedi a Claude/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Importa da Hevy' })).toBeInTheDocument()
   })
 })
 

@@ -245,7 +245,7 @@ describe('advice on an injury', () => {
   })
 })
 
-describe('the quick tip on Oggi', () => {
+describe('the quick tip on Riepilogo', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   it('asks the fixed question and shows the answer', async () => {
@@ -254,7 +254,7 @@ describe('the quick tip on Oggi', () => {
       { 'POST /api/chat': { status: 200, body: { reply: '1) Cammina\n2) Mobilità', costUsd: 0.03 } } },
     )
     render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={['/panoramica']}>
         <App />
       </MemoryRouter>,
     )

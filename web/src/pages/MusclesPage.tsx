@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { OTHER_KEY, SERIES_COLORS, StackedBars, weekLabel } from '../components/charts'
-import { ProgressSwitch } from '../components/ProgressSwitch'
 import { Chips, Empty, Loaded, PageTitle, Panel } from '../components/ui'
 import { formatInteger, formatVolume } from '../lib/format'
 import { muscleLabel } from '../lib/labels'
@@ -49,7 +48,6 @@ export function MusclesPage() {
         title="Muscoli"
         subtitle="Quanto alleni ogni gruppo muscolare, settimana per settimana (solo il muscolo primario)"
       />
-      <ProgressSwitch />
       <Loaded state={muscles}>
         {(rows) => {
           if (rows.length === 0)

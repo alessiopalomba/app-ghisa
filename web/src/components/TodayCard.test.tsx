@@ -3,7 +3,8 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Plan } from '../lib/types'
 import { clearApiCache } from '../lib/useApi'
-import { TodayCard } from './TodayCard'
+import { Suggestion } from './TodayCard'
+import { WeekStrip } from './WeekStrip'
 
 const iso = (offsetDays: number) => {
   const d = new Date()
@@ -62,41 +63,36 @@ function backend(active: Plan | null) {
 
 afterEach(() => vi.unstubAllGlobals())
 
-describe('today card', () => {
-  it('shows the phase, its progress and the routine done longest ago', async () => {
-    backend(plan([phase({})]))
-    render(
-      <MemoryRouter>
-        <TodayCard />
-      </MemoryRouter>,
-    )
+const show = () =>
+  render(
+    <MemoryRouter>
+      <Suggestion primary />
+      <WeekStrip />
+    </MemoryRouter>,
+  )
 
-    expect(await screen.findByText('Volume')).toBeInTheDocument()
-    expect(screen.getByText(/Settimana 1 di 4 · restano 27 giorni/)).toBeInTheDocument()
-    expect(screen.getByRole('progressbar', { name: 'Avanzamento della fase' })).toBeInTheDocument()
-    expect(await screen.findByText('Lower')).toBeInTheDocument()
+describe('today suggestion', () => {
+  it('says the phase in one line and offers its routine done longest ago', async () => {
+    backend(plan([phase({})]))
+    show()
+
+    expect(await screen.findByText('Volume · settimana 1 di 4')).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Inizia Lower' })).toHaveAttribute('href', '/allenati/r-2')
   })
 
-  it('invites to create the plan when there is none', async () => {
+  it('without a plan offers a routine all the same, and the week invites to create one', async () => {
     backend(null)
-    render(
-      <MemoryRouter>
-        <TodayCard />
-      </MemoryRouter>,
-    )
+    show()
 
+    expect(await screen.findByRole('link', { name: 'Inizia Lower' })).toBeInTheDocument()
     expect(await screen.findByRole('link', { name: 'Crea il piano' })).toHaveAttribute('href', '/piano')
   })
 
   it('invites to create the routines of a phase that has none', async () => {
     backend(plan([phase({ routineIds: [] })]))
-    render(
-      <MemoryRouter>
-        <TodayCard />
-      </MemoryRouter>,
-    )
+    show()
 
-    expect(await screen.findByText('Questa fase non ha ancora schede.')).toBeInTheDocument()
+    expect(await screen.findByText('La fase «Volume» non ha ancora schede.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Crea le schede' })).toHaveAttribute(
       'href',
       '/schede/programma?plan=p-1&phase=f-1',
@@ -105,62 +101,25 @@ describe('today card', () => {
 
   it('says when a phase starts later, and when its weeks are over', async () => {
     backend(plan([phase({ state: 'UPCOMING', startsOn: '2099-01-05' })]))
-    const first = render(
-      <MemoryRouter>
-        <TodayCard />
-      </MemoryRouter>,
-    )
-    expect(await screen.findByText(/Parte il/)).toBeInTheDocument()
+    const first = show()
+    expect(await screen.findByText(/Volume: parte il/)).toBeInTheDocument()
     first.unmount()
+    clearApiCache()
 
     backend(plan([phase({ state: 'DUE', daysLeft: -3 })]))
-    render(
-      <MemoryRouter>
-        <TodayCard />
-      </MemoryRouter>,
-    )
-    expect(await screen.findByText(/le settimane previste sono finite/)).toBeInTheDocument()
+    show()
+    expect(await screen.findByText('Volume: le settimane previste sono finite')).toBeInTheDocument()
   })
 
-  it('when the plan is over still offers a workout; an answer that is not a plan shows nothing', async () => {
+  it('when the plan is over, or the answer is not a plan, still offers a workout', async () => {
     backend(plan([phase({ state: 'ENDED' })]))
-    const over = render(
-      <MemoryRouter>
-        <TodayCard />
-      </MemoryRouter>,
-    )
+    const over = show()
     expect(await screen.findByRole('link', { name: 'Inizia Lower' })).toBeInTheDocument()
     over.unmount()
     clearApiCache()
 
     backend({} as Plan)
-    const { container } = render(
-      <MemoryRouter>
-        <TodayCard />
-      </MemoryRouter>,
-    )
-    await new Promise((r) => setTimeout(r, 30))
-    expect(container).toBeEmptyDOMElement()
-  })
-})
-
-describe('starting from today', () => {
-  it('offers the routine done longest ago, with or without a plan', async () => {
-    backend(null)
-    const first = render(
-      <MemoryRouter>
-        <TodayCard />
-      </MemoryRouter>,
-    )
-    expect(await screen.findByRole('link', { name: 'Inizia Lower' })).toHaveAttribute('href', '/allenati/r-2')
-    first.unmount()
-
-    backend(plan([phase({})]))
-    render(
-      <MemoryRouter>
-        <TodayCard />
-      </MemoryRouter>,
-    )
+    show()
     expect(await screen.findByRole('link', { name: 'Inizia Lower' })).toBeInTheDocument()
   })
 })

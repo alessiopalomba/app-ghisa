@@ -14,7 +14,7 @@ Servono Docker e i repository `app-ghisa` e `platform-infra` (in `..\..\platform
 
 - Ripartono da soli con Docker (`restart: unless-stopped`); accendi l'avvio automatico di Docker Desktop.
 - Aggiornare: copia del database, poi `docker tag app-ghisa app-ghisa:precedente` e `docker tag app-ghisa-ui app-ghisa-ui:precedente`, `git pull`, `docker compose up -d --build`.
-- Tornare indietro: rietichetta le due immagini `precedente` come `latest`, poi `docker compose up -d --no-build`. Se nel frattempo è passata una migrazione, ripristina anche la copia.
+- Tornare indietro: rietichetta le due immagini `precedente` come `latest`, poi `docker compose up -d --no-build`. Se nel frattempo è passata una migrazione, ripristina anche la copia; dopo la V19 invece non serve alcun ripristino.
 - Fermare: `docker compose stop` (il database si ferma a parte).
 - Log: `docker compose logs -f backend`.
 - Sviluppo con Vite: prima `docker compose stop web`, la porta 5173 è la stessa.
