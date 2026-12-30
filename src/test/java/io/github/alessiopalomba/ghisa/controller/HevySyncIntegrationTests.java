@@ -183,30 +183,6 @@ class HevySyncIntegrationTests {
     }
 
     @Test
-    void runOnceModeSyncsWhenTheKeyIsSet() {
-        HevySyncController sync = syncAt(FIRST_SYNC, FAKE_KEY);
-        expectWorkoutPages();
-        expectReferenceData();
-
-        new HevySyncOnceRunner(sync, hevyProperties(FAKE_KEY)).run(null);
-
-        server.verify();
-        assertThat(lastSyncStart()).contains(FIRST_SYNC);
-    }
-
-    @Test
-    void runOnceModeFailsWithoutApiKey() {
-        HevySyncController sync = syncAt(FIRST_SYNC, " ");
-        server.expect(never(), anything());
-
-        assertThatThrownBy(() -> new HevySyncOnceRunner(sync, hevyProperties(" ")).run(null))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessage("Hevy API key missing: set HEVY_API_KEY");
-        server.verify();
-        assertThat(lastSyncStart()).isEmpty();
-    }
-
-    @Test
     void referenceDataIsStoredWithTheOriginalJson() {
         HevySyncController sync = syncAt(FIRST_SYNC, FAKE_KEY);
         expectWorkoutPages();

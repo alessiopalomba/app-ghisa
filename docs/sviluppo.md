@@ -23,22 +23,6 @@ L'app parte anche senza `HEVY_API_KEY`: la chiave viene controllata solo quando 
 - Build e test: `mvn verify` (avvia Postgres 18.6 con Testcontainers; nessuna chiamata alla vera API Hevy).
 - Avvio locale: prima `docker compose up -d --wait` in `platform-infra`, poi `mvn spring-boot:run` dalla cartella del progetto (serve per trovare `.env`). Porta 8080, health su `/actuator/health`. Con `HEVY_API_KEY` impostata, la sync con Hevy parte 30 secondi dopo l'avvio.
 
-## Esecuzione a PC spento (ADR 0010)
-La sync gira ogni 6 ore (minuto 17, UTC) sul workflow GitHub Actions `Hevy sync` (`.github/workflows/hevy-sync.yml`), in modalità "una sync e poi esci", e scrive su un Postgres gratuito di Neon. Si può lanciare anche a mano da GitHub: Actions → Hevy sync → Run workflow.
-
-Configurazione una tantum (la fa Alessio; i valori non passano mai dal repository):
-1. Su [neon.com](https://neon.com) crea un progetto gratuito (regione europea; Postgres 18 se disponibile). Dalla "connection string" `postgresql://UTENTE:PASSWORD@HOST/DATABASE?sslmode=require` ricava i tre valori sotto.
-2. Su GitHub: repository → Settings → Secrets and variables → Actions → New repository secret, quattro secrets:
-
-| Secret | Valore |
-|---|---|
-| `HEVY_API_KEY` | La chiave API Hevy |
-| `NEON_JDBC_URL` | `jdbc:postgresql://HOST/DATABASE?sslmode=require` |
-| `NEON_DB_USER` | `UTENTE` |
-| `NEON_DB_PASSWORD` | `PASSWORD` |
-
-Finché `HEVY_API_KEY` e `NEON_JDBC_URL` mancano, il workflow si salta con un avviso invece di fallire. Le tabelle su Neon le crea Flyway al primo giro. I dati su Neon sono separati da quelli del Postgres locale.
-
 ## API REST di lettura (ADR 0015)
 In ascolto solo su 127.0.0.1:8080: GET /api/overview (totali, settimane, frequenza per routine), /api/workouts e /api/workouts/{id}, /api/exercises e /api/exercises/{templateId} (progressi, 1RM stimato, recupero pianificato), /api/muscles (serie e volume settimanali per muscolo), /api/routines, /api/measurements. Questi leggono solo i dati salvati. In più: GET /api/routines/{id} (vista completa per la modifica), GET /api/exercise-templates, POST /api/sync ("Sincronizza ora") e PUT /api/routines/{id}, che cambia la scheda **anche su Hevy** (ADR 0018): è spento di default e funziona solo con `GHISA_WRITE_ENABLED=true`, in locale. Prima di scrivere controlla che su Hevy non sia cambiato nulla, salva la versione precedente nella tabella `hevy_write_audit` e poi rilegge. La sync su GitHub Actions non scrive mai. Altri due endpoint (ADR 0019): `GET /api/plans/active, POST /api/plans e POST /api/plans/{id}/phases/{id}/routines (il piano annuale con fasi, ADR 0020: dato nostro, nel database), POST /api/plan-proposals (Claude propone le fasi dell'anno, non salva nulla), POST /api/program-proposals (Claude propone un programma a più giorni: una bozza di scheda per giorno, ADR 0020; non salva nulla), POST /api/routine-proposals` chiede a Claude una bozza di scheda (non scrive niente; gli esercizi si abbinano ai template Hevy per titolo, quelli senza abbinamento sono elencati a parte) e `POST /api/routines` crea una scheda nuova su Hevy, con gli stessi interruttori e controlli, una sola volta e senza nuovi tentativi automatici.
 Allenamenti registrati in Ghisa (ADR 0028): `PUT` e `DELETE /api/workouts/{id}`, `GET /api/last-sets` (le serie dell'ultima volta, per esercizio) e `GET /api/workouts/export`. Le letture uniscono i due tipi di allenamento (`source`: `GHISA` o `HEVY`).
