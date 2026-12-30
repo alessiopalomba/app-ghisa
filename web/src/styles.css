@@ -2514,13 +2514,28 @@ html:has(.sheet-backdrop) body {
   text-decoration: line-through;
 }
 .today-session .form-actions {
-  grid-column: 2;
+  grid-column: 1 / -1;
   gap: 8px;
+}
+.today-session .form-actions:empty {
+  display: none;
+}
+/* One row of buttons under each session: three stacked ones would push the next hour off the screen. */
+.today-session .form-actions .btn {
+  flex: 1 1 0;
+  min-height: 44px;
+  padding-inline: 8px;
 }
 .today-done {
   display: flex;
   align-items: center;
   gap: 4px;
+}
+.panel .stack > p.state,
+.today-ask {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--hairline);
 }
 .today-ask p {
   margin: 0 0 10px;

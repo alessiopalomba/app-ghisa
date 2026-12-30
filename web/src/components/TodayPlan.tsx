@@ -193,7 +193,13 @@ export function TodayPlan() {
   const ofDay = items.filter((i) => i.date === today)
   const asked = items.filter((i) => i.recoverOn != null)
   const moved = items.filter(
-    (i) => i.recoverOn == null && !i.recovery && i.movedTo != null && i.movedTo >= today && i.date <= today,
+    (i) =>
+      !i.recovery &&
+      i.movedTo != null &&
+      i.movedTo >= today &&
+      i.date <= today &&
+      // The question or its answer about the same routine already says where it goes.
+      !asked.some((a) => a.session.routineId === i.session.routineId),
   )
   // Several misses of the same routine end on the same day: said once.
   const slips = [
