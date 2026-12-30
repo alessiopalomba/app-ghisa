@@ -72,7 +72,9 @@ function GoalForm({ saved }: { saved: GoalInput | null }) {
   const [done, setDone] = useState(false)
   const [busy, setBusy] = useState(false)
   const admin = useIsAdmin()
-  const stored = toForm(saved)
+  // Just after a save from here `saved` is still the old one: what was written wins until new data arrives.
+  const [written, setWritten] = useState<{ over: GoalInput | null; goal: GoalInput | null } | null>(null)
+  const stored = toForm(written && written.over === saved ? written.goal : saved)
   const base = JSON.stringify(stored)
   // A draft of the earlier version has no base: the user says which wins.
   const draft = kept && ('form' in kept ? kept : { form: kept, base: '' })
@@ -99,7 +101,8 @@ function GoalForm({ saved }: { saved: GoalInput | null }) {
     }
     sendJson<GoalView>('PUT', '/api/nutrition/goal', body)
       .then((view) => {
-        clear({ form: toForm(view.goal), base: '' })
+        setWritten({ over: saved, goal: view.goal })
+        clear()
         setDone(true)
         setEditing(false)
       })
