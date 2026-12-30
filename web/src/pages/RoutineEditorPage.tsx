@@ -1,6 +1,7 @@
-import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useRef, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import { Loaded, PageTitle } from '../components/ui'
+import { dropDraft } from '../lib/nutrition'
 import type { ExerciseTemplate, RoutineEdit } from '../lib/types'
 import { useApi } from '../lib/useApi'
 import { RoutineEditor } from './RoutineEditor'
@@ -8,20 +9,18 @@ import { RoutineEditor } from './RoutineEditor'
 export function RoutineEditorPage() {
   const { id } = useParams()
   const [reload, setReload] = useState(0)
-  const [saved, setSaved] = useState(false)
+  const navigate = useNavigate()
   const routine = useApi<RoutineEdit>(`/api/routines/${id}`, reload)
   const templates = useApi<ExerciseTemplate[]>('/api/exercise-templates')
+  // A reload asked by the user: the draft goes only once the routine has been read again, before the editor is made anew.
+  const discard = useRef(false)
+  if (discard.current && routine.status === 'ok' && !routine.stale) {
+    discard.current = false
+    dropDraft(`routine.${id}`)
+  }
   return (
     <>
       <PageTitle title="Modifica scheda" subtitle="Le modifiche passano anche su Hevy, dopo la tua conferma" />
-      {saved && (
-        <p className="state state-ok" role="status">
-          Salvata anche su Hevy.{' '}
-          <Link className="link" to="/schede">
-            Torna alle schede
-          </Link>
-        </p>
-      )}
       <Loaded state={routine} back={{ to: '/schede', label: 'Torna alle schede' }}>
         {(current) => (
           <Loaded state={templates} back={{ to: '/schede', label: 'Torna alle schede' }}>
@@ -31,12 +30,9 @@ export function RoutineEditorPage() {
                 original={current}
                 templates={list}
                 mode="update"
-                onSaved={() => {
-                  setSaved(true)
-                  setReload((n) => n + 1)
-                }}
+                onSaved={() => navigate('/schede', { state: { saved: 'Salvata anche su Hevy.' } })}
                 onReload={() => {
-                  setSaved(false)
+                  discard.current = true
                   setReload((n) => n + 1)
                 }}
               />

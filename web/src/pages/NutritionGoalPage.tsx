@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useIsAdmin } from '../components/AuthGate'
 import { Guidance } from '../components/Guidance'
+import { ReadView, reveal, SaveBar, SaveStatus } from '../components/Save'
 import { Chips, Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { formatInteger } from '../lib/format'
@@ -66,18 +67,24 @@ function toForm(goal: GoalInput | null): Form {
 
 function GoalForm({ saved }: { saved: GoalInput | null }) {
   const [form, setForm, clear] = useDraft<Form>('goal', toForm(saved))
-  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [done, setDone] = useState(false)
   const [busy, setBusy] = useState(false)
   const admin = useIsAdmin()
+  const stored = toForm(saved)
+  const dirty = (Object.keys(stored) as (keyof Form)[]).some((key) => form[key] !== stored[key])
+  // Nothing saved yet, or a draft left from before: straight to the form.
+  const [editing, setEditing] = useState(saved == null || dirty)
   const set = (over: Partial<Form>) => {
-    setMessage(null)
+    setError(null)
+    setDone(false)
     setForm({ ...form, ...over })
   }
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
-    if (!form.goal) return setMessage({ text: 'Scegli un obiettivo.', error: true })
+    if (!form.goal) return setError('Scegli un obiettivo.')
     setBusy(true)
-    setMessage(null)
+    setError(null)
     const body = {
       goal: form.goal,
       activityFactor: Number(form.activityFactor),
@@ -87,14 +94,38 @@ function GoalForm({ saved }: { saved: GoalInput | null }) {
     sendJson<GoalView>('PUT', '/api/nutrition/goal', body)
       .then((view) => {
         clear(toForm(view.goal))
-        setMessage({ text: 'Obiettivo salvato.', error: false })
+        setDone(true)
+        setEditing(false)
       })
-      .catch((e: unknown) => setMessage({ text: e instanceof Error ? e.message : 'Errore sconosciuto', error: true }))
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Errore sconosciuto'))
       .finally(() => setBusy(false))
   }
   const custom = form.activityFactor && !ACTIVITY.some(([value]) => String(value) === form.activityFactor)
+  if (!editing) {
+    return (
+      <>
+        <SaveStatus saved={done && 'Obiettivo salvato.'} />
+        <ReadView
+          onEdit={() => {
+            setDone(false)
+            setEditing(true)
+          }}
+          items={[
+            ['Obiettivo', GOALS.find((g) => g.value === form.goal)?.label],
+            [
+              'Quanto ti muovi',
+              ACTIVITY.find(([value]) => String(value) === form.activityFactor)?.[1] ??
+                form.activityFactor.replace('.', ','),
+            ],
+            ['Peso (kg)', form.weightKg],
+            ...MANUAL.filter(({ key }) => form[key]).map(({ key, label }) => [label, form[key]] as [string, string]),
+          ]}
+        />
+      </>
+    )
+  }
   return (
-    <form className="form" onSubmit={submit}>
+    <form className="form reveal" ref={saved ? reveal : undefined} onSubmit={submit}>
       <Chips label="Obiettivo" options={GOALS} value={form.goal as GoalType} onChange={(goal) => set({ goal })} />
       <label className="field">
         Quanto ti muovi
@@ -147,16 +178,25 @@ function GoalForm({ saved }: { saved: GoalInput | null }) {
           ))}
         </div>
       </details>
-      {message && (
-        <p className={message.error ? 'state state-error' : 'state state-ok'} role="status">
-          {message.text}
-        </p>
-      )}
-      <div className="form-actions">
+      <SaveBar dirty={dirty} saving={busy} error={error}>
         <button className="btn" type="submit" disabled={busy}>
           Salva l'obiettivo
         </button>
-      </div>
+        {(saved != null || dirty) && (
+          <button
+            className="btn btn-ghost"
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              clear()
+              setError(null)
+              setEditing(saved == null)
+            }}
+          >
+            Annulla
+          </button>
+        )}
+      </SaveBar>
     </form>
   )
 }

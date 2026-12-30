@@ -107,6 +107,57 @@ export function toRequest(draft: RoutineEdit) {
   return { title, expectedUpdatedAt: updatedAt, exercises }
 }
 
+/** The backend's limits of each number of a routine: the maximum, and whether it must be whole. */
+const LIMITS = {
+  restSeconds: [3600, true],
+  supersetId: [30, true],
+  weightKg: [1000, false],
+  reps: [1000, true],
+  repRangeStart: [1000, true],
+  repRangeEnd: [1000, true],
+  durationSeconds: [86_400, true],
+  distanceMeters: [1_000_000, false],
+} as const
+
+export type Limited = keyof typeof LIMITS
+
+/** What to write under a field whose number cannot be saved as it is; null when it can. */
+export function limitError(key: Limited, value: number | null | undefined): string | null {
+  if (value == null) return null
+  const [max, whole] = LIMITS[key]
+  if (value >= 0 && value <= max && (!whole || Number.isInteger(value))) return null
+  return `un numero${whole ? ' intero' : ''} da 0 a ${max}`
+}
+
+const SET_FIELDS = [
+  ['weightKg', 'peso (kg)'],
+  ['reps', 'ripetizioni'],
+  ['repRangeStart', 'ripetizioni da'],
+  ['repRangeEnd', 'ripetizioni a'],
+  ['durationSeconds', 'durata (s)'],
+  ['distanceMeters', 'distanza (m)'],
+] as const
+
+/** Every number out of limits of an exercise, said with where it is. */
+export function exerciseErrors(exercise: RoutineEditExercise): string[] {
+  const own = (
+    [
+      ['restSeconds', 'Recupero'],
+      ['supersetId', 'Superserie'],
+    ] as const
+  ).flatMap(([key, label]) => {
+    const error = limitError(key, exercise[key])
+    return error ? [`${label}: scrivi ${error}.`] : []
+  })
+  const sets = exercise.sets.flatMap((set, i) =>
+    SET_FIELDS.flatMap(([key, label]) => {
+      const error = limitError(key, set[key])
+      return error ? [`Serie ${i + 1}, ${label}: scrivi ${error}.`] : []
+    }),
+  )
+  return [...own, ...sets]
+}
+
 /** "" gives null: an empty field means "no value", not zero. */
 export function parseNumber(text: string): number | null {
   if (text.trim() === '') return null

@@ -144,8 +144,8 @@ describe('Integratori', () => {
       JSON.stringify({ catalogKey: '', name: 'Vecchia', amount: '3', unit: 'G', timing: '', notes: '', base: 'old' }),
     )
     open('/cibo/integratori')
-    await userEvent.click(await screen.findByRole('button', { name: 'Modifica' }))
-    expect(screen.getByText(/cambiato dopo l'inizio/)).toBeInTheDocument()
+    // A change left half written opens by itself.
+    expect(await screen.findByText(/cambiato dopo l'inizio/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^Salva (l'infortunio|integratore)$/ })).toBeDisabled()
     await userEvent.click(screen.getByRole('button', { name: 'Usa i dati nuovi' }))
     expect(screen.getAllByLabelText('Nome')[0]).toHaveValue('Creatina')

@@ -1,11 +1,13 @@
 import { Pencil, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ConfirmAction } from '../components/ConfirmAction'
 import { ExerciseName } from '../components/ExerciseName'
+import { SaveStatus } from '../components/Save'
 import { Kpi, Loaded, PageTitle, Panel } from '../components/ui'
 import { formatDate, formatDuration, formatSet, formatVolume } from '../lib/format'
 import { setTypeLabel } from '../lib/labels'
+import { dropDraft, hasDraft } from '../lib/nutrition'
 import type { WorkoutDetail } from '../lib/types'
 import { useApi } from '../lib/useApi'
 import { groupByExercise } from '../lib/workoutEdit'
@@ -18,15 +20,27 @@ export function WorkoutPage() {
   const [editing, setEditing] = useState<Awaited<ReturnType<typeof loadForEdit>> | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [opening, setOpening] = useState(false)
+  const [done, setDone] = useState(false)
   const edit = () => {
     setOpening(true)
+    setDone(false)
     setError(null)
     loadForEdit(id!)
       .then(setEditing)
       .catch((e: Error) => setError(e.message))
       .finally(() => setOpening(false))
   }
-  if (editing) return <WorkoutEditor {...editing} onClose={() => setEditing(null)} />
+  // A correction left half written opens again.
+  useEffect(() => {
+    if (hasDraft(`workout.${id}`)) edit()
+  }, [id])
+  if (editing) {
+    const close = (saved?: boolean) => {
+      setDone(!!saved)
+      setEditing(null)
+    }
+    return <WorkoutEditor {...editing} onClose={close} />
+  }
   return (
     <Loaded
       state={detail}
@@ -36,6 +50,7 @@ export function WorkoutPage() {
       {({ summary, sets }) => (
         <>
           <PageTitle title={summary.title ?? 'Allenamento'} subtitle={formatDate(summary.startTime)} />
+          <SaveStatus saved={done && 'Allenamento salvato.'} />
           <div className="kpis">
             <Kpi label="Durata" value={formatDuration(summary.durationMinutes)} />
             <Kpi label="Esercizi" value={String(summary.exercises)} />
@@ -97,7 +112,10 @@ export function WorkoutPage() {
               label="Elimina allenamento"
               confirm="Sì, elimina"
               question="Elimino questo allenamento da Ghisa. Non si può recuperare."
-              onDone={() => navigate('/allenamenti', { replace: true })}
+              onDone={() => {
+                dropDraft(`workout.${summary.id}`)
+                navigate('/allenamenti', { replace: true })
+              }}
             />
           )}
         </>

@@ -1,7 +1,10 @@
 import { useState } from 'react'
+import { reveal, SaveBar, StaleDraft } from '../components/Save'
 import { sendJson } from '../lib/api'
 import { INJURY_KINDS, INJURY_STATUSES, MUSCLE_KEYS, muscleLabel } from '../lib/labels'
+import { useDraft } from '../lib/nutrition'
 import type { EstimateSource, Injury, InjuryInput, InjuryKind, InjuryStatus } from '../lib/types'
+import { useUnsaved } from '../lib/unsaved'
 
 export const todayIso = (): string => {
   const now = new Date()
@@ -48,19 +51,41 @@ export function InjuryForm({
   onSaved: () => void
   onCancel: () => void
 }) {
-  const [bodyArea, setBodyArea] = useState(initial?.bodyArea ?? '')
-  const [kind, setKind] = useState<InjuryKind>(initial?.kind ?? 'MUSCLE')
-  const [status, setStatus] = useState<InjuryStatus>(initial?.status ?? 'ACTIVE')
-  const [muscleGroups, setMuscleGroups] = useState<string[]>(initial?.muscleGroups ?? [])
-  const [description, setDescription] = useState(initial?.description ?? '')
-  const [currentCondition, setCurrentCondition] = useState(initial?.currentCondition ?? '')
-  const [startedOn, setStartedOn] = useState(initial?.startedOn ?? todayIso())
-  const [days, setDays] = useState(initial?.estimatedRecoveryDays == null ? '' : String(initial.estimatedRecoveryDays))
+  const opened = {
+    bodyArea: initial?.bodyArea ?? '',
+    kind: initial?.kind ?? ('MUSCLE' as InjuryKind),
+    status: initial?.status ?? ('ACTIVE' as InjuryStatus),
+    muscleGroups: initial?.muscleGroups ?? [],
+    description: initial?.description ?? '',
+    currentCondition: initial?.currentCondition ?? '',
+    startedOn: initial?.startedOn ?? todayIso(),
+    days: initial?.estimatedRecoveryDays == null ? '' : String(initial.estimatedRecoveryDays),
+  }
+  const base = JSON.stringify(opened)
+  // What is typed stays on the phone until saved or cancelled; one draft for each injury.
+  const [draft, setDraft, clear] = useDraft<{ form: typeof opened; base: string } | null>(
+    `injury.${initial?.id ?? 'new'}`,
+    null,
+  )
+  const form = draft?.form ?? opened
+  const { bodyArea, kind, status, muscleGroups, description, currentCondition, startedOn, days } = form
+  const dirty = JSON.stringify(form) !== base
+  // A new injury has nothing on the server that could have changed.
+  const stale = initial != null && dirty && draft != null && draft.base !== base
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  // Leaving after being asked throws the draft away, or the next visit would open it again.
+  useUnsaved(dirty, saving, clear)
 
+  const set = (patch: Partial<typeof opened>) => {
+    const next = { ...form, ...patch }
+    if (JSON.stringify(next) === base) clear()
+    else setDraft({ form: next, base: draft?.base ?? base })
+  }
   const toggle = (key: string) =>
-    setMuscleGroups((current) => (current.includes(key) ? current.filter((k) => k !== key) : [...current, key]))
+    set({
+      muscleGroups: muscleGroups.includes(key) ? muscleGroups.filter((k) => k !== key) : [...muscleGroups, key],
+    })
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
@@ -71,13 +96,17 @@ export function InjuryForm({
       initial,
     )
     sendJson(initial ? 'PUT' : 'POST', initial ? `/api/injuries/${initial.id}` : '/api/injuries', input)
-      .then(onSaved)
+      .then(() => {
+        clear()
+        onSaved()
+      })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Errore sconosciuto'))
       .finally(() => setSaving(false))
   }
 
   return (
-    <form className="form" onSubmit={submit}>
+    <form className="form reveal" ref={reveal} onSubmit={submit}>
+      {stale && <StaleDraft onDrop={() => clear()} onKeep={() => setDraft({ form, base })} />}
       <label className="field">
         Zona del corpo
         <input
@@ -86,13 +115,13 @@ export function InjuryForm({
           maxLength={80}
           required
           placeholder="es. spalla destra"
-          onChange={(e) => setBodyArea(e.target.value)}
+          onChange={(e) => set({ bodyArea: e.target.value })}
         />
       </label>
       <div className="form-row">
         <label className="field">
           Tipo
-          <select className="input" value={kind} onChange={(e) => setKind(e.target.value as InjuryKind)}>
+          <select className="input" value={kind} onChange={(e) => set({ kind: e.target.value as InjuryKind })}>
             {Object.entries(INJURY_KINDS).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
@@ -102,7 +131,7 @@ export function InjuryForm({
         </label>
         <label className="field">
           Stato
-          <select className="input" value={status} onChange={(e) => setStatus(e.target.value as InjuryStatus)}>
+          <select className="input" value={status} onChange={(e) => set({ status: e.target.value as InjuryStatus })}>
             {Object.entries(INJURY_STATUSES).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
@@ -118,7 +147,7 @@ export function InjuryForm({
             value={startedOn}
             max={todayIso()}
             required
-            onChange={(e) => setStartedOn(e.target.value)}
+            onChange={(e) => set({ startedOn: e.target.value })}
           />
         </label>
       </div>
@@ -145,7 +174,7 @@ export function InjuryForm({
           rows={2}
           value={description}
           maxLength={1000}
-          onChange={(e) => setDescription(e.target.value)}
+          onChange={(e) => set({ description: e.target.value })}
         />
       </label>
       <label className="field">
@@ -155,7 +184,7 @@ export function InjuryForm({
           rows={2}
           value={currentCondition}
           maxLength={1000}
-          onChange={(e) => setCurrentCondition(e.target.value)}
+          onChange={(e) => set({ currentCondition: e.target.value })}
         />
       </label>
       <label className="field">
@@ -166,26 +195,28 @@ export function InjuryForm({
           min={1}
           max={730}
           value={days}
-          onChange={(e) => setDays(e.target.value)}
+          onChange={(e) => set({ days: e.target.value })}
         />
         <span className="mute fineprint">
           Lascia vuoto finché non lo sai. Un numero scritto qui a mano conta come stima del medico: il grado e i tempi
           li stabilisce lui, io non faccio diagnosi.
         </span>
       </label>
-      {error && (
-        <p className="state state-error" role="alert">
-          {error}
-        </p>
-      )}
-      <div className="form-actions">
-        <button className="btn" type="submit" disabled={saving}>
+      <SaveBar dirty={dirty} saving={saving} error={error}>
+        <button className="btn" type="submit" disabled={saving || stale}>
           {initial ? "Salva l'infortunio" : 'Aggiungi infortunio'}
         </button>
-        <button className="btn btn-ghost" type="button" onClick={onCancel}>
+        <button
+          className="btn btn-ghost"
+          type="button"
+          onClick={() => {
+            clear()
+            onCancel()
+          }}
+        >
           Annulla
         </button>
-      </div>
+      </SaveBar>
     </form>
   )
 }

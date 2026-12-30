@@ -3,8 +3,11 @@ import { useState } from 'react'
 import { useIsAdmin } from '../components/AuthGate'
 import { ConfirmAction } from '../components/ConfirmAction'
 import { DeleteAccount } from '../components/DeleteAccount'
+import { ReadView, reveal, SaveBar, SaveStatus, StaleDraft } from '../components/Save'
 import { Loaded, PageTitle } from '../components/ui'
 import { sendJson } from '../lib/api'
+import { dropDraft, hasDraft, useDraft } from '../lib/nutrition'
+import { useUnsaved } from '../lib/unsaved'
 import { useApi } from '../lib/useApi'
 import { CoachNotes } from './CoachNotes'
 
@@ -36,37 +39,84 @@ const NUMBERS = [
   { key: 'minutesPerSession', label: 'Minuti per seduta', min: 15, max: 300 },
 ] as const
 
-function ProfileForm({ initial, onSaved }: { initial: Profile; onSaved: () => void }) {
-  const [form, setForm] = useState<Record<string, string>>(() =>
-    Object.fromEntries(Object.entries(initial).map(([key, value]) => [key, value == null ? '' : String(value)])),
-  )
-  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null)
+const SEX = { MALE: 'Uomo', FEMALE: 'Donna', OTHER: 'Altro' } as const
+
+const toForm = (profile: Profile): Record<string, string> =>
+  Object.fromEntries(Object.entries(profile).map(([key, value]) => [key, value == null ? '' : String(value)]))
+
+const snapshot = (form: Record<string, string>) =>
+  JSON.stringify(['sex', ...TEXTS.map((t) => t.key), ...NUMBERS.map((n) => n.key)].map((key) => form[key] ?? ''))
+
+/** The saved profile as text; «Modifica» turns it into the form, saving or «Annulla» turns it back. */
+function ProfileSection({ initial }: { initial: Profile }) {
+  // What this page saved wins over `initial` until the reload brings it.
+  const [sent, setSent] = useState<Profile | null>(null)
+  const current = sent ?? initial
+  // What is typed stays on the phone, with the data it started from, until saved or cancelled.
+  const [draft, setDraft, clear] = useDraft<{ form: Record<string, string>; base: string } | null>('profile', null)
+  const [editing, setEditing] = useState(() => hasDraft('profile'))
+  const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const set = (key: string, value: string) => {
-    setMessage(null)
-    setForm((f) => ({ ...f, [key]: value }))
+  const [done, setDone] = useState(false)
+  const stored = toForm(current)
+  const base = snapshot(stored)
+  const form = draft?.form ?? stored
+  const dirty = snapshot(form) !== base
+  const stale = dirty && draft != null && draft.base !== base
+  useUnsaved(editing && dirty, saving)
+  const close = () => {
+    clear()
+    setEditing(false)
   }
 
+  if (!editing) {
+    return (
+      <>
+        <SaveStatus saved={done && 'Profilo salvato.'} />
+        <ReadView
+          onEdit={() => {
+            setDone(false)
+            setError(null)
+            setEditing(true)
+          }}
+          items={[
+            ...NUMBERS.map(({ key, label }) => [label, current[key]?.toString()] as [string, string | undefined]),
+            ['Sesso', current.sex && SEX[current.sex]],
+            ...TEXTS.map(({ key, label }) => [label, current[key]] as [string, string | null]),
+          ]}
+        />
+      </>
+    )
+  }
+  const set = (key: string, value: string) => {
+    setError(null)
+    const next = { ...form, [key]: value }
+    if (snapshot(next) === base) clear()
+    else setDraft({ form: next, base: draft?.base ?? base })
+  }
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
     setSaving(true)
+    setError(null)
     const body = {
       sex: form.sex || null,
       ...Object.fromEntries(TEXTS.map(({ key }) => [key, form[key]?.trim() || null])),
       ...Object.fromEntries(NUMBERS.map(({ key }) => [key, form[key] ? Number(form[key]) : null])),
-    }
+    } as Profile
     sendJson('PUT', '/api/profile', body)
       .then(() => {
-        setMessage({ text: 'Profilo salvato.', error: false })
-        onSaved()
+        setSent(body)
+        close()
+        setDone(true)
       })
-      .catch((e: unknown) => setMessage({ text: e instanceof Error ? e.message : 'Errore sconosciuto', error: true }))
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Errore sconosciuto'))
       .finally(() => setSaving(false))
   }
 
   return (
-    <form className="form" onSubmit={submit}>
-      <div className="form-row">
+    <form className="form reveal" ref={reveal} onSubmit={submit}>
+      {stale && <StaleDraft onDrop={() => clear()} onKeep={() => setDraft({ form, base })} />}
+      <div className="food-values">
         {NUMBERS.map(({ key, label, min, max }) => (
           <label className="field" key={key}>
             {label}
@@ -85,9 +135,11 @@ function ProfileForm({ initial, onSaved }: { initial: Profile; onSaved: () => vo
           Sesso
           <select className="input" value={form.sex ?? ''} onChange={(e) => set('sex', e.target.value)}>
             <option value="">Non indicato</option>
-            <option value="MALE">Uomo</option>
-            <option value="FEMALE">Donna</option>
-            <option value="OTHER">Altro</option>
+            {Object.entries(SEX).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
           </select>
         </label>
       </div>
@@ -104,16 +156,14 @@ function ProfileForm({ initial, onSaved }: { initial: Profile; onSaved: () => vo
           />
         </label>
       ))}
-      {message && (
-        <p className={message.error ? 'state state-error' : 'mute'} role="status">
-          {message.text}
-        </p>
-      )}
-      <div className="form-actions">
-        <button className="btn" type="submit" disabled={saving}>
+      <SaveBar dirty={dirty} saving={saving} error={error}>
+        <button className="btn" type="submit" disabled={saving || stale}>
           Salva il profilo
         </button>
-      </div>
+        <button className="btn btn-ghost" type="button" disabled={saving} onClick={close}>
+          Annulla
+        </button>
+      </SaveBar>
     </form>
   )
 }
@@ -134,14 +184,17 @@ export function ProfilePage() {
           ? 'Quello che scrivi viene salvato in Ghisa e inviato a Claude insieme alle tue domande.'
           : 'Quello che scrivi resta in Ghisa e serve per i calcoli sull’alimentazione.'}
       </p>
-      <Loaded state={profile}>{(data) => <ProfileForm key={reload} initial={data} onSaved={() => undefined} />}</Loaded>
+      <Loaded state={profile}>{(data) => <ProfileSection key={reload} initial={data} />}</Loaded>
       {admin && <CoachNotes />}
       <ConfirmAction
         method="DELETE"
         path="/api/profile"
         icon={Trash2}
         label="Elimina il profilo"
-        onDone={() => setReload((n) => n + 1)}
+        onDone={() => {
+          dropDraft('profile')
+          setReload((n) => n + 1)
+        }}
         question="Elimino tutte le risposte del profilo. Non si possono recuperare."
         confirm="Sì, elimina"
       />

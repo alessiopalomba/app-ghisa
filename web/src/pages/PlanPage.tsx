@@ -5,6 +5,7 @@ import { ArchiveAction } from '../components/ArchiveAction'
 import { useIsAdmin } from '../components/AuthGate'
 import { ConfirmAction } from '../components/ConfirmAction'
 import { MonthCalendar } from '../components/MonthCalendar'
+import { SaveStatus } from '../components/Save'
 import { Empty, Loaded, PageTitle, Panel } from '../components/ui'
 import { downloadPlanIcs } from '../lib/ics'
 import { formatDay, KIND_LABEL, phaseBrief, STATE_LABEL, weeksText } from '../lib/plan'
@@ -65,9 +66,11 @@ export function PlanPage() {
   const admin = useIsAdmin()
   const [reload, setReload] = useState(0)
   const [creating, setCreating] = useState(false)
+  const [done, setDone] = useState(false)
   const plan = useApi<Plan>('/api/plans/active', reload)
   const none = plan.status === 'error' && plan.message === NOT_FOUND
-  const done = () => {
+  const created = () => {
+    setDone(true)
     setCreating(false)
     setReload((n) => n + 1)
   }
@@ -89,11 +92,12 @@ export function PlanPage() {
           <MonthCalendar />
         </>
       ) : none ? (
-        <NewPlan onCreated={done} />
+        <NewPlan onCreated={created} />
       ) : (
         <Loaded state={plan}>
           {(current) => (
             <>
+              <SaveStatus saved={done && 'Piano salvato.'} />
               <MonthCalendar />
               <Panel title={current.name}>
                 <p className="mute">
@@ -106,8 +110,15 @@ export function PlanPage() {
                   ))}
                 </ol>
                 {admin && !creating && (
-                  <div className="form-actions">
-                    <button className="btn btn-ghost" type="button" onClick={() => setCreating(true)}>
+                  <div className="form-actions new-plan">
+                    <button
+                      className="btn btn-ghost"
+                      type="button"
+                      onClick={() => {
+                        setDone(false)
+                        setCreating(true)
+                      }}
+                    >
                       Un piano nuovo
                     </button>
                   </div>
@@ -140,7 +151,7 @@ export function PlanPage() {
                     Se crei un piano nuovo, questo finisce nello storico e il nuovo prende il suo posto. Le schede su
                     Hevy non cambiano.
                   </p>
-                  <NewPlan onCreated={done} />
+                  <NewPlan onCreated={created} onCancel={() => setCreating(false)} />
                 </>
               )}
             </>

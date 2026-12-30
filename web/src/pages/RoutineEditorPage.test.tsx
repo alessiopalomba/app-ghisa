@@ -113,7 +113,7 @@ describe('routine editor', () => {
 
     await user.click(screen.getByRole('button', { name: 'Salva su Hevy' }))
 
-    await screen.findByText(/Salvata anche su Hevy/)
+    await screen.findByText('Elenco schede') // back to reading
     const put = calls.find((c) => c.method === 'PUT')!
     expect(put.url).toBe('/api/routines/r-1')
     expect(put.body).toMatchObject({ title: 'Gambe B', expectedUpdatedAt: '2026-12-01T10:00:00Z' })

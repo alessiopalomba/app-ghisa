@@ -42,34 +42,24 @@ function WorkoutList({
         onChange={onTitle}
         options={[{ value: ALL, label: 'Tutti' }, ...titles.map((t) => ({ value: t, label: t }))]}
       />
-      <table className="table table-stats">
-        <thead>
-          <tr>
-            <th>Data</th>
-            <th>Scheda</th>
-            <th>Durata</th>
-            <th>Esercizi</th>
-            <th>Serie</th>
-            <th className="num">Volume</th>
-          </tr>
-        </thead>
-        <tbody>
-          {shown.map((workout) => (
-            <tr key={workout.id}>
-              <td>{formatDate(workout.startTime)}</td>
-              <td>
-                <Link className="link" to={`/allenamenti/${workout.id}`}>
-                  {workout.title ?? 'Senza nome'}
-                </Link>
-              </td>
-              <td>{formatDuration(workout.durationMinutes)}</td>
-              <td>{workout.exercises}</td>
-              <td>{workout.sets}</td>
-              <td className="num">{formatVolume(workout.volumeKg)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <ul className="rows list-rows">
+        {shown.map((workout) => (
+          <li key={workout.id}>
+            <Link className="link" to={`/allenamenti/${workout.id}`}>
+              {workout.title ?? 'Senza nome'}
+            </Link>
+            <small className="mute">
+              {[
+                formatDate(workout.startTime),
+                formatDuration(workout.durationMinutes),
+                `${workout.exercises} esercizi`,
+                `${workout.sets} serie`,
+                formatVolume(workout.volumeKg),
+              ].join(' · ')}
+            </small>
+          </li>
+        ))}
+      </ul>
     </>
   )
 }

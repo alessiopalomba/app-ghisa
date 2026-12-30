@@ -210,5 +210,8 @@ it('names a custom activity factor with the comma', async () => {
     '/api/nutrition/goal': { goal: { goal: 'CUT', activityFactor: 1.5 }, targets: null, missing: [], notes: [] },
   })
   at('/cibo/obiettivo')
-  expect(await screen.findByRole('option', { name: 'Personalizzato (1,5)' })).toBeInTheDocument()
+  // In reading too, then in the field.
+  expect(await screen.findByText('1,5')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Modifica' }))
+  expect(screen.getByRole('option', { name: 'Personalizzato (1,5)' })).toBeInTheDocument()
 })

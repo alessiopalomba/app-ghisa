@@ -1,16 +1,18 @@
 import { Sparkles, X } from 'lucide-react'
 import { useState } from 'react'
+import { reveal, SaveBar } from '../components/Save'
 import { Chips, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { KIND_LABEL, MAX_PHASE_WEEKS, MAX_PHASES, MAX_TOTAL_WEEKS, weeksText } from '../lib/plan'
 import type { PhaseInput, Plan, PlanProposal } from '../lib/types'
+import { confirmLeave, useUnsaved } from '../lib/unsaved'
 
 const DAYS = ['1', '2', '3', '4', '5', '6']
 const MONTHS = ['3', '6', '9', '12']
 const today = () => new Date().toLocaleDateString('sv-SE')
 
 /** Ask Claude for the phases of the plan, change them, then confirm: only then is anything saved. */
-export function NewPlan({ onCreated }: { onCreated: (plan: Plan) => void }) {
+export function NewPlan({ onCreated, onCancel }: { onCreated: (plan: Plan) => void; onCancel?: () => void }) {
   const [days, setDays] = useState('4')
   const [months, setMonths] = useState('12')
   const [goal, setGoal] = useState('')
@@ -22,9 +24,12 @@ export function NewPlan({ onCreated }: { onCreated: (plan: Plan) => void }) {
   const [phases, setPhases] = useState<PhaseInput[]>([])
   const [name, setName] = useState('')
   const [startsOn, setStartsOn] = useState(today())
+  useUnsaved(proposal != null, saving)
 
   const ask = (event: React.FormEvent) => {
     event.preventDefault()
+    // A new answer replaces the one on screen and what was changed in it.
+    if (proposal && !confirmLeave()) return
     setAsking(true)
     setError(null)
     sendJson<PlanProposal>('POST', '/api/plan-proposals', {
@@ -64,7 +69,7 @@ export function NewPlan({ onCreated }: { onCreated: (plan: Plan) => void }) {
   return (
     <>
       <Panel title="Un piano nuovo">
-        <form className="form" onSubmit={ask}>
+        <form className="form reveal" ref={onCancel ? reveal : undefined} onSubmit={ask}>
           <div className="field">
             Giorni a settimana
             <Chips
@@ -113,6 +118,11 @@ export function NewPlan({ onCreated }: { onCreated: (plan: Plan) => void }) {
               <Sparkles size={16} aria-hidden="true" />
               {asking ? 'Claude sta pensando…' : proposal ? 'Chiedi un altro piano' : 'Chiedi a Claude'}
             </button>
+            {onCancel && !proposal && (
+              <button className="btn btn-ghost" type="button" onClick={onCancel}>
+                Annulla
+              </button>
+            )}
           </div>
         </form>
       </Panel>
@@ -168,16 +178,23 @@ export function NewPlan({ onCreated }: { onCreated: (plan: Plan) => void }) {
             In tutto {weeksText(total)}
             {total > MAX_TOTAL_WEEKS ? `: al massimo ${MAX_TOTAL_WEEKS}` : ''}.
           </p>
-          {error && (
-            <p className="state state-error" role="alert">
-              {error}
-            </p>
-          )}
-          <div className="form-actions">
+          <SaveBar dirty="Bozza non salvata" saving={saving} error={error}>
             <button className="btn" type="button" disabled={saving || invalid} onClick={create}>
-              {saving ? 'Salvo…' : 'Crea il piano'}
+              Crea il piano
             </button>
-          </div>
+            <button
+              className="btn btn-ghost"
+              type="button"
+              disabled={saving}
+              onClick={() => {
+                setProposal(null)
+                setError(null)
+                onCancel?.()
+              }}
+            >
+              Annulla
+            </button>
+          </SaveBar>
         </Panel>
       )}
     </>

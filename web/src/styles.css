@@ -2042,7 +2042,7 @@ body {
   gap: 8px;
 }
 .saved-meal > .btn {
-  flex: 1;
+  flex: 1 1 12rem;
 }
 details > summary {
   min-height: 44px;
@@ -2210,4 +2210,272 @@ html:has(.sheet-backdrop) body {
     gap: 0;
     margin-inline: -14px;
   }
+}
+
+/* Saved data as text, and the status of a form (components/Save). */
+.read-view {
+  display: grid;
+  gap: 12px 16px;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  margin: 0;
+}
+.read-view dt {
+  font-size: 13px;
+  color: var(--mute);
+}
+.read-view dd {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.save-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.save-dirty::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  flex: none;
+}
+.save-done {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(var(--tabbar, 0px) + env(safe-area-inset-bottom) + 12px);
+  z-index: 25;
+  max-width: 420px;
+  margin-inline: auto;
+  padding: 12px 16px;
+  border: 1px solid var(--good);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+  color: var(--good);
+  pointer-events: none;
+  animation: toast-away 0s 4s forwards;
+}
+@keyframes toast-away {
+  to {
+    visibility: hidden;
+  }
+}
+/* A form just opened: its title stays visible under the top bar. */
+.reveal {
+  scroll-margin-top: calc(var(--bar, 56px) + env(safe-area-inset-top) + 72px);
+}
+.new-plan {
+  margin-top: 16px;
+}
+/* Fixed above the tab bar while its form is on screen; sticky, so the keyboard and the page never fight it. */
+.save-bar {
+  position: sticky;
+  bottom: calc(var(--tabbar, 0px) + env(safe-area-inset-bottom) + 8px);
+  z-index: 15;
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--soft);
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+}
+.save-bar .form-actions {
+  gap: 8px;
+}
+.save-bar .form-actions .btn {
+  flex: 1 1 0;
+  padding-inline: 12px;
+}
+.save-bar .form-actions .btn-wide {
+  flex-basis: 100%;
+}
+.save-bar .state {
+  margin: 0;
+  padding-block: 8px;
+  font-size: 15px;
+}
+/* While «Termina» asks, the question has the bar to itself: the timer goes on unseen. */
+.live-bar:has(.confirming) .rest {
+  display: none;
+}
+/* The finish bar of a workout: the rest timer and the button, one above the other. */
+.live-bar {
+  margin: 0;
+}
+.live-bar > .btn,
+.live-bar > .stack > .btn {
+  width: 100%;
+}
+/* Compact: with the header above, the sets still need room between the two. */
+.live-bar .rest {
+  position: static;
+  box-shadow: none;
+  padding: 6px 10px;
+  gap: 2px 6px;
+}
+.live-bar .rest-time {
+  font-size: 24px;
+  white-space: nowrap;
+}
+.live-bar .rest .btn.btn-ghost {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  font-size: 15px;
+}
+.live-head {
+  position: sticky;
+  top: calc(var(--bar, 56px) + env(safe-area-inset-top));
+  z-index: 9;
+  margin-inline: -8px;
+  padding: 8px;
+  border-bottom: 1px solid var(--soft);
+  background: var(--canvas);
+}
+.live-head h1 {
+  font-size: 20px;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.live-head p {
+  margin: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.live-set {
+  scroll-margin-block: 160px;
+}
+.live-error {
+  scroll-margin-block: 160px 260px;
+}
+/* A focused field stops above the fixed bar, not under it. */
+.form .input {
+  scroll-margin-block: 140px;
+}
+/* Routine editor: an exercise folds to its name; a set is one line. */
+.exercise-editor .panel-head {
+  flex-wrap: wrap;
+}
+.exercise-editor h3 {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.ex-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ex-title {
+  flex: 1;
+  min-width: 0;
+}
+.ex-title small {
+  display: block;
+  font-weight: 400;
+  font-size: 14px;
+}
+.ex-toggle[aria-expanded="true"] .chevron {
+  transform: rotate(180deg);
+}
+.set-head,
+.set-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 4px;
+}
+.set-head {
+  font-size: 13px;
+  color: var(--mute);
+}
+.set-head span:last-child {
+  text-align: center;
+}
+.set-lines {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.set-line .input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding-inline: 6px;
+  font-size: 16px;
+}
+.set-line select.input {
+  padding: 0 14px 0 8px;
+  font-size: 15px;
+  background-position:
+    calc(100% - 10px) 50%,
+    calc(100% - 5px) 50%;
+  text-overflow: ellipsis;
+}
+.set-values {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+/* No arrows in the narrow fields: the iPhone has none, and they eat the digits. */
+.set-line input[type="number"] {
+  appearance: textfield;
+}
+.set-line input[type="number"]::-webkit-inner-spin-button {
+  display: none;
+}
+.set-values .input {
+  flex: 1 1 44px;
+  min-width: 44px;
+  max-width: none;
+  text-align: center;
+}
+.set-line .btn.btn-icon {
+  width: 44px;
+  min-height: 44px;
+}
+.set-range {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.set-range .input {
+  width: 72px;
+}
+/* Workouts and exercises: the name, then everything else on the line under it. */
+.list-rows li {
+  display: grid;
+  justify-content: stretch;
+  gap: 2px;
+  min-height: 56px;
+  align-content: center;
+}
+.list-rows small {
+  font-variant-numeric: tabular-nums;
+}
+.input[aria-invalid="true"] {
+  border-color: var(--bad);
 }

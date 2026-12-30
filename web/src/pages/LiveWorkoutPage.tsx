@@ -56,6 +56,9 @@ const previousText = (previous: Values) =>
 
 const shownNumber = (value: number | null) => String(value ?? '').replace('.', ',')
 
+/** An error that appears under the fixed bar is brought out from there (styles.css gives the margins). */
+const inView = (error: HTMLElement | null) => error?.scrollIntoView?.({ block: 'nearest' })
+
 /** 1 to 10 in half points: the backend takes any number in that range. */
 const RPE = Array.from({ length: 19 }, (_, i) => 1 + i / 2)
 
@@ -66,7 +69,9 @@ export function SetLine({
   kind,
   onChange,
   onRemove,
+  id,
 }: {
+  id?: string
   number: number
   set: LiveSet
   kind: string | undefined
@@ -78,7 +83,7 @@ export function SetLine({
   const name = `Serie ${number}`
   const invalid = isInvalid(set)
   return (
-    <li className="live-set" data-done={done || undefined}>
+    <li className="live-set" id={id} data-done={done || undefined}>
       <details className="live-more">
         <summary className="live-before">
           <span>
@@ -166,7 +171,7 @@ export function SetLine({
         )}
       </div>
       {FIELDS.filter(({ key }) => set.typed?.[key] != null).map(({ key, label }) => (
-        <p className="live-error" role="alert" key={key}>
+        <p className="live-error" role="alert" key={key} ref={inView}>
           {name}, {label}: scrivi {readValue(key, set.typed![key]!).error}.
         </p>
       ))}
@@ -284,6 +289,18 @@ function ExerciseActions({
   )
 }
 
+const setId = (exercise: string, set: number) => `set-${exercise}-${set}`
+
+/** Brings the next set still to do into view: the first after the one just ticked, else the first left behind. */
+function showNext(workout: LiveWorkout, i: number, j: number) {
+  const all = workout.exercises.flatMap((e, x) => e.sets.map((set, y) => ({ x, y, set, id: setId(e.key, y) })))
+  const from = all.findIndex((s) => s.x === i && s.y === j)
+  const next = [...all.slice(from + 1), ...all.slice(0, from)].find((s) => !s.set.completedAt)
+  if (!next) return
+  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  document.getElementById(next.id)?.scrollIntoView?.({ block: 'center', behavior: still ? 'auto' : 'smooth' })
+}
+
 function Live({ workout }: { workout: LiveWorkout }) {
   const navigate = useNavigate()
   const owner = useMe()?.email ?? null
@@ -302,9 +319,41 @@ function Live({ workout }: { workout: LiveWorkout }) {
     ? `Iniziato alle ${start.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })} · `
     : ''
   const wrong = workout.exercises.some((e) => e.sets.some((s) => s.completedAt && isInvalid(s)))
+  const complete = workout.exercises.filter((e) => e.sets.length > 0 && e.sets.every((s) => s.completedAt)).length
+  const change = (i: number, j: number, changes: Partial<LiveSet>) => {
+    keep(changeSet(workout, i, j, changes))
+    if (changes.completedAt) showNext(workout, i, j)
+  }
+  const finishButton =
+    done > 0 && done < total && !wrong ? (
+      <ConfirmAction
+        label="Termina allenamento"
+        icon={Flag}
+        confirm="Sì, termina"
+        action={finish}
+        question={`Hai spuntato ${done} serie su ${total}: salvo solo quelle. Termino?`}
+      />
+    ) : (
+      <button className="btn" type="button" disabled={done === 0 || wrong} onClick={finish}>
+        <Flag size={16} aria-hidden="true" />
+        Termina allenamento
+      </button>
+    )
   return (
     <>
-      <PageTitle title={workout.title} subtitle={`${started}${done} di ${total} serie`} />
+      <header className="live-head">
+        <h1>{workout.title}</h1>
+        <p>
+          <strong>
+            {complete} di {workout.exercises.length} esercizi
+          </strong>
+          {` · ${done} di ${total} serie`}
+        </p>
+        <p className="mute">
+          {started}
+          {failed ? 'Non salvato' : 'Salvato sul telefono a ogni tocco'}
+        </p>
+      </header>
       {failed && (
         <p className="state state-error" role="alert">
           {NOT_SAVED}
@@ -317,10 +366,11 @@ function Live({ workout }: { workout: LiveWorkout }) {
             {exercise.sets.map((set, j) => (
               <SetLine
                 key={j}
+                id={setId(exercise.key, j)}
                 number={j + 1}
                 set={set}
                 kind={exercise.kind}
-                onChange={(changes) => keep(changeSet(workout, i, j, changes))}
+                onChange={(changes) => change(i, j, changes)}
               />
             ))}
           </ul>
@@ -349,21 +399,14 @@ function Live({ workout }: { workout: LiveWorkout }) {
         </Panel>
       )}
       {done === 0 && <p className="mute">Spunta almeno una serie per terminare.</p>}
-      {wrong && <p className="state state-error">Correggi i valori segnalati prima di terminare.</p>}
-      {done > 0 && done < total && !wrong ? (
-        <ConfirmAction
-          label="Termina allenamento"
-          icon={Flag}
-          confirm="Sì, termina"
-          action={finish}
-          question={`Hai spuntato ${done} serie su ${total}: salvo solo quelle. Termino?`}
-        />
-      ) : (
-        <button className="btn" type="button" disabled={done === 0 || wrong} onClick={finish}>
-          <Flag size={16} aria-hidden="true" />
-          Termina allenamento
-        </button>
-      )}
+      <p className="mute fineprint">Entra nel diario quando tocchi «Termina allenamento».</p>
+      <div className="save-bar live-bar">
+        {workout.restUntil != null && (
+          <RestTimer until={workout.restUntil} onChange={(restUntil) => keep({ ...workout, restUntil })} />
+        )}
+        {wrong && <p className="state state-error">Correggi i valori segnalati prima di terminare.</p>}
+        {finishButton}
+      </div>
       <ConfirmAction
         label="Scarta allenamento"
         icon={Trash2}
@@ -374,9 +417,6 @@ function Live({ workout }: { workout: LiveWorkout }) {
           leave()
         }}
       />
-      {workout.restUntil != null && (
-        <RestTimer until={workout.restUntil} onChange={(restUntil) => keep({ ...workout, restUntil })} />
-      )}
     </>
   )
 }

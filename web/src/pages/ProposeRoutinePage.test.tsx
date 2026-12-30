@@ -183,7 +183,12 @@ describe('ask Claude for a routine', () => {
     await user.click(await screen.findByRole('button', { name: 'Chiedi a Claude' }))
     const title = await screen.findByLabelText('Nome della scheda')
     await user.type(title, ' modificata')
+    const ask = vi.spyOn(window, 'confirm').mockReturnValue(false)
     await user.click(screen.getByRole('button', { name: "Chiedi un'altra proposta" }))
+    expect(title).toHaveValue('Rientro modificata')
+    ask.mockReturnValue(true)
+    await user.click(screen.getByRole('button', { name: "Chiedi un'altra proposta" }))
+    ask.mockRestore()
 
     await waitFor(() => expect(screen.getByLabelText('Nome della scheda')).toHaveValue('Rientro'))
   })

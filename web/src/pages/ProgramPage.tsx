@@ -3,8 +3,9 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { Chips, Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
-import { toCreateRequest } from '../lib/routineEdit'
+import { exerciseErrors, toCreateRequest } from '../lib/routineEdit'
 import type { ExerciseTemplate, Plan, ProgramProposal, RoutineEdit, RoutineProgram } from '../lib/types'
+import { confirmLeave } from '../lib/unsaved'
 import { useApi } from '../lib/useApi'
 import { RoutineEditor } from './RoutineEditor'
 
@@ -45,6 +46,8 @@ export function ProgramPage() {
 
   const ask = (event: React.FormEvent) => {
     event.preventDefault()
+    // A new answer replaces the one on screen and what was changed in it.
+    if (program && pending.length > 0 && !confirmLeave()) return
     setAsking(true)
     setError(null)
     sendJson<ProgramProposal>('POST', '/api/program-proposals', { daysPerWeek: days, goal, request })
@@ -69,6 +72,8 @@ export function ProgramPage() {
   const done = Object.keys(created).length
   const titleOf = (i: number, name: string) => `Giorno ${i + 1} – ${name}`
   const pending = (program?.data.days ?? []).map((_, i) => i).filter((i) => !created[i])
+
+  const invalid = pending.some((i) => drafts[i]?.exercises.some((e) => exerciseErrors(e).length > 0))
 
   const saved = (i: number, routine: RoutineEdit) => {
     setCreated((c) => ({ ...c, [i]: routine }))
@@ -250,10 +255,13 @@ export function ProgramPage() {
                 </p>
               )}
               <div className="form-actions">
+                {invalid && (
+                  <p className="state state-error">Correggi i valori segnalati nei giorni prima di creare.</p>
+                )}
                 <button
                   className="btn"
                   type="button"
-                  disabled={creating || folderTitle.trim() === ''}
+                  disabled={creating || invalid || folderTitle.trim() === ''}
                   onClick={createAll}
                 >
                   {creating

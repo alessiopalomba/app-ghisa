@@ -40,7 +40,10 @@ describe('ProfilePage', () => {
       </MemoryRouter>,
     )
 
-    expect(await screen.findByLabelText('Obiettivo')).toHaveValue('forza')
+    expect(await screen.findByText('forza')).toBeInTheDocument()
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Modifica' }))
+    expect(screen.getByLabelText('Obiettivo')).toHaveValue('forza')
     await user.type(screen.getByLabelText('Altezza (cm)'), '180')
     await user.click(screen.getByRole('button', { name: 'Salva il profilo' }))
 
@@ -67,12 +70,12 @@ describe('ProfilePage', () => {
         <ProfilePage />
       </MemoryRouter>,
     )
-    expect(await screen.findByLabelText('Obiettivo')).toHaveValue('forza')
+    expect(await screen.findByText('forza')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Elimina il profilo' }))
     await user.click(screen.getByRole('button', { name: 'Sì, elimina' }))
 
-    await waitFor(() => expect(screen.getByLabelText('Obiettivo')).toHaveValue(''))
+    await waitFor(() => expect(screen.queryByText('forza')).not.toBeInTheDocument())
   })
 
   it('lists what the coach remembers and forgets it after asking', async () => {

@@ -1,6 +1,6 @@
 # Stato del progetto app-ghisa
 
-Ultimo aggiornamento: 2026-12-30 (adeguamento al template unito e installato).
+Ultimo aggiornamento: 2026-12-30 (fetta 1 dell'issue #167 sul ramo, non unita).
 Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo stato attuale e fatti verificati; le ipotesi sono marcate. La storia è in `stato-storico.md`.
 
 ## Fatto (su `main`)
@@ -33,11 +33,11 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - **Altro:** rilascio con tag `v*` non provato; linee guida basate solo su Ousterhout e Fowler (parziali); ADR 0001 e 0002 del workspace assenti; `mvnw` assente; repository `spring-commons` non creato (mancano account e chiave per Maven Central); copertura del catalogo `free-exercise-db`.
 
 ## In corso
-- Niente rami aperti di questo lavoro.
+- **Issue #167, fetta 1 (con #164)**, ramo `claude/167-save-states`, non unito né pubblicato: i dati salvati si leggono come testo con «Modifica»; stati «non salvato / salvataggio / salvato / errore» uguali ovunque; avviso prima di lasciare un modulo non salvato (link, scorrimento tra sezioni, indietro, chiusura); «Salva» e «Termina» fissi in basso; intestazione fissa in allenamento e scorrimento alla serie successiva; esercizi richiudibili nell'editor, serie su una riga; liste su due righe. Profilo, infortuni, scheda e correzione di un allenamento tengono la bozza sul telefono; corretti i difetti del collaudo (PR #168), con un test ciascuno. Lint, test e build verdi; provato in WebKit sull'ambiente di prova a 390 e 320 px, chiaro e scuro; corretti anche i difetti della revisione grafica, riprovati a 320x568. Non provato su iPhone vero.
 - **Adeguamento al template (issue #159, ADR 0032), unito e installato il 2026-12-30:** un solo repository (#160), registrazione aperta con tetti e cancellazione dell'account (#162), controlli del template (#163), revisione grafica (#165). CI verde; revisione finale senza «blocca».
 - **Ghisa in uso aggiornato** il 2026-12-30: copia cifrata del database fatta, immagini precedenti salvate come `:precedente`, `/actuator/health` UP, `/` e `/privacy` 200, `/api/me` senza accesso 401. Non provato: accesso con un vero account Google, iPhone, ritorno all'immagine precedente.
 - **Prima di far entrare altre persone:** in `/privacy` mancano titolare e contatto, consenso per i dati sulla salute, tempi di conservazione, esportazione completa; gli utenti nuovi vedono i nomi del catalogo preso da Hevy (termini da verificare).
-- Suggerimenti di design rimandati: app-ghisa#164.
+- Suggerimenti di design (app-ghisa#164): fatti sul ramo `claude/167-save-states`, non ancora uniti.
 - Minori aperti: app-ghisa#151 (integratori), app-ghisa-ui#77 (modifica allenamento, moduli infortunio e piano).
 - Sonar: 1 segnalazione aperta precedente (`NoteProposal.java`, S8786, regex lenta). L'interfaccia non ha un progetto Sonar.
 

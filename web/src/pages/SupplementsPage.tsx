@@ -3,9 +3,10 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ConfirmAction } from '../components/ConfirmAction'
 import { Guidance } from '../components/Guidance'
+import { reveal, SaveBar, SaveStatus } from '../components/Save'
 import { Empty, Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
-import { DECIMAL, parseNumber, useDraft } from '../lib/nutrition'
+import { DECIMAL, hasDraft, parseNumber, useDraft } from '../lib/nutrition'
 import {
   type CatalogEntry,
   type Claim,
@@ -55,7 +56,7 @@ function SupplementForm({
 }: {
   saved?: Supplement
   catalog: CatalogEntry[]
-  onDone?: () => void
+  onDone?: (saved?: boolean) => void
 }) {
   const [form, setForm, clear] = useDraft<Form>(
     saved ? `supplement.${saved.id}` : 'supplement',
@@ -66,6 +67,7 @@ function SupplementForm({
   const current = saved && contentOf(toForm(saved))
   // A draft without `base` that differs from the server counts as outdated too: there is no telling.
   const outdated = current !== undefined && (form.base ?? contentOf(form)) !== current
+  const dirty = contentOf(form) !== (current ?? contentOf(BLANK))
   const set = (over: Partial<Form>) => {
     setMessage(null)
     setForm({ ...form, base: saved && (form.base ?? contentOf(form)), ...over })
@@ -106,7 +108,7 @@ function SupplementForm({
       }
       const result = await sendJson<Supplement>('PUT', `${SUPPLEMENTS}/${id}`, body)
       clear()
-      if (onDone) onDone()
+      if (onDone) onDone(true)
       else setMessage({ text: result.warning ?? `«${result.name}» aggiunto.`, error: result.warning != null })
     } catch (e) {
       // A failed read throws the network's own error, not a text for the user.
@@ -117,7 +119,7 @@ function SupplementForm({
   }
 
   return (
-    <form className="form" onSubmit={submit}>
+    <form className="form reveal" ref={saved ? reveal : undefined} onSubmit={submit}>
       {/* Locked while saving: what would be typed now would be cleared with the rest. */}
       <fieldset className="form bare" disabled={busy}>
         {outdated && (
@@ -211,49 +213,57 @@ function SupplementForm({
             onChange={(e) => set({ notes: e.target.value })}
           />
         </label>
-        {message && (
-          <p className={message.error ? 'state state-error' : 'state state-ok'} role="status">
-            {message.text}
-          </p>
-        )}
-        <div className="form-actions">
+        {message && !message.error && !dirty && <SaveStatus saved={message.text} />}
+        <SaveBar dirty={dirty} saving={busy} error={message?.error ? message.text : null}>
           <button className="btn" type="submit" disabled={outdated}>
             {saved ? 'Salva integratore' : 'Aggiungi integratore'}
           </button>
-          {onDone && (
+          {(onDone || dirty) && (
             <button
               className="btn btn-ghost"
               type="button"
               onClick={() => {
                 clear()
-                onDone()
+                setMessage(null)
+                onDone?.()
               }}
             >
               Annulla
             </button>
           )}
-        </div>
+        </SaveBar>
       </fieldset>
     </form>
   )
 }
 
 function Item({ supplement, catalog }: { supplement: Supplement; catalog: CatalogEntry[] }) {
-  const [editing, setEditing] = useState(false)
+  // A change left half written opens again as it was.
+  const [editing, setEditing] = useState(() => hasDraft(`supplement.${supplement.id}`))
+  const [done, setDone] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { id, warning, ...input } = supplement
   const toggle = () => {
     setBusy(true)
     setError(null)
+    setDone(false)
     sendJson('PUT', `${SUPPLEMENTS}/${id}`, { ...input, active: !input.active })
+      .then(() => setDone(true))
       .catch((e: unknown) => setError(messageOf(e)))
       .finally(() => setBusy(false))
   }
   if (editing)
     return (
       <li>
-        <SupplementForm saved={supplement} catalog={catalog} onDone={() => setEditing(false)} />
+        <SupplementForm
+          saved={supplement}
+          catalog={catalog}
+          onDone={(saved) => {
+            setDone(!!saved)
+            setEditing(false)
+          }}
+        />
       </li>
     )
   return (
@@ -267,7 +277,14 @@ function Item({ supplement, catalog }: { supplement: Supplement; catalog: Catalo
       {warning && <p className="state state-error dose-warning">{warning}</p>}
       {isDoseUnchecked(supplement, catalog) && <p className="mute fineprint">{UNCHECKED}</p>}
       <div className="row-actions">
-        <button className="btn btn-ghost" type="button" onClick={() => setEditing(true)}>
+        <button
+          className="btn btn-ghost"
+          type="button"
+          onClick={() => {
+            setDone(false)
+            setEditing(true)
+          }}
+        >
           Modifica
         </button>
         <button className="btn btn-ghost" type="button" disabled={busy} onClick={toggle}>
@@ -282,11 +299,7 @@ function Item({ supplement, catalog }: { supplement: Supplement; catalog: Catalo
           question={`Elimino «${input.name}» e i giorni in cui l'hai segnato.`}
         />
       </div>
-      {error && (
-        <p className="state state-error" role="alert">
-          {error}
-        </p>
-      )}
+      <SaveStatus saving={busy} saved={done} error={error} />
     </li>
   )
 }

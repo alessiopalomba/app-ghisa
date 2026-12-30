@@ -73,16 +73,35 @@ export function shiftDate(iso: string, days: number): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
+/** Whether a form of {@link useDraft} was left half written. */
+export function hasDraft(name: string): boolean {
+  try {
+    return localStorage.getItem(`ghisa.draft.${name}`) != null
+  } catch {
+    return false
+  }
+}
+
+/** Forgets what was left half written, when what it was about is gone. */
+export function dropDraft(name: string): void {
+  try {
+    localStorage.removeItem(`ghisa.draft.${name}`)
+  } catch {
+    // Storage blocked: nothing was kept.
+  }
+}
+
 /**
  * A form that stays on the phone until it is saved: closing the app, changing page or losing the network loses nothing.
  * The logout removes it with the rest (keys under "ghisa.").
  */
-export function useDraft<T>(name: string, initial: T): [T, (value: T) => void, (next?: T) => void] {
-  const key = `ghisa.draft.${name}`
+export function useDraft<T>(name: string | null, initial: T): [T, (value: T) => void, (next?: T) => void] {
+  // No name: nothing to keep, only the state.
+  const key = name == null ? null : `ghisa.draft.${name}`
   // Null until something is typed: the value then follows `initial`, also when the server's data arrives later.
   const [kept, setKept] = useState<T | null>(() => {
     try {
-      const text = localStorage.getItem(key)
+      const text = key && localStorage.getItem(key)
       return text ? (JSON.parse(text) as T) : null
     } catch {
       return null
@@ -91,7 +110,7 @@ export function useDraft<T>(name: string, initial: T): [T, (value: T) => void, (
   const set = (next: T) => {
     setKept(next)
     try {
-      localStorage.setItem(key, JSON.stringify(next))
+      if (key) localStorage.setItem(key, JSON.stringify(next))
     } catch {
       // No room: the form still works, it only does not survive closing the app.
     }
@@ -100,7 +119,7 @@ export function useDraft<T>(name: string, initial: T): [T, (value: T) => void, (
   const clear = (next?: T) => {
     setKept(next ?? null)
     try {
-      localStorage.removeItem(key)
+      if (key) localStorage.removeItem(key)
     } catch {
       // Storage blocked: nothing was kept.
     }

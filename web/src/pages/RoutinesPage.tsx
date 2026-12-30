@@ -1,11 +1,12 @@
 import { Archive, Download, EyeOff, Folder, Pencil, Play, Plus, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
 import { type ReactNode, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { ArchiveAction } from '../components/ArchiveAction'
 import { useIsAdmin } from '../components/AuthGate'
 import { ConfirmAction } from '../components/ConfirmAction'
 import { ExerciseName } from '../components/ExerciseName'
 import { ResumeCard, useUnderWay } from '../components/ResumeCard'
+import { SaveStatus } from '../components/Save'
 import { StartLink } from '../components/TodayCard'
 import { Empty, Loaded, Menu, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
@@ -189,6 +190,7 @@ function useSettled<T>(state: ApiState<T>): ApiState<T> {
 
 export function RoutinesPage() {
   const admin = useIsAdmin()
+  const saved = (useLocation().state as { saved?: string } | null)?.saved
   const [reload, setReload] = useState(0)
   const routines = useSettled(useApi<RoutinePlan[]>('/api/routines', reload))
   const folders = useSettled(useApi<RoutineFolder[]>('/api/routine-folders', reload))
@@ -239,6 +241,7 @@ export function RoutinesPage() {
         title="Schede"
         subtitle={admin ? 'Le tue schede di Ghisa e quelle di Hevy non ancora importate' : 'Le tue schede di Ghisa'}
       />
+      <SaveStatus saved={saved} />
       <ResumeCard />
       {!waiting && !underWay && next && (
         <div className="panel-actions">

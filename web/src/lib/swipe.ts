@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { swipeTarget } from './sections'
+import { confirmLeave } from './unsaved'
 
 const EDGE = 24 // px: a swipe that starts at the edge is the browser's own back/forward gesture
 const MIN_DISTANCE = 70
@@ -48,7 +49,7 @@ export function useSwipeTabs(admin = true): void {
       const direction = swipeDirection(t.clientX - start.x, t.clientY - start.y, Date.now() - start.at)
       start = null
       const to = direction && swipeTarget(pathname, direction, admin)
-      if (!to) return
+      if (!to || !confirmLeave()) return
       document.documentElement.dataset.swipe = direction === 1 ? 'next' : 'back' // read by the page animation in styles.css
       navigate(to)
       window.setTimeout(() => delete document.documentElement.dataset.swipe, 500)
