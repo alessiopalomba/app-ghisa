@@ -36,7 +36,7 @@ Opzione 1.
 - Cambiando il programma, resta prossima la scheda che lo era; se non c'è più, quella che la seguiva; di una scheda ripetuta (A, B, A, C) resta la stessa ripetizione (le schede fatte in anticipo non si ricordano: al più una si ripete, nessuna si perde).
 - Chi inizia a metà settimana parte dalla prima scheda della sequenza (quella del primo giorno di forza della settimana), non da quella del posto in cui si trova (scelta del PM).
 - Una scheda eliminata esce dalla rotazione (i posti di forza restano e li prendono le altre); il giorno in cui era stata fatta resta «fatta». La cancellazione avvisa se la scheda è in programma.
-- Se la sessione da recuperare viene fatta comunque, il recupero sparisce.
+- Se la scheda da recuperare viene fatta comunque, anche in anticipo, il recupero sparisce e non ne nasce uno per la scheda successiva.
 
 ### Recupero: decide la persona
 - Dopo un salto di forza (o subito, se segnato a mano) «Oggi» chiede «Riesci a recuperare martedì?». Il giorno proposto è il primo, da oggi in poi, dopo quello saltato e prima del prossimo giorno di forza, senza forza né riposo in programma. Se non c'è, non si chiede e scala.

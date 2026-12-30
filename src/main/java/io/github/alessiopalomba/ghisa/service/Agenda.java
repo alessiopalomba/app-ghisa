@@ -49,6 +49,9 @@ public final class Agenda {
     /** Positions after the pointer already done out of turn: passed over when the pointer gets there. */
     private final Set<Integer> ahead = new HashSet<>();
 
+    /** A routine was done in advance, outside any slot: the next strength slot has nothing to make up. */
+    private boolean early;
+
     private static final class Item {
         private final LocalDate date;
         private final SessionDto session;
@@ -57,6 +60,8 @@ public final class Agenda {
         private LocalDate movedTo;
         /** A workout was done for it: nothing left to ask. */
         private boolean madeUp;
+        /** Its session had been done in advance. */
+        private boolean covered;
 
         private Item(LocalDate date, SessionDto session, AgendaStatus status, boolean recovery) {
             this.date = date;
@@ -108,7 +113,7 @@ public final class Agenda {
         Boolean recover = choice == null ? null : choice.recover();
         LocalDate offer = null;
         boolean missed = item.status == AgendaStatus.MOVED || item.status == AgendaStatus.SKIPPED;
-        if (missed && item.session.kind() == SessionKind.ROUTINE && !item.recovery && !item.madeUp) {
+        if (missed && item.session.kind() == SessionKind.ROUTINE && !item.recovery && !item.madeUp && !item.covered) {
             offer = Boolean.TRUE.equals(recover) ? choice.recoverOn() : freeDay(item.date);
             offer = offer == null || offer.isBefore(today) ? null : offer;
         }
@@ -149,9 +154,12 @@ public final class Agenda {
         follow(active(date));
         // Before the day's workouts: one of them may be the recovery itself.
         List<SessionDto> recoveries = recoveries(date);
-        List<String> workouts = date.isAfter(today) ? List.of() : turns(date);
+        List<String> late = new ArrayList<>();
+        List<String> workouts = date.isAfter(today) ? List.of() : turns(date, late);
         List<SessionDto> ofDay = new ArrayList<>(planned(date));
         ofDay.addAll(recoveries);
+        long slots = ofDay.stream().filter(s -> s.kind() == SessionKind.ROUTINE).count();
+        boolean inAdvance = workouts.size() - late.size() > 0 && workouts.size() > slots;
         ofDay.sort(Comparator.comparing(SessionDto::time));
         int strength = 0;
         int runs = 0;
@@ -169,6 +177,7 @@ public final class Agenda {
                 case REST -> items.add(new Item(date, session, AgendaStatus.PENDING, false));
             }
         }
+        early |= inAdvance;
     }
 
     /** The strength sessions still missing that the user said they would make up on this day. */
@@ -177,7 +186,9 @@ public final class Agenda {
                 .filter(c -> date.equals(c.recoverOn()))
                 // One done after all, on its own day or since, leaves nothing to make up.
                 .filter(c -> waiting.stream()
-                        .anyMatch(i -> i.date.equals(c.date()) && i.session.id().equals(c.sessionId())))
+                        .anyMatch(i -> !i.covered
+                                && i.date.equals(c.date())
+                                && i.session.id().equals(c.sessionId())))
                 .flatMap(c -> planned(c.date()).stream()
                         .filter(s -> s.id().equals(c.sessionId()) && s.kind() == SessionKind.ROUTINE))
                 .toList();
@@ -207,6 +218,8 @@ public final class Agenda {
     }
 
     private void strength(LocalDate date, SessionDto slot, String workout, boolean recovery) {
+        boolean covered = !recovery && early;
+        early &= recovery;
         if (workout != null) {
             items.add(new Item(date, with(slot, workout), AgendaStatus.DONE, recovery));
             return;
@@ -215,6 +228,7 @@ public final class Agenda {
         if (skipped(date, slot) || date.isBefore(today)) {
             Item item = new Item(
                     date, with(slot, next), skipped(date, slot) ? AgendaStatus.SKIPPED : AgendaStatus.MOVED, recovery);
+            item.covered = covered;
             items.add(item);
             waiting.add(item);
             return;
@@ -225,8 +239,11 @@ public final class Agenda {
         advance();
     }
 
-    /** The workouts of a day that belong to the sequence, each moving it on. */
-    private List<String> turns(LocalDate date) {
+    /**
+     * The workouts of a day that belong to the sequence, each moving it on. {@code late} gets those that were a session
+     * missed before.
+     */
+    private List<String> turns(LocalDate date, List<String> late) {
         List<String> counted = new ArrayList<>();
         for (String id : done.workouts().getOrDefault(date, List.of())) {
             String routine = sameRoutine.getOrDefault(id, id);
@@ -248,14 +265,17 @@ public final class Agenda {
                     }
                 }
             }
-            arrived(date, routine, true);
+            if (arrived(date, routine, true)) {
+                late.add(routine);
+            }
             counted.add(routine);
         }
         return counted;
     }
 
-    private void arrived(LocalDate date, String routine, boolean workout) {
-        waiting.removeIf(item -> {
+    /** True if a missed session was waiting for this routine. */
+    private boolean arrived(LocalDate date, String routine, boolean workout) {
+        return waiting.removeIf(item -> {
             boolean same = item.session.routineId().equals(routine) && !item.date.isAfter(date);
             if (same) {
                 item.movedTo = date;
@@ -283,6 +303,7 @@ public final class Agenda {
         }
         pointer = resume(now);
         ahead.clear();
+        early = false;
         sequence = now;
     }
 

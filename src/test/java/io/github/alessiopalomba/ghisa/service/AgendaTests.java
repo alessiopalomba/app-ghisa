@@ -187,6 +187,20 @@ class AgendaTests {
     }
 
     @Test
+    void aRoutineDoneInAdvanceCancelsItsRecoveryAndNoneIsBornForTheNext() {
+        workouts.put(day(2), List.of("A"));
+        workouts.put(day(3), List.of("B"));
+        choices.add(new SessionChoiceDto(new UUID(0, 3), day(4), true, true, day(5)));
+
+        List<AgendaItemDto> days = agenda(day(3), day(6));
+
+        assertThat(line(days)).containsExactly("2 A DONE", "4 C SKIPPED>6", "6 C PENDING");
+        assertThat(days).extracting(AgendaItemDto::recoverOn).containsOnlyNulls();
+        choices.clear();
+        assertThat(agenda(day(5), day(6))).extracting(AgendaItemDto::recoverOn).containsOnlyNulls();
+    }
+
+    @Test
     void aRecoveryDoneOnItsDayStaysAsDone() {
         choices.add(choice(day(2), false, true, day(3)));
         workouts.put(day(3), List.of("A"));
