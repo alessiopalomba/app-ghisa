@@ -50,11 +50,16 @@ public class HevyWriteAudit {
     private Instant completedAt;
 
     /** For JPA only. */
-    protected HevyWriteAudit() {
-    }
+    protected HevyWriteAudit() {}
 
-    public HevyWriteAudit(UUID userId, HevyResourceKind kind, String resourceId, Instant attemptedAt,
-            String previousPayload, String sentPayload, Instant hevyUpdatedBefore) {
+    public HevyWriteAudit(
+            UUID userId,
+            HevyResourceKind kind,
+            String resourceId,
+            Instant attemptedAt,
+            String previousPayload,
+            String sentPayload,
+            Instant hevyUpdatedBefore) {
         this.id = UUID.randomUUID();
         this.userId = userId;
         this.resourceKind = kind.name();

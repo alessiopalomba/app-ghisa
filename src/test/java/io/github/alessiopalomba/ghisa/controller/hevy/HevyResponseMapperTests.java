@@ -5,10 +5,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.alessiopalomba.ghisa.controller.hevy.HevyPageWalker.Page;
 import io.github.alessiopalomba.ghisa.exception.HevyApiException;
+import io.github.alessiopalomba.ghisa.model.dto.HevyResourceDto;
 import io.github.alessiopalomba.ghisa.model.dto.HevyWorkoutDto;
 import io.github.alessiopalomba.ghisa.model.dto.HevyWorkoutEventDto;
 import java.time.Instant;
-import io.github.alessiopalomba.ghisa.model.dto.HevyResourceDto;
 import org.junit.jupiter.api.Test;
 
 /** JSON to DTO, with invented data shaped like the Hevy spec. */
@@ -36,7 +36,9 @@ class HevyResponseMapperTests {
 
     @Test
     void aCreatedFolderIsKeptWithItsNumericIdBareOrWrapped() {
-        HevyResourceDto wrapped = mapper.routineFolder(PATH, "{\"routine_folder\": {\"id\": 42, \"title\": \"Push\", \"updated_at\": \"2026-10-01T18:10:00Z\"}}");
+        HevyResourceDto wrapped = mapper.routineFolder(
+                PATH,
+                "{\"routine_folder\": {\"id\": 42, \"title\": \"Push\", \"updated_at\": \"2026-10-01T18:10:00Z\"}}");
         assertThat(wrapped.id()).isEqualTo("42");
         assertThat(wrapped.updatedAt()).isEqualTo(Instant.parse("2026-10-01T18:10:00Z"));
         assertThat(wrapped.rawJson()).contains("\"title\":\"Push\"");
@@ -48,8 +50,10 @@ class HevyResponseMapperTests {
     @Test
     void aCreatedFolderWithoutANumericIdIsRejected() {
         assertThatThrownBy(() -> mapper.routineFolder(PATH, "{\"routine_folder\": {\"title\": \"Push\"}}"))
-                .isInstanceOf(HevyApiException.class).hasMessageContaining("numeric id");
-        assertThatThrownBy(() -> mapper.routineFolder(PATH, "{\"id\": \"abc\"}")).isInstanceOf(HevyApiException.class);
+                .isInstanceOf(HevyApiException.class)
+                .hasMessageContaining("numeric id");
+        assertThatThrownBy(() -> mapper.routineFolder(PATH, "{\"id\": \"abc\"}"))
+                .isInstanceOf(HevyApiException.class);
     }
 
     @Test
@@ -104,24 +108,24 @@ class HevyResponseMapperTests {
 
     @Test
     void workoutWithoutIdIsRejected() {
-        assertThatThrownBy(() -> mapper.workoutsPage(PATH,
-                "{\"workouts\": [{\"updated_at\": \"2026-10-01T18:10:00Z\"}]}"))
+        assertThatThrownBy(
+                        () -> mapper.workoutsPage(PATH, "{\"workouts\": [{\"updated_at\": \"2026-10-01T18:10:00Z\"}]}"))
                 .isInstanceOf(HevyApiException.class)
                 .hasMessage("Hevy response lacks field: id");
     }
 
     @Test
     void nonTextIdIsRejected() {
-        assertThatThrownBy(() -> mapper.workoutsPage(PATH,
-                "{\"workouts\": [{\"id\": 7, \"updated_at\": \"2026-10-01T18:10:00Z\"}]}"))
+        assertThatThrownBy(() -> mapper.workoutsPage(
+                        PATH, "{\"workouts\": [{\"id\": 7, \"updated_at\": \"2026-10-01T18:10:00Z\"}]}"))
                 .isInstanceOf(HevyApiException.class)
                 .hasMessage("Hevy field is not a string: id");
     }
 
     @Test
     void unreadableTimestampIsRejected() {
-        assertThatThrownBy(() -> mapper.workoutsPage(PATH,
-                "{\"workouts\": [{\"id\": \"w-1\", \"updated_at\": \"yesterday\"}]}"))
+        assertThatThrownBy(() ->
+                        mapper.workoutsPage(PATH, "{\"workouts\": [{\"id\": \"w-1\", \"updated_at\": \"yesterday\"}]}"))
                 .isInstanceOf(HevyApiException.class)
                 .hasMessage("Hevy returned an unreadable timestamp: yesterday");
     }
@@ -145,7 +149,8 @@ class HevyResponseMapperTests {
             assertThat(routine.rawJson()).contains("\"title\":\"Lower\"");
         });
         assertThatThrownBy(() -> mapper.routinesPage(PATH, "{\"routines\": [{\"id\": \"r-1\"}]}"))
-                .isInstanceOf(HevyApiException.class).hasMessage("Hevy response lacks field: updated_at");
+                .isInstanceOf(HevyApiException.class)
+                .hasMessage("Hevy response lacks field: updated_at");
     }
 
     @Test
@@ -159,7 +164,8 @@ class HevyResponseMapperTests {
             assertThat(measurement.updatedAt()).isNull();
         });
         assertThatThrownBy(() -> mapper.bodyMeasurementsPage(PATH, "{\"body_measurements\": [{}]}"))
-                .isInstanceOf(HevyApiException.class).hasMessage("Hevy response lacks field: date");
+                .isInstanceOf(HevyApiException.class)
+                .hasMessage("Hevy response lacks field: date");
     }
 
     @Test
@@ -169,8 +175,11 @@ class HevyResponseMapperTests {
                 """);
 
         assertThat(page.pageCount()).isEqualTo(5);
-        assertThat(page.items()).singleElement().satisfies(template -> assertThat(template.id()).isEqualTo("t-1"));
+        assertThat(page.items())
+                .singleElement()
+                .satisfies(template -> assertThat(template.id()).isEqualTo("t-1"));
         assertThatThrownBy(() -> mapper.exerciseTemplatesPage(PATH, "{\"exercise_templates\": [{}]}"))
-                .isInstanceOf(HevyApiException.class).hasMessage("Hevy response lacks field: id");
+                .isInstanceOf(HevyApiException.class)
+                .hasMessage("Hevy response lacks field: id");
     }
 }

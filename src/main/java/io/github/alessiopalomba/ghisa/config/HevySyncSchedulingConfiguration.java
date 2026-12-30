@@ -11,5 +11,4 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling
 @ConditionalOnProperty(name = "ghisa.sync.scheduled", havingValue = "true", matchIfMissing = true)
-public class HevySyncSchedulingConfiguration {
-}
+public class HevySyncSchedulingConfiguration {}

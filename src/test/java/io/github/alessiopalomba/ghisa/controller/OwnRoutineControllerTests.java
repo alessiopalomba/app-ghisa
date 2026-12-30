@@ -9,7 +9,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import io.github.alessiopalomba.ghisa.TestcontainersConfiguration;
 import io.github.alessiopalomba.ghisa.config.GhisaProperties;
-import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -66,9 +65,11 @@ class OwnRoutineControllerTests {
         assertThat(list.get(0)).isEqualTo(second);
         assertThat(second.path("title").asString()).isEqualTo("Spinta 2");
         assertThat(second.path("folder").asString()).isEqualTo("Forza");
-        assertThat(second.path("exercises")).extracting(e -> e.path("templateId").asString())
+        assertThat(second.path("exercises"))
+                .extracting(e -> e.path("templateId").asString())
                 .containsExactly("t-bench", "t-plank");
-        assertThat(second.path("exercises").get(0).path("sets")).extracting(s -> s.path("weightKg").asDouble())
+        assertThat(second.path("exercises").get(0).path("sets"))
+                .extracting(s -> s.path("weightKg").asDouble())
                 .containsExactly(40.0, 82.5);
         assertThat(count("own_routine_set")).isEqualTo(3);
     }
@@ -76,7 +77,8 @@ class OwnRoutineControllerTests {
     @Test
     void anEmptyRoutineIsAllowedAndCanBeDeletedOnce() throws Exception {
         read(save(ID, BODY));
-        assertThat(read(save(ID, "{\"title\": \"Vuota\", \"exercises\": []}")).path("exercises")).isEmpty();
+        assertThat(read(save(ID, "{\"title\": \"Vuota\", \"exercises\": []}")).path("exercises"))
+                .isEmpty();
 
         assertThat(send(delete("/api/own-routines/" + ID)).getStatus()).isEqualTo(204);
         assertThat(count("own_routine_exercise")).isZero();
@@ -85,13 +87,22 @@ class OwnRoutineControllerTests {
 
     @Test
     void badBodiesAre400AndNothingIsStored() throws Exception {
-        for (String body : new String[] {BODY.replace("Spinta", ""), BODY.replace("Forza", "f".repeat(101)),
-                BODY.replace("Gomiti stretti", "n".repeat(1001)), BODY.replace("150", "3601"), BODY.replace("80", "1001"),
-                BODY.replace("\"reps\": 5", "\"reps\": 5.5"), BODY.replace("warmup", "other"),
-                BODY.replace("t-plank", ""), "{\"title\": \"x\"}",
-                "{\"title\": \"x\", \"exercises\": [null]}",
-                "{\"title\": \"x\", \"exercises\": [{\"templateId\": \"a\", \"title\": \"a\"}]}",
-                "{\"title\": \"x\", \"exercises\": [" + exercises(51) + "]}", "null", "nope"}) {
+        for (String body : new String[] {
+            BODY.replace("Spinta", ""),
+            BODY.replace("Forza", "f".repeat(101)),
+            BODY.replace("Gomiti stretti", "n".repeat(1001)),
+            BODY.replace("150", "3601"),
+            BODY.replace("80", "1001"),
+            BODY.replace("\"reps\": 5", "\"reps\": 5.5"),
+            BODY.replace("warmup", "other"),
+            BODY.replace("t-plank", ""),
+            "{\"title\": \"x\"}",
+            "{\"title\": \"x\", \"exercises\": [null]}",
+            "{\"title\": \"x\", \"exercises\": [{\"templateId\": \"a\", \"title\": \"a\"}]}",
+            "{\"title\": \"x\", \"exercises\": [" + exercises(51) + "]}",
+            "null",
+            "nope"
+        }) {
             assertThat(save(ID, body).getStatus()).as(body).isEqualTo(400);
         }
         assertThat(count("own_routine")).isZero();
@@ -125,7 +136,8 @@ class OwnRoutineControllerTests {
 
         // What was imported can be saved again as it is, and an edit does not lose where it came from.
         String id = routine.path("id").asString();
-        assertThat(read(save(id, routine.toString())).path("sourceHevyId").asString()).isEqualTo("kept");
+        assertThat(read(save(id, routine.toString())).path("sourceHevyId").asString())
+                .isEqualTo("kept");
         assertThat(importNow()).isZero();
     }
 
@@ -137,7 +149,8 @@ class OwnRoutineControllerTests {
         MockHttpServletResponse stale = save(ID, expecting(read, "Vecchia"));
         assertThat(stale.getStatus()).isEqualTo(409);
         assertThat(stale.getContentAsString()).contains("La scheda");
-        assertThat(read(send(get("/api/own-routines"))).get(0).path("title").asString()).isEqualTo("Seconda");
+        assertThat(read(send(get("/api/own-routines"))).get(0).path("title").asString())
+                .isEqualTo("Seconda");
 
         send(delete("/api/own-routines/" + ID));
         assertThat(save(ID, expecting(read, "Rinata")).getStatus()).isEqualTo(409);
@@ -150,7 +163,9 @@ class OwnRoutineControllerTests {
         stored("ROUTINE", "broken", hevy("broken", "null").replace("exercise_template_id", "something_else"));
         stored("ROUTINE", "blank", hevy("blank", "null").replace("t-bench", " "));
 
-        JsonNode result = read(send(post("/api/own-routines/import").contentType(MediaType.APPLICATION_JSON).content("{}")));
+        JsonNode result = read(send(post("/api/own-routines/import")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}")));
 
         assertThat(result.path("imported").asInt()).isEqualTo(1);
         assertThat(result.path("skipped").asInt()).isEqualTo(2);
@@ -159,14 +174,16 @@ class OwnRoutineControllerTests {
 
     @Test
     void theLimitMessagesAreInItalian() throws Exception {
-        assertThat(save(ID, "{\"title\": \"x\", \"exercises\": [" + exercises(51) + "]}").getContentAsString())
+        assertThat(save(ID, "{\"title\": \"x\", \"exercises\": [" + exercises(51) + "]}")
+                        .getContentAsString())
                 .contains("Esercizi: da 0 a 50");
         assertThat(save(ID, BODY.replace("80", "1001")).getContentAsString()).contains("Peso: da 0 a 1000 kg");
         assertThat(save(ID, "nope").getContentAsString()).contains("non è una scheda");
     }
 
     private static String expecting(String updatedAt, String title) {
-        return BODY.replace("\"title\": \"Spinta\"", "\"expectedUpdatedAt\": \"" + updatedAt + "\", \"title\": \"" + title + "\"");
+        return BODY.replace(
+                "\"title\": \"Spinta\"", "\"expectedUpdatedAt\": \"" + updatedAt + "\", \"title\": \"" + title + "\"");
     }
 
     private static String hevy(String id, String folder) {
@@ -179,8 +196,8 @@ class OwnRoutineControllerTests {
     }
 
     private static String exercises(int count) {
-        return String.join(",", java.util.Collections.nCopies(count,
-                "{\"templateId\": \"a\", \"title\": \"a\", \"sets\": []}"));
+        return String.join(
+                ",", java.util.Collections.nCopies(count, "{\"templateId\": \"a\", \"title\": \"a\", \"sets\": []}"));
     }
 
     private void stored(String kind, String id, String json) {
@@ -191,16 +208,23 @@ class OwnRoutineControllerTests {
     }
 
     private int importNow() throws Exception {
-        return read(send(post("/api/own-routines/import").contentType(MediaType.APPLICATION_JSON).content("{}")))
-                .path("imported").asInt();
+        return read(send(post("/api/own-routines/import")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}")))
+                .path("imported")
+                .asInt();
     }
 
     private MockHttpServletResponse save(String id, String body) throws Exception {
-        return send(put("/api/own-routines/" + id).contentType(MediaType.APPLICATION_JSON).content(body));
+        return send(put("/api/own-routines/" + id)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
     }
 
     private MockHttpServletResponse send(MockHttpServletRequestBuilder request) throws Exception {
-        return mvc.perform(request.header("Host", "localhost").with(csrf())).andReturn().getResponse();
+        return mvc.perform(request.header("Host", "localhost").with(csrf()))
+                .andReturn()
+                .getResponse();
     }
 
     private static JsonNode read(MockHttpServletResponse response) throws Exception {

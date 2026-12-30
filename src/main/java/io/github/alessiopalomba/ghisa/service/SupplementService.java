@@ -19,8 +19,7 @@ public class SupplementService {
     private final SupplementRepository supplements;
     private final CurrentUser currentUser;
 
-    public SupplementService(SupplementRepository supplements, CurrentUser currentUser,
-            RowQuota quota) {
+    public SupplementService(SupplementRepository supplements, CurrentUser currentUser, RowQuota quota) {
         this.quota = quota;
         this.supplements = supplements;
         this.currentUser = currentUser;
@@ -29,9 +28,20 @@ public class SupplementService {
     @Transactional(readOnly = true)
     public List<SupplementDto> all() {
         List<SupplementDto> all = supplements.findByIdUserIdOrderByNameAscIdIdAsc(currentUser.id()).stream()
-                .map(Supplement::toDto).toList();
-        return all.stream().map(s -> new SupplementDto(s.id(), s.name(), s.catalogKey(), s.doseAmount(), s.doseUnit(),
-                s.timing(), s.notes(), s.active(), SupplementCatalog.warning(s, all))).toList();
+                .map(Supplement::toDto)
+                .toList();
+        return all.stream()
+                .map(s -> new SupplementDto(
+                        s.id(),
+                        s.name(),
+                        s.catalogKey(),
+                        s.doseAmount(),
+                        s.doseUnit(),
+                        s.timing(),
+                        s.notes(),
+                        s.active(),
+                        SupplementCatalog.warning(s, all)))
+                .toList();
     }
 
     @Transactional(readOnly = true)

@@ -18,17 +18,18 @@ class ProgressSignalsTests {
     private static ExerciseDetailDto exercise(String id, String title, String muscle, Double... oneRepMax) {
         List<ExercisePointDto> history = new ArrayList<>();
         for (int i = 0; i < oneRepMax.length; i++) {
-            history.add(new ExercisePointDto(LocalDate.of(2026, 11, 1).plusDays(i * 7L), "w" + i, 50, oneRepMax[i], 1000, 4));
+            history.add(new ExercisePointDto(
+                    LocalDate.of(2026, 11, 1).plusDays(i * 7L), "w" + i, 50, oneRepMax[i], 1000, 4));
         }
-        ExerciseSummaryDto summary = new ExerciseSummaryDto(id, title, muscle, List.of(), oneRepMax.length, 50, 0, 0,
-                LocalDate.of(2026, 11, 20));
+        ExerciseSummaryDto summary = new ExerciseSummaryDto(
+                id, title, muscle, List.of(), oneRepMax.length, 50, 0, 0, LocalDate.of(2026, 11, 20));
         return new ExerciseDetailDto(summary, history, null);
     }
 
     @Test
     void sameEstimateInTheLastTwoSessionsAfterThreeIsAPlateau() {
-        List<SignalDto> signals = ProgressSignals.of(List.of(exercise("t1", "Leg Press", "quadriceps", 160.0, 173.33, 173.33)),
-                Set.of());
+        List<SignalDto> signals =
+                ProgressSignals.of(List.of(exercise("t1", "Leg Press", "quadriceps", 160.0, 173.33, 173.33)), Set.of());
 
         assertThat(signals).singleElement().satisfies(s -> {
             assertThat(s.code()).isEqualTo("PLATEAU");
@@ -42,20 +43,24 @@ class ProgressSignalsTests {
     @Test
     void aGainUnderOnePercentStillCountsAsAPlateau() {
         assertThat(ProgressSignals.of(List.of(exercise("t1", "Leg Press", null, 160.0, 173.33, 174.5)), Set.of()))
-                .extracting(SignalDto::code).containsExactly("PLATEAU");
+                .extracting(SignalDto::code)
+                .containsExactly("PLATEAU");
         assertThat(ProgressSignals.of(List.of(exercise("t1", "Leg Press", null, 160.0, 173.33, 176.0)), Set.of()))
-                .as("1.5% is progress").extracting(SignalDto::code).containsExactly("PROGRESS");
+                .as("1.5% is progress")
+                .extracting(SignalDto::code)
+                .containsExactly("PROGRESS");
     }
 
     @Test
     void twoSessionsAreTooFewForAPlateau() {
-        assertThat(ProgressSignals.of(List.of(exercise("t1", "Bulgarian", null, 12.67, 12.67)), Set.of())).isEmpty();
+        assertThat(ProgressSignals.of(List.of(exercise("t1", "Bulgarian", null, 12.67, 12.67)), Set.of()))
+                .isEmpty();
     }
 
     @Test
     void risingEstimateIsGoodNews() {
-        List<SignalDto> signals = ProgressSignals.of(List.of(exercise("t2", "Squat", "quadriceps", 101.33, 114.0, 117.17)),
-                Set.of());
+        List<SignalDto> signals =
+                ProgressSignals.of(List.of(exercise("t2", "Squat", "quadriceps", 101.33, 114.0, 117.17)), Set.of());
 
         assertThat(signals).singleElement().satisfies(s -> {
             assertThat(s.code()).isEqualTo("PROGRESS");
@@ -67,24 +72,28 @@ class ProgressSignalsTests {
 
     @Test
     void sessionsWithoutAnEstimateAreSkippedNotCountedAsZero() {
-        List<SignalDto> signals = ProgressSignals.of(List.of(exercise("t3", "Calf Raise", "calves", 112.0, 133.0, null)),
-                Set.of());
+        List<SignalDto> signals =
+                ProgressSignals.of(List.of(exercise("t3", "Calf Raise", "calves", 112.0, 133.0, null)), Set.of());
 
         assertThat(signals).singleElement().satisfies(s -> assertThat(s.title()).isEqualTo("Calf Raise: +19%"));
     }
 
     @Test
     void exercisesOfAnInjuredMuscleGetNoPushToProgress() {
-        List<ExerciseDetailDto> list = List.of(exercise("t1", "Press", "shoulders", 60.0, 70.0, 80.0),
+        List<ExerciseDetailDto> list = List.of(
+                exercise("t1", "Press", "shoulders", 60.0, 70.0, 80.0),
                 exercise("t2", "Squat", "quadriceps", 100.0, 110.0, 120.0));
 
-        assertThat(ProgressSignals.of(list, Set.of("shoulders"))).extracting(SignalDto::title)
+        assertThat(ProgressSignals.of(list, Set.of("shoulders")))
+                .extracting(SignalDto::title)
                 .containsExactly("Squat: +20%");
     }
 
     @Test
     void flatAndFallingEstimatesBelowTwoPercentGiveNothingWithTwoSessions() {
-        assertThat(ProgressSignals.of(List.of(exercise("t1", "Row", null, 76.0, 76.0)), Set.of())).isEmpty();
-        assertThat(ProgressSignals.of(List.of(exercise("t1", "Row", null, 76.0, 70.0)), Set.of())).isEmpty();
+        assertThat(ProgressSignals.of(List.of(exercise("t1", "Row", null, 76.0, 76.0)), Set.of()))
+                .isEmpty();
+        assertThat(ProgressSignals.of(List.of(exercise("t1", "Row", null, 76.0, 70.0)), Set.of()))
+                .isEmpty();
     }
 }

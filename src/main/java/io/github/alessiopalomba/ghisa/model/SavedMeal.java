@@ -22,15 +22,17 @@ public class SavedMeal {
     private String name;
 
     @ElementCollection
-    @CollectionTable(name = "saved_meal_item", joinColumns = {
-            @JoinColumn(name = "user_id", referencedColumnName = "user_id"),
-            @JoinColumn(name = "meal_id", referencedColumnName = "id")})
+    @CollectionTable(
+            name = "saved_meal_item",
+            joinColumns = {
+                @JoinColumn(name = "user_id", referencedColumnName = "user_id"),
+                @JoinColumn(name = "meal_id", referencedColumnName = "id")
+            })
     @OrderColumn(name = "item_index")
     private List<SavedMealItem> items = new ArrayList<>();
 
     /** For JPA only. */
-    protected SavedMeal() {
-    }
+    protected SavedMeal() {}
 
     public SavedMeal(UserItemId id) {
         this.id = id;
@@ -43,6 +45,7 @@ public class SavedMeal {
     }
 
     public SavedMealDto toDto() {
-        return new SavedMealDto(id.id(), name, items.stream().map(SavedMealItem::toDto).toList());
+        return new SavedMealDto(
+                id.id(), name, items.stream().map(SavedMealItem::toDto).toList());
     }
 }

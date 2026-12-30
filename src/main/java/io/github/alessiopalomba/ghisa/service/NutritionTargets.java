@@ -21,17 +21,23 @@ final class NutritionTargets {
     private static final double MIN_BMI_FOR_CUT = 18.5;
     private static final double MIN_MACRO_SHARE = 0.5;
 
-    private NutritionTargets() {
-    }
+    private NutritionTargets() {}
 
     /** {@code goal} is null when nothing was saved, {@code weightKg} when no weight is known. */
     static NutritionGoalViewDto of(NutritionGoalDto goal, AthleteProfileDto profile, Double weightKg, int year) {
         List<String> notes = new ArrayList<>();
         boolean noCut = goal != null && noCut(goal, profile, weightKg, year, notes);
-        if (goal != null && goal.manualKcal() != null && goal.manualProtein() != null && goal.manualFat() != null
+        if (goal != null
+                && goal.manualKcal() != null
+                && goal.manualProtein() != null
+                && goal.manualFat() != null
                 && goal.manualCarbs() != null) {
-            return new NutritionGoalViewDto(goal, new NutritionTargetsDto(goal.manualKcal(), goal.manualProtein(),
-                    goal.manualFat(), goal.manualCarbs()), List.of(), notes);
+            return new NutritionGoalViewDto(
+                    goal,
+                    new NutritionTargetsDto(
+                            goal.manualKcal(), goal.manualProtein(), goal.manualFat(), goal.manualCarbs()),
+                    List.of(),
+                    notes);
         }
         List<String> missing = new ArrayList<>();
         if (goal == null) {
@@ -56,16 +62,18 @@ final class NutritionTargets {
     }
 
     /** True when a cut is not advised for this person; says why in {@code notes}. */
-    private static boolean noCut(NutritionGoalDto goal, AthleteProfileDto profile, Double weightKg, int year,
-            List<String> notes) {
+    private static boolean noCut(
+            NutritionGoalDto goal, AthleteProfileDto profile, Double weightKg, int year, List<String> notes) {
         if (goal.goal() != GoalType.CUT) {
             return false;
         }
         // Only the birth year is known: in the year of the 18th birthday the person may still be 17.
         boolean minor = profile.birthYear() != null && year - profile.birthYear() <= ADULT_AGE;
-        boolean underweight = weightKg != null && profile.heightCm() != null
+        boolean underweight = weightKg != null
+                && profile.heightCm() != null
                 && weightKg / Math.pow(profile.heightCm() / 100.0, 2) < MIN_BMI_FOR_CUT;
-        String calories = goal.manualKcal() == null ? "le calorie restano di mantenimento."
+        String calories = goal.manualKcal() == null
+                ? "le calorie restano di mantenimento."
                 : "le calorie sono quelle inserite a mano.";
         if (underweight) {
             notes.add("Nessun deficit consigliato con un indice di massa corporea sotto 18,5: " + calories);
@@ -76,8 +84,13 @@ final class NutritionTargets {
         return minor || underweight;
     }
 
-    private static NutritionTargetsDto compute(NutritionGoalDto goal, AthleteProfileDto profile, double weightKg,
-            int year, boolean noCut, List<String> notes) {
+    private static NutritionTargetsDto compute(
+            NutritionGoalDto goal,
+            AthleteProfileDto profile,
+            double weightKg,
+            int year,
+            boolean noCut,
+            List<String> notes) {
         int age = year - profile.birthYear();
         double bmr = 10 * weightKg + 6.25 * profile.heightCm() - 5 * age + (profile.sex() == Sex.MALE ? 5 : -161);
         double factor = goal.goal() == GoalType.BULK ? BULK : goal.goal() == GoalType.CUT && !noCut ? CUT : 1;
@@ -90,7 +103,9 @@ final class NutritionTargets {
         int protein = manualOr(goal.manualProtein(), Math.round(PROTEIN_G_PER_KG * weightKg));
         int fat = manualOr(goal.manualFat(), Math.round(FAT_G_PER_KG * weightKg));
         // Very heavy people: the computed protein and fat shrink together to fit; manual values stay as written.
-        int room = kcal - 4 * manualOr(goal.manualCarbs(), 0) - 4 * manualOr(goal.manualProtein(), 0)
+        int room = kcal
+                - 4 * manualOr(goal.manualCarbs(), 0)
+                - 4 * manualOr(goal.manualProtein(), 0)
                 - 9 * manualOr(goal.manualFat(), 0);
         int computed = (goal.manualProtein() == null ? 4 * protein : 0) + (goal.manualFat() == null ? 9 * fat : 0);
         // Computed protein and fat never drop below a share of their normal value, even if the day overflows.

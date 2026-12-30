@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 @Embeddable
-public record SupplementIntakeId(@Column(name = "user_id") UUID userId,
-        @Column(name = "supplement_id") UUID supplementId, @Column(name = "date") LocalDate date) {
-}
+public record SupplementIntakeId(
+        @Column(name = "user_id") UUID userId,
+        @Column(name = "supplement_id") UUID supplementId,
+        @Column(name = "date") LocalDate date) {}

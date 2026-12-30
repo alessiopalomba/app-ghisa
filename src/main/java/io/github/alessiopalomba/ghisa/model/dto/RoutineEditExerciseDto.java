@@ -6,8 +6,13 @@ import java.util.List;
  * One exercise of a routine in the editor. {@code title} is only for display (the exercise is the template);
  * {@code notes} are the exercise's notes, one text each.
  */
-public record RoutineEditExerciseDto(String templateId, String title, Integer supersetId, Integer restSeconds,
-        List<String> notes, List<RoutineEditSetDto> sets) {
+public record RoutineEditExerciseDto(
+        String templateId,
+        String title,
+        Integer supersetId,
+        Integer restSeconds,
+        List<String> notes,
+        List<RoutineEditSetDto> sets) {
 
     public RoutineEditExerciseDto {
         notes = notes == null ? List.of() : List.copyOf(notes);

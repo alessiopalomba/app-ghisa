@@ -28,8 +28,7 @@ final class WorkoutValidator {
     private static final Duration MAX_LENGTH = Duration.ofHours(24);
     private static final Duration MAX_AHEAD = Duration.ofDays(1);
 
-    private WorkoutValidator() {
-    }
+    private WorkoutValidator() {}
 
     static void validate(OwnWorkoutDto workout, Instant now) {
         require(isText(workout.title()), "title: between 1 and 200 characters");
@@ -43,7 +42,8 @@ final class WorkoutValidator {
         require(start != null && end != null, "startTime and endTime are required");
         require(!start.isBefore(EARLIEST_START), "startTime: not before 2000-01-01");
         require(!start.isAfter(now.plus(MAX_AHEAD)), "startTime: at most one day in the future");
-        require(!end.isBefore(start) && !end.isAfter(start.plus(MAX_LENGTH)),
+        require(
+                !end.isBefore(start) && !end.isAfter(start.plus(MAX_LENGTH)),
                 "endTime: from startTime to 24 hours after it");
     }
 
@@ -51,7 +51,10 @@ final class WorkoutValidator {
     private static void validateCompletions(OwnWorkoutDto workout) {
         Instant first = workout.startTime().minus(COMPLETION_SLACK);
         Instant last = workout.endTime().plus(COMPLETION_SLACK);
-        require(workout.sets().stream().map(SetDto::completedAt).filter(Objects::nonNull)
+        require(
+                workout.sets().stream()
+                        .map(SetDto::completedAt)
+                        .filter(Objects::nonNull)
                         .allMatch(done -> !done.isBefore(first) && !done.isAfter(last)),
                 "completedAt: from one day before startTime to one day after endTime");
     }
@@ -62,14 +65,16 @@ final class WorkoutValidator {
         for (SetDto set : sets) {
             require(set != null, "sets: no empty entries");
             validateSet(set);
-            require(positions.add(List.of(set.exerciseIndex(), set.setIndex())),
+            require(
+                    positions.add(List.of(set.exerciseIndex(), set.setIndex())),
                     "sets: the same exerciseIndex and setIndex twice");
         }
     }
 
     private static void validateSet(SetDto set) {
         require(set.exerciseIndex() >= 0 && set.setIndex() >= 0, "exerciseIndex and setIndex cannot be negative");
-        require(isText(set.templateId()) && isText(set.exerciseTitle()),
+        require(
+                isText(set.templateId()) && isText(set.exerciseTitle()),
                 "templateId and exerciseTitle: between 1 and 200 characters");
         require(TYPES.contains(set.type()), "type: normal, warmup, failure or dropset");
         require(isWithin(set.weightKg(), 0, MAX_WEIGHT_KG), "weightKg: between 0 and 1000");
@@ -85,7 +90,10 @@ final class WorkoutValidator {
     }
 
     static boolean isText(String text, int max) {
-        return text != null && !text.isBlank() && text.length() <= max && text.indexOf(0) < 0
+        return text != null
+                && !text.isBlank()
+                && text.length() <= max
+                && text.indexOf(0) < 0
                 && StandardCharsets.UTF_8.newEncoder().canEncode(text);
     }
 

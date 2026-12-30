@@ -20,8 +20,7 @@ public class Food {
     private double fat;
 
     /** For JPA only. */
-    protected Food() {
-    }
+    protected Food() {}
 
     public Food(UserItemId id) {
         this.id = id;

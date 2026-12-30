@@ -13,7 +13,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param zone   time zone the user lives in: weeks and days of the metrics are counted in it
  */
 @ConfigurationProperties("ghisa")
-public record GhisaProperties(UUID userId, @DefaultValue("Europe/Rome") ZoneId zone) {
+public record GhisaProperties(
+        UUID userId, @DefaultValue("Europe/Rome") ZoneId zone) {
 
     public GhisaProperties {
         Objects.requireNonNull(userId, "ghisa.user-id must be set");

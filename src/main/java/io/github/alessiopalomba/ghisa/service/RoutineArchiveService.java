@@ -28,8 +28,9 @@ public class RoutineArchiveService {
     @Transactional
     public RoutineArchive keepCopy(String routineId, String title, String payload, UUID phaseId, String folderTitle) {
         UUID user = currentUser.id();
-        return archive.findByUserIdAndRoutineId(user, routineId).orElseGet(
-                () -> archive.save(new RoutineArchive(UUID.randomUUID(), user, routineId, title, payload, phaseId, folderTitle, clock.instant())));
+        return archive.findByUserIdAndRoutineId(user, routineId)
+                .orElseGet(() -> archive.save(new RoutineArchive(
+                        UUID.randomUUID(), user, routineId, title, payload, phaseId, folderTitle, clock.instant())));
     }
 
     /** Hevy has confirmed the move: the routine now shows as archived. */
@@ -50,7 +51,8 @@ public class RoutineArchiveService {
     /** Deletes a copy for good. If the routine was only hidden it shows again in Ghisa; Hevy is not touched. */
     @Transactional
     public void delete(UUID id) {
-        RoutineArchive copy = archive.findById(id).filter(a -> a.userId().equals(currentUser.id()))
+        RoutineArchive copy = archive.findById(id)
+                .filter(a -> a.userId().equals(currentUser.id()))
                 .orElseThrow(() -> new ResourceNotFoundException("No archived routine " + id));
         archive.delete(copy);
     }

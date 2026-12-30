@@ -37,8 +37,7 @@ public class HevyResourceRaw {
     private Instant deletedAt;
 
     /** For JPA only. */
-    protected HevyResourceRaw() {
-    }
+    protected HevyResourceRaw() {}
 
     public HevyResourceRaw(HevyResourceRawId id, String payload, Instant hevyUpdatedAt, Instant syncedAt) {
         this.id = id;

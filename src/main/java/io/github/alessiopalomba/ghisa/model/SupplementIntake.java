@@ -13,8 +13,7 @@ public class SupplementIntake {
     private SupplementIntakeId id;
 
     /** For JPA only. */
-    protected SupplementIntake() {
-    }
+    protected SupplementIntake() {}
 
     public SupplementIntake(SupplementIntakeId id) {
         this.id = id;

@@ -25,17 +25,23 @@ class LoginOffSecurityTests {
     @Test
     void aDirectRequestFromThisMachineWorksAndSaysThereIsNoLogin() throws Exception {
         mvc.perform(get("/api/me").header("Host", "localhost").with(r -> {
-            r.setRemoteAddr("127.0.0.1");
-            return r;
-        })).andExpect(status().isOk()).andExpect(jsonPath("$.login").value(false));
+                    r.setRemoteAddr("127.0.0.1");
+                    return r;
+                }))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.login").value(false));
     }
 
     @Test
     void aRequestThroughAProxyIsRefused() throws Exception {
-        mvc.perform(get("/api/me").header("Host", "localhost").header("X-Forwarded-For", "100.64.0.1").with(r -> {
-            r.setRemoteAddr("127.0.0.1");
-            return r;
-        })).andExpect(status().isForbidden());
+        mvc.perform(get("/api/me")
+                        .header("Host", "localhost")
+                        .header("X-Forwarded-For", "100.64.0.1")
+                        .with(r -> {
+                            r.setRemoteAddr("127.0.0.1");
+                            return r;
+                        }))
+                .andExpect(status().isForbidden());
     }
 
     @Test

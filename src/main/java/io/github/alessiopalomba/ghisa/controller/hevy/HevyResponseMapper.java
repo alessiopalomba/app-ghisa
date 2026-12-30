@@ -37,8 +37,12 @@ public class HevyResponseMapper {
 
     /** A page of {@code GET /v1/routines}: id and update time are kept next to the original JSON. */
     public Page<HevyResourceDto> routinesPage(String path, String body) {
-        return page(path, body, "routines", node -> new HevyResourceDto(requiredText(node, "id"),
-                parseInstant(requiredText(node, "updated_at")), node.toString()));
+        return page(
+                path,
+                body,
+                "routines",
+                node -> new HevyResourceDto(
+                        requiredText(node, "id"), parseInstant(requiredText(node, "updated_at")), node.toString()));
     }
 
     /** The answer of {@code GET} or {@code PUT /v1/routines/{id}}: {@code {"routine": {...}}}; a one-element array is accepted too. */
@@ -50,7 +54,8 @@ public class HevyResponseMapper {
             }
             node = node.get(0);
         }
-        return new HevyResourceDto(requiredText(node, "id"), parseInstant(requiredText(node, "updated_at")), node.toString());
+        return new HevyResourceDto(
+                requiredText(node, "id"), parseInstant(requiredText(node, "updated_at")), node.toString());
     }
 
     /** A page of {@code GET /v1/routine_folders}: the id is a number there; the update time may be missing. */
@@ -70,18 +75,27 @@ public class HevyResponseMapper {
             throw new HevyApiException("Hevy answered " + path + " with a folder without a numeric id");
         }
         JsonNode updated = node.path("updated_at");
-        return new HevyResourceDto(String.valueOf(id.asLong()), updated.isString() ? parseInstant(updated.asString()) : null, node.toString());
+        return new HevyResourceDto(
+                String.valueOf(id.asLong()),
+                updated.isString() ? parseInstant(updated.asString()) : null,
+                node.toString());
     }
 
     /** A page of {@code GET /v1/body_measurements}: the date is the key (Hevy updates a day by its date). */
     public Page<HevyResourceDto> bodyMeasurementsPage(String path, String body) {
-        return page(path, body, "body_measurements",
+        return page(
+                path,
+                body,
+                "body_measurements",
                 node -> new HevyResourceDto(requiredText(node, "date"), null, node.toString()));
     }
 
     /** A page of {@code GET /v1/exercise_templates}. */
     public Page<HevyResourceDto> exerciseTemplatesPage(String path, String body) {
-        return page(path, body, "exercise_templates",
+        return page(
+                path,
+                body,
+                "exercise_templates",
                 node -> new HevyResourceDto(requiredText(node, "id"), null, node.toString()));
     }
 
@@ -103,8 +117,8 @@ public class HevyResponseMapper {
     }
 
     private static HevyWorkoutDto toWorkout(JsonNode node) {
-        return new HevyWorkoutDto(requiredText(node, "id"),
-                parseInstant(requiredText(node, "updated_at")), node.toString());
+        return new HevyWorkoutDto(
+                requiredText(node, "id"), parseInstant(requiredText(node, "updated_at")), node.toString());
     }
 
     private static HevyWorkoutEventDto toEvent(JsonNode node) {
@@ -119,8 +133,8 @@ public class HevyResponseMapper {
     /** {@code deleted_at} is optional in the Hevy spec. */
     private static HevyWorkoutEventDto.Deleted toDeletedEvent(JsonNode node) {
         JsonNode deletedAt = node.path("deleted_at");
-        return new HevyWorkoutEventDto.Deleted(requiredText(node, "id"),
-                deletedAt.isString() ? parseInstant(deletedAt.asString()) : null);
+        return new HevyWorkoutEventDto.Deleted(
+                requiredText(node, "id"), deletedAt.isString() ? parseInstant(deletedAt.asString()) : null);
     }
 
     private static JsonNode required(JsonNode node, String field) {

@@ -13,17 +13,25 @@ class NoWebSecurityTests {
 
     @Test
     void theLoginConfigDoesNotApplyWithoutAWebServerEvenWithTheLoginOn() {
-        nonWebApp.withUserConfiguration(LoginSecurityConfig.class).withPropertyValues("ghisa.security.login=true").run(context -> {
-            assertThat(context).hasNotFailed();
-            assertThat(context.getBeanNamesForType(SecurityFilterChain.class)).isEmpty();
-        });
+        nonWebApp
+                .withUserConfiguration(LoginSecurityConfig.class)
+                .withPropertyValues("ghisa.security.login=true")
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(context.getBeanNamesForType(SecurityFilterChain.class))
+                            .isEmpty();
+                });
     }
 
     @Test
     void theLocalOnlyConfigDoesNotApplyWithoutAWebServerEither() {
-        nonWebApp.withUserConfiguration(LocalOnlySecurityConfig.class).withPropertyValues("ghisa.security.login=false").run(context -> {
-            assertThat(context).hasNotFailed();
-            assertThat(context.getBeanNamesForType(SecurityFilterChain.class)).isEmpty();
-        });
+        nonWebApp
+                .withUserConfiguration(LocalOnlySecurityConfig.class)
+                .withPropertyValues("ghisa.security.login=false")
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(context.getBeanNamesForType(SecurityFilterChain.class))
+                            .isEmpty();
+                });
     }
 }

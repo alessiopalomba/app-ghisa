@@ -31,7 +31,9 @@ public class CoachNoteService {
 
     @Transactional(readOnly = true)
     public List<CoachNoteDto> list() {
-        return notes.findByUserIdOrderByCreatedAtAscIdAsc(currentUser.id()).stream().map(CoachNoteService::toDto).toList();
+        return notes.findByUserIdOrderByCreatedAtAscIdAsc(currentUser.id()).stream()
+                .map(CoachNoteService::toDto)
+                .toList();
     }
 
     @Transactional

@@ -22,13 +22,13 @@ class RequestSizeFilterTests {
         request.setContent(new byte[20]);
         RequestSizeFilter filter = new RequestSizeFilter(new LimitProperties(1, 10, 1, 1, 1, 1, 1, 1, 1, 1, 1));
 
-        assertThatThrownBy(() -> filter.doFilter(request, new MockHttpServletResponse(),
-                new MockFilterChain() {
+        assertThatThrownBy(() -> filter.doFilter(request, new MockHttpServletResponse(), new MockFilterChain() {
                     @Override
                     public void doFilter(jakarta.servlet.ServletRequest r, jakarta.servlet.ServletResponse s)
                             throws IOException {
                         r.getInputStream().readAllBytes();
                     }
-                })).isInstanceOf(IOException.class);
+                }))
+                .isInstanceOf(IOException.class);
     }
 }

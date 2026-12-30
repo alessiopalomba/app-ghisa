@@ -30,18 +30,22 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 /** Two people, one database: each sees only their own data, and only the administrator reaches Hevy and Claude (ADR 0021). */
-@SpringBootTest(properties = {
-        "ghisa.security.login=true",
-        "ghisa.security.google-client-id=test-id",
-        "ghisa.security.google-client-secret=test-secret"})
+@SpringBootTest(
+        properties = {
+            "ghisa.security.login=true",
+            "ghisa.security.google-client-id=test-id",
+            "ghisa.security.google-client-secret=test-secret"
+        })
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class DataSeparationTests {
 
     private static final UUID ALICE = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
     private static final UUID BOB = UUID.fromString("00000000-0000-0000-0000-0000000000b2");
-    private static final String INJURY = "{\"bodyArea\":\"polso\",\"kind\":\"MUSCLE\",\"status\":\"ACTIVE\",\"description\":\"prova\","
-            + "\"currentCondition\":\"ok\",\"muscleGroups\":[\"forearms\"],\"startedOn\":\"" + java.time.LocalDate.now().minusDays(3) + "\"}";
+    private static final String INJURY =
+            "{\"bodyArea\":\"polso\",\"kind\":\"MUSCLE\",\"status\":\"ACTIVE\",\"description\":\"prova\","
+                    + "\"currentCondition\":\"ok\",\"muscleGroups\":[\"forearms\"],\"startedOn\":\""
+                    + java.time.LocalDate.now().minusDays(3) + "\"}";
 
     private static final String WORKOUT = """
             {"title": "Prova", "startTime": "2026-11-09T18:00:00Z", "endTime": "2026-11-09T19:00:00Z", "sets": [
@@ -66,14 +70,20 @@ class DataSeparationTests {
         jdbc.sql("DELETE FROM app_user").update();
         for (UUID id : new UUID[] {ALICE, BOB}) {
             jdbc.sql("INSERT INTO app_user (id, email, role, created_at) VALUES (?, ?, 'USER', now())")
-                    .params(id, id + "@example.com").update();
+                    .params(id, id + "@example.com")
+                    .update();
         }
     }
 
     private static RequestPostProcessor as(UUID id, String role) {
-        OidcIdToken token = OidcIdToken.withTokenValue("t").subject("s-" + id).issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(60))
-                .claim("email", id + "@example.com").build();
-        GhisaOidcUser user = new GhisaOidcUser(List.of(new SimpleGrantedAuthority("ROLE_" + role)), token, null, "email", id);
+        OidcIdToken token = OidcIdToken.withTokenValue("t")
+                .subject("s-" + id)
+                .issuedAt(Instant.now())
+                .expiresAt(Instant.now().plusSeconds(60))
+                .claim("email", id + "@example.com")
+                .build();
+        GhisaOidcUser user =
+                new GhisaOidcUser(List.of(new SimpleGrantedAuthority("ROLE_" + role)), token, null, "email", id);
         Authentication auth = new TestingAuthenticationToken(user, "n", "ROLE_" + role);
         return authentication(auth);
     }
@@ -83,139 +93,258 @@ class DataSeparationTests {
         String path = "/api/nutrition/entries/00000000-0000-0000-0000-000000000030";
         String entry = "{\"date\":\"2026-11-09\",\"meal\":\"SNACK\",\"name\":\"prova\",\"grams\":10,"
                 + "\"kcal\":1,\"protein\":0,\"carbs\":0,\"fat\":0}";
-        mvc.perform(put(path).header("Host", "localhost").with(as(ALICE, "ADMIN")).with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content(entry)).andExpect(status().isOk());
+        mvc.perform(put(path)
+                        .header("Host", "localhost")
+                        .with(as(ALICE, "ADMIN"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(entry))
+                .andExpect(status().isOk());
 
-        mvc.perform(get("/api/nutrition/days/2026-11-09").header("Host", "localhost").with(as(BOB, "USER")))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.entries.length()").value(0));
-        mvc.perform(delete(path).header("Host", "localhost").with(as(BOB, "USER")).with(csrf()))
+        mvc.perform(get("/api/nutrition/days/2026-11-09")
+                        .header("Host", "localhost")
+                        .with(as(BOB, "USER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.entries.length()").value(0));
+        mvc.perform(delete(path)
+                        .header("Host", "localhost")
+                        .with(as(BOB, "USER"))
+                        .with(csrf()))
                 .andExpect(status().isNotFound());
         mvc.perform(get("/api/nutrition/export").header("Host", "localhost").with(as(BOB, "USER")))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.entries.length()").value(0));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.entries.length()").value(0));
     }
 
     @Test
     void theSameSupplementIdBelongsToEachPersonSeparately() throws Exception {
         String path = "/api/supplements/00000000-0000-0000-0000-000000000031";
-        mvc.perform(put(path).header("Host", "localhost").with(as(ALICE, "ADMIN")).with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"prova\"}")).andExpect(status().isOk());
+        mvc.perform(put(path)
+                        .header("Host", "localhost")
+                        .with(as(ALICE, "ADMIN"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"prova\"}"))
+                .andExpect(status().isOk());
 
         mvc.perform(get(path).header("Host", "localhost").with(as(BOB, "USER"))).andExpect(status().isNotFound());
         mvc.perform(put("/api/supplements/days/2026-11-09/00000000-0000-0000-0000-000000000031")
-                .header("Host", "localhost").with(as(BOB, "USER")).with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isNotFound());
-        mvc.perform(delete(path).header("Host", "localhost").with(as(BOB, "USER")).with(csrf()))
+                        .header("Host", "localhost")
+                        .with(as(BOB, "USER"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isNotFound());
+        mvc.perform(delete(path)
+                        .header("Host", "localhost")
+                        .with(as(BOB, "USER"))
+                        .with(csrf()))
                 .andExpect(status().isNotFound());
         mvc.perform(get("/api/supplements/export").header("Host", "localhost").with(as(BOB, "USER")))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.supplements.length()").value(0));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.supplements.length()").value(0));
     }
 
     @Test
     void eachPersonSeesOnlyTheirOwnInjuries() throws Exception {
-        mvc.perform(post("/api/injuries").header("Host", "localhost").with(as(ALICE, "ADMIN")).with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content(INJURY)).andExpect(status().is2xxSuccessful());
+        mvc.perform(post("/api/injuries")
+                        .header("Host", "localhost")
+                        .with(as(ALICE, "ADMIN"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(INJURY))
+                .andExpect(status().is2xxSuccessful());
 
         mvc.perform(get("/api/injuries").header("Host", "localhost").with(as(ALICE, "ADMIN")))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
         mvc.perform(get("/api/injuries").header("Host", "localhost").with(as(BOB, "USER")))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
-        assertThat(jdbc.sql("SELECT user_id FROM injury").query(UUID.class).single()).isEqualTo(ALICE);
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        assertThat(jdbc.sql("SELECT user_id FROM injury").query(UUID.class).single())
+                .isEqualTo(ALICE);
     }
 
     @Test
     void anotherPersonCannotChangeSomeoneElsesInjury() throws Exception {
-        mvc.perform(post("/api/injuries").header("Host", "localhost").with(as(ALICE, "ADMIN")).with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content(INJURY)).andExpect(status().is2xxSuccessful());
+        mvc.perform(post("/api/injuries")
+                        .header("Host", "localhost")
+                        .with(as(ALICE, "ADMIN"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(INJURY))
+                .andExpect(status().is2xxSuccessful());
         UUID id = jdbc.sql("SELECT id FROM injury").query(UUID.class).single();
 
-        mvc.perform(put("/api/injuries/" + id).header("Host", "localhost").with(as(BOB, "USER")).with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content(INJURY)).andExpect(status().isNotFound());
+        mvc.perform(put("/api/injuries/" + id)
+                        .header("Host", "localhost")
+                        .with(as(BOB, "USER"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(INJURY))
+                .andExpect(status().isNotFound());
     }
 
     @Test
     void anotherPersonCannotDeleteSomeoneElsesInjury() throws Exception {
-        mvc.perform(post("/api/injuries").header("Host", "localhost").with(as(ALICE, "ADMIN")).with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content(INJURY)).andExpect(status().is2xxSuccessful());
+        mvc.perform(post("/api/injuries")
+                        .header("Host", "localhost")
+                        .with(as(ALICE, "ADMIN"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(INJURY))
+                .andExpect(status().is2xxSuccessful());
         UUID id = jdbc.sql("SELECT id FROM injury").query(UUID.class).single();
 
-        mvc.perform(delete("/api/injuries/" + id).header("Host", "localhost").with(as(BOB, "USER")).with(csrf()))
+        mvc.perform(delete("/api/injuries/" + id)
+                        .header("Host", "localhost")
+                        .with(as(BOB, "USER"))
+                        .with(csrf()))
                 .andExpect(status().isNotFound());
-        assertThat(jdbc.sql("SELECT count(*) FROM injury").query(Long.class).single()).isEqualTo(1);
+        assertThat(jdbc.sql("SELECT count(*) FROM injury").query(Long.class).single())
+                .isEqualTo(1);
 
-        mvc.perform(delete("/api/injuries/" + id).header("Host", "localhost").with(as(ALICE, "ADMIN")).with(csrf()))
+        mvc.perform(delete("/api/injuries/" + id)
+                        .header("Host", "localhost")
+                        .with(as(ALICE, "ADMIN"))
+                        .with(csrf()))
                 .andExpect(status().isNoContent());
-        assertThat(jdbc.sql("SELECT count(*) FROM injury").query(Long.class).single()).isZero();
+        assertThat(jdbc.sql("SELECT count(*) FROM injury").query(Long.class).single())
+                .isZero();
     }
 
     @Test
     void anotherPersonCanNeitherReadNorDeleteSomeoneElsesWorkout() throws Exception {
         String url = "/api/workouts/" + UUID.randomUUID();
-        mvc.perform(put(url).header("Host", "localhost").with(as(ALICE, "ADMIN")).with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content(WORKOUT)).andExpect(status().isOk());
+        mvc.perform(put(url).header("Host", "localhost")
+                        .with(as(ALICE, "ADMIN"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(WORKOUT))
+                .andExpect(status().isOk());
 
         mvc.perform(get(url).header("Host", "localhost").with(as(BOB, "USER"))).andExpect(status().isNotFound());
         for (String list : new String[] {"/api/workouts", "/api/workouts/export", "/api/last-sets"}) {
             mvc.perform(get(list).header("Host", "localhost").with(as(BOB, "USER")))
-                    .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.length()").value(0));
         }
-        mvc.perform(delete(url).header("Host", "localhost").with(as(BOB, "USER")).with(csrf()))
+        mvc.perform(delete(url)
+                        .header("Host", "localhost")
+                        .with(as(BOB, "USER"))
+                        .with(csrf()))
                 .andExpect(status().isNotFound());
         // The same id sent by someone else is another workout: Alice's stays as it was.
-        mvc.perform(put(url).header("Host", "localhost").with(as(BOB, "USER")).with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content(WORKOUT.replace("Prova", "Altra")))
+        mvc.perform(put(url).header("Host", "localhost")
+                        .with(as(BOB, "USER"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(WORKOUT.replace("Prova", "Altra")))
                 .andExpect(status().isOk());
-        assertThat(jdbc.sql("SELECT title FROM workout WHERE user_id = ?").param(ALICE).query(String.class).single())
+        assertThat(jdbc.sql("SELECT title FROM workout WHERE user_id = ?")
+                        .param(ALICE)
+                        .query(String.class)
+                        .single())
                 .isEqualTo("Prova");
     }
 
     @Test
     void anotherPersonCanNeitherReadDeleteNorImportSomeoneElsesRoutine() throws Exception {
         String url = "/api/own-routines/" + UUID.randomUUID();
-        mvc.perform(put(url).header("Host", "localhost").with(as(ALICE, "ADMIN")).with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content("{\"title\": \"Mia\", \"exercises\": []}"))
+        mvc.perform(put(url).header("Host", "localhost")
+                        .with(as(ALICE, "ADMIN"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\": \"Mia\", \"exercises\": []}"))
                 .andExpect(status().isOk());
         jdbc.sql("""
                 INSERT INTO hevy_resource_raw (user_id, kind, hevy_id, payload, synced_at)
                 VALUES (?, 'ROUTINE', 'a-1', CAST(? AS jsonb), now())
-                """).params(ALICE, "{\"id\": \"a-1\", \"title\": \"A\", \"updated_at\": \"2026-12-01T10:00:00Z\", \"exercises\": []}")
+                """)
+                .params(
+                        ALICE,
+                        "{\"id\": \"a-1\", \"title\": \"A\", \"updated_at\": \"2026-12-01T10:00:00Z\", \"exercises\": []}")
                 .update();
 
         mvc.perform(get("/api/own-routines").header("Host", "localhost").with(as(BOB, "USER")))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
-        mvc.perform(delete(url).header("Host", "localhost").with(as(BOB, "USER")).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(delete(url)
+                        .header("Host", "localhost")
+                        .with(as(BOB, "USER"))
+                        .with(csrf()))
                 .andExpect(status().isNotFound());
-        mvc.perform(post("/api/own-routines/import").header("Host", "localhost").with(as(BOB, "USER")).with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(jsonPath("$.imported").value(0));
-        mvc.perform(put(url).header("Host", "localhost").with(as(BOB, "USER")).with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content("{\"title\": \"Sua\", \"exercises\": []}"))
+        mvc.perform(post("/api/own-routines/import")
+                        .header("Host", "localhost")
+                        .with(as(BOB, "USER"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(jsonPath("$.imported").value(0));
+        mvc.perform(put(url).header("Host", "localhost")
+                        .with(as(BOB, "USER"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\": \"Sua\", \"exercises\": []}"))
                 .andExpect(status().isOk());
-        assertThat(jdbc.sql("SELECT title FROM own_routine WHERE user_id = ?").param(ALICE).query(String.class).single())
+        assertThat(jdbc.sql("SELECT title FROM own_routine WHERE user_id = ?")
+                        .param(ALICE)
+                        .query(String.class)
+                        .single())
                 .isEqualTo("Mia");
     }
 
     @Test
     void anOrdinaryUserCannotStartHevyOrClaude() throws Exception {
-        for (String path : new String[] {"/api/sync", "/api/chat", "/api/routines", "/api/routine-programs", "/api/routine-proposals",
-                "/api/program-proposals", "/api/plan-proposals", "/api/injuries/" + UUID.randomUUID() + "/advice",
-                "/api/plans/" + UUID.randomUUID() + "/phases/" + UUID.randomUUID() + "/archive", "/api/routine-folders/7/archive",
-                "/api/plans/" + UUID.randomUUID() + "/advance"}) {
-            mvc.perform(post(path).header("Host", "localhost").with(as(BOB, "USER")).with(csrf())
-                    .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isForbidden());
+        for (String path : new String[] {
+            "/api/sync",
+            "/api/chat",
+            "/api/routines",
+            "/api/routine-programs",
+            "/api/routine-proposals",
+            "/api/program-proposals",
+            "/api/plan-proposals",
+            "/api/injuries/" + UUID.randomUUID() + "/advice",
+            "/api/plans/" + UUID.randomUUID() + "/phases/" + UUID.randomUUID() + "/archive",
+            "/api/routine-folders/7/archive",
+            "/api/plans/" + UUID.randomUUID() + "/advance"
+        }) {
+            mvc.perform(post(path)
+                            .header("Host", "localhost")
+                            .with(as(BOB, "USER"))
+                            .with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{}"))
+                    .andExpect(status().isForbidden());
         }
-        mvc.perform(put("/api/routines/abc").header("Host", "localhost").with(as(BOB, "USER")).with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isForbidden());
+        mvc.perform(put("/api/routines/abc")
+                        .header("Host", "localhost")
+                        .with(as(BOB, "USER"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isForbidden());
     }
 
     @Test
     void anOrdinaryUserStillReadsTheirOwnPages() throws Exception {
-        mvc.perform(get("/api/summary").header("Host", "localhost").with(as(BOB, "USER"))).andExpect(status().isOk());
-        mvc.perform(get("/api/plans/active").header("Host", "localhost").with(as(BOB, "USER"))).andExpect(status().is(org.hamcrest.Matchers.not(403)));
+        mvc.perform(get("/api/summary").header("Host", "localhost").with(as(BOB, "USER")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/plans/active").header("Host", "localhost").with(as(BOB, "USER")))
+                .andExpect(status().is(org.hamcrest.Matchers.not(403)));
     }
 
     @Test
     void theAdministratorIsNotBlockedByTheRoleRule() throws Exception {
-        int status = mvc.perform(post("/api/sync").header("Host", "localhost").with(as(ALICE, "ADMIN")).with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content("{}")).andReturn().getResponse().getStatus();
+        int status = mvc.perform(post("/api/sync")
+                        .header("Host", "localhost")
+                        .with(as(ALICE, "ADMIN"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andReturn()
+                .getResponse()
+                .getStatus();
         assertThat(status).isNotEqualTo(403);
     }
 }

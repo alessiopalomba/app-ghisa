@@ -18,7 +18,9 @@ public class LocalHostFilter extends OncePerRequestFilter {
     private final List<String> allowedHosts;
 
     public LocalHostFilter(SecurityProperties properties) {
-        this.allowedHosts = properties.allowedHosts().stream().map(h -> h.toLowerCase(Locale.ROOT)).toList();
+        this.allowedHosts = properties.allowedHosts().stream()
+                .map(h -> h.toLowerCase(Locale.ROOT))
+                .toList();
     }
 
     @Override

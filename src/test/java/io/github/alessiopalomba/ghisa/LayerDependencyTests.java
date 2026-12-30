@@ -27,8 +27,8 @@ class LayerDependencyTests {
             Pattern.compile(Pattern.quote(ROOT_PACKAGE) + "\\.([a-z]+(?:\\.[a-z]+)?)");
 
     private static final String HEVY_HELPERS_PACKAGE = "controller.hevy";
-    private static final List<Path> HEVY_ENTRY_POINTS = List.of(Path.of("controller", "HevyApiController.java"),
-            Path.of("controller", "HevyStoredDataReader.java"));
+    private static final List<Path> HEVY_ENTRY_POINTS = List.of(
+            Path.of("controller", "HevyApiController.java"), Path.of("controller", "HevyStoredDataReader.java"));
 
     /** Which package may not reference which: {from, forbidden}. Prefix match on the sub-package. */
     private static final List<Rule> FORBIDDEN = List.of(
@@ -36,19 +36,26 @@ class LayerDependencyTests {
             new Rule("service", "controller"),
             new Rule("repository", "controller"),
             new Rule("repository", "service"),
-            new Rule("model", "controller"), new Rule("model", "service"), new Rule("model", "repository"),
-            new Rule("model", "config"), new Rule("model", "security"),
-            new Rule("exception", "controller"), new Rule("exception", "service"),
-            new Rule("exception", "repository"), new Rule("exception", "config"),
+            new Rule("model", "controller"),
+            new Rule("model", "service"),
+            new Rule("model", "repository"),
+            new Rule("model", "config"),
+            new Rule("model", "security"),
+            new Rule("exception", "controller"),
+            new Rule("exception", "service"),
+            new Rule("exception", "repository"),
+            new Rule("exception", "config"),
             new Rule("exception", "security"),
-            new Rule("utils", "controller"), new Rule("utils", "service"), new Rule("utils", "repository"),
-            new Rule("utils", "config"), new Rule("utils", "security"));
+            new Rule("utils", "controller"),
+            new Rule("utils", "service"),
+            new Rule("utils", "repository"),
+            new Rule("utils", "config"),
+            new Rule("utils", "security"));
 
     @Test
     void dependenciesOnlyGoDownwards() {
-        List<String> violations = sourceFiles()
-                .flatMap(file -> violationsIn(file).stream())
-                .toList();
+        List<String> violations =
+                sourceFiles().flatMap(file -> violationsIn(file).stream()).toList();
 
         assertThat(violations).isEmpty();
     }
@@ -62,8 +69,8 @@ class LayerDependencyTests {
         List<String> outsiders = sourceFiles()
                 .filter(file -> !isWithin(packageOf(file), HEVY_HELPERS_PACKAGE))
                 .filter(file -> !HEVY_ENTRY_POINTS.contains(MAIN_SOURCES.relativize(file)))
-                .filter(file -> referencedPackages(read(file)).stream()
-                        .anyMatch(pkg -> isWithin(pkg, HEVY_HELPERS_PACKAGE)))
+                .filter(file ->
+                        referencedPackages(read(file)).stream().anyMatch(pkg -> isWithin(pkg, HEVY_HELPERS_PACKAGE)))
                 .map(file -> MAIN_SOURCES.relativize(file).toString())
                 .toList();
 
@@ -75,8 +82,10 @@ class LayerDependencyTests {
         assertThat(referencedPackages("import " + ROOT_PACKAGE + ".model.dto.Something;"))
                 .containsExactly("model.dto");
         assertThat(new Rule("utils", "model").forbids("utils", "model.dto")).isTrue();
-        assertThat(new Rule("controller", "repository").forbids("controller.hevy", "repository")).isTrue();
-        assertThat(new Rule("controller", "repository").forbids("controller", "repositoryx")).isFalse();
+        assertThat(new Rule("controller", "repository").forbids("controller.hevy", "repository"))
+                .isTrue();
+        assertThat(new Rule("controller", "repository").forbids("controller", "repositoryx"))
+                .isFalse();
     }
 
     private static Stream<Path> sourceFiles() {

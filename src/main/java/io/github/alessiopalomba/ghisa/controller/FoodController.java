@@ -34,8 +34,12 @@ public class FoodController {
     private final StoredDataService storedData;
     private final HevyStoredDataReader reader;
 
-    public FoodController(FoodService foods, FoodDiaryService diary, NutritionGoalService goals,
-            StoredDataService storedData, HevyStoredDataReader reader) {
+    public FoodController(
+            FoodService foods,
+            FoodDiaryService diary,
+            NutritionGoalService goals,
+            StoredDataService storedData,
+            HevyStoredDataReader reader) {
         this.foods = foods;
         this.diary = diary;
         this.goals = goals;
@@ -79,7 +83,9 @@ public class FoodController {
     public NutritionDayDto log(@PathVariable UUID id, @RequestBody byte[] body) {
         SavedMealLogDto request = NutritionRequest.body(body, SavedMealLogDto.class);
         diary.log(id, foods.meal(id).items(), request);
-        return diary.day(request.date(), goals.view(
-                reader.bodyMeasurements(storedData.resourceJson(HevyResourceKind.BODY_MEASUREMENT))).targets());
+        return diary.day(
+                request.date(),
+                goals.view(reader.bodyMeasurements(storedData.resourceJson(HevyResourceKind.BODY_MEASUREMENT)))
+                        .targets());
     }
 }

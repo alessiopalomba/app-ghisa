@@ -19,11 +19,13 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** The login turned on, as in production: nothing under /api opens without a session (ADR 0021). */
-@SpringBootTest(properties = {
-        "ghisa.security.login=true",
-        "ghisa.security.google-client-id=test-id",
-        "ghisa.security.google-client-secret=test-secret",
-        "ghisa.security.admin-email=admin@example.com"})
+@SpringBootTest(
+        properties = {
+            "ghisa.security.login=true",
+            "ghisa.security.google-client-id=test-id",
+            "ghisa.security.google-client-secret=test-secret",
+            "ghisa.security.admin-email=admin@example.com"
+        })
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class LoginSecurityTests {
@@ -49,14 +51,20 @@ class LoginSecurityTests {
 
     @Test
     void startingTheLoginSendsToGoogle() throws Exception {
-        mvc.perform(get("/api/auth/google")).andExpect(status().is3xxRedirection())
-                .andExpect(header().string("Location", org.hamcrest.Matchers.startsWith("https://accounts.google.com/")));
+        mvc.perform(get("/api/auth/google"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(
+                        header().string("Location", org.hamcrest.Matchers.startsWith("https://accounts.google.com/")));
     }
 
     @Test
     void anInvitedPersonSeesWhoTheyAre() throws Exception {
-        mvc.perform(get("/api/me").header("Host", "localhost").with(oidcLogin().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))
-                        .idToken(t -> t.claim("email", "admin@example.com").claim("name", "Admin"))))
+        mvc.perform(get("/api/me")
+                        .header("Host", "localhost")
+                        .with(oidcLogin()
+                                .authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))
+                                .idToken(t ->
+                                        t.claim("email", "admin@example.com").claim("name", "Admin"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.login").value(true))
                 .andExpect(jsonPath("$.email").value("admin@example.com"))
@@ -65,15 +73,19 @@ class LoginSecurityTests {
 
     @Test
     void theRoleIsTheRoleAuthorityNotWhatSpringAdds() throws Exception {
-        mvc.perform(get("/api/me").header("Host", "localhost").with(oidcLogin().authorities(
-                        new SimpleGrantedAuthority("FACTOR_AUTHORIZATION_CODE"), new SimpleGrantedAuthority("ROLE_ADMIN"))))
+        mvc.perform(get("/api/me")
+                        .header("Host", "localhost")
+                        .with(oidcLogin()
+                                .authorities(
+                                        new SimpleGrantedAuthority("FACTOR_AUTHORIZATION_CODE"),
+                                        new SimpleGrantedAuthority("ROLE_ADMIN"))))
                 .andExpect(jsonPath("$.role").value("ADMIN"));
     }
 
     @Test
     void googleAlwaysAsksWhichAccount() throws Exception {
-        mvc.perform(get("/api/auth/google")).andExpect(header().string("Location",
-                org.hamcrest.Matchers.containsString("prompt=select_account")));
+        mvc.perform(get("/api/auth/google"))
+                .andExpect(header().string("Location", org.hamcrest.Matchers.containsString("prompt=select_account")));
     }
 
     @Test
@@ -83,7 +95,8 @@ class LoginSecurityTests {
 
     @Test
     void theCsrfCookieIsHandedToThePage() throws Exception {
-        mvc.perform(get("/api/me").header("Host", "localhost").with(oidcLogin())).andExpect(cookie().exists("XSRF-TOKEN"));
+        mvc.perform(get("/api/me").header("Host", "localhost").with(oidcLogin()))
+                .andExpect(cookie().exists("XSRF-TOKEN"));
     }
 
     @Test

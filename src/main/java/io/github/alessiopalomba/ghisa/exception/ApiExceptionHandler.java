@@ -32,8 +32,7 @@ public class ApiExceptionHandler {
         return reply(HttpStatus.FORBIDDEN, e.getMessage());
     }
 
-    @ExceptionHandler({HevyConflictException.class, WorkoutConflictException.class,
-            RoutineConflictException.class})
+    @ExceptionHandler({HevyConflictException.class, WorkoutConflictException.class, RoutineConflictException.class})
     public ResponseEntity<MessageDto> conflict(RuntimeException e) {
         return reply(HttpStatus.CONFLICT, e.getMessage());
     }
@@ -45,7 +44,8 @@ public class ApiExceptionHandler {
             return reply(HttpStatus.NOT_FOUND, "Hevy non trova più questa scheda: sincronizza e riprova.");
         }
         LOG.warn("Hevy call failed: {}", e.getMessage());
-        String status = e.statusCode().isPresent() ? " (errore HTTP " + e.statusCode().getAsInt() + ")" : "";
+        String status =
+                e.statusCode().isPresent() ? " (errore HTTP " + e.statusCode().getAsInt() + ")" : "";
         return reply(HttpStatus.BAD_GATEWAY, "Hevy non ha risposto come previsto" + status + ": riprova tra poco.");
     }
 

@@ -36,6 +36,7 @@ public class CoachPromptService {
 
     /** Older messages stay on the screen but are not sent again: each one is paid at every turn. */
     static final int HISTORY_SENT = 8;
+
     static final int MAX_MESSAGES = 20;
     static final int MAX_MESSAGE_CHARS = 4_000;
     static final int MAX_TOTAL_CHARS = 20_000;
@@ -49,23 +50,30 @@ public class CoachPromptService {
         validate(messages);
         StringBuilder text = new StringBuilder(context).append("\n== CONVERSAZIONE\n");
         for (ChatMessageDto message : messages.subList(Math.max(0, messages.size() - HISTORY_SENT), messages.size())) {
-            text.append("user".equals(message.role()) ? "Utente: " : "Coach: ").append(message.content().strip()).append('\n');
+            text.append("user".equals(message.role()) ? "Utente: " : "Coach: ")
+                    .append(message.content().strip())
+                    .append('\n');
         }
         return text.append("\nRispondi come coach all'ultimo messaggio dell'utente.")
-                .append(" Se l'ultimo messaggio contiene un fatto duraturo su questa persona che non è già nel contesto "
-                        + "(un fastidio, un limite, una preferenza, un obiettivo), aggiungi in fondo una sola riga che inizia con "
-                        + NoteProposal.MARKER + " seguita dal fatto in meno di 150 caratteri. Altrimenti non aggiungerla.")
+                .append(
+                        " Se l'ultimo messaggio contiene un fatto duraturo su questa persona che non è già nel contesto "
+                                + "(un fastidio, un limite, una preferenza, un obiettivo), aggiungi in fondo una sola riga che inizia con "
+                                + NoteProposal.MARKER
+                                + " seguita dal fatto in meno di 150 caratteri. Altrimenti non aggiungerla.")
                 .toString();
     }
 
     /** Asks for the estimate and the way back to training as one JSON object, which {@link InjuryAdviceParser} checks. */
     public String advicePrompt(String context, InjuryDto injury) {
         String doctor = injury.estimateSource() == EstimateSource.DOCTOR && injury.estimatedRecoveryDays() != null
-                ? "Il medico ha già stimato " + injury.estimatedRecoveryDays() + " giorni: non contraddirlo, usa quella stima "
-                        + "(estimatedDays = " + injury.estimatedRecoveryDays() + ") e spiega come riprendere in base a quella.\n"
+                ? "Il medico ha già stimato " + injury.estimatedRecoveryDays()
+                        + " giorni: non contraddirlo, usa quella stima " + "(estimatedDays = "
+                        + injury.estimatedRecoveryDays() + ") e spiega come riprendere in base a quella.\n"
                 : "";
-        return context + "\n== COMPITO\nValuta l'infortunio «" + injury.bodyArea() + "» (stato " + injury.status() + ", dal "
-                + injury.startedOn() + "). " + doctor + "Dai indicazioni GENERALI, non una diagnosi. Rispondi SOLO con un oggetto "
+        return context + "\n== COMPITO\nValuta l'infortunio «" + injury.bodyArea() + "» (stato " + injury.status()
+                + ", dal "
+                + injury.startedOn() + "). " + doctor
+                + "Dai indicazioni GENERALI, non una diagnosi. Rispondi SOLO con un oggetto "
                 + "JSON, senza testo prima o dopo e senza blocchi di codice, con questi campi: estimatedDays (intero da 1 a 730: "
                 + "giorni di recupero dalla data di oggi, oppure null se non sei in grado di stimarli), rationale (stringa, 2-3 "
                 + "frasi: su cosa si basa la stima e quanto è incerta), canResume (una tra NOT_YET, CAREFULLY, YES: se può "
@@ -79,7 +87,8 @@ public class CoachPromptService {
         if (request == null || request.isBlank() || request.length() > MAX_PROPOSAL_REQUEST) {
             throw new InvalidRequestException("request: between 1 and " + MAX_PROPOSAL_REQUEST + " characters");
         }
-        return context + "\n== COMPITO\nL'utente chiede: «" + request.strip() + "». Proponi UNA scheda di allenamento. Rispondi SOLO con un "
+        return context + "\n== COMPITO\nL'utente chiede: «" + request.strip()
+                + "». Proponi UNA scheda di allenamento. Rispondi SOLO con un "
                 + "oggetto JSON, senza testo prima o dopo e senza blocchi di codice, con questi campi: title (stringa breve: il "
                 + "nome della scheda), rationale (stringa, 2-4 frasi: perché questa scheda per lui, tenendo conto di infortuni "
                 + "e dati), exercises (lista di 3-12 esercizi nell'ordine in cui si fanno), ciascuno con name (il nome ESATTO come "
@@ -93,22 +102,27 @@ public class CoachPromptService {
 
     /** Asks for a program with one draft routine per training day, which {@link ProgramProposalParser} checks (ADR 0020). */
     public String programPrompt(String context, ProgramProposalRequestDto input) {
-        String request = input == null || input.request() == null ? "" : input.request().strip();
+        String request =
+                input == null || input.request() == null ? "" : input.request().strip();
         String goal = input == null || input.goal() == null ? "" : input.goal().strip();
         Integer days = input == null ? null : input.daysPerWeek();
         if (days == null || days < 1 || days > MAX_PROGRAM_DAYS) {
             throw new InvalidRequestException("daysPerWeek: between 1 and " + MAX_PROGRAM_DAYS);
         }
         if (request.length() > MAX_PROPOSAL_REQUEST || goal.length() > MAX_GOAL) {
-            throw new InvalidRequestException("request: at most " + MAX_PROPOSAL_REQUEST + " characters, goal: at most " + MAX_GOAL);
+            throw new InvalidRequestException(
+                    "request: at most " + MAX_PROPOSAL_REQUEST + " characters, goal: at most " + MAX_GOAL);
         }
-        return context + "\n== COMPITO\nL'utente si allena " + days + " giorni a settimana" + (goal.isEmpty() ? "" : ", obiettivo: «" + goal + "»")
-                + (request.isEmpty() ? "" : ". Altre indicazioni: «" + request + "»") + ". Proponi un programma di " + days
+        return context + "\n== COMPITO\nL'utente si allena " + days + " giorni a settimana"
+                + (goal.isEmpty() ? "" : ", obiettivo: «" + goal + "»")
+                + (request.isEmpty() ? "" : ". Altre indicazioni: «" + request + "»") + ". Proponi un programma di "
+                + days
                 + " allenamenti, uno per giorno, che divida i gruppi muscolari tra i giorni come si fa in un buon programma di "
                 + "ipertrofia (nessun gruppo ripetuto senza motivo, recupero tra gli stessi muscoli). Rispondi SOLO con un oggetto "
                 + "JSON, senza testo prima o dopo e senza blocchi di codice, con questi campi: title (stringa breve: il nome del "
                 + "programma), rationale (stringa, 2-4 frasi: come hai diviso i giorni e perché, tenendo conto di infortuni e dati) e "
-                + "days (lista di esattamente " + days + " allenamenti), ciascuno con name (stringa breve, per esempio «Petto e "
+                + "days (lista di esattamente " + days
+                + " allenamenti), ciascuno con name (stringa breve, per esempio «Petto e "
                 + "tricipiti») e exercises (lista di 3-10 esercizi nell'ordine in cui si fanno), ciascuno con name (il nome ESATTO "
                 + "come compare nei dati del contesto; se ti serve un esercizio che non c'è usa il nome standard inglese di Hevy), "
                 + "restSeconds (intero da 0 a 600), notes (lista di al massimo 2 stringhe brevi) e sets (lista di 1-8 serie, "
@@ -119,19 +133,24 @@ public class CoachPromptService {
 
     /** Asks for a yearly plan as phases, which {@link PlanProposalParser} checks (ADR 0020). */
     public String planPrompt(String context, PlanProposalRequestDto input) {
-        String request = input == null || input.request() == null ? "" : input.request().strip();
+        String request =
+                input == null || input.request() == null ? "" : input.request().strip();
         String goal = input == null || input.goal() == null ? "" : input.goal().strip();
         Integer days = input == null ? null : input.daysPerWeek();
         Integer months = input == null || input.months() == null ? Integer.valueOf(12) : input.months();
         if (days == null || days < 1 || days > MAX_PROGRAM_DAYS || months < 1 || months > MAX_PLAN_MONTHS) {
-            throw new InvalidRequestException("daysPerWeek: between 1 and " + MAX_PROGRAM_DAYS + ", months: between 1 and " + MAX_PLAN_MONTHS);
+            throw new InvalidRequestException(
+                    "daysPerWeek: between 1 and " + MAX_PROGRAM_DAYS + ", months: between 1 and " + MAX_PLAN_MONTHS);
         }
         if (request.length() > MAX_PROPOSAL_REQUEST || goal.length() > MAX_GOAL) {
-            throw new InvalidRequestException("request: at most " + MAX_PROPOSAL_REQUEST + " characters, goal: at most " + MAX_GOAL);
+            throw new InvalidRequestException(
+                    "request: at most " + MAX_PROPOSAL_REQUEST + " characters, goal: at most " + MAX_GOAL);
         }
-        return context + "\n== COMPITO\nL'utente si allena " + days + " giorni a settimana e vuole un piano per i prossimi " + months
-                + " mesi" + (goal.isEmpty() ? "" : ", obiettivo: «" + goal + "»") + (request.isEmpty() ? "" : ". Altre indicazioni: «"
-                + request + "»") + ". Dividi il periodo in fasi di 2-8 settimane con la periodizzazione che di solito si usa per "
+        return context + "\n== COMPITO\nL'utente si allena " + days
+                + " giorni a settimana e vuole un piano per i prossimi " + months
+                + " mesi" + (goal.isEmpty() ? "" : ", obiettivo: «" + goal + "»")
+                + (request.isEmpty() ? "" : ". Altre indicazioni: «" + request + "»")
+                + ". Dividi il periodo in fasi di 2-8 settimane con la periodizzazione che di solito si usa per "
                 + "l'ipertrofia: blocchi di accumulo del volume, blocchi più pesanti con meno volume, una settimana di scarico "
                 + "tra un blocco e l'altro. Se c'è un infortunio in corso, la prima fase è di rientro. Tieni conto che i dati "
                 + "dell'utente possono essere pochi e dillo nel rationale. Rispondi SOLO con un oggetto JSON, senza testo prima o "
@@ -148,7 +167,10 @@ public class CoachPromptService {
         }
         int total = 0;
         for (ChatMessageDto m : messages) {
-            if (m == null || m.content() == null || m.content().isBlank() || m.content().length() > MAX_MESSAGE_CHARS
+            if (m == null
+                    || m.content() == null
+                    || m.content().isBlank()
+                    || m.content().length() > MAX_MESSAGE_CHARS
                     || !("user".equals(m.role()) || "assistant".equals(m.role()))) {
                 throw new InvalidRequestException("messages: each one needs a role (user or assistant) and 1-"
                         + MAX_MESSAGE_CHARS + " characters");

@@ -21,12 +21,32 @@ public record WorkoutSet(
         @Column(name = "completed_at") Instant completedAt) {
 
     public static WorkoutSet of(SetDto set) {
-        return new WorkoutSet(set.exerciseIndex(), set.templateId(), set.exerciseTitle(), set.setIndex(), set.type(),
-                set.weightKg(), set.reps(), set.durationSeconds(), set.distanceMeters(), set.rpe(), set.completedAt());
+        return new WorkoutSet(
+                set.exerciseIndex(),
+                set.templateId(),
+                set.exerciseTitle(),
+                set.setIndex(),
+                set.type(),
+                set.weightKg(),
+                set.reps(),
+                set.durationSeconds(),
+                set.distanceMeters(),
+                set.rpe(),
+                set.completedAt());
     }
 
     public SetDto toDto() {
-        return new SetDto(exerciseIndex, templateId, exerciseTitle, setIndex, type, weightKg, reps, durationSeconds,
-                distanceMeters, rpe, completedAt);
+        return new SetDto(
+                exerciseIndex,
+                templateId,
+                exerciseTitle,
+                setIndex,
+                type,
+                weightKg,
+                reps,
+                durationSeconds,
+                distanceMeters,
+                rpe,
+                completedAt);
     }
 }

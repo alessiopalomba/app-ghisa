@@ -10,8 +10,7 @@ final class ClaudeJson {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
-    private ClaudeJson() {
-    }
+    private ClaudeJson() {}
 
     static JsonNode object(String answer) {
         int start = answer.indexOf('{');

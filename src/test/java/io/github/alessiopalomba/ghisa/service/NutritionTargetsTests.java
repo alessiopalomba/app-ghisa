@@ -25,7 +25,8 @@ class NutritionTargetsTests {
 
     /** 80 kg, 180 cm, 30 years, man: BMR 800 + 1125 - 150 + 5 = 1780; times 1.5 = 2670. */
     private static NutritionTargetsDto man(GoalType type) {
-        return NutritionTargets.of(goal(type), profile(Sex.MALE, 1996, 180), 80.0, YEAR).targets();
+        return NutritionTargets.of(goal(type), profile(Sex.MALE, 1996, 180), 80.0, YEAR)
+                .targets();
     }
 
     @Test
@@ -39,14 +40,18 @@ class NutritionTargetsTests {
     void womenHaveTheirOwnConstant() {
         // 600 + 1031.25 - 150 - 161 = 1320.25, times 1.5.
         assertThat(NutritionTargets.of(goal(GoalType.MAINTAIN), profile(Sex.FEMALE, 1996, 165), 60.0, YEAR)
-                .targets().kcal()).isEqualTo(1980);
+                        .targets()
+                        .kcal())
+                .isEqualTo(1980);
     }
 
     @Test
     void neverProposesBelow1200() {
         // 450 + 937.5 - 400 - 161 = 826.5 BMR; a cut at 1.2 would be 843.
         NutritionGoalDto low = new NutritionGoalDto(GoalType.CUT, 1.2, null, null, null, null, null);
-        assertThat(NutritionTargets.of(low, profile(Sex.FEMALE, 1946, 150), 45.0, YEAR).targets().kcal())
+        assertThat(NutritionTargets.of(low, profile(Sex.FEMALE, 1946, 150), 45.0, YEAR)
+                        .targets()
+                        .kcal())
                 .isEqualTo(1200);
     }
 
@@ -54,8 +59,10 @@ class NutritionTargetsTests {
     void noDeficitUnderEighteenEvenWhenTheAgeIsUncertain() {
         for (int birthYear : new int[] {YEAR - 16, YEAR - 18}) {
             AthleteProfileDto young = profile(Sex.MALE, birthYear, 180);
-            assertThat(NutritionTargets.of(goal(GoalType.CUT), young, 70.0, YEAR).targets())
-                    .isEqualTo(NutritionTargets.of(goal(GoalType.MAINTAIN), young, 70.0, YEAR).targets());
+            assertThat(NutritionTargets.of(goal(GoalType.CUT), young, 70.0, YEAR)
+                            .targets())
+                    .isEqualTo(NutritionTargets.of(goal(GoalType.MAINTAIN), young, 70.0, YEAR)
+                            .targets());
         }
     }
 
@@ -63,11 +70,18 @@ class NutritionTargetsTests {
     void explainsWhenTheCutIsNotAppliedOrTheFloorRaisesTheValue() {
         AthleteProfileDto young = profile(Sex.MALE, YEAR - 16, 180);
         assertThat(NutritionTargets.of(goal(GoalType.CUT), young, 70.0, YEAR).notes())
-                .singleElement().asString().contains("deficit");
+                .singleElement()
+                .asString()
+                .contains("deficit");
         NutritionGoalDto low = new NutritionGoalDto(GoalType.CUT, 1.2, null, null, null, null, null);
-        assertThat(NutritionTargets.of(low, profile(Sex.FEMALE, 1946, 150), 45.0, YEAR).notes())
-                .singleElement().asString().contains("1200");
-        assertThat(NutritionTargets.of(goal(GoalType.CUT), profile(Sex.MALE, 1996, 180), 80.0, YEAR).notes()).isEmpty();
+        assertThat(NutritionTargets.of(low, profile(Sex.FEMALE, 1946, 150), 45.0, YEAR)
+                        .notes())
+                .singleElement()
+                .asString()
+                .contains("1200");
+        assertThat(NutritionTargets.of(goal(GoalType.CUT), profile(Sex.MALE, 1996, 180), 80.0, YEAR)
+                        .notes())
+                .isEmpty();
     }
 
     @Test
@@ -80,9 +94,13 @@ class NutritionTargetsTests {
 
         // All four manual values: sex is not needed for the warning.
         NutritionGoalDto all = new NutritionGoalDto(GoalType.CUT, 1.5, 1800, 130, 50, 207, null);
-        assertThat(NutritionTargets.of(all, profile(null, 1996, 180), 55.0, YEAR).notes())
-                .singleElement().asString().contains("18,5", "a mano");
-        assertThat(NutritionTargets.of(all, AthleteProfileDto.EMPTY, null, YEAR).notes()).isEmpty();
+        assertThat(NutritionTargets.of(all, profile(null, 1996, 180), 55.0, YEAR)
+                        .notes())
+                .singleElement()
+                .asString()
+                .contains("18,5", "a mano");
+        assertThat(NutritionTargets.of(all, AthleteProfileDto.EMPTY, null, YEAR).notes())
+                .isEmpty();
     }
 
     @Test
@@ -92,9 +110,11 @@ class NutritionTargetsTests {
         NutritionGoalViewDto thin = NutritionTargets.of(goal(GoalType.CUT), adult, 59.6, YEAR);
 
         assertThat(thin.targets())
-                .isEqualTo(NutritionTargets.of(goal(GoalType.MAINTAIN), adult, 59.6, YEAR).targets());
+                .isEqualTo(NutritionTargets.of(goal(GoalType.MAINTAIN), adult, 59.6, YEAR)
+                        .targets());
         assertThat(thin.notes()).singleElement().asString().contains("18,5");
-        assertThat(NutritionTargets.of(goal(GoalType.CUT), adult, 60.0, YEAR).notes()).isEmpty();
+        assertThat(NutritionTargets.of(goal(GoalType.CUT), adult, 60.0, YEAR).notes())
+                .isEmpty();
     }
 
     @Test
@@ -136,7 +156,8 @@ class NutritionTargetsTests {
     @Test
     void manualValuesOverrideAndCarbsFollow() {
         NutritionGoalDto partly = new NutritionGoalDto(GoalType.MAINTAIN, 1.5, 2000, 150, null, null, null);
-        assertThat(NutritionTargets.of(partly, profile(Sex.MALE, 1996, 180), 80.0, YEAR).targets())
+        assertThat(NutritionTargets.of(partly, profile(Sex.MALE, 1996, 180), 80.0, YEAR)
+                        .targets())
                 .isEqualTo(new NutritionTargetsDto(2000, 150, 64, 206));
 
         NutritionGoalDto all = new NutritionGoalDto(GoalType.CUT, 1.5, 1800, 130, 50, 207, null);

@@ -21,8 +21,9 @@ class GhisaApplicationTests {
     @Test
     void healthEndpointReportsUp() throws Exception {
         try (HttpClient client = HttpClient.newHttpClient()) {
-            HttpRequest request = HttpRequest.newBuilder(
-                    URI.create("http://localhost:" + port + "/actuator/health")).GET().build();
+            HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/actuator/health"))
+                    .GET()
+                    .build();
 
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
 

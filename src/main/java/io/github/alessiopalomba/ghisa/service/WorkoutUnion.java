@@ -13,13 +13,13 @@ import java.util.stream.Stream;
  */
 final class WorkoutUnion {
 
-    private WorkoutUnion() {
-    }
+    private WorkoutUnion() {}
 
     static List<WorkoutDetailsDto> of(List<WorkoutDetailsDto> imported, List<WorkoutDetailsDto> own) {
         return Stream.concat(
-                imported.stream().filter(other -> own.stream().noneMatch(mine -> sameSession(other, mine))),
-                own.stream()).toList();
+                        imported.stream().filter(other -> own.stream().noneMatch(mine -> sameSession(other, mine))),
+                        own.stream())
+                .toList();
     }
 
     /** Two workouts with no length are the same session only if they start together. */

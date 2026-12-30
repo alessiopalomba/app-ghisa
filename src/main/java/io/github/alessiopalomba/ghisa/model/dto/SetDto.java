@@ -10,8 +10,18 @@ import java.util.Objects;
  * @param type Hevy's set type: {@code normal} for working sets, {@code warmup}, {@code failure}, {@code dropset}
  * @param completedAt when the set was ticked off; only Ghisa workouts have it
  */
-public record SetDto(int exerciseIndex, String templateId, String exerciseTitle, int setIndex, String type,
-        Double weightKg, Integer reps, Integer durationSeconds, Double distanceMeters, Double rpe, Instant completedAt) {
+public record SetDto(
+        int exerciseIndex,
+        String templateId,
+        String exerciseTitle,
+        int setIndex,
+        String type,
+        Double weightKg,
+        Integer reps,
+        Integer durationSeconds,
+        Double distanceMeters,
+        Double rpe,
+        Instant completedAt) {
 
     public SetDto {
         Objects.requireNonNull(type, "type");

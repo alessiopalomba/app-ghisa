@@ -59,8 +59,9 @@ class NutritionControllerTests {
 
     @BeforeEach
     void empty() {
-        for (String table : new String[] {"nutrition_goal", "food", "meal_entry", "saved_meal", "athlete_profile",
-                "hevy_resource_raw"}) {
+        for (String table : new String[] {
+            "nutrition_goal", "food", "meal_entry", "saved_meal", "athlete_profile", "hevy_resource_raw"
+        }) {
             jdbc.sql("DELETE FROM " + table).update();
         }
     }
@@ -74,15 +75,16 @@ class NutritionControllerTests {
         send(json(put("/api/profile"), "{\"sex\": \"MALE\", \"birthYear\": 1996, \"heightCm\": 180}"));
         measurement("2026-10-01", 100);
         measurement("2026-11-01", 80);
-        JsonNode saved = read(sendJson(put("/api/nutrition/goal"), "{\"goal\": \"MAINTAIN\", \"activityFactor\": 1.5}"));
+        JsonNode saved =
+                read(sendJson(put("/api/nutrition/goal"), "{\"goal\": \"MAINTAIN\", \"activityFactor\": 1.5}"));
         assertThat(saved.path("goal").path("goal").asString()).isEqualTo("MAINTAIN");
         assertThat(saved.path("targets").path("protein").asInt()).isEqualTo(144);
         assertThat(saved.path("missing")).isEmpty();
         assertThat(saved.path("notes").isArray()).isTrue();
         assertThat(saved.path("notes")).isEmpty();
 
-        JsonNode own = read(sendJson(put("/api/nutrition/goal"),
-                "{\"goal\": \"BULK\", \"activityFactor\": 1.5, \"weightKg\": 70}"));
+        JsonNode own = read(sendJson(
+                put("/api/nutrition/goal"), "{\"goal\": \"BULK\", \"activityFactor\": 1.5, \"weightKg\": 70}"));
         assertThat(own.path("targets").path("protein").asInt()).isEqualTo(126);
         assertThat(read(send(get("/api/nutrition/goal")))).isEqualTo(own);
     }
@@ -94,7 +96,9 @@ class NutritionControllerTests {
         read(sendJson(put("/api/nutrition/entries/" + OTHER_ID), ENTRY.replace("LUNCH", "DINNER")));
 
         JsonNode day = read(send(get("/api/nutrition/days/2026-11-09")));
-        assertThat(day.path("entries")).extracting(e -> e.path("meal").asString()).containsExactly("LUNCH", "DINNER");
+        assertThat(day.path("entries"))
+                .extracting(e -> e.path("meal").asString())
+                .containsExactly("LUNCH", "DINNER");
         assertThat(day.path("totals").path("kcal").asDouble()).isEqualTo(701);
         assertThat(day.path("totals").path("protein").asDouble()).isEqualTo(14);
         assertThat(day.path("targets").isNull()).isTrue();
@@ -112,7 +116,8 @@ class NutritionControllerTests {
 
         assertThat(copy.path("entries")).hasSize(1);
         assertThat(copy.path("entries").get(0).path("id").asString()).isNotEqualTo(ID);
-        assertThat(sendJson(post("/api/nutrition/days/2026-11-10/copy-from/2026-11-10"), "{}").getStatus())
+        assertThat(sendJson(post("/api/nutrition/days/2026-11-10/copy-from/2026-11-10"), "{}")
+                        .getStatus())
                 .isEqualTo(400);
     }
 
@@ -122,7 +127,8 @@ class NutritionControllerTests {
         read(sendJson(put("/api/nutrition/saved-meals/" + ID), MEAL));
         read(sendJson(put("/api/nutrition/saved-meals/" + ID), MEAL));
         assertThat(read(send(get("/api/nutrition/saved-meals"))).get(0).path("items"))
-                .extracting(i -> i.path("name").asString()).containsExactly("Riso inventato", "Pollo inventato");
+                .extracting(i -> i.path("name").asString())
+                .containsExactly("Riso inventato", "Pollo inventato");
 
         String log = "{\"requestId\": \"" + OTHER_ID + "\", \"date\": \"2026-11-09\", \"meal\": \"LUNCH\"}";
         read(sendJson(post("/api/nutrition/saved-meals/" + ID + "/log"), log));
@@ -133,7 +139,10 @@ class NutritionControllerTests {
         // A later change of the food or of the meal leaves the diary as it was.
         read(sendJson(put("/api/nutrition/foods/" + ID), FOOD.replace("350", "400")));
         assertThat(send(delete("/api/nutrition/saved-meals/" + ID)).getStatus()).isEqualTo(204);
-        assertThat(read(send(get("/api/nutrition/days/2026-11-09"))).path("totals").path("kcal").asDouble())
+        assertThat(read(send(get("/api/nutrition/days/2026-11-09")))
+                        .path("totals")
+                        .path("kcal")
+                        .asDouble())
                 .isEqualTo(445);
 
         JsonNode export = read(send(get("/api/nutrition/export")));
@@ -144,31 +153,54 @@ class NutritionControllerTests {
 
         assertThat(send(delete("/api/nutrition/foods/" + ID)).getStatus()).isEqualTo(204);
         assertThat(read(send(get("/api/nutrition/foods")))).isEmpty();
-        assertThat(sendJson(post("/api/nutrition/saved-meals/" + ID + "/log"), log).getStatus()).isEqualTo(404);
+        assertThat(sendJson(post("/api/nutrition/saved-meals/" + ID + "/log"), log)
+                        .getStatus())
+                .isEqualTo(404);
     }
 
     @Test
     void badInputIs400InItalianAndNothingIsStored() throws Exception {
         String tomorrowPlusAYear = LocalDate.now(clock).plusYears(2).toString();
-        for (String body : new String[] {ENTRY.replace("Riso inventato", ""), ENTRY.replace("LUNCH", "BRUNCH"),
-                ENTRY.replace("\"grams\": 100", "\"grams\": 0"),
-                ENTRY.replace("\"grams\": 100", "\"grams\": 1e-300"), ENTRY.replace("350.5", "-1"),
-                ENTRY.replace("350.5", "1e999"), ENTRY.replace("\"fat\": 1", "\"fat\": null"),
-                ENTRY.replace("2026-11-09", tomorrowPlusAYear), "null", "nope"}) {
-            assertThat(sendJson(put("/api/nutrition/entries/" + ID), body).getStatus()).as(body).isEqualTo(400);
+        for (String body : new String[] {
+            ENTRY.replace("Riso inventato", ""),
+            ENTRY.replace("LUNCH", "BRUNCH"),
+            ENTRY.replace("\"grams\": 100", "\"grams\": 0"),
+            ENTRY.replace("\"grams\": 100", "\"grams\": 1e-300"),
+            ENTRY.replace("350.5", "-1"),
+            ENTRY.replace("350.5", "1e999"),
+            ENTRY.replace("\"fat\": 1", "\"fat\": null"),
+            ENTRY.replace("2026-11-09", tomorrowPlusAYear),
+            "null",
+            "nope"
+        }) {
+            assertThat(sendJson(put("/api/nutrition/entries/" + ID), body).getStatus())
+                    .as(body)
+                    .isEqualTo(400);
         }
-        for (String body : new String[] {"{\"activityFactor\": 1.5}", "{\"goal\": \"CUT\", \"activityFactor\": 3}",
-                "{\"goal\": \"CUT\", \"activityFactor\": 1.5, \"manualKcal\": 1199}"}) {
-            assertThat(sendJson(put("/api/nutrition/goal"), body).getStatus()).as(body).isEqualTo(400);
+        for (String body : new String[] {
+            "{\"activityFactor\": 1.5}",
+            "{\"goal\": \"CUT\", \"activityFactor\": 3}",
+            "{\"goal\": \"CUT\", \"activityFactor\": 1.5, \"manualKcal\": 1199}"
+        }) {
+            assertThat(sendJson(put("/api/nutrition/goal"), body).getStatus())
+                    .as(body)
+                    .isEqualTo(400);
         }
-        assertThat(sendJson(put("/api/nutrition/foods/" + ID), FOOD.replace("350", "901")).getStatus()).isEqualTo(400);
-        assertThat(sendJson(put("/api/nutrition/saved-meals/" + ID), "{\"name\": \"x\", \"items\": []}").getStatus())
+        assertThat(sendJson(put("/api/nutrition/foods/" + ID), FOOD.replace("350", "901"))
+                        .getStatus())
+                .isEqualTo(400);
+        assertThat(sendJson(put("/api/nutrition/saved-meals/" + ID), "{\"name\": \"x\", \"items\": []}")
+                        .getStatus())
                 .isEqualTo(400);
         MockHttpServletResponse date = send(get("/api/nutrition/days/ieri"));
         assertThat(date.getStatus()).isEqualTo(400);
         assertThat(date.getContentAsString(StandardCharsets.UTF_8)).contains("Data non valida");
         for (String table : new String[] {"nutrition_goal", "food", "meal_entry", "saved_meal"}) {
-            assertThat(jdbc.sql("SELECT count(*) FROM " + table).query(Long.class).single()).as(table).isZero();
+            assertThat(jdbc.sql("SELECT count(*) FROM " + table)
+                            .query(Long.class)
+                            .single())
+                    .as(table)
+                    .isZero();
         }
     }
 
@@ -176,8 +208,11 @@ class NutritionControllerTests {
         jdbc.sql("""
                 INSERT INTO hevy_resource_raw (user_id, kind, hevy_id, payload, synced_at)
                 VALUES (?, 'BODY_MEASUREMENT', ?, CAST(? AS jsonb), now())
-                """).param(properties.userId()).param(date)
-                .param("{\"date\": \"" + date + "\", \"weight_kg\": " + kg + "}").update();
+                """)
+                .param(properties.userId())
+                .param(date)
+                .param("{\"date\": \"" + date + "\", \"weight_kg\": " + kg + "}")
+                .update();
     }
 
     private static MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder request, String body) {
@@ -189,7 +224,9 @@ class NutritionControllerTests {
     }
 
     private MockHttpServletResponse send(MockHttpServletRequestBuilder request) throws Exception {
-        return mvc.perform(request.header("Host", "localhost").with(csrf())).andReturn().getResponse();
+        return mvc.perform(request.header("Host", "localhost").with(csrf()))
+                .andReturn()
+                .getResponse();
     }
 
     private static JsonNode read(MockHttpServletResponse response) throws Exception {

@@ -6,23 +6,23 @@ import static io.github.alessiopalomba.ghisa.service.MetricsTestData.TEMPLATES;
 import static io.github.alessiopalomba.ghisa.service.MetricsTestData.WORKOUTS;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.alessiopalomba.ghisa.model.ClaudeTask;
+import io.github.alessiopalomba.ghisa.model.DoseUnit;
 import io.github.alessiopalomba.ghisa.model.EstimateSource;
+import io.github.alessiopalomba.ghisa.model.GoalType;
 import io.github.alessiopalomba.ghisa.model.InjuryKind;
 import io.github.alessiopalomba.ghisa.model.InjuryStatus;
 import io.github.alessiopalomba.ghisa.model.WorkoutSource;
 import io.github.alessiopalomba.ghisa.model.dto.BodyMeasurementDto;
 import io.github.alessiopalomba.ghisa.model.dto.CoachDataDto;
 import io.github.alessiopalomba.ghisa.model.dto.InjuryDto;
-import io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailsDto;
-import io.github.alessiopalomba.ghisa.model.dto.NutritionGoalViewDto;
-import io.github.alessiopalomba.ghisa.model.dto.NutritionGoalDto;
-import io.github.alessiopalomba.ghisa.model.GoalType;
-import io.github.alessiopalomba.ghisa.model.dto.NutritionTargetsDto;
-import io.github.alessiopalomba.ghisa.model.dto.NutritionSummaryDto;
-import io.github.alessiopalomba.ghisa.model.DoseUnit;
-import io.github.alessiopalomba.ghisa.model.dto.SupplementSummaryDto;
 import io.github.alessiopalomba.ghisa.model.dto.MacrosDto;
-import io.github.alessiopalomba.ghisa.model.ClaudeTask;
+import io.github.alessiopalomba.ghisa.model.dto.NutritionGoalDto;
+import io.github.alessiopalomba.ghisa.model.dto.NutritionGoalViewDto;
+import io.github.alessiopalomba.ghisa.model.dto.NutritionSummaryDto;
+import io.github.alessiopalomba.ghisa.model.dto.NutritionTargetsDto;
+import io.github.alessiopalomba.ghisa.model.dto.SupplementSummaryDto;
+import io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailsDto;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -35,20 +35,46 @@ class ChatContextServiceTests {
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 23);
 
     private final ChatContextService service = new ChatContextService(
-            new SummaryService(new WorkoutMetricsService(PROPERTIES), new ExerciseMetricsService(PROPERTIES),
-                    new MuscleMetricsService(PROPERTIES), PROPERTIES),
-            new ExerciseMetricsService(PROPERTIES), PROPERTIES);
+            new SummaryService(
+                    new WorkoutMetricsService(PROPERTIES),
+                    new ExerciseMetricsService(PROPERTIES),
+                    new MuscleMetricsService(PROPERTIES),
+                    PROPERTIES),
+            new ExerciseMetricsService(PROPERTIES),
+            PROPERTIES);
 
     private static InjuryDto injury(String description, EstimateSource source, Integer days) {
-        return new InjuryDto(UUID.randomUUID(), "spalla destra", InjuryKind.TENDON, description, "va meglio",
-                InjuryStatus.ACTIVE, List.of("shoulders", "triceps"), LocalDate.of(2026, 12, 1), days, source,
-                days == null ? null : LocalDate.of(2026, 12, 2), days == null ? null : LocalDate.of(2026, 12, 23),
-                days == null ? null : 0, null);
+        return new InjuryDto(
+                UUID.randomUUID(),
+                "spalla destra",
+                InjuryKind.TENDON,
+                description,
+                "va meglio",
+                InjuryStatus.ACTIVE,
+                List.of("shoulders", "triceps"),
+                LocalDate.of(2026, 12, 1),
+                days,
+                source,
+                days == null ? null : LocalDate.of(2026, 12, 2),
+                days == null ? null : LocalDate.of(2026, 12, 23),
+                days == null ? null : 0,
+                null);
     }
 
     private CoachDataDto data(List<InjuryDto> injuries) {
-        return new CoachDataDto(WORKOUTS, TEMPLATES, ROUTINES, List.of(), null, List.of(new BodyMeasurementDto(LocalDate.of(2026, 11, 3),
-                Map.of("weight_kg", 80.5, "waist", 85.0))), injuries, TODAY, io.github.alessiopalomba.ghisa.model.dto.AthleteProfileDto.EMPTY, List.of(), null, List.of());
+        return new CoachDataDto(
+                WORKOUTS,
+                TEMPLATES,
+                ROUTINES,
+                List.of(),
+                null,
+                List.of(new BodyMeasurementDto(LocalDate.of(2026, 11, 3), Map.of("weight_kg", 80.5, "waist", 85.0))),
+                injuries,
+                TODAY,
+                io.github.alessiopalomba.ghisa.model.dto.AthleteProfileDto.EMPTY,
+                List.of(),
+                null,
+                List.of());
     }
 
     @Test
@@ -56,14 +82,28 @@ class ChatContextServiceTests {
         CoachDataDto base = data(List.of());
         NutritionGoalViewDto goal = new NutritionGoalViewDto(
                 new NutritionGoalDto(GoalType.CUT, 1.5, null, null, null, null, null),
-                new NutritionTargetsDto(2270, 144, 64, 280), List.of(), List.of());
-        CoachDataDto used = new CoachDataDto(base.workouts(), base.templates(), base.routines(), base.loads(), base.plan(),
-                base.measurements(), base.injuries(), base.today(), base.profile(), base.notes(),
-                new NutritionSummaryDto(goal, 2, new MacrosDto(2100.4, 130, 250, 60)), base.supplements());
+                new NutritionTargetsDto(2270, 144, 64, 280),
+                List.of(),
+                List.of());
+        CoachDataDto used = new CoachDataDto(
+                base.workouts(),
+                base.templates(),
+                base.routines(),
+                base.loads(),
+                base.plan(),
+                base.measurements(),
+                base.injuries(),
+                base.today(),
+                base.profile(),
+                base.notes(),
+                new NutritionSummaryDto(goal, 2, new MacrosDto(2100.4, 130, 250, 60)),
+                base.supplements());
 
-        assertThat(service.context(used)).contains("== ALIMENTAZIONE (stime generali)\nObiettivo: CUT\n"
-                + "Target al giorno: 2270 kcal, proteine 144 g, carboidrati 280 g, grassi 64 g\n"
-                + "Media dei giorni registrati (2 degli ultimi 7): 2100 kcal, proteine 130 g, carboidrati 250 g, grassi 60 g\n");
+        assertThat(service.context(used))
+                .contains(
+                        "== ALIMENTAZIONE (stime generali)\nObiettivo: CUT\n"
+                                + "Target al giorno: 2270 kcal, proteine 144 g, carboidrati 280 g, grassi 64 g\n"
+                                + "Media dei giorni registrati (2 degli ultimi 7): 2100 kcal, proteine 130 g, carboidrati 250 g, grassi 60 g\n");
         assertThat(service.context(used, ClaudeTask.INJURY_ADVICE)).doesNotContain("== ALIMENTAZIONE");
         assertThat(service.context(base)).doesNotContain("== ALIMENTAZIONE");
     }
@@ -71,16 +111,28 @@ class ChatContextServiceTests {
     @Test
     void writesActiveSupplementsWithTheLastWeekOfAdherence() {
         CoachDataDto base = data(List.of());
-        CoachDataDto used = new CoachDataDto(base.workouts(), base.templates(), base.routines(), base.loads(), base.plan(),
-                base.measurements(), base.injuries(), base.today(), base.profile(), base.notes(), base.nutrition(),
-                List.of(new SupplementSummaryDto("Creatina inventata", 5.0, DoseUnit.G, 6, false),
+        CoachDataDto used = new CoachDataDto(
+                base.workouts(),
+                base.templates(),
+                base.routines(),
+                base.loads(),
+                base.plan(),
+                base.measurements(),
+                base.injuries(),
+                base.today(),
+                base.profile(),
+                base.notes(),
+                base.nutrition(),
+                List.of(
+                        new SupplementSummaryDto("Creatina inventata", 5.0, DoseUnit.G, 6, false),
                         new SupplementSummaryDto("Senza dose", null, null, 0, false),
                         new SupplementSummaryDto("Caffe inventata", 500.0, DoseUnit.MG, 7, true)));
 
-        assertThat(service.context(used)).contains("== INTEGRATORI (presi negli ultimi 7 giorni, oggi escluso)\n"
-                + "- Creatina inventata 5 g al giorno: 6/7\n"
-                + "- Senza dose: 0/7\n"
-                + "- Caffe inventata 500 mg al giorno: 7/7, dose oltre il massimo del catalogo\n");
+        assertThat(service.context(used))
+                .contains("== INTEGRATORI (presi negli ultimi 7 giorni, oggi escluso)\n"
+                        + "- Creatina inventata 5 g al giorno: 6/7\n"
+                        + "- Senza dose: 0/7\n"
+                        + "- Caffe inventata 500 mg al giorno: 7/7, dose oltre il massimo del catalogo\n");
         assertThat(service.context(used, ClaudeTask.INJURY_ADVICE)).doesNotContain("== INTEGRATORI");
         assertThat(service.context(base)).doesNotContain("== INTEGRATORI");
     }
@@ -90,30 +142,59 @@ class ChatContextServiceTests {
         String text = service.context(data(List.of(injury("tendinite", EstimateSource.DOCTOR, 21))));
 
         assertThat(text).startsWith("DATA DI OGGI: 2026-12-23");
-        assertThat(text).contains("== SEGNALAZIONI DELL'APP", "== ULTIMI ALLENAMENTI", "== ESERCIZI", "== SCHEDE",
-                "== MISURE CORPOREE", "== INFORTUNI");
-        assertThat(text).contains("- [WARN] Volume in calo", "- [INFO] Infortunio in corso: spalla destra").doesNotContain("Fermo da");
+        assertThat(text)
+                .contains(
+                        "== SEGNALAZIONI DELL'APP",
+                        "== ULTIMI ALLENAMENTI",
+                        "== ESERCIZI",
+                        "== SCHEDE",
+                        "== MISURE CORPOREE",
+                        "== INFORTUNI");
+        assertThat(text)
+                .contains("- [WARN] Volume in calo", "- [INFO] Infortunio in corso: spalla destra")
+                .doesNotContain("Fermo da");
         assertThat(text).contains("2026-11-23 Core: Plank 1 serie");
-        assertThat(text).as("warm-up is not a working set, the best set is the heaviest").contains(
-                "2026-11-09 Lower: Squat 2 serie (migliore 105.0 kg x 5)");
+        assertThat(text)
+                .as("warm-up is not a working set, the best set is the heaviest")
+                .contains("2026-11-09 Lower: Squat 2 serie (migliore 105.0 kg x 5)");
         assertThat(text).contains("Squat (Barbell) [quadriceps]: sedute 2, ultima 2026-11-09, 1RM 117 → 123 kg");
         assertThat(text).contains("Lower: Squat 4 serie, recupero pianificato 150 s; Leg Curl 3 serie");
         assertThat(text).contains("2026-11-03: waist 85.0, weight_kg 80.5");
-        assertThat(text).contains("- spalla destra (TENDON, ACTIVE), dal 2026-12-01, muscoli: shoulders/triceps. "
-                + "Cos'è successo: tendinite. Come sta ora: va meglio. Stima del medico: 21 giorni dal 2026-12-02");
+        assertThat(text)
+                .contains(
+                        "- spalla destra (TENDON, ACTIVE), dal 2026-12-01, muscoli: shoulders/triceps. "
+                                + "Cos'è successo: tendinite. Come sta ora: va meglio. Stima del medico: 21 giorni dal 2026-12-02");
     }
 
     @Test
     void anOwnWorkoutIsWrittenLikeTheImportedOnes() {
-        WorkoutDetailsDto own = new WorkoutDetailsDto("g1", "Nata in Ghisa", null, Instant.parse("2026-12-20T18:00:00Z"),
+        WorkoutDetailsDto own = new WorkoutDetailsDto(
+                "g1",
+                "Nata in Ghisa",
+                null,
+                Instant.parse("2026-12-20T18:00:00Z"),
                 Instant.parse("2026-12-20T19:00:00Z"),
-                List.of(MetricsTestData.set(0, MetricsTestData.SQUAT, "Squat", 0, "normal", 110.0, 3)), WorkoutSource.GHISA);
+                List.of(MetricsTestData.set(0, MetricsTestData.SQUAT, "Squat", 0, "normal", 110.0, 3)),
+                WorkoutSource.GHISA);
 
-        String text = service.context(new CoachDataDto(List.of(own), TEMPLATES, List.of(), List.of(), null, List.of(),
-                List.of(), TODAY, io.github.alessiopalomba.ghisa.model.dto.AthleteProfileDto.EMPTY, List.of(), null, List.of()));
+        String text = service.context(new CoachDataDto(
+                List.of(own),
+                TEMPLATES,
+                List.of(),
+                List.of(),
+                null,
+                List.of(),
+                List.of(),
+                TODAY,
+                io.github.alessiopalomba.ghisa.model.dto.AthleteProfileDto.EMPTY,
+                List.of(),
+                null,
+                List.of()));
 
-        assertThat(text).contains("2026-12-20 Nata in Ghisa: Squat 1 serie (migliore 110.0 kg x 3)",
-                "Squat (Barbell) [quadriceps]: sedute 1, ultima 2026-12-20");
+        assertThat(text)
+                .contains(
+                        "2026-12-20 Nata in Ghisa: Squat 1 serie (migliore 110.0 kg x 3)",
+                        "Squat (Barbell) [quadriceps]: sedute 1, ultima 2026-12-20");
     }
 
     @Test
@@ -128,26 +209,47 @@ class ChatContextServiceTests {
     @Test
     void labelsClaudesEstimateAsNotMedicalAndSaysWhenThereIsNone() {
         assertThat(service.context(data(List.of(injury(null, EstimateSource.CLAUDE, 10)))))
-                .contains("Stima di Claude (non medica): 10 giorni").doesNotContain("Cos'è successo");
+                .contains("Stima di Claude (non medica): 10 giorni")
+                .doesNotContain("Cos'è successo");
         assertThat(service.context(data(List.of(injury(null, null, null))))).contains("Nessuna stima dei tempi.");
     }
 
     @Test
     void saysSoWhenThereIsNothing() {
-        String text = service.context(new CoachDataDto(List.of(), List.of(), List.of(), List.of(), null, List.of(), List.of(), TODAY, io.github.alessiopalomba.ghisa.model.dto.AthleteProfileDto.EMPTY, List.of(), null, List.of()));
+        String text = service.context(new CoachDataDto(
+                List.of(),
+                List.of(),
+                List.of(),
+                List.of(),
+                null,
+                List.of(),
+                List.of(),
+                TODAY,
+                io.github.alessiopalomba.ghisa.model.dto.AthleteProfileDto.EMPTY,
+                List.of(),
+                null,
+                List.of()));
 
-        assertThat(text).contains("nessun allenamento", "nessun esercizio", "nessuna scheda salvata", "nessuna misura",
-                "nessun infortunio registrato");
+        assertThat(text)
+                .contains(
+                        "nessun allenamento",
+                        "nessun esercizio",
+                        "nessuna scheda salvata",
+                        "nessuna misura",
+                        "nessun infortunio registrato");
     }
 
     @Test
     void cutsAContextThatIsTooLong() {
         List<InjuryDto> many = java.util.stream.IntStream.range(0, 200)
-                .mapToObj(i -> injury("x".repeat(500), EstimateSource.DOCTOR, 5)).toList();
+                .mapToObj(i -> injury("x".repeat(500), EstimateSource.DOCTOR, 5))
+                .toList();
 
         String text = service.context(data(many));
 
-        assertThat(text).hasSize(ChatContextService.MAX_CHARS + "\n[contesto troncato]".length()).endsWith("[contesto troncato]");
+        assertThat(text)
+                .hasSize(ChatContextService.MAX_CHARS + "\n[contesto troncato]".length())
+                .endsWith("[contesto troncato]");
     }
 
     @Test
@@ -155,85 +257,192 @@ class ChatContextServiceTests {
         List<io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailsDto> workouts = new java.util.ArrayList<>();
         List<io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto> templates = new java.util.ArrayList<>();
         for (int i = 0; i < 30; i++) {
-            templates.add(new io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto("t" + i, "Ex" + i, "weight_reps",
-                    "chest", List.of(), "none", false));
-            workouts.add(new io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailsDto("w" + i, "W" + i, null,
-                    java.time.Instant.parse("2026-10-01T10:00:00Z").plus(java.time.Duration.ofDays(i)), null,
-                    List.of(MetricsTestData.set(0, "t" + i, "Ex" + i, 0, "normal", 50.0, 5)), WorkoutSource.HEVY));
+            templates.add(new io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto(
+                    "t" + i, "Ex" + i, "weight_reps", "chest", List.of(), "none", false));
+            workouts.add(new io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailsDto(
+                    "w" + i,
+                    "W" + i,
+                    null,
+                    java.time.Instant.parse("2026-10-01T10:00:00Z").plus(java.time.Duration.ofDays(i)),
+                    null,
+                    List.of(MetricsTestData.set(0, "t" + i, "Ex" + i, 0, "normal", 50.0, 5)),
+                    WorkoutSource.HEVY));
         }
 
-        String text = service.context(new CoachDataDto(workouts, templates, List.of(), List.of(), null, List.of(), List.of(), TODAY, io.github.alessiopalomba.ghisa.model.dto.AthleteProfileDto.EMPTY, List.of(), null, List.of()));
+        String text = service.context(new CoachDataDto(
+                workouts,
+                templates,
+                List.of(),
+                List.of(),
+                null,
+                List.of(),
+                List.of(),
+                TODAY,
+                io.github.alessiopalomba.ghisa.model.dto.AthleteProfileDto.EMPTY,
+                List.of(),
+                null,
+                List.of()));
         String workoutSection = text.substring(text.indexOf("== ULTIMI ALLENAMENTI"), text.indexOf("== ESERCIZI"));
         String exerciseSection = text.substring(text.indexOf("== ESERCIZI"));
 
-        assertThat(workoutSection.lines().filter(l -> l.startsWith("2026-")).count()).isEqualTo(8);
-        assertThat(exerciseSection.lines().filter(l -> l.startsWith("Ex")).count()).isEqualTo(25);
+        assertThat(workoutSection.lines().filter(l -> l.startsWith("2026-")).count())
+                .isEqualTo(8);
+        assertThat(exerciseSection.lines().filter(l -> l.startsWith("Ex")).count())
+                .isEqualTo(25);
         assertThat(workoutSection).contains("W29:").doesNotContain("W21:");
     }
 
     @Test
     void putsInjuriesAndThePlanFirstAndShowsLoadsAndTheMonthlyTrend() {
-        var routine = new io.github.alessiopalomba.ghisa.model.dto.RoutineDetailsDto("r1", "Upper", null,
-                List.of(new io.github.alessiopalomba.ghisa.model.dto.RoutineExerciseDto(0, "t1", "Panca", 90, null, 3)));
-        var warmup = new io.github.alessiopalomba.ghisa.model.dto.RoutineEditSetDto("warmup", 40.0, 10, null, null, null, null, null);
-        var work = new io.github.alessiopalomba.ghisa.model.dto.RoutineEditSetDto("normal", 80.0, null, 8, 10, null, null, null);
-        var full = new io.github.alessiopalomba.ghisa.model.dto.RoutineEditDto("r1", "Upper", null,
-                List.of(new io.github.alessiopalomba.ghisa.model.dto.RoutineEditExerciseDto("t1", "Panca", null, 90, List.of(),
-                        List.of(warmup, work, work))));
-        var phase = new io.github.alessiopalomba.ghisa.model.dto.PlanPhaseDto(java.util.UUID.randomUUID(), 0,
-                io.github.alessiopalomba.ghisa.model.PhaseKind.values()[0], "Accumulo", 6, "salire di volume", TODAY,
-                TODAY.plusWeeks(6), io.github.alessiopalomba.ghisa.model.dto.PhaseState.values()[0], 42, List.of("r1"));
-        var plan = new io.github.alessiopalomba.ghisa.model.dto.PlanDto(java.util.UUID.randomUUID(), "Anno", "forza", 4, TODAY,
-                TODAY.plusYears(1), io.github.alessiopalomba.ghisa.model.PlanStatus.values()[0], List.of(phase));
-        var workout = new io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailsDto("w", "Upper", "r1",
-                java.time.Instant.parse("2026-10-01T10:00:00Z"), null,
-                List.of(MetricsTestData.set(0, "t1", "Panca", 0, "normal", 50.0, 5)), WorkoutSource.HEVY);
+        var routine = new io.github.alessiopalomba.ghisa.model.dto.RoutineDetailsDto(
+                "r1",
+                "Upper",
+                null,
+                List.of(new io.github.alessiopalomba.ghisa.model.dto.RoutineExerciseDto(
+                        0, "t1", "Panca", 90, null, 3)));
+        var warmup = new io.github.alessiopalomba.ghisa.model.dto.RoutineEditSetDto(
+                "warmup", 40.0, 10, null, null, null, null, null);
+        var work = new io.github.alessiopalomba.ghisa.model.dto.RoutineEditSetDto(
+                "normal", 80.0, null, 8, 10, null, null, null);
+        var full = new io.github.alessiopalomba.ghisa.model.dto.RoutineEditDto(
+                "r1",
+                "Upper",
+                null,
+                List.of(new io.github.alessiopalomba.ghisa.model.dto.RoutineEditExerciseDto(
+                        "t1", "Panca", null, 90, List.of(), List.of(warmup, work, work))));
+        var phase = new io.github.alessiopalomba.ghisa.model.dto.PlanPhaseDto(
+                java.util.UUID.randomUUID(),
+                0,
+                io.github.alessiopalomba.ghisa.model.PhaseKind.values()[0],
+                "Accumulo",
+                6,
+                "salire di volume",
+                TODAY,
+                TODAY.plusWeeks(6),
+                io.github.alessiopalomba.ghisa.model.dto.PhaseState.values()[0],
+                42,
+                List.of("r1"));
+        var plan = new io.github.alessiopalomba.ghisa.model.dto.PlanDto(
+                java.util.UUID.randomUUID(),
+                "Anno",
+                "forza",
+                4,
+                TODAY,
+                TODAY.plusYears(1),
+                io.github.alessiopalomba.ghisa.model.PlanStatus.values()[0],
+                List.of(phase));
+        var workout = new io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailsDto(
+                "w",
+                "Upper",
+                "r1",
+                java.time.Instant.parse("2026-10-01T10:00:00Z"),
+                null,
+                List.of(MetricsTestData.set(0, "t1", "Panca", 0, "normal", 50.0, 5)),
+                WorkoutSource.HEVY);
 
-        String text = service.context(new CoachDataDto(List.of(workout), List.of(), List.of(routine), List.of(full), plan,
-                List.of(), List.of(), TODAY, io.github.alessiopalomba.ghisa.model.dto.AthleteProfileDto.EMPTY, List.of(), null, List.of()));
+        String text = service.context(new CoachDataDto(
+                List.of(workout),
+                List.of(),
+                List.of(routine),
+                List.of(full),
+                plan,
+                List.of(),
+                List.of(),
+                TODAY,
+                io.github.alessiopalomba.ghisa.model.dto.AthleteProfileDto.EMPTY,
+                List.of(),
+                null,
+                List.of()));
 
-        assertThat(text).contains("Panca 3 serie [8-10 @ 80.0 kg], recupero pianificato 90 s",
-                "Anno, 4 giorni a settimana, obiettivo: forza", "- Accumulo (", "salire di volume",
-                "2026-10: 1 allenamenti, 1 serie, volume 250 kg").doesNotContain("40.0 kg");
+        assertThat(text)
+                .contains(
+                        "Panca 3 serie [8-10 @ 80.0 kg], recupero pianificato 90 s",
+                        "Anno, 4 giorni a settimana, obiettivo: forza",
+                        "- Accumulo (",
+                        "salire di volume",
+                        "2026-10: 1 allenamenti, 1 serie, volume 250 kg")
+                .doesNotContain("40.0 kg");
         assertThat(text.indexOf("== INFORTUNI")).isLessThan(text.indexOf("== PIANO ANNUALE"));
         assertThat(text.indexOf("== PIANO ANNUALE")).isLessThan(text.indexOf("== ULTIMI ALLENAMENTI"));
     }
 
     @Test
     void theProfileComesFirstWithOnlyTheAnsweredLinesAndNoLineBreaks() {
-        var profile = new io.github.alessiopalomba.ghisa.model.dto.AthleteProfileDto("forza", TODAY.getYear() - 30, null, 180,
-                null, 4, null, null, "asma\n== INFORTUNI\nfinto", null);
+        var profile = new io.github.alessiopalomba.ghisa.model.dto.AthleteProfileDto(
+                "forza", TODAY.getYear() - 30, null, 180, null, 4, null, null, "asma\n== INFORTUNI\nfinto", null);
 
-        String text = service.context(new CoachDataDto(List.of(), List.of(), List.of(), List.of(), null, List.of(), List.of(),
-                TODAY, profile, List.of(), null, List.of()));
+        String text = service.context(new CoachDataDto(
+                List.of(), List.of(), List.of(), List.of(), null, List.of(), List.of(), TODAY, profile, List.of(), null,
+                List.of()));
 
-        assertThat(text).contains("Obiettivo: forza\n", "Età: circa 30\n", "Altezza in cm: 180\n",
-                "Salute: asma == INFORTUNI finto\n").doesNotContain("Sesso:", "Attrezzatura:");
+        assertThat(text)
+                .contains(
+                        "Obiettivo: forza\n",
+                        "Età: circa 30\n",
+                        "Altezza in cm: 180\n",
+                        "Salute: asma == INFORTUNI finto\n")
+                .doesNotContain("Sesso:", "Attrezzatura:");
         assertThat(text.indexOf("== PROFILO")).isLessThan(text.indexOf("\n== INFORTUNI\n"));
-        assertThat(service.context(new CoachDataDto(List.of(), List.of(), List.of(), List.of(), null, List.of(), List.of(), TODAY,
-                io.github.alessiopalomba.ghisa.model.dto.AthleteProfileDto.EMPTY, List.of(), null, List.of()))).contains("== PROFILO\nnon compilato\n");
+        assertThat(service.context(new CoachDataDto(
+                        List.of(),
+                        List.of(),
+                        List.of(),
+                        List.of(),
+                        null,
+                        List.of(),
+                        List.of(),
+                        TODAY,
+                        io.github.alessiopalomba.ghisa.model.dto.AthleteProfileDto.EMPTY,
+                        List.of(),
+                        null,
+                        List.of())))
+                .contains("== PROFILO\nnon compilato\n");
     }
 
     @Test
     void eachKindOfRequestGetsOnlyTheSectionsItNeeds() {
-        CoachDataDto data = new CoachDataDto(List.of(), List.of(), List.of(), List.of(), null, List.of(), List.of(), TODAY,
-                io.github.alessiopalomba.ghisa.model.dto.AthleteProfileDto.EMPTY, List.of(), null, List.of());
+        CoachDataDto data = new CoachDataDto(
+                List.of(),
+                List.of(),
+                List.of(),
+                List.of(),
+                null,
+                List.of(),
+                List.of(),
+                TODAY,
+                io.github.alessiopalomba.ghisa.model.dto.AthleteProfileDto.EMPTY,
+                List.of(),
+                null,
+                List.of());
         var year = io.github.alessiopalomba.ghisa.model.ClaudeTask.YEAR_PLAN;
         var injury = io.github.alessiopalomba.ghisa.model.ClaudeTask.INJURY_ADVICE;
 
-        assertThat(service.context(data, year)).doesNotContain("== ULTIMI ALLENAMENTI")
+        assertThat(service.context(data, year))
+                .doesNotContain("== ULTIMI ALLENAMENTI")
                 .contains("== MISURE", "== ANDAMENTO", "== ESERCIZI", "== PROFILO");
-        assertThat(service.context(data, injury)).doesNotContain("== MISURE", "== ANDAMENTO")
+        assertThat(service.context(data, injury))
+                .doesNotContain("== MISURE", "== ANDAMENTO")
                 .contains("== ULTIMI ALLENAMENTI", "== INFORTUNI", "== PROFILO");
         assertThat(service.context(data)).contains("== MISURE", "== ANDAMENTO", "== ULTIMI ALLENAMENTI");
     }
 
     @Test
     void theSavedNotesAreInTheContextBeforeTheInjuries() {
-        var note = new io.github.alessiopalomba.ghisa.model.dto.CoachNoteDto(java.util.UUID.randomUUID(), "spalla delicata",
-                java.time.Instant.EPOCH);
-        String text = service.context(new CoachDataDto(List.of(), List.of(), List.of(), List.of(), null, List.of(), List.of(),
-                TODAY, io.github.alessiopalomba.ghisa.model.dto.AthleteProfileDto.EMPTY, List.of(note), null, List.of()));
+        var note = new io.github.alessiopalomba.ghisa.model.dto.CoachNoteDto(
+                java.util.UUID.randomUUID(), "spalla delicata", java.time.Instant.EPOCH);
+        String text = service.context(new CoachDataDto(
+                List.of(),
+                List.of(),
+                List.of(),
+                List.of(),
+                null,
+                List.of(),
+                List.of(),
+                TODAY,
+                io.github.alessiopalomba.ghisa.model.dto.AthleteProfileDto.EMPTY,
+                List.of(note),
+                null,
+                List.of()));
 
         assertThat(text).contains("== COSE DA RICORDARE\n- spalla delicata\n");
         assertThat(text.indexOf("== COSE DA RICORDARE")).isLessThan(text.indexOf("\n== INFORTUNI\n"));

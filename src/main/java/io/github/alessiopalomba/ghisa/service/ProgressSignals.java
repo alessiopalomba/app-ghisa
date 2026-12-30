@@ -19,8 +19,7 @@ final class ProgressSignals {
     static final double SAME_WITHIN = 1.01;
     static final double PROGRESS_ABOVE = 1.02;
 
-    private ProgressSignals() {
-    }
+    private ProgressSignals() {}
 
     static List<SignalDto> of(List<ExerciseDetailDto> exercises, Set<String> injuredMuscles) {
         List<SignalDto> signals = new ArrayList<>();
@@ -29,8 +28,10 @@ final class ProgressSignals {
             if (muscle != null && injuredMuscles.contains(muscle)) {
                 continue;
             }
-            List<Double> oneRepMax = exercise.history().stream().map(ExercisePointDto::oneRepMaxKg)
-                    .filter(Objects::nonNull).toList();
+            List<Double> oneRepMax = exercise.history().stream()
+                    .map(ExercisePointDto::oneRepMaxKg)
+                    .filter(Objects::nonNull)
+                    .toList();
             if (oneRepMax.size() < 2) {
                 continue;
             }
@@ -40,14 +41,21 @@ final class ProgressSignals {
             String title = exercise.summary().title();
             String id = exercise.summary().templateId();
             if (oneRepMax.size() >= MIN_SESSIONS_FOR_PLATEAU && last <= previous * SAME_WITHIN) {
-                signals.add(new SignalDto("PLATEAU", SignalLevel.INFO, title + ": fermo",
+                signals.add(new SignalDto(
+                        "PLATEAU",
+                        SignalLevel.INFO,
+                        title + ": fermo",
                         "1RM stimato nelle ultime sedute: " + trail(oneRepMax) + ". Prova +2,5 kg o +1 ripetizione.",
                         id));
             } else if (last > first * PROGRESS_ABOVE) {
                 long percent = Math.round((last / first - 1) * 100);
-                signals.add(new SignalDto("PROGRESS", SignalLevel.GOOD, title + ": +" + percent + "%",
+                signals.add(new SignalDto(
+                        "PROGRESS",
+                        SignalLevel.GOOD,
+                        title + ": +" + percent + "%",
                         "1RM stimato da " + SignalText.kg(first) + " a " + SignalText.kg(last) + " in "
-                                + oneRepMax.size() + " sedute.", id));
+                                + oneRepMax.size() + " sedute.",
+                        id));
             }
         }
         return signals;

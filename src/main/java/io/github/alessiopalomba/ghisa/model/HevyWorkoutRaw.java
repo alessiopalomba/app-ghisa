@@ -37,8 +37,7 @@ public class HevyWorkoutRaw {
     private Instant deletedAt;
 
     /** For JPA only. */
-    protected HevyWorkoutRaw() {
-    }
+    protected HevyWorkoutRaw() {}
 
     public HevyWorkoutRaw(HevyWorkoutRawId id, String payload, Instant hevyUpdatedAt, Instant syncedAt) {
         this.id = id;

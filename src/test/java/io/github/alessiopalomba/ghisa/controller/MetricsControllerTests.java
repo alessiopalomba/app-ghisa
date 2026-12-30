@@ -111,10 +111,19 @@ class MetricsControllerTests {
     @Test
     void musclesRoutinesAndMeasurementsAreServed() throws Exception {
         assertThat(get("/api/muscles").get(0).path("muscleGroup").asString()).isEqualTo("quadriceps");
-        assertThat(get("/api/routines").get(0).path("exercises").get(0).path("restSeconds").asInt()).isEqualTo(150);
+        assertThat(get("/api/routines")
+                        .get(0)
+                        .path("exercises")
+                        .get(0)
+                        .path("restSeconds")
+                        .asInt())
+                .isEqualTo(150);
         JsonNode measurements = get("/api/measurements");
-        assertThat(measurements.get(0).path("date").asString()).as("oldest first").isEqualTo("2026-11-03");
-        assertThat(measurements.get(1).path("values").path("weight_kg").asDouble()).isEqualTo(80.1);
+        assertThat(measurements.get(0).path("date").asString())
+                .as("oldest first")
+                .isEqualTo("2026-11-03");
+        assertThat(measurements.get(1).path("values").path("weight_kg").asDouble())
+                .isEqualTo(80.1);
     }
 
     @Test
@@ -142,7 +151,8 @@ class MetricsControllerTests {
                 assertThat(routine.path("routineId").asString()).isEqualTo("r1");
                 assertThat(routine.path("sessions").asInt()).isEqualTo(3);
             });
-            assertThat(get("/api/summary").path("signals")).extracting(signal -> signal.path("code").asString())
+            assertThat(get("/api/summary").path("signals"))
+                    .extracting(signal -> signal.path("code").asString())
                     .doesNotContain("ROUTINE_LATE");
         } finally {
             jdbc.sql("DELETE FROM workout").update();
@@ -168,7 +178,10 @@ class MetricsControllerTests {
 
     private HttpResponse<String> send(String path) throws Exception {
         try (HttpClient client = HttpClient.newHttpClient()) {
-            return client.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path)).GET().build(),
+            return client.send(
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+                            .GET()
+                            .build(),
                     HttpResponse.BodyHandlers.ofString());
         }
     }
@@ -177,7 +190,8 @@ class MetricsControllerTests {
         jdbc.sql("""
                 INSERT INTO hevy_workout_raw (user_id, hevy_workout_id, payload, hevy_updated_at, synced_at, deleted_at)
                 VALUES (?, ?, CAST(? AS jsonb), ?, now(), ?)
-                """).params(userId(), id, json, OffsetDateTime.parse(start), deleted ? OffsetDateTime.parse(start) : null)
+                """)
+                .params(userId(), id, json, OffsetDateTime.parse(start), deleted ? OffsetDateTime.parse(start) : null)
                 .update();
     }
 

@@ -21,7 +21,13 @@ class ActivitySignalsTests {
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 23);
 
     private static WorkoutDetailsDto workout(String day, String routineId) {
-        return new WorkoutDetailsDto(day, "T", routineId, Instant.parse(day + "T12:00:00Z"), null, List.of(),
+        return new WorkoutDetailsDto(
+                day,
+                "T",
+                routineId,
+                Instant.parse(day + "T12:00:00Z"),
+                null,
+                List.of(),
                 io.github.alessiopalomba.ghisa.model.WorkoutSource.HEVY);
     }
 
@@ -49,8 +55,8 @@ class ActivitySignalsTests {
 
     @Test
     void fewerThanThreeWorkoutsAreNotEnoughForAJudgement() {
-        List<SignalDto> signals = ActivitySignals.of(workouts("2026-11-01", "2026-11-08"),
-                overview(List.of(), List.of()), TODAY, ROME, false);
+        List<SignalDto> signals = ActivitySignals.of(
+                workouts("2026-11-01", "2026-11-08"), overview(List.of(), List.of()), TODAY, ROME, false);
 
         assertThat(signals).singleElement().satisfies(s -> {
             assertThat(s.code()).isEqualTo("INSUFFICIENT_DATA");
@@ -62,10 +68,12 @@ class ActivitySignalsTests {
     void stoppedMeansMoreThanFourteenDaysSinceTheLastWorkout() {
         OverviewDto overview = overview(List.of(), List.of());
 
-        assertThat(codes(ActivitySignals.of(workouts("2026-11-01", "2026-11-08", "2026-12-09"), overview, TODAY, ROME,
-                false))).as("14 days").isEmpty();
-        List<SignalDto> stopped = ActivitySignals.of(workouts("2026-11-01", "2026-11-08", "2026-12-08"), overview, TODAY,
-                ROME, false);
+        assertThat(codes(ActivitySignals.of(
+                        workouts("2026-11-01", "2026-11-08", "2026-12-09"), overview, TODAY, ROME, false)))
+                .as("14 days")
+                .isEmpty();
+        List<SignalDto> stopped =
+                ActivitySignals.of(workouts("2026-11-01", "2026-11-08", "2026-12-08"), overview, TODAY, ROME, false);
         assertThat(stopped).singleElement().satisfies(s -> {
             assertThat(s.code()).isEqualTo("INACTIVE");
             assertThat(s.level()).isEqualTo(SignalLevel.WARN);
@@ -76,87 +84,111 @@ class ActivitySignalsTests {
 
     @Test
     void anInjuredUserIsNotToldOffForResting() {
-        assertThat(ActivitySignals.of(workouts("2026-11-01", "2026-11-08", "2026-11-15"),
-                overview(List.of(), List.of()), TODAY, ROME, true)).isEmpty();
+        assertThat(ActivitySignals.of(
+                        workouts("2026-11-01", "2026-11-08", "2026-11-15"),
+                        overview(List.of(), List.of()),
+                        TODAY,
+                        ROME,
+                        true))
+                .isEmpty();
     }
 
     @Test
     void aRoutineIsLateAfterOneAndAHalfTimesItsUsualGap() {
         List<RoutineGapDto> routines = List.of(new RoutineGapDto("r1", "Upper", 3, 7.0));
-        List<WorkoutDetailsDto> onTime = List.of(workout("2026-11-20", null), workout("2026-12-13", "r1"),
-                workout("2026-12-20", null));
-        List<WorkoutDetailsDto> late = List.of(workout("2026-11-20", null), workout("2026-12-11", "r1"),
-                workout("2026-12-20", null));
+        List<WorkoutDetailsDto> onTime =
+                List.of(workout("2026-11-20", null), workout("2026-12-13", "r1"), workout("2026-12-20", null));
+        List<WorkoutDetailsDto> late =
+                List.of(workout("2026-11-20", null), workout("2026-12-11", "r1"), workout("2026-12-20", null));
 
-        assertThat(ActivitySignals.of(onTime, overview(List.of(), routines), TODAY, ROME, false)).as("10 days of 10.5")
+        assertThat(ActivitySignals.of(onTime, overview(List.of(), routines), TODAY, ROME, false))
+                .as("10 days of 10.5")
                 .isEmpty();
-        assertThat(ActivitySignals.of(late, overview(List.of(), routines), TODAY, ROME, false)).singleElement()
+        assertThat(ActivitySignals.of(late, overview(List.of(), routines), TODAY, ROME, false))
+                .singleElement()
                 .satisfies(s -> {
                     assertThat(s.code()).isEqualTo("ROUTINE_LATE");
                     assertThat(s.title()).isEqualTo("Scheda in ritardo: Upper");
-                    assertThat(s.detail()).contains("11 dic 2026").contains("12 giorni fa").contains("ogni 7 giorni");
+                    assertThat(s.detail())
+                            .contains("11 dic 2026")
+                            .contains("12 giorni fa")
+                            .contains("ogni 7 giorni");
                 });
     }
 
     @Test
     void aRoutineDoneOnceHasNoUsualGapToCompareWith() {
         List<RoutineGapDto> routines = List.of(new RoutineGapDto("r1", "Upper", 1, null));
-        List<WorkoutDetailsDto> list = List.of(workout("2026-11-20", null), workout("2026-12-01", "r1"),
-                workout("2026-12-20", null));
+        List<WorkoutDetailsDto> list =
+                List.of(workout("2026-11-20", null), workout("2026-12-01", "r1"), workout("2026-12-20", null));
 
-        assertThat(ActivitySignals.of(list, overview(List.of(), routines), TODAY, ROME, false)).isEmpty();
+        assertThat(ActivitySignals.of(list, overview(List.of(), routines), TODAY, ROME, false))
+                .isEmpty();
     }
 
     @Test
     void volumeDropsBelowSeventyPercentOfTheThreePreviousWeeks() {
         List<WorkoutDetailsDto> recent = workouts("2026-12-01", "2026-12-10", "2026-12-20");
-        List<WeekSummaryDto> dropped = new ArrayList<>(List.of(week("2026-11-23", 100), week("2026-11-30", 100),
-                week("2026-12-07", 100), week("2026-12-14", 69)));
+        List<WeekSummaryDto> dropped = new ArrayList<>(List.of(
+                week("2026-11-23", 100), week("2026-11-30", 100), week("2026-12-07", 100), week("2026-12-14", 69)));
         List<WeekSummaryDto> ok = new ArrayList<>(dropped.subList(0, 3));
         ok.add(week("2026-12-14", 70));
 
-        assertThat(ActivitySignals.of(recent, overview(dropped, List.of()), TODAY, ROME, false)).singleElement()
+        assertThat(ActivitySignals.of(recent, overview(dropped, List.of()), TODAY, ROME, false))
+                .singleElement()
                 .satisfies(s -> {
                     assertThat(s.code()).isEqualTo("VOLUME_DROP");
                     assertThat(s.detail()).contains("31% di volume in meno").contains("14 dic 2026");
                 });
-        assertThat(ActivitySignals.of(recent, overview(ok, List.of()), TODAY, ROME, false)).as("exactly 70%").isEmpty();
+        assertThat(ActivitySignals.of(recent, overview(ok, List.of()), TODAY, ROME, false))
+                .as("exactly 70%")
+                .isEmpty();
         assertThat(ActivitySignals.of(recent, overview(dropped.subList(1, 4), List.of()), TODAY, ROME, false))
-                .as("three weeks are too few").isEmpty();
+                .as("three weeks are too few")
+                .isEmpty();
     }
 
     @Test
     void anEmptyPastGivesNoDropSignal() {
-        List<WeekSummaryDto> weeks = List.of(week("2026-11-23", 0), week("2026-11-30", 0), week("2026-12-07", 0),
-                week("2026-12-14", 0));
+        List<WeekSummaryDto> weeks =
+                List.of(week("2026-11-23", 0), week("2026-11-30", 0), week("2026-12-07", 0), week("2026-12-14", 0));
 
-        assertThat(ActivitySignals.of(workouts("2026-12-01", "2026-12-10", "2026-12-20"), overview(weeks, List.of()),
-                TODAY, ROME, false)).isEmpty();
+        assertThat(ActivitySignals.of(
+                        workouts("2026-12-01", "2026-12-10", "2026-12-20"),
+                        overview(weeks, List.of()),
+                        TODAY,
+                        ROME,
+                        false))
+                .isEmpty();
     }
 
     @Test
     void aRoutineAtExactlyOneAndAHalfTimesItsGapIsNotLateYet() {
         List<RoutineGapDto> routines = List.of(new RoutineGapDto("r1", "Upper", 3, 8.0));
-        List<WorkoutDetailsDto> atLimit = List.of(workout("2026-11-20", null), workout("2026-12-11", "r1"),
-                workout("2026-12-20", null));
-        List<WorkoutDetailsDto> beyond = List.of(workout("2026-11-20", null), workout("2026-12-10", "r1"),
-                workout("2026-12-20", null));
+        List<WorkoutDetailsDto> atLimit =
+                List.of(workout("2026-11-20", null), workout("2026-12-11", "r1"), workout("2026-12-20", null));
+        List<WorkoutDetailsDto> beyond =
+                List.of(workout("2026-11-20", null), workout("2026-12-10", "r1"), workout("2026-12-20", null));
 
-        assertThat(ActivitySignals.of(atLimit, overview(List.of(), routines), TODAY, ROME, false)).as("12 days of 12")
+        assertThat(ActivitySignals.of(atLimit, overview(List.of(), routines), TODAY, ROME, false))
+                .as("12 days of 12")
                 .isEmpty();
         assertThat(codes(ActivitySignals.of(beyond, overview(List.of(), routines), TODAY, ROME, false)))
-                .as("13 days of 12").containsExactly("ROUTINE_LATE");
+                .as("13 days of 12")
+                .containsExactly("ROUTINE_LATE");
     }
 
     @Test
     void theLatestSessionOfARoutineCountsWhateverTheOrder() {
         List<RoutineGapDto> routines = List.of(new RoutineGapDto("r1", "Upper", 3, 8.0));
-        List<WorkoutDetailsDto> oldFirst = List.of(workout("2026-12-05", "r1"), workout("2026-12-11", "r1"),
-                workout("2026-12-20", null));
-        List<WorkoutDetailsDto> newFirst = List.of(workout("2026-12-11", "r1"), workout("2026-12-05", "r1"),
-                workout("2026-12-20", null));
+        List<WorkoutDetailsDto> oldFirst =
+                List.of(workout("2026-12-05", "r1"), workout("2026-12-11", "r1"), workout("2026-12-20", null));
+        List<WorkoutDetailsDto> newFirst =
+                List.of(workout("2026-12-11", "r1"), workout("2026-12-05", "r1"), workout("2026-12-20", null));
 
-        assertThat(ActivitySignals.of(oldFirst, overview(List.of(), routines), TODAY, ROME, false)).isEmpty();
-        assertThat(ActivitySignals.of(newFirst, overview(List.of(), routines), TODAY, ROME, false)).isEmpty();
+        assertThat(ActivitySignals.of(oldFirst, overview(List.of(), routines), TODAY, ROME, false))
+                .isEmpty();
+        assertThat(ActivitySignals.of(newFirst, overview(List.of(), routines), TODAY, ROME, false))
+                .isEmpty();
     }
 }

@@ -34,8 +34,7 @@ public class AppUser {
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
 
-    protected AppUser() {
-    }
+    protected AppUser() {}
 
     public AppUser(UUID id, String email, UserRole role, Instant createdAt) {
         this.id = id;

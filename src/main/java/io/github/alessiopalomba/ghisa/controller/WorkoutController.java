@@ -32,15 +32,20 @@ public class WorkoutController {
 
     /** Unlike the application's mapper, refuses 5.5 repetitions instead of cutting them to 5. */
     private static final ObjectReader BODY = JsonMapper.builder()
-            .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT).build().readerFor(OwnWorkoutDto.class);
+            .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT)
+            .build()
+            .readerFor(OwnWorkoutDto.class);
 
     private final OwnWorkoutService ownWorkouts;
     private final AllWorkouts allWorkouts;
     private final WorkoutMetricsService workoutMetrics;
     private final ExerciseMetricsService exerciseMetrics;
 
-    public WorkoutController(OwnWorkoutService ownWorkouts, AllWorkouts allWorkouts,
-            WorkoutMetricsService workoutMetrics, ExerciseMetricsService exerciseMetrics) {
+    public WorkoutController(
+            OwnWorkoutService ownWorkouts,
+            AllWorkouts allWorkouts,
+            WorkoutMetricsService workoutMetrics,
+            ExerciseMetricsService exerciseMetrics) {
         this.ownWorkouts = ownWorkouts;
         this.allWorkouts = allWorkouts;
         this.workoutMetrics = workoutMetrics;

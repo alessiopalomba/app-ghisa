@@ -14,8 +14,8 @@ public class HevyApiConfiguration {
 
     @Bean
     HevyApiController hevyApiController(HevyApiProperties properties) {
-        return new HevyApiController(restClientBuilder(properties).build(), RetrySleeper.REAL,
-                properties.maxRateLimitAttempts());
+        return new HevyApiController(
+                restClientBuilder(properties).build(), RetrySleeper.REAL, properties.maxRateLimitAttempts());
     }
 
     /**

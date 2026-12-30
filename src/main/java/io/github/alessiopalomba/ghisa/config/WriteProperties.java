@@ -9,5 +9,4 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param enabled off by default: only the user turns it on, locally; the scheduled sync never does
  */
 @ConfigurationProperties("ghisa.write")
-public record WriteProperties(@DefaultValue("false") boolean enabled) {
-}
+public record WriteProperties(@DefaultValue("false") boolean enabled) {}

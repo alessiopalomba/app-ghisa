@@ -15,8 +15,7 @@ public final class ProgramProposalParser {
     static final int MAX_DAYS = 7;
     private static final int MAX_NAME = 80;
 
-    private ProgramProposalParser() {
-    }
+    private ProgramProposalParser() {}
 
     /** @param templates every template we know, by lower-case title */
     public static ProgramProposalDto parse(String answer, Map<String, ExerciseTemplateDto> templates, double costUsd) {
@@ -33,14 +32,20 @@ public final class ProgramProposalParser {
             ProposalExercises.Parsed parsed = ProposalExercises.parse(day.path("exercises"), templates);
             if (!parsed.exercises().isEmpty()) {
                 String name = day.path("name").asString("").strip();
-                days.add(new ProgramDayDto(ClaudeJson.cut(name.isEmpty() ? "Giorno " + (days.size() + 1) : name, MAX_NAME),
-                        parsed.exercises(), parsed.unmatched()));
+                days.add(new ProgramDayDto(
+                        ClaudeJson.cut(name.isEmpty() ? "Giorno " + (days.size() + 1) : name, MAX_NAME),
+                        parsed.exercises(),
+                        parsed.unmatched()));
             }
         }
         if (days.isEmpty()) {
-            throw new ClaudeUnavailableException("Claude non ha proposto allenamenti con esercizi che conosco: riprova.");
+            throw new ClaudeUnavailableException(
+                    "Claude non ha proposto allenamenti con esercizi che conosco: riprova.");
         }
-        return new ProgramProposalDto(ClaudeJson.cut(title, RoutineProposalParser.MAX_TITLE),
-                ClaudeJson.cut(root.path("rationale").asString("").strip(), RoutineProposalParser.MAX_TEXT), days, costUsd);
+        return new ProgramProposalDto(
+                ClaudeJson.cut(title, RoutineProposalParser.MAX_TITLE),
+                ClaudeJson.cut(root.path("rationale").asString("").strip(), RoutineProposalParser.MAX_TEXT),
+                days,
+                costUsd);
     }
 }

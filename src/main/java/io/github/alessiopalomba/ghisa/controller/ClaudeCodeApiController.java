@@ -1,17 +1,17 @@
 package io.github.alessiopalomba.ghisa.controller;
 
-import io.github.alessiopalomba.ghisa.model.ClaudeTask;
 import io.github.alessiopalomba.ghisa.config.ClaudeProperties;
 import io.github.alessiopalomba.ghisa.exception.ClaudeUnavailableException;
+import io.github.alessiopalomba.ghisa.model.ClaudeTask;
 import io.github.alessiopalomba.ghisa.model.dto.ClaudeAnswerDto;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.Semaphore;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -27,8 +27,8 @@ public class ClaudeCodeApiController {
 
     private static final Logger LOG = LoggerFactory.getLogger(ClaudeCodeApiController.class);
     private static final JsonMapper JSON = JsonMapper.builder().build();
-    private static final Set<String> SECRETS = Set.of("HEVY_API_KEY", "GHISA_DB_PASSWORD", "SPRING_DATASOURCE_PASSWORD",
-            "GOOGLE_CLIENT_SECRET", "SONAR_TOKEN");
+    private static final Set<String> SECRETS = Set.of(
+            "HEVY_API_KEY", "GHISA_DB_PASSWORD", "SPRING_DATASOURCE_PASSWORD", "GOOGLE_CLIENT_SECRET", "SONAR_TOKEN");
 
     private final ClaudeProperties properties;
     private final CommandRunner runner;
@@ -45,7 +45,8 @@ public class ClaudeCodeApiController {
             throw new ClaudeUnavailableException("Claude sta già rispondendo a un'altra richiesta: riprova tra poco.");
         }
         try {
-            CommandRunner.Result result = runner.run(command(task, systemPrompt), prompt, workDir(), properties.timeout(), SECRETS);
+            CommandRunner.Result result =
+                    runner.run(command(task, systemPrompt), prompt, workDir(), properties.timeout(), SECRETS);
             if (result.exitCode() != 0) {
                 throw new ClaudeUnavailableException("Claude Code ha dato errore (codice " + result.exitCode()
                         + "): hai fatto l'accesso con il tuo account?");
@@ -58,15 +59,34 @@ public class ClaudeCodeApiController {
 
     /** {@code --system-prompt} replaces Claude Code's own instructions, which this app has no use for and would pay for. */
     List<String> command(ClaudeTask task, String systemPrompt) {
-        return List.of(properties.command(), "-p", "--output-format", "json", "--tools", "", "--permission-mode", "dontAsk",
-                "--no-session-persistence", "--strict-mcp-config", "--disable-slash-commands", "--setting-sources", "",
-                "--model", task.model(), "--effort", task.effort(), "--max-budget-usd", properties.maxBudgetUsd().toPlainString(),
-                "--system-prompt", systemPrompt);
+        return List.of(
+                properties.command(),
+                "-p",
+                "--output-format",
+                "json",
+                "--tools",
+                "",
+                "--permission-mode",
+                "dontAsk",
+                "--no-session-persistence",
+                "--strict-mcp-config",
+                "--disable-slash-commands",
+                "--setting-sources",
+                "",
+                "--model",
+                task.model(),
+                "--effort",
+                task.effort(),
+                "--max-budget-usd",
+                properties.maxBudgetUsd().toPlainString(),
+                "--system-prompt",
+                systemPrompt);
     }
 
     private Path workDir() {
         // The user's own home, not the shared temp dir: other local users cannot read it (CodeQL: temp-dir disclosure).
-        Path dir = properties.workDir().isBlank() ? Path.of(System.getProperty("user.home"), ".ghisa", "claude-work")
+        Path dir = properties.workDir().isBlank()
+                ? Path.of(System.getProperty("user.home"), ".ghisa", "claude-work")
                 : Path.of(properties.workDir());
         try {
             return Files.createDirectories(dir);
@@ -81,9 +101,15 @@ public class ClaudeCodeApiController {
      */
     private static void logUsage(ClaudeTask task, JsonNode root, double cost) {
         JsonNode usage = root.path("usage");
-        LOG.info("Claude {} model={} in={} cacheRead={} cacheWrite={} out={} costUsd={} ms={}", task, task.model(),
-                usage.path("input_tokens").asLong(0), usage.path("cache_read_input_tokens").asLong(0),
-                usage.path("cache_creation_input_tokens").asLong(0), usage.path("output_tokens").asLong(0), cost,
+        LOG.info(
+                "Claude {} model={} in={} cacheRead={} cacheWrite={} out={} costUsd={} ms={}",
+                task,
+                task.model(),
+                usage.path("input_tokens").asLong(0),
+                usage.path("cache_read_input_tokens").asLong(0),
+                usage.path("cache_creation_input_tokens").asLong(0),
+                usage.path("output_tokens").asLong(0),
+                cost,
                 root.path("duration_ms").asLong(0));
     }
 

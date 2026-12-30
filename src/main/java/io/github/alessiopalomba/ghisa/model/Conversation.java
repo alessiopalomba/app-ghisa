@@ -24,8 +24,7 @@ public class Conversation {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    protected Conversation() {
-    }
+    protected Conversation() {}
 
     public Conversation(UUID id, UUID userId, String title, Instant now) {
         this.id = id;

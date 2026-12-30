@@ -2,7 +2,11 @@ package io.github.alessiopalomba.ghisa.model;
 
 /** Unit of a supplement's daily dose; {@code UNIT} is a capsule, scoop or tablet. */
 public enum DoseUnit {
-    G("g"), MG("mg"), MCG("µg"), IU("UI"), UNIT("unità");
+    G("g"),
+    MG("mg"),
+    MCG("µg"),
+    IU("UI"),
+    UNIT("unità");
 
     private final String label;
 

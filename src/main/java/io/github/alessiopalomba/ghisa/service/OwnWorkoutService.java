@@ -27,7 +27,10 @@ public class OwnWorkoutService {
     private final CurrentUser currentUser;
     private final Clock clock;
 
-    public OwnWorkoutService(WorkoutRepository workouts, HevyWorkoutRawRepository imported, CurrentUser currentUser,
+    public OwnWorkoutService(
+            WorkoutRepository workouts,
+            HevyWorkoutRawRepository imported,
+            CurrentUser currentUser,
             Clock clock,
             RowQuota quota) {
         this.quota = quota;
@@ -45,13 +48,15 @@ public class OwnWorkoutService {
             throw new WorkoutConflictException("Workout " + id + " was imported from Hevy");
         }
         WorkoutId key = locked(id);
-        Workout workout = workouts.findById(key).map(stored -> {
-            stored.replace(content);
-            return stored;
-        }).orElseGet(() -> {
-            quota.requireRoomFor(RowQuota.Kind.WORKOUTS);
-            return workouts.save(new Workout(key, content));
-        });
+        Workout workout = workouts.findById(key)
+                .map(stored -> {
+                    stored.replace(content);
+                    return stored;
+                })
+                .orElseGet(() -> {
+                    quota.requireRoomFor(RowQuota.Kind.WORKOUTS);
+                    return workouts.save(new Workout(key, content));
+                });
         return details(workout.toDto());
     }
 
@@ -65,14 +70,19 @@ public class OwnWorkoutService {
     /** Oldest first. */
     @Transactional(readOnly = true)
     public List<OwnWorkoutDto> export() {
-        return workouts.findByIdUserIdOrderByStartTimeAscIdIdAsc(currentUser.id()).stream().map(Workout::toDto).toList();
+        return workouts.findByIdUserIdOrderByStartTimeAscIdIdAsc(currentUser.id()).stream()
+                .map(Workout::toDto)
+                .toList();
     }
 
     /** The given imported workouts plus the Ghisa ones, without the duplicates. */
     @Transactional(readOnly = true)
     public List<WorkoutDetailsDto> mergedWith(List<WorkoutDetailsDto> importedWorkouts) {
-        return WorkoutUnion.of(importedWorkouts, workouts.findByIdUserIdOrderByStartTimeAscIdIdAsc(currentUser.id())
-                .stream().map(workout -> details(workout.toDto())).toList());
+        return WorkoutUnion.of(
+                importedWorkouts,
+                workouts.findByIdUserIdOrderByStartTimeAscIdIdAsc(currentUser.id()).stream()
+                        .map(workout -> details(workout.toDto()))
+                        .toList());
     }
 
     /** The key of the user's workout, after waiting for whoever else is writing it. */
@@ -83,7 +93,13 @@ public class OwnWorkoutService {
     }
 
     private static WorkoutDetailsDto details(OwnWorkoutDto workout) {
-        return new WorkoutDetailsDto(workout.id().toString(), workout.title(), workout.routineId(), workout.startTime(),
-                workout.endTime(), workout.sets(), WorkoutSource.GHISA);
+        return new WorkoutDetailsDto(
+                workout.id().toString(),
+                workout.title(),
+                workout.routineId(),
+                workout.startTime(),
+                workout.endTime(),
+                workout.sets(),
+                WorkoutSource.GHISA);
     }
 }

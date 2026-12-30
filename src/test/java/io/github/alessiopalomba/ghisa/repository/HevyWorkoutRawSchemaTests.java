@@ -53,7 +53,8 @@ class HevyWorkoutRawSchemaTests {
                 WHERE user_id = ? AND hevy_workout_id = ?
                 """).params(userId, "w-1").query(String.class).single();
         Boolean syncedAtSet = jdbc.sql("SELECT synced_at IS NOT NULL FROM hevy_workout_raw")
-                .query(Boolean.class).single();
+                .query(Boolean.class)
+                .single();
 
         assertThat(title).isEqualTo("Push day");
         assertThat(syncedAtSet).isTrue();
@@ -64,7 +65,10 @@ class HevyWorkoutRawSchemaTests {
         insert(UUID.randomUUID(), "w-1", "{}");
         insert(UUID.randomUUID(), "w-1", "{}");
 
-        assertThat(jdbc.sql("SELECT count(*) FROM hevy_workout_raw").query(Long.class).single()).isEqualTo(2);
+        assertThat(jdbc.sql("SELECT count(*) FROM hevy_workout_raw")
+                        .query(Long.class)
+                        .single())
+                .isEqualTo(2);
     }
 
     @Test
@@ -77,8 +81,7 @@ class HevyWorkoutRawSchemaTests {
 
     @Test
     void rejectsMissingUserId() {
-        assertThatThrownBy(() -> insert(null, "w-1", "{}"))
-                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> insert(null, "w-1", "{}")).isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
@@ -88,6 +91,8 @@ class HevyWorkoutRawSchemaTests {
     }
 
     private void insert(UUID userId, String workoutId, String json) {
-        jdbc.sql(INSERT).params(userId, workoutId, json, OffsetDateTime.parse("2026-11-01T10:00:00Z")).update();
+        jdbc.sql(INSERT)
+                .params(userId, workoutId, json, OffsetDateTime.parse("2026-11-01T10:00:00Z"))
+                .update();
     }
 }

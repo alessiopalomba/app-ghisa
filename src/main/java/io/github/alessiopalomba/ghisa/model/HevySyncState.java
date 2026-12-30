@@ -23,8 +23,7 @@ public class HevySyncState {
     private Instant lastSyncStartedAt;
 
     /** For JPA only. */
-    protected HevySyncState() {
-    }
+    protected HevySyncState() {}
 
     public HevySyncState(UUID userId, Instant lastSyncStartedAt) {
         this.userId = userId;

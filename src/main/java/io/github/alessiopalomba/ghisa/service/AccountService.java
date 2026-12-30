@@ -19,8 +19,8 @@ public class AccountService {
     private final CurrentUser currentUser;
     private final GhisaProperties properties;
 
-    public AccountService(AppUserRepository users, UserDataRepository data, CurrentUser currentUser,
-            GhisaProperties properties) {
+    public AccountService(
+            AppUserRepository users, UserDataRepository data, CurrentUser currentUser, GhisaProperties properties) {
         this.users = users;
         this.data = data;
         this.currentUser = currentUser;
@@ -31,10 +31,12 @@ public class AccountService {
     public void delete() {
         UUID id = currentUser.id();
         boolean administrator = id.equals(properties.userId())
-                || users.findById(id).filter(user -> user.role() == UserRole.ADMIN).isPresent();
+                || users.findById(id)
+                        .filter(user -> user.role() == UserRole.ADMIN)
+                        .isPresent();
         if (administrator) {
-            throw new InvalidRequestException("L'account dell'amministratore non si può cancellare: possiede i dati "
-                    + "importati da Hevy.");
+            throw new InvalidRequestException(
+                    "L'account dell'amministratore non si può cancellare: possiede i dati " + "importati da Hevy.");
         }
         data.deleteEverythingOf(id);
     }

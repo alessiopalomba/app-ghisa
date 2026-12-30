@@ -16,8 +16,7 @@ public final class PlanProposalParser {
     private static final int MAX_NAME = 80;
     private static final int MAX_NOTES = 300;
 
-    private PlanProposalParser() {
-    }
+    private PlanProposalParser() {}
 
     public static PlanProposalDto parse(String answer, double costUsd) {
         JsonNode root = ClaudeJson.object(answer);
@@ -30,13 +29,17 @@ public final class PlanProposalParser {
         for (JsonNode node : root.path("phases")) {
             JsonNode weeksNode = node.path("weeks");
             int weeks = weeksNode.isInt() && weeksNode.asInt() >= 1 && weeksNode.asInt() <= PlanService.MAX_PHASE_WEEKS
-                    ? weeksNode.asInt() : DEFAULT_WEEKS;
+                    ? weeksNode.asInt()
+                    : DEFAULT_WEEKS;
             String name = node.path("name").asString("").strip();
             if (phases.size() >= PlanService.MAX_PHASES || total + weeks > PlanService.MAX_TOTAL_WEEKS) {
                 break;
             }
             if (!name.isEmpty()) {
-                phases.add(new PhaseInputDto(kind(node.path("kind").asString("")), ClaudeJson.cut(name, MAX_NAME), weeks,
+                phases.add(new PhaseInputDto(
+                        kind(node.path("kind").asString("")),
+                        ClaudeJson.cut(name, MAX_NAME),
+                        weeks,
                         ClaudeJson.cut(node.path("notes").asString("").strip(), MAX_NOTES)));
                 total += weeks;
             }
@@ -44,8 +47,11 @@ public final class PlanProposalParser {
         if (phases.isEmpty()) {
             throw new ClaudeUnavailableException("Claude non ha proposto fasi utilizzabili: riprova.");
         }
-        return new PlanProposalDto(ClaudeJson.cut(title, RoutineProposalParser.MAX_TITLE),
-                ClaudeJson.cut(root.path("rationale").asString("").strip(), RoutineProposalParser.MAX_TEXT), phases, costUsd);
+        return new PlanProposalDto(
+                ClaudeJson.cut(title, RoutineProposalParser.MAX_TITLE),
+                ClaudeJson.cut(root.path("rationale").asString("").strip(), RoutineProposalParser.MAX_TEXT),
+                phases,
+                costUsd);
     }
 
     private static PhaseKind kind(String text) {

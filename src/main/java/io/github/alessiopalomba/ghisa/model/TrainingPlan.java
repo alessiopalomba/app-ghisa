@@ -45,14 +45,15 @@ public class TrainingPlan {
     private Instant updatedAt;
 
     /** For JPA only. */
-    protected TrainingPlan() {
-    }
+    protected TrainingPlan() {}
 
     public TrainingPlan(UUID id, UUID userId, PlanInputDto input, LocalDate startsOn, Instant now) {
         this.id = Objects.requireNonNull(id);
         this.userId = Objects.requireNonNull(userId);
         this.name = input.name().strip();
-        this.goal = input.goal() == null || input.goal().isBlank() ? null : input.goal().strip();
+        this.goal = input.goal() == null || input.goal().isBlank()
+                ? null
+                : input.goal().strip();
         this.daysPerWeek = input.daysPerWeek();
         this.startsOn = startsOn;
         this.status = PlanStatus.ACTIVE;

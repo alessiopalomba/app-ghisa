@@ -23,8 +23,7 @@ public class FoodService {
     private final SavedMealRepository meals;
     private final CurrentUser currentUser;
 
-    public FoodService(FoodRepository foods, SavedMealRepository meals, CurrentUser currentUser,
-            RowQuota quota) {
+    public FoodService(FoodRepository foods, SavedMealRepository meals, CurrentUser currentUser, RowQuota quota) {
         this.quota = quota;
         this.foods = foods;
         this.meals = meals;
@@ -33,7 +32,9 @@ public class FoodService {
 
     @Transactional(readOnly = true)
     public List<FoodDto> foods() {
-        return foods.findByIdUserIdOrderByNameAscIdIdAsc(currentUser.id()).stream().map(Food::toDto).toList();
+        return foods.findByIdUserIdOrderByNameAscIdIdAsc(currentUser.id()).stream()
+                .map(Food::toDto)
+                .toList();
     }
 
     @Transactional
@@ -56,7 +57,9 @@ public class FoodService {
 
     @Transactional(readOnly = true)
     public List<SavedMealDto> meals() {
-        return meals.findByIdUserIdOrderByNameAscIdIdAsc(currentUser.id()).stream().map(SavedMeal::toDto).toList();
+        return meals.findByIdUserIdOrderByNameAscIdIdAsc(currentUser.id()).stream()
+                .map(SavedMeal::toDto)
+                .toList();
     }
 
     @Transactional(readOnly = true)

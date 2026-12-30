@@ -34,7 +34,10 @@ class AppUserServiceTests {
     }
 
     private String column(String column, String email) {
-        return jdbc.sql("SELECT " + column + " FROM app_user WHERE email = :e").param("e", email).query(String.class).single();
+        return jdbc.sql("SELECT " + column + " FROM app_user WHERE email = :e")
+                .param("e", email)
+                .query(String.class)
+                .single();
     }
 
     @Test
@@ -59,7 +62,10 @@ class AppUserServiceTests {
         assertThat(changed.id()).isEqualTo(ADMIN_ID);
         assertThat(users.count()).isEqualTo(1);
         assertThat(column("email", "new@example.com")).isEqualTo("new@example.com");
-        assertThat(jdbc.sql("SELECT google_sub FROM app_user").query(String.class).optional()).isEmpty();
+        assertThat(jdbc.sql("SELECT google_sub FROM app_user")
+                        .query(String.class)
+                        .optional())
+                .isEmpty();
     }
 
     @Test
@@ -73,7 +79,10 @@ class AppUserServiceTests {
         assertThat(first.get().id()).isEqualTo(ADMIN_ID);
         assertThat(second).isPresent();
         assertThat(column("google_sub", "alessio@example.com")).isEqualTo("sub-1");
-        assertThat(jdbc.sql("SELECT last_login_at IS NOT NULL FROM app_user").query(Boolean.class).single()).isTrue();
+        assertThat(jdbc.sql("SELECT last_login_at IS NOT NULL FROM app_user")
+                        .query(Boolean.class)
+                        .single())
+                .isTrue();
     }
 
     @Test
@@ -88,7 +97,8 @@ class AppUserServiceTests {
     void aGoogleIdAlreadyUsedByAnotherRowIsRefused() {
         users.ensureAdmin("alessio@example.com", ADMIN_ID);
         jdbc.sql("INSERT INTO app_user (id, email, role, created_at) VALUES (:id, 'friend@example.com', 'USER', now())")
-                .param("id", UUID.randomUUID()).update();
+                .param("id", UUID.randomUUID())
+                .update();
         users.signIn("alessio@example.com", "sub-1", true);
 
         assertThat(users.signIn("friend@example.com", "sub-1", true)).isEmpty();
@@ -97,10 +107,12 @@ class AppUserServiceTests {
     @Test
     void theApplicationDoesNotStartWithTheAdministratorsAddressOnAnOrdinaryAccount() {
         jdbc.sql("INSERT INTO app_user (id, email, role, created_at) VALUES (:id, 'friend@example.com', 'USER', now())")
-                .param("id", UUID.randomUUID()).update();
+                .param("id", UUID.randomUUID())
+                .update();
 
         assertThatThrownBy(() -> users.ensureAdmin("friend@example.com", ADMIN_ID))
-                .isInstanceOf(IllegalStateException.class).hasMessageContaining("GHISA_ADMIN_EMAIL");
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("GHISA_ADMIN_EMAIL");
         assertThat(column("role", "friend@example.com")).isEqualTo("USER");
     }
 
@@ -116,7 +128,11 @@ class AppUserServiceTests {
         users.ensureAdmin("alessio@example.com", ADMIN_ID);
 
         assertThat(users.signIn("alessio@example.com", "sub-1", false)).isEmpty();
-        assertThat(jdbc.sql("SELECT google_sub FROM app_user").query(String.class).optional()).as("nothing was bound").isEmpty();
+        assertThat(jdbc.sql("SELECT google_sub FROM app_user")
+                        .query(String.class)
+                        .optional())
+                .as("nothing was bound")
+                .isEmpty();
     }
 
     @Test

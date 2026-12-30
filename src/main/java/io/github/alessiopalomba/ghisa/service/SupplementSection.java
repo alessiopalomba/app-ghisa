@@ -8,8 +8,7 @@ import java.util.stream.Collectors;
 /** Supplements as the coach reads them: one line each, none if the user takes nothing. */
 final class SupplementSection {
 
-    private SupplementSection() {
-    }
+    private SupplementSection() {}
 
     static String of(List<SupplementSummaryDto> supplements) {
         if (supplements.isEmpty()) {
@@ -20,9 +19,13 @@ final class SupplementSection {
     }
 
     private static String line(SupplementSummaryDto s) {
-        String dose = s.doseAmount() == null ? "" : " "
-                + BigDecimal.valueOf(s.doseAmount()).stripTrailingZeros().toPlainString() + " " + s.doseUnit().label()
-                + " al giorno";
+        String dose = s.doseAmount() == null
+                ? ""
+                : " "
+                        + BigDecimal.valueOf(s.doseAmount())
+                                .stripTrailingZeros()
+                                .toPlainString() + " " + s.doseUnit().label()
+                        + " al giorno";
         return "- " + s.name() + dose + ": " + s.daysTaken() + "/7"
                 + (s.aboveMaximum() ? ", dose oltre il massimo del catalogo" : "") + "\n";
     }

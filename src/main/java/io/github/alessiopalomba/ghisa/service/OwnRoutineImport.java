@@ -1,13 +1,13 @@
 package io.github.alessiopalomba.ghisa.service;
 
-import java.util.ArrayList;
-import java.util.List;
 import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineDto;
 import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineExerciseDto;
 import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineSetDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineEditDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineEditExerciseDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineEditSetDto;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Turns a stored Hevy routine into an own one. Hevy has no such limits, so what does not fit is cut or left empty:
@@ -17,30 +17,48 @@ final class OwnRoutineImport {
 
     private static final String UNTITLED = "Senza nome";
 
-    private OwnRoutineImport() {
-    }
+    private OwnRoutineImport() {}
 
     static OwnRoutineDto copy(RoutineEditDto source, String folder) {
         List<OwnRoutineExerciseDto> exercises = new ArrayList<>();
         int room = WorkoutValidator.MAX_SETS;
-        for (RoutineEditExerciseDto exercise : source.exercises().stream().limit(OwnRoutineValidator.MAX_EXERCISES).toList()) {
-            List<OwnRoutineSetDto> sets = exercise.sets().stream().limit(room).map(OwnRoutineImport::set).toList();
+        for (RoutineEditExerciseDto exercise : source.exercises().stream()
+                .limit(OwnRoutineValidator.MAX_EXERCISES)
+                .toList()) {
+            List<OwnRoutineSetDto> sets = exercise.sets().stream()
+                    .limit(room)
+                    .map(OwnRoutineImport::set)
+                    .toList();
             room -= sets.size();
             String templateId = cut(exercise.templateId(), WorkoutValidator.MAX_TEXT);
-            Integer rest = exercise.restSeconds() == null ? null
+            Integer rest = exercise.restSeconds() == null
+                    ? null
                     : Math.clamp(exercise.restSeconds(), 0, OwnRoutineValidator.MAX_REST_SECONDS);
-            exercises.add(new OwnRoutineExerciseDto(templateId, orElse(cut(exercise.title(), WorkoutValidator.MAX_TEXT), templateId),
-                    rest, cut(String.join("\n", exercise.notes()), OwnRoutineValidator.MAX_NOTES), sets));
+            exercises.add(new OwnRoutineExerciseDto(
+                    templateId,
+                    orElse(cut(exercise.title(), WorkoutValidator.MAX_TEXT), templateId),
+                    rest,
+                    cut(String.join("\n", exercise.notes()), OwnRoutineValidator.MAX_NOTES),
+                    sets));
         }
-        return new OwnRoutineDto(null, orElse(cut(source.title(), WorkoutValidator.MAX_TEXT), UNTITLED),
-                cut(folder, OwnRoutineValidator.MAX_FOLDER), null, null, exercises, null);
+        return new OwnRoutineDto(
+                null,
+                orElse(cut(source.title(), WorkoutValidator.MAX_TEXT), UNTITLED),
+                cut(folder, OwnRoutineValidator.MAX_FOLDER),
+                null,
+                null,
+                exercises,
+                null);
     }
 
     private static OwnRoutineSetDto set(RoutineEditSetDto set) {
         Integer reps = set.reps() != null ? set.reps() : set.repRangeStart();
-        Double distance = set.distanceMeters() == null ? null : set.distanceMeters().doubleValue();
-        return new OwnRoutineSetDto(WorkoutValidator.TYPES.contains(set.type() == null ? "" : set.type()) ? set.type() : "normal",
-                fit(set.weightKg(), WorkoutValidator.MAX_WEIGHT_KG), fit(reps, WorkoutValidator.MAX_REPS),
+        Double distance =
+                set.distanceMeters() == null ? null : set.distanceMeters().doubleValue();
+        return new OwnRoutineSetDto(
+                WorkoutValidator.TYPES.contains(set.type() == null ? "" : set.type()) ? set.type() : "normal",
+                fit(set.weightKg(), WorkoutValidator.MAX_WEIGHT_KG),
+                fit(reps, WorkoutValidator.MAX_REPS),
                 fit(set.durationSeconds(), WorkoutValidator.MAX_DURATION_SECONDS),
                 fit(distance, WorkoutValidator.MAX_DISTANCE_METERS));
     }

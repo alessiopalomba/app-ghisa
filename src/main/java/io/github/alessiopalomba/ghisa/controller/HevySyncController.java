@@ -35,8 +35,12 @@ public class HevySyncController {
     private final HevyApiProperties hevyApiProperties;
     private final Clock clock;
 
-    public HevySyncController(HevyApiController hevyApi, HevySyncService syncService,
-            HevyResourceSyncService resourceSync, HevyApiProperties hevyApiProperties, Clock clock) {
+    public HevySyncController(
+            HevyApiController hevyApi,
+            HevySyncService syncService,
+            HevyResourceSyncService resourceSync,
+            HevyApiProperties hevyApiProperties,
+            Clock clock) {
         this.hevyApi = hevyApi;
         this.syncService = syncService;
         this.resourceSync = resourceSync;
@@ -44,8 +48,7 @@ public class HevySyncController {
         this.clock = clock;
     }
 
-    @Scheduled(initialDelayString = "${ghisa.sync.initial-delay}",
-            fixedDelayString = "${ghisa.sync.interval}")
+    @Scheduled(initialDelayString = "${ghisa.sync.initial-delay}", fixedDelayString = "${ghisa.sync.interval}")
     public synchronized void synchronize() {
         if (!hevyApiProperties.hasKey()) {
             LOG.warn("Hevy sync skipped: HEVY_API_KEY is not set");
@@ -77,7 +80,11 @@ public class HevySyncController {
         resourceSync.replaceAll(HevyResourceKind.BODY_MEASUREMENT, measurements);
         var templates = hevyApi.fetchAllExerciseTemplates();
         resourceSync.replaceAll(HevyResourceKind.EXERCISE_TEMPLATE, templates);
-        LOG.info("Hevy sync: {} routines in {} folders, {} body measurements, {} exercise templates", routines.size(),
-                folders.size(), measurements.size(), templates.size());
+        LOG.info(
+                "Hevy sync: {} routines in {} folders, {} body measurements, {} exercise templates",
+                routines.size(),
+                folders.size(),
+                measurements.size(),
+                templates.size());
     }
 }

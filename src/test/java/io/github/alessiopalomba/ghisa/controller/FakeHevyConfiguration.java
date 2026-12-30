@@ -22,14 +22,14 @@ class FakeHevyConfiguration {
     static final String FAKE_KEY = "00000000-0000-0000-0000-000000000000";
 
     /** The mock server and the client bound to it; tests set their expectations on the server after {@code reset()}. */
-    record FakeHevy(MockRestServiceServer server, HevyApiController controller) {
-    }
+    record FakeHevy(MockRestServiceServer server, HevyApiController controller) {}
 
     @Bean
     FakeHevy fakeHevy() {
-        RestClient.Builder builder = HevyApiConfiguration.restClientBuilder(new HevyApiProperties(URI.create(BASE), FAKE_KEY, 3));
+        RestClient.Builder builder =
+                HevyApiConfiguration.restClientBuilder(new HevyApiProperties(URI.create(BASE), FAKE_KEY, 3));
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        return new FakeHevy(server, new HevyApiController(builder.build(), delay -> { }, 3));
+        return new FakeHevy(server, new HevyApiController(builder.build(), delay -> {}, 3));
     }
 
     @Bean

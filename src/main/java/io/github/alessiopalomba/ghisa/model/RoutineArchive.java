@@ -45,10 +45,16 @@ public class RoutineArchive {
     @Column(name = "hidden_at")
     private Instant hiddenAt;
 
-    protected RoutineArchive() {
-    }
+    protected RoutineArchive() {}
 
-    public RoutineArchive(UUID id, UUID userId, String routineId, String title, String payload, UUID planPhaseId, String folderTitle,
+    public RoutineArchive(
+            UUID id,
+            UUID userId,
+            String routineId,
+            String title,
+            String payload,
+            UUID planPhaseId,
+            String folderTitle,
             Instant archivedAt) {
         this.id = id;
         this.userId = userId;

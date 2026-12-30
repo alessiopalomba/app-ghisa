@@ -5,6 +5,12 @@ package io.github.alessiopalomba.ghisa.model.dto;
  * duration or distance; the rest stays {@code null}. {@code repRangeStart}/{@code repRangeEnd} are the target
  * range ("8-10") when {@code reps} is empty.
  */
-public record RoutineEditSetDto(String type, Double weightKg, Integer reps, Integer repRangeStart, Integer repRangeEnd,
-        Integer distanceMeters, Integer durationSeconds, Double customMetric) {
-}
+public record RoutineEditSetDto(
+        String type,
+        Double weightKg,
+        Integer reps,
+        Integer repRangeStart,
+        Integer repRangeEnd,
+        Integer distanceMeters,
+        Integer durationSeconds,
+        Double customMetric) {}

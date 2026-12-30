@@ -37,8 +37,12 @@ public class NutritionController {
     private final StoredDataService storedData;
     private final HevyStoredDataReader reader;
 
-    public NutritionController(NutritionGoalService goals, FoodDiaryService diary, FoodService foods,
-            StoredDataService storedData, HevyStoredDataReader reader) {
+    public NutritionController(
+            NutritionGoalService goals,
+            FoodDiaryService diary,
+            FoodService foods,
+            StoredDataService storedData,
+            HevyStoredDataReader reader) {
         this.goals = goals;
         this.diary = diary;
         this.foods = foods;

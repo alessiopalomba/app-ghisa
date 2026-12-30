@@ -20,7 +20,8 @@ class WorkoutValidatorTests {
     private static final Instant START = Instant.parse("2026-11-02T18:00:00Z");
     private static final String LONGEST = "x".repeat(200);
 
-    private static OwnWorkoutDto workout(String title, String routineId, Instant start, Instant end, List<SetDto> sets) {
+    private static OwnWorkoutDto workout(
+            String title, String routineId, Instant start, Instant end, List<SetDto> sets) {
         return new OwnWorkoutDto(null, title, routineId, start, end, sets);
     }
 
@@ -37,7 +38,9 @@ class WorkoutValidatorTests {
     }
 
     private static List<SetDto> sets(int count) {
-        return IntStream.range(0, count).mapToObj(i -> set(0, "t", "E", i, "normal")).toList();
+        return IntStream.range(0, count)
+                .mapToObj(i -> set(0, "t", "E", i, "normal"))
+                .toList();
     }
 
     private static void accepted(OwnWorkoutDto workout) {
@@ -54,8 +57,8 @@ class WorkoutValidatorTests {
         accepted(workout("T", null, NOW.plusSeconds(86_400), NOW.plusSeconds(86_400), sets(1)));
         accepted(of(measured(0.0, 0, 0, 0.0, 1.0)));
         accepted(of(measured(1000.0, 1000, 86_400, 1_000_000.0, 10.0)));
-        accepted(of(set(0, LONGEST, LONGEST, 0, "warmup"), set(0, "t", "E", 1, "failure"),
-                set(1, "t", "E", 0, "dropset")));
+        accepted(of(
+                set(0, LONGEST, LONGEST, 0, "warmup"), set(0, "t", "E", 1, "failure"), set(1, "t", "E", 0, "dropset")));
     }
 
     @Test

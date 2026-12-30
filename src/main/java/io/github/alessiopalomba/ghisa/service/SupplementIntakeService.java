@@ -31,8 +31,12 @@ public class SupplementIntakeService {
     private final Clock clock;
     private final GhisaProperties properties;
 
-    public SupplementIntakeService(SupplementIntakeRepository intakes, SupplementService supplements,
-            CurrentUser currentUser, Clock clock, GhisaProperties properties,
+    public SupplementIntakeService(
+            SupplementIntakeRepository intakes,
+            SupplementService supplements,
+            CurrentUser currentUser,
+            Clock clock,
+            GhisaProperties properties,
             RowQuota quota) {
         this.quota = quota;
         this.intakes = intakes;
@@ -46,9 +50,14 @@ public class SupplementIntakeService {
     public SupplementDayDto day(LocalDate date) {
         NutritionValidator.date(date, today());
         Set<UUID> taken = intakes.findByIdUserIdAndIdDate(currentUser.id(), date).stream()
-                .map(i -> i.id().supplementId()).collect(Collectors.toSet());
-        return new SupplementDayDto(date, supplements.all().stream().filter(s -> s.active())
-                .map(s -> new SupplementDayItemDto(s, taken.contains(s.id()))).toList());
+                .map(i -> i.id().supplementId())
+                .collect(Collectors.toSet());
+        return new SupplementDayDto(
+                date,
+                supplements.all().stream()
+                        .filter(s -> s.active())
+                        .map(s -> new SupplementDayItemDto(s, taken.contains(s.id())))
+                        .toList());
     }
 
     /** Marking the same day twice keeps one intake. */
@@ -73,17 +82,25 @@ public class SupplementIntakeService {
     @Transactional(readOnly = true)
     public List<SupplementIntakeDto> all() {
         return intakes.findByIdUserIdOrderByIdDateAscIdSupplementIdAsc(currentUser.id()).stream()
-                .map(i -> new SupplementIntakeDto(i.id().supplementId(), i.id().date())).toList();
+                .map(i -> new SupplementIntakeDto(i.id().supplementId(), i.id().date()))
+                .toList();
     }
 
     /** The active supplements over the seven days before today, which is not over yet. */
     @Transactional(readOnly = true)
     public List<SupplementSummaryDto> summary() {
-        List<SupplementIntake> week = intakes.findByIdUserIdAndIdDateBetween(currentUser.id(),
-                today().minusDays(SUMMARY_DAYS), today().minusDays(1));
-        return supplements.all().stream().filter(s -> s.active()).map(s -> new SupplementSummaryDto(s.name(),
-                s.doseAmount(), s.doseUnit(),
-                (int) week.stream().filter(i -> i.id().supplementId().equals(s.id())).count(), s.warning() != null))
+        List<SupplementIntake> week = intakes.findByIdUserIdAndIdDateBetween(
+                currentUser.id(), today().minusDays(SUMMARY_DAYS), today().minusDays(1));
+        return supplements.all().stream()
+                .filter(s -> s.active())
+                .map(s -> new SupplementSummaryDto(
+                        s.name(),
+                        s.doseAmount(),
+                        s.doseUnit(),
+                        (int) week.stream()
+                                .filter(i -> i.id().supplementId().equals(s.id()))
+                                .count(),
+                        s.warning() != null))
                 .toList();
     }
 

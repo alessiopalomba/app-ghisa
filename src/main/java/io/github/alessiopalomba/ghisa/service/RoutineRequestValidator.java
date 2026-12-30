@@ -22,8 +22,7 @@ public final class RoutineRequestValidator {
     static final int MAX_NOTE_LENGTH = 10_000;
     static final Set<String> SET_TYPES = Set.of("warmup", "normal", "failure", "dropset");
 
-    private RoutineRequestValidator() {
-    }
+    private RoutineRequestValidator() {}
 
     /** @param knownTemplateIds the exercise templates we have stored: the only exercises a routine may use */
     public static void check(RoutineUpdateRequestDto request, Set<String> knownTemplateIds) {
@@ -47,7 +46,8 @@ public final class RoutineRequestValidator {
             throw new InvalidRequestException("Il programma ha bisogno di un nome.");
         }
         if (title.length() > MAX_TITLE) {
-            throw new InvalidRequestException("Il nome del programma è troppo lungo (massimo " + MAX_TITLE + " caratteri).");
+            throw new InvalidRequestException(
+                    "Il nome del programma è troppo lungo (massimo " + MAX_TITLE + " caratteri).");
         }
         if (request.routines().isEmpty() || request.routines().size() > MAX_PROGRAM_DAYS) {
             throw new InvalidRequestException("Un programma ha da 1 a " + MAX_PROGRAM_DAYS + " giorni.");
@@ -60,7 +60,8 @@ public final class RoutineRequestValidator {
             throw new InvalidRequestException("La scheda ha bisogno di un nome.");
         }
         if (request.title().length() > MAX_TITLE) {
-            throw new InvalidRequestException("Il nome della scheda è troppo lungo (massimo " + MAX_TITLE + " caratteri).");
+            throw new InvalidRequestException(
+                    "Il nome della scheda è troppo lungo (massimo " + MAX_TITLE + " caratteri).");
         }
     }
 
@@ -79,7 +80,11 @@ public final class RoutineRequestValidator {
             throw new InvalidRequestException(where + ": esercizio sconosciuto. Scegline uno dall'elenco.");
         }
         range(exercise.restSeconds(), 0, 3600, where + ": il recupero va da 0 a 3600 secondi.");
-        range(exercise.supersetId(), 0, MAX_EXERCISES, where + ": il numero di superserie va da 0 a " + MAX_EXERCISES + ".");
+        range(
+                exercise.supersetId(),
+                0,
+                MAX_EXERCISES,
+                where + ": il numero di superserie va da 0 a " + MAX_EXERCISES + ".");
         if (exercise.notes().size() > MAX_NOTES) {
             throw new InvalidRequestException(where + ": al massimo " + MAX_NOTES + " note.");
         }
@@ -113,7 +118,8 @@ public final class RoutineRequestValidator {
     }
 
     private static void range(Number value, double min, double max, String message) {
-        if (value != null && (Double.isNaN(value.doubleValue()) || value.doubleValue() < min || value.doubleValue() > max)) {
+        if (value != null
+                && (Double.isNaN(value.doubleValue()) || value.doubleValue() < min || value.doubleValue() > max)) {
             throw new InvalidRequestException(message);
         }
     }

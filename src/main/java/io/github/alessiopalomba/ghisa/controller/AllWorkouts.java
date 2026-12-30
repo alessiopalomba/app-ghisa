@@ -18,7 +18,10 @@ public class AllWorkouts {
 
     private final OwnRoutineService ownRoutines;
 
-    public AllWorkouts(StoredDataService storedData, HevyStoredDataReader reader, OwnWorkoutService ownWorkouts,
+    public AllWorkouts(
+            StoredDataService storedData,
+            HevyStoredDataReader reader,
+            OwnWorkoutService ownWorkouts,
             OwnRoutineService ownRoutines) {
         this.storedData = storedData;
         this.reader = reader;

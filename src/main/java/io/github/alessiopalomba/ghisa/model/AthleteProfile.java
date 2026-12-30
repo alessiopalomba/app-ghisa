@@ -49,8 +49,7 @@ public class AthleteProfile {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    protected AthleteProfile() {
-    }
+    protected AthleteProfile() {}
 
     public AthleteProfile(UUID userId) {
         this.userId = userId;
@@ -71,8 +70,17 @@ public class AthleteProfile {
     }
 
     public AthleteProfileDto toDto() {
-        return new AthleteProfileDto(goal, birthYear, sex, heightCm, trainingYears, daysPerWeek, minutesPerSession, equipment,
-                healthNotes, preferences);
+        return new AthleteProfileDto(
+                goal,
+                birthYear,
+                sex,
+                heightCm,
+                trainingYears,
+                daysPerWeek,
+                minutesPerSession,
+                equipment,
+                healthNotes,
+                preferences);
     }
 
     private static String text(String value) {

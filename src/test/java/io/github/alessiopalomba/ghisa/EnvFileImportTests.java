@@ -64,6 +64,5 @@ class EnvFileImportTests {
     }
 
     @Configuration(proxyBeanMethods = false)
-    static class BareConfiguration {
-    }
+    static class BareConfiguration {}
 }

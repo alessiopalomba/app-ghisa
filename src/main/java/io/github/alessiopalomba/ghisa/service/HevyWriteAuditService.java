@@ -1,9 +1,9 @@
 package io.github.alessiopalomba.ghisa.service;
 
-import io.github.alessiopalomba.ghisa.security.CurrentUser;
 import io.github.alessiopalomba.ghisa.model.HevyResourceKind;
 import io.github.alessiopalomba.ghisa.model.HevyWriteAudit;
 import io.github.alessiopalomba.ghisa.repository.HevyWriteAuditRepository;
+import io.github.alessiopalomba.ghisa.security.CurrentUser;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
@@ -29,10 +29,21 @@ public class HevyWriteAuditService {
     }
 
     @Transactional
-    public UUID begin(HevyResourceKind kind, String resourceId, String previousPayload, String sentPayload,
+    public UUID begin(
+            HevyResourceKind kind,
+            String resourceId,
+            String previousPayload,
+            String sentPayload,
             Instant hevyUpdatedBefore) {
-        return audits.save(new HevyWriteAudit(currentUser.id(), kind, resourceId, clock.instant(), previousPayload, sentPayload,
-                hevyUpdatedBefore)).id();
+        return audits.save(new HevyWriteAudit(
+                        currentUser.id(),
+                        kind,
+                        resourceId,
+                        clock.instant(),
+                        previousPayload,
+                        sentPayload,
+                        hevyUpdatedBefore))
+                .id();
     }
 
     @Transactional

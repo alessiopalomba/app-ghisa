@@ -11,8 +11,18 @@ import java.util.UUID;
  * An injury as the UI sees it. {@code expectedReturnOn} is the day the estimate was set plus the estimated days;
  * {@code daysLeft} counts from today and is negative when the expected day has passed.
  */
-public record InjuryDto(UUID id, String bodyArea, InjuryKind kind, String description, String currentCondition,
-        InjuryStatus status, List<String> muscleGroups, LocalDate startedOn, Integer estimatedRecoveryDays,
-        EstimateSource estimateSource, LocalDate estimateSetOn, LocalDate expectedReturnOn, Integer daysLeft,
-        LocalDate resolvedOn) {
-}
+public record InjuryDto(
+        UUID id,
+        String bodyArea,
+        InjuryKind kind,
+        String description,
+        String currentCondition,
+        InjuryStatus status,
+        List<String> muscleGroups,
+        LocalDate startedOn,
+        Integer estimatedRecoveryDays,
+        EstimateSource estimateSource,
+        LocalDate estimateSetOn,
+        LocalDate expectedReturnOn,
+        Integer daysLeft,
+        LocalDate resolvedOn) {}

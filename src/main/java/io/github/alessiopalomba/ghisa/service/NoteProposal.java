@@ -19,7 +19,8 @@ public record NoteProposal(String text, String note) {
             return new NoteProposal(whole, null);
         }
         String note = match.group(1).strip();
-        return new NoteProposal(whole.substring(0, match.start()).strip(),
+        return new NoteProposal(
+                whole.substring(0, match.start()).strip(),
                 note.isEmpty() || note.length() > CoachNoteService.MAX_CHARS ? null : note);
     }
 }

@@ -35,14 +35,16 @@ public class Workout {
     private Instant endTime;
 
     @ElementCollection
-    @CollectionTable(name = "workout_set", joinColumns = {
-            @JoinColumn(name = "user_id", referencedColumnName = "user_id"),
-            @JoinColumn(name = "workout_id", referencedColumnName = "id")})
+    @CollectionTable(
+            name = "workout_set",
+            joinColumns = {
+                @JoinColumn(name = "user_id", referencedColumnName = "user_id"),
+                @JoinColumn(name = "workout_id", referencedColumnName = "id")
+            })
     private List<WorkoutSet> sets = new ArrayList<>();
 
     /** For JPA only. */
-    protected Workout() {
-    }
+    protected Workout() {}
 
     public Workout(WorkoutId id, OwnWorkoutDto content) {
         this.id = id;
@@ -67,6 +69,7 @@ public class Workout {
     private List<SetDto> orderedSets() {
         return sets.stream()
                 .sorted(Comparator.comparingInt(WorkoutSet::exerciseIndex).thenComparingInt(WorkoutSet::setIndex))
-                .map(WorkoutSet::toDto).toList();
+                .map(WorkoutSet::toDto)
+                .toList();
     }
 }

@@ -26,11 +26,9 @@ final class ProposalExercises {
     private static final double MAX_NUMBER = 1000;
 
     /** The exercises that matched a template, and the names that did not. */
-    record Parsed(List<RoutineEditExerciseDto> exercises, List<String> unmatched) {
-    }
+    record Parsed(List<RoutineEditExerciseDto> exercises, List<String> unmatched) {}
 
-    private ProposalExercises() {
-    }
+    private ProposalExercises() {}
 
     /** @param templates every template we know, by lower-case title */
     static Parsed parse(JsonNode list, Map<String, ExerciseTemplateDto> templates) {
@@ -79,8 +77,15 @@ final class ProposalExercises {
         Integer start = count(set.path("repRangeStart"));
         Integer end = count(set.path("repRangeEnd"));
         boolean rangeOk = start != null && end != null && start <= end;
-        return new RoutineEditSetDto(type, weight(set.path("weightKg")), count(set.path("reps")), rangeOk ? start : null,
-                rangeOk ? end : null, null, null, null);
+        return new RoutineEditSetDto(
+                type,
+                weight(set.path("weightKg")),
+                count(set.path("reps")),
+                rangeOk ? start : null,
+                rangeOk ? end : null,
+                null,
+                null,
+                null);
     }
 
     private static Double weight(JsonNode node) {

@@ -21,7 +21,9 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  *                     example the {@code https://...ts.net} of Tailscale); blank: taken from the request
  */
 @ConfigurationProperties("ghisa.security")
-public record SecurityProperties(@DefaultValue({"127.0.0.1", "localhost", "[::1]"}) List<String> allowedHosts,
-        @DefaultValue("true") boolean login, @DefaultValue("") String adminEmail,
-        @DefaultValue("") String publicUrl, @DefaultValue("true") boolean signupOpen) {
-}
+public record SecurityProperties(
+        @DefaultValue({"127.0.0.1", "localhost", "[::1]"}) List<String> allowedHosts,
+        @DefaultValue("true") boolean login,
+        @DefaultValue("") String adminEmail,
+        @DefaultValue("") String publicUrl,
+        @DefaultValue("true") boolean signupOpen) {}

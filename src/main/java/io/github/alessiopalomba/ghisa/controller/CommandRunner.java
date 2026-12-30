@@ -22,12 +22,11 @@ class CommandRunner {
 
     static final int MAX_OUTPUT_BYTES = 262_144;
 
-    record Result(int exitCode, String output) {
-    }
+    record Result(int exitCode, String output) {}
 
     Result run(List<String> command, String stdin, Path workDir, Duration timeout, Set<String> removedEnv) {
-        ProcessBuilder builder = new ProcessBuilder(command).directory(workDir.toFile())
-                .redirectError(ProcessBuilder.Redirect.DISCARD);
+        ProcessBuilder builder =
+                new ProcessBuilder(command).directory(workDir.toFile()).redirectError(ProcessBuilder.Redirect.DISCARD);
         removedEnv.forEach(builder.environment()::remove);
         Process process;
         try {

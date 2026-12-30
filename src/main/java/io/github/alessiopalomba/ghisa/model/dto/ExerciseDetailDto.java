@@ -7,6 +7,5 @@ import java.util.List;
  *
  * @param plannedRestSeconds rest planned in the routines (not measured); {@code null} if no routine has it
  */
-public record ExerciseDetailDto(ExerciseSummaryDto summary, List<ExercisePointDto> history,
-        Integer plannedRestSeconds) {
-}
+public record ExerciseDetailDto(
+        ExerciseSummaryDto summary, List<ExercisePointDto> history, Integer plannedRestSeconds) {}

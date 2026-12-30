@@ -11,8 +11,7 @@ final class NutritionRequest {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
-    private NutritionRequest() {
-    }
+    private NutritionRequest() {}
 
     static <T> T body(byte[] body, Class<T> type) {
         try {

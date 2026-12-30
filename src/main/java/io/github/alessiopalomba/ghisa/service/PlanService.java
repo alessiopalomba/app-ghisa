@@ -1,7 +1,6 @@
 package io.github.alessiopalomba.ghisa.service;
 
 import io.github.alessiopalomba.ghisa.config.GhisaProperties;
-import io.github.alessiopalomba.ghisa.security.CurrentUser;
 import io.github.alessiopalomba.ghisa.exception.InvalidRequestException;
 import io.github.alessiopalomba.ghisa.exception.ResourceNotFoundException;
 import io.github.alessiopalomba.ghisa.model.PlanPhase;
@@ -14,6 +13,7 @@ import io.github.alessiopalomba.ghisa.model.dto.PlanInputDto;
 import io.github.alessiopalomba.ghisa.model.dto.PlanPhaseDto;
 import io.github.alessiopalomba.ghisa.repository.PlanPhaseRepository;
 import io.github.alessiopalomba.ghisa.repository.TrainingPlanRepository;
+import io.github.alessiopalomba.ghisa.security.CurrentUser;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -47,7 +47,11 @@ public class PlanService {
     private final ZoneId zone;
     private final Clock clock;
 
-    public PlanService(TrainingPlanRepository plans, PlanPhaseRepository phases, GhisaProperties properties, CurrentUser currentUser,
+    public PlanService(
+            TrainingPlanRepository plans,
+            PlanPhaseRepository phases,
+            GhisaProperties properties,
+            CurrentUser currentUser,
             Clock clock,
             RowQuota quota) {
         this.quota = quota;
@@ -62,7 +66,9 @@ public class PlanService {
     @Transactional(readOnly = true)
     public Optional<PlanDto> active() {
         LocalDate today = today();
-        return plans.findByUserIdAndStatus(currentUser.id(), PlanStatus.ACTIVE).stream().findFirst().map(plan -> toDto(plan, today));
+        return plans.findByUserIdAndStatus(currentUser.id(), PlanStatus.ACTIVE).stream()
+                .findFirst()
+                .map(plan -> toDto(plan, today));
     }
 
     /** Makes a new plan and ends the one that was active: it stays as history. */
@@ -72,8 +78,12 @@ public class PlanService {
         validate(input);
         quota.requireRoomFor(RowQuota.Kind.PLANS);
         plans.findByUserIdAndStatus(currentUser.id(), PlanStatus.ACTIVE).forEach(old -> old.end(clock.instant()));
-        TrainingPlan plan = plans.save(new TrainingPlan(UUID.randomUUID(), currentUser.id(), input,
-                input.startsOn() == null ? today : input.startsOn(), clock.instant()));
+        TrainingPlan plan = plans.save(new TrainingPlan(
+                UUID.randomUUID(),
+                currentUser.id(),
+                input,
+                input.startsOn() == null ? today : input.startsOn(),
+                clock.instant()));
         int position = 0;
         for (PhaseInputDto phase : input.phases()) {
             phases.save(new PlanPhase(UUID.randomUUID(), plan.id(), currentUser.id(), position++, phase));
@@ -87,10 +97,12 @@ public class PlanService {
         if (routineId == null || !ROUTINE_ID.matcher(routineId).matches()) {
             throw new InvalidRequestException("routineId: 1-64 letters, digits or dashes");
         }
-        TrainingPlan plan = plans.findByIdAndUserId(planId, currentUser.id()).orElseThrow(() -> new ResourceNotFoundException("No plan " + planId));
+        TrainingPlan plan = plans.findByIdAndUserId(planId, currentUser.id())
+                .orElseThrow(() -> new ResourceNotFoundException("No plan " + planId));
         PlanPhase phase = phases.findByIdAndPlanIdAndUserId(phaseId, planId, currentUser.id())
                 .orElseThrow(() -> new ResourceNotFoundException("No phase " + phaseId));
-        if (phase.routineIds().size() >= MAX_ROUTINES_PER_PHASE && !phase.routineIds().contains(routineId)) {
+        if (phase.routineIds().size() >= MAX_ROUTINES_PER_PHASE
+                && !phase.routineIds().contains(routineId)) {
             throw new InvalidRequestException("A phase holds at most " + MAX_ROUTINES_PER_PHASE + " routines");
         }
         phase.addRoutine(routineId);
@@ -100,7 +112,8 @@ public class PlanService {
     /** Deletes the plan and its phases from Ghisa. The routines made for it stay on Hevy and the archived copies are kept. */
     @Transactional
     public void delete(UUID planId) {
-        TrainingPlan plan = plans.findByIdAndUserId(planId, currentUser.id()).orElseThrow(() -> new ResourceNotFoundException("No plan " + planId));
+        TrainingPlan plan = plans.findByIdAndUserId(planId, currentUser.id())
+                .orElseThrow(() -> new ResourceNotFoundException("No plan " + planId));
         phases.deleteAll(phases.findByPlanIdAndUserIdOrderByPositionAsc(planId, currentUser.id()));
         plans.delete(plan);
     }
@@ -111,15 +124,26 @@ public class PlanService {
      */
     @Transactional
     public PlanDto closeOpenPhase(UUID planId, UUID phaseId) {
-        TrainingPlan plan = plans.findByIdAndUserId(planId, currentUser.id()).orElseThrow(() -> new ResourceNotFoundException("No plan " + planId));
+        TrainingPlan plan = plans.findByIdAndUserId(planId, currentUser.id())
+                .orElseThrow(() -> new ResourceNotFoundException("No plan " + planId));
         LocalDate today = today();
-        PlanPhaseDto open = toDto(plan, today).phases().stream().filter(p -> p.state() != PhaseState.ENDED).findFirst().orElse(null);
-        if (plan.status() != PlanStatus.ACTIVE || open == null || !open.id().equals(phaseId)
+        PlanPhaseDto open = toDto(plan, today).phases().stream()
+                .filter(p -> p.state() != PhaseState.ENDED)
+                .findFirst()
+                .orElse(null);
+        if (plan.status() != PlanStatus.ACTIVE
+                || open == null
+                || !open.id().equals(phaseId)
                 || (open.state() != PhaseState.CURRENT && open.state() != PhaseState.DUE)) {
             throw new InvalidRequestException("Non c'è una fase in corso da chiudere.");
         }
-        phases.findByIdAndPlanIdAndUserId(phaseId, planId, currentUser.id()).orElseThrow().close(today);
-        if (open.position() == phases.findByPlanIdAndUserIdOrderByPositionAsc(planId, currentUser.id()).size() - 1) {
+        phases.findByIdAndPlanIdAndUserId(phaseId, planId, currentUser.id())
+                .orElseThrow()
+                .close(today);
+        if (open.position()
+                == phases.findByPlanIdAndUserIdOrderByPositionAsc(planId, currentUser.id())
+                                .size()
+                        - 1) {
             plan.end(clock.instant());
         }
         return toDto(plan, today);
@@ -131,7 +155,9 @@ public class PlanService {
         LocalDate start = plan.startsOn();
         boolean openFound = false;
         for (PlanPhase phase : phases.findByPlanIdAndUserIdOrderByPositionAsc(plan.id(), currentUser.id())) {
-            LocalDate end = phase.closedOn() != null ? phase.closedOn() : start.plusWeeks(phase.weeks()).minusDays(1);
+            LocalDate end = phase.closedOn() != null
+                    ? phase.closedOn()
+                    : start.plusWeeks(phase.weeks()).minusDays(1);
             PhaseState state = PhaseState.ENDED;
             LocalDate next = end.plusDays(1);
             if (phase.closedOn() == null) {
@@ -139,19 +165,42 @@ public class PlanService {
                     state = PhaseState.UPCOMING;
                 } else {
                     openFound = true;
-                    state = today.isBefore(start) ? PhaseState.UPCOMING : today.isAfter(end) ? PhaseState.DUE : PhaseState.CURRENT;
+                    state = today.isBefore(start)
+                            ? PhaseState.UPCOMING
+                            : today.isAfter(end) ? PhaseState.DUE : PhaseState.CURRENT;
                     next = state == PhaseState.DUE ? today.plusDays(1) : next;
                 }
             }
-            list.add(new PlanPhaseDto(phase.id(), phase.position(), phase.kind(), phase.name(), phase.weeks(), phase.notes(), start, end,
-                    state, (int) java.time.temporal.ChronoUnit.DAYS.between(today, end), phase.routineIds()));
+            list.add(new PlanPhaseDto(
+                    phase.id(),
+                    phase.position(),
+                    phase.kind(),
+                    phase.name(),
+                    phase.weeks(),
+                    phase.notes(),
+                    start,
+                    end,
+                    state,
+                    (int) java.time.temporal.ChronoUnit.DAYS.between(today, end),
+                    phase.routineIds()));
             start = next;
         }
-        return new PlanDto(plan.id(), plan.name(), plan.goal(), plan.daysPerWeek(), plan.startsOn(), start.minusDays(1), plan.status(), list);
+        return new PlanDto(
+                plan.id(),
+                plan.name(),
+                plan.goal(),
+                plan.daysPerWeek(),
+                plan.startsOn(),
+                start.minusDays(1),
+                plan.status(),
+                list);
     }
 
     private static void validate(PlanInputDto input) {
-        if (input == null || input.name() == null || input.name().isBlank() || input.name().length() > MAX_NAME) {
+        if (input == null
+                || input.name() == null
+                || input.name().isBlank()
+                || input.name().length() > MAX_NAME) {
             throw new InvalidRequestException("name: between 1 and " + MAX_NAME + " characters");
         }
         if (input.goal() != null && input.goal().length() > MAX_GOAL) {
@@ -165,11 +214,17 @@ public class PlanService {
         }
         int total = 0;
         for (PhaseInputDto phase : input.phases()) {
-            if (phase == null || phase.kind() == null || phase.name() == null || phase.name().isBlank()
-                    || phase.name().length() > MAX_PHASE_NAME || phase.weeks() == null || phase.weeks() < 1
-                    || phase.weeks() > MAX_PHASE_WEEKS || (phase.notes() != null && phase.notes().length() > MAX_NOTES)) {
-                throw new InvalidRequestException("phases: each one needs a kind, a name (1-" + MAX_PHASE_NAME + " characters) and 1-"
-                        + MAX_PHASE_WEEKS + " weeks");
+            if (phase == null
+                    || phase.kind() == null
+                    || phase.name() == null
+                    || phase.name().isBlank()
+                    || phase.name().length() > MAX_PHASE_NAME
+                    || phase.weeks() == null
+                    || phase.weeks() < 1
+                    || phase.weeks() > MAX_PHASE_WEEKS
+                    || (phase.notes() != null && phase.notes().length() > MAX_NOTES)) {
+                throw new InvalidRequestException("phases: each one needs a kind, a name (1-" + MAX_PHASE_NAME
+                        + " characters) and 1-" + MAX_PHASE_WEEKS + " weeks");
             }
             total += phase.weeks();
         }

@@ -49,7 +49,8 @@ public class PlanController {
     }
 
     @PostMapping(path = "/{planId}/phases/{phaseId}/routines", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public PlanDto addRoutine(@PathVariable UUID planId, @PathVariable UUID phaseId, @RequestBody PhaseRoutineRequestDto request) {
+    public PlanDto addRoutine(
+            @PathVariable UUID planId, @PathVariable UUID phaseId, @RequestBody PhaseRoutineRequestDto request) {
         return service.addRoutine(planId, phaseId, request.routineId());
     }
 }

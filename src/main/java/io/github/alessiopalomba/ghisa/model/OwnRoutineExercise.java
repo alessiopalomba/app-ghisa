@@ -10,5 +10,4 @@ public record OwnRoutineExercise(
         @Column(name = "template_id") String templateId,
         @Column(name = "title") String title,
         @Column(name = "rest_seconds") Integer restSeconds,
-        @Column(name = "notes") String notes) {
-}
+        @Column(name = "notes") String notes) {}

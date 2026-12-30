@@ -6,8 +6,7 @@ import java.time.LocalDate;
 /** The athlete profile as the coach reads it: only what was answered, one line each. */
 final class ProfileSection {
 
-    private ProfileSection() {
-    }
+    private ProfileSection() {}
 
     static String of(AthleteProfileDto profile, LocalDate today) {
         StringBuilder text = new StringBuilder();
@@ -27,7 +26,10 @@ final class ProfileSection {
     /** Line breaks are flattened, so that a written answer cannot look like another section. */
     private static void line(StringBuilder text, String label, Object value) {
         if (value != null) {
-            text.append(label).append(": ").append(value.toString().replaceAll("\\s+", " ")).append('\n');
+            text.append(label)
+                    .append(": ")
+                    .append(value.toString().replaceAll("\\s+", " "))
+                    .append('\n');
         }
     }
 }

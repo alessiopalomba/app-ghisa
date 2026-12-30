@@ -10,8 +10,14 @@ import java.util.UUID;
  * are ignored: the server decides them.
  * {@code expectedUpdatedAt} is only for a {@code PUT}: the {@code updatedAt} the client read.
  */
-public record OwnRoutineDto(UUID id, String title, String folder, String sourceHevyId, Instant updatedAt,
-        List<OwnRoutineExerciseDto> exercises, @JsonInclude(JsonInclude.Include.NON_NULL) Instant expectedUpdatedAt) {
+public record OwnRoutineDto(
+        UUID id,
+        String title,
+        String folder,
+        String sourceHevyId,
+        Instant updatedAt,
+        List<OwnRoutineExerciseDto> exercises,
+        @JsonInclude(JsonInclude.Include.NON_NULL) Instant expectedUpdatedAt) {
 
     public OwnRoutineDto {
         folder = folder == null || folder.isBlank() ? null : folder;

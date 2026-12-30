@@ -5,6 +5,5 @@ package io.github.alessiopalomba.ghisa.model.dto;
  *
  * @param restSeconds planned rest between sets, as set in the routine (not measured); {@code null} if none
  */
-public record RoutineExerciseDto(int index, String templateId, String title, Integer restSeconds, String notes,
-        int plannedSets) {
-}
+public record RoutineExerciseDto(
+        int index, String templateId, String title, Integer restSeconds, String notes, int plannedSets) {}

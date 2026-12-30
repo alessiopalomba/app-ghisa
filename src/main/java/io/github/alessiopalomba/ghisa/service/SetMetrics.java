@@ -12,8 +12,7 @@ final class SetMetrics {
 
     private static final int MAX_REPS_FOR_ESTIMATE = 12;
 
-    private SetMetrics() {
-    }
+    private SetMetrics() {}
 
     static boolean isWorking(SetDto set) {
         return "normal".equals(set.type());
@@ -26,7 +25,10 @@ final class SetMetrics {
 
     /** Epley estimate {@code weight x (1 + reps / 30)} to two decimals, only for working sets of 1 to 12 reps; else 0. */
     static double oneRepMaxKg(SetDto set) {
-        if (!isWorking(set) || set.weightKg() == null || set.reps() == null || set.reps() < 1
+        if (!isWorking(set)
+                || set.weightKg() == null
+                || set.reps() == null
+                || set.reps() < 1
                 || set.reps() > MAX_REPS_FOR_ESTIMATE) {
             return 0;
         }

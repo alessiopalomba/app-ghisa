@@ -12,8 +12,7 @@ public final class RoutineProposalParser {
     static final int MAX_TITLE = 120;
     static final int MAX_TEXT = 600;
 
-    private RoutineProposalParser() {
-    }
+    private RoutineProposalParser() {}
 
     /** @param templates every template we know, by lower-case title */
     public static RoutineProposalDto parse(String answer, Map<String, ExerciseTemplateDto> templates, double costUsd) {
@@ -25,9 +24,14 @@ public final class RoutineProposalParser {
         }
         ProposalExercises.Parsed parsed = ProposalExercises.parse(list, templates);
         if (parsed.exercises().isEmpty()) {
-            throw new ClaudeUnavailableException("Claude non ha proposto esercizi che conosco: riprova o chiedi in modo diverso.");
+            throw new ClaudeUnavailableException(
+                    "Claude non ha proposto esercizi che conosco: riprova o chiedi in modo diverso.");
         }
-        return new RoutineProposalDto(ClaudeJson.cut(title, MAX_TITLE), ClaudeJson.cut(root.path("rationale").asString("").strip(), MAX_TEXT),
-                parsed.exercises(), parsed.unmatched(), costUsd);
+        return new RoutineProposalDto(
+                ClaudeJson.cut(title, MAX_TITLE),
+                ClaudeJson.cut(root.path("rationale").asString("").strip(), MAX_TEXT),
+                parsed.exercises(),
+                parsed.unmatched(),
+                costUsd);
     }
 }

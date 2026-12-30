@@ -12,8 +12,12 @@ final class GhisaOidcUser extends DefaultOidcUser {
 
     private final UUID userId;
 
-    GhisaOidcUser(Collection<? extends GrantedAuthority> authorities, OidcIdToken idToken, OidcUserInfo userInfo,
-            String nameAttributeKey, UUID userId) {
+    GhisaOidcUser(
+            Collection<? extends GrantedAuthority> authorities,
+            OidcIdToken idToken,
+            OidcUserInfo userInfo,
+            String nameAttributeKey,
+            UUID userId) {
         super(authorities, idToken, userInfo, nameAttributeKey);
         this.userId = userId;
     }

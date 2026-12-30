@@ -21,8 +21,8 @@ public class HevyPageWalker {
         this.httpClient = httpClient;
     }
 
-    public <T> List<T> fetchAll(String path, Map<String, String> query, int pageSize,
-            BiFunction<String, String, Page<T>> pageReader) {
+    public <T> List<T> fetchAll(
+            String path, Map<String, String> query, int pageSize, BiFunction<String, String, Page<T>> pageReader) {
         List<T> items = new ArrayList<>();
         int page = 1;
         int pageCount;

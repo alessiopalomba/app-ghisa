@@ -11,7 +11,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
@@ -30,10 +29,12 @@ public class MuscleMetricsService {
 
     /** Oldest week first, then by muscle group. */
     public List<MuscleVolumeDto> weekly(List<WorkoutDetailsDto> workouts, List<ExerciseTemplateDto> templates) {
-        Map<String, String> muscleOf = templates.stream().filter(t -> t.primaryMuscleGroup() != null)
-                .collect(Collectors.toMap(ExerciseTemplateDto::id, ExerciseTemplateDto::primaryMuscleGroup,
-                        (first, second) -> first));
-        Map<Key, double[]> totals = new TreeMap<>(Comparator.comparing(Key::week).thenComparing(Key::muscle));
+        Map<String, String> muscleOf = templates.stream()
+                .filter(t -> t.primaryMuscleGroup() != null)
+                .collect(Collectors.toMap(
+                        ExerciseTemplateDto::id, ExerciseTemplateDto::primaryMuscleGroup, (first, second) -> first));
+        Map<Key, double[]> totals =
+                new TreeMap<>(Comparator.comparing(Key::week).thenComparing(Key::muscle));
         for (WorkoutDetailsDto workout : workouts) {
             LocalDate week = SetMetrics.weekStart(workout.startTime(), zone);
             for (SetDto set : workout.sets()) {
@@ -45,10 +46,11 @@ public class MuscleMetricsService {
                 }
             }
         }
-        return totals.entrySet().stream().map(entry -> new MuscleVolumeDto(entry.getKey().muscle(),
-                entry.getKey().week(), (int) entry.getValue()[0], entry.getValue()[1])).toList();
+        return totals.entrySet().stream()
+                .map(entry -> new MuscleVolumeDto(
+                        entry.getKey().muscle(), entry.getKey().week(), (int) entry.getValue()[0], entry.getValue()[1]))
+                .toList();
     }
 
-    private record Key(LocalDate week, String muscle) {
-    }
+    private record Key(LocalDate week, String muscle) {}
 }
