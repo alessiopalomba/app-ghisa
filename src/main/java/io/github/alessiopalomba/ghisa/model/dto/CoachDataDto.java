@@ -16,4 +16,5 @@ public record CoachDataDto(
         AthleteProfileDto profile,
         List<CoachNoteDto> notes,
         NutritionSummaryDto nutrition,
-        List<SupplementSummaryDto> supplements) {}
+        List<SupplementSummaryDto> supplements,
+        WeekDto week) {}

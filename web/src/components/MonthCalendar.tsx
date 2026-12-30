@@ -13,14 +13,19 @@ import {
 } from '../lib/calendar'
 import { formatDuration } from '../lib/format'
 import { KIND_LABEL } from '../lib/plan'
-import type { Plan, WorkoutSummary } from '../lib/types'
+import type { Plan, Run, WorkoutSummary } from '../lib/types'
 import { useApi } from '../lib/useApi'
+import { dayName, hhmm, runText, sessionName } from '../lib/week'
+import { useAgenda } from './TodayPlan'
 import { Panel } from './ui'
 
 /** The month with the phases of the plan as coloured bands and a dot for each workout done; a tap on a day lists what was done. */
 export function MonthCalendar() {
   const plan = useApi<Plan>('/api/plans/active')
   const workouts = useApi<WorkoutSummary[]>('/api/workouts')
+  const runs = useApi<Run[]>('/api/week/runs')
+  const agenda = useAgenda() ?? []
+  const ran = runs.status === 'ok' && Array.isArray(runs.data) ? runs.data : []
   const today = new Date()
   const [shown, setShown] = useState({ year: today.getFullYear(), month: today.getMonth() })
   const [selected, setSelected] = useState(dayKey(today))
@@ -35,6 +40,8 @@ export function MonthCalendar() {
   const legend = current?.phases.filter((p) => inMonth.has(p.id)) ?? []
   const selectedPhase = phaseOn(current, selected)
   const selectedWorkouts = done.get(selected) ?? []
+  const selectedRuns = ran.filter((r) => r.date === selected)
+  const planned = agenda.filter((i) => i.date === selected && i.session.kind !== 'REST')
   const move = (delta: number) => setShown((s) => shiftMonth(s.year, s.month, delta))
   const title = `${MONTH_NAMES[shown.month]} ${shown.year}`
 
@@ -74,7 +81,9 @@ export function MonthCalendar() {
         {grid.map((day) => {
           const phase = phaseOn(current, day.key)
           const count = done.get(day.key)?.length ?? 0
-          const label = `${longDay(day.key)}${count ? `, ${count === 1 ? '1 allenamento' : `${count} allenamenti`}` : ''}${phase ? `, fase ${phase.name}` : ''}`
+          const runCount = ran.filter((r) => r.date === day.key).length
+          const missed = agenda.some((i) => i.date === day.key && (i.status === 'SKIPPED' || i.status === 'MOVED'))
+          const label = `${longDay(day.key)}${count ? `, ${count === 1 ? '1 allenamento' : `${count} allenamenti`}` : ''}${runCount ? `, ${runCount === 1 ? '1 corsa' : `${runCount} corse`}` : ''}${missed ? ', qualcosa è saltato' : ''}${phase ? `, fase ${phase.name}` : ''}`
           return (
             <button
               key={day.key}
@@ -89,9 +98,10 @@ export function MonthCalendar() {
             >
               <span className="cal-num">{Number(day.key.slice(8))}</span>
               <span className="cal-dots" aria-hidden="true">
-                {Array.from({ length: Math.min(count, 3) }, (_, i) => (
+                {Array.from({ length: Math.min(count + runCount, 3) }, (_, i) => (
                   <i key={i} />
                 ))}
+                {missed && <i className="cal-missed" />}
               </span>
             </button>
           )
@@ -114,7 +124,7 @@ export function MonthCalendar() {
         <h3>{longDay(selected)}</h3>
         {selectedPhase && <p className="mute">Fase «{selectedPhase.name}»</p>}
         {selectedWorkouts.length === 0 ? (
-          <p className="mute">Nessun allenamento registrato.</p>
+          selectedRuns.length === 0 && <p className="mute">Nessun allenamento registrato.</p>
         ) : (
           <ul className="plain-list">
             {selectedWorkouts.map((w) => (
@@ -126,6 +136,37 @@ export function MonthCalendar() {
               </li>
             ))}
           </ul>
+        )}
+        {selectedRuns.length > 0 && (
+          <ul className="plain-list">
+            {selectedRuns.map((r) => (
+              <li key={r.id}>
+                <Link className="link" to="/corsa">
+                  Corsa
+                </Link>{' '}
+                <span className="mute">· {runText(r)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {planned.length > 0 && (
+          <>
+            <h4>In programma</h4>
+            <ul className="plain-list">
+              {planned.map((i) => (
+                <li key={`${i.session.id}-${i.recovery}`}>
+                  {hhmm(i.session.time)} {sessionName(i.session, i.title)}
+                  <span className="mute">
+                    {i.recovery && ' · recupero'}
+                    {i.status === 'DONE' && ' · fatta'}
+                    {i.status === 'SKIPPED' && ' · saltata'}
+                    {i.status === 'MOVED' && ' · saltata'}
+                    {i.movedTo && i.movedTo !== i.date && ` · spostata a ${dayName(i.movedTo)}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </div>
     </Panel>

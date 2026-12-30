@@ -17,6 +17,7 @@ import { FoodPage } from './pages/FoodPage'
 import { InjuriesPage } from './pages/InjuriesPage'
 import { LiveWorkoutPage } from './pages/LiveWorkoutPage'
 import { MeasurementsPage } from './pages/MeasurementsPage'
+import { MorningPage } from './pages/MorningPage'
 import { MusclesPage } from './pages/MusclesPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { NutritionGoalPage } from './pages/NutritionGoalPage'
@@ -28,8 +29,10 @@ import { ProgramPage } from './pages/ProgramPage'
 import { ProposeRoutinePage } from './pages/ProposeRoutinePage'
 import { RoutineEditorPage } from './pages/RoutineEditorPage'
 import { RoutinesPage } from './pages/RoutinesPage'
+import { RunPage } from './pages/RunPage'
 import { SummaryPage } from './pages/SummaryPage'
 import { SupplementsPage } from './pages/SupplementsPage'
+import { WeekPage } from './pages/WeekPage'
 import { WorkoutPage } from './pages/WorkoutPage'
 import { WorkoutsPage } from './pages/WorkoutsPage'
 
@@ -71,6 +74,9 @@ export function App() {
             <Route path="/esercizi/:templateId" element={<ExercisePage />} />
             <Route path="/muscoli" element={<MusclesPage />} />
             <Route path="/piano" element={<PlanPage />} />
+            <Route path="/piano/settimana" element={<WeekPage />} />
+            <Route path="/mattino" element={<MorningPage />} />
+            <Route path="/corsa" element={<RunPage />} />
             <Route path="/schede" element={<RoutinesPage />} />
             <Route path="/schede/archivio" element={<ArchivePage />} />
             <Route

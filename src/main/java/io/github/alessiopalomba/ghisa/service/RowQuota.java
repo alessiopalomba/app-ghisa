@@ -28,7 +28,11 @@ public class RowQuota {
         SUPPLEMENTS("supplement", "integratori", LimitProperties::supplements),
         SUPPLEMENT_INTAKES("supplement_intake", "integratori segnati come presi", LimitProperties::supplementIntakes),
         INJURIES("injury", "infortuni", LimitProperties::injuries),
-        PLANS("training_plan", "piani", LimitProperties::plans);
+        PLANS("training_plan", "piani", LimitProperties::plans),
+        SCHEDULE("weekly_session", "modifiche al programma settimanale", LimitProperties::scheduleRows),
+        CHOICES("session_choice", "giorni segnati nel programma", LimitProperties::sessionChoices),
+        MORNING_DAYS("morning_done", "giorni della routine del mattino", LimitProperties::morningDays),
+        RUNS("run", "corse", LimitProperties::runs);
 
         private final String table;
         private final String name;

@@ -1,5 +1,6 @@
 import type { RoutinePlan } from './types'
 import { load } from './useApi'
+import { AGENDA } from './week'
 
 /** Downloads what starting a workout without network needs, each routine included. Failures keep the older copy. */
 export async function keepOffline(): Promise<void> {
@@ -14,6 +15,10 @@ export async function keepOffline(): Promise<void> {
       '/api/plans/active',
       '/api/workouts',
       '/api/own-routines',
+      AGENDA,
+      '/api/week/schedule',
+      '/api/week/morning',
+      '/api/week/runs',
     ].map(quietly),
   )
   if (!Array.isArray(routines)) return

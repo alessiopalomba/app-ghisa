@@ -205,7 +205,7 @@ function Picker({
               withQueued(
                 lastSets.status === 'ok' ? lastSets.data : [],
                 readOutbox()
-                  .filter((p) => p.owner === owner)
+                  .filter((p) => p.owner === owner && !p.path)
                   .map((p) => p.body),
               ),
             )
@@ -445,7 +445,7 @@ function Start({ routineId }: { routineId: string }) {
           withQueued(
             lastSets,
             readOutbox()
-              .filter((p) => p.owner === owner)
+              .filter((p) => p.owner === owner && !p.path)
               .map((p) => p.body),
           ),
           crypto.randomUUID(),

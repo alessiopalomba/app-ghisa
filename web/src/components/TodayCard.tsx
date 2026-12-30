@@ -8,6 +8,7 @@ import type { OwnRoutine, Plan, RoutineArchiveEntry, RoutineFolder, RoutinePlan,
 import { NOT_FOUND, useApi } from '../lib/useApi'
 import { useIsAdmin } from './AuthGate'
 import { useUnderWay } from './ResumeCard'
+import { useAgenda } from './TodayPlan'
 import { Panel } from './ui'
 
 export function StartLink({ routine }: { routine: RoutinePlan }) {
@@ -23,6 +24,9 @@ export function StartLink({ routine }: { routine: RoutinePlan }) {
 const list = <T,>(state: { status: string; data?: T[] }): T[] =>
   state.status === 'ok' && Array.isArray(state.data) ? state.data : []
 
+/** With strength sessions in the weekly program, «Il programma di oggi» says what to start: no second suggestion. */
+const useStrengthPlanned = () => useAgenda()?.some((i) => i.session.kind === 'ROUTINE') ?? false
+
 /** Without a plan to follow: the routine done longest ago, ready to start. */
 function QuickStart() {
   const routines = useApi<RoutinePlan[]>('/api/routines')
@@ -31,6 +35,7 @@ function QuickStart() {
   const workouts = useApi<WorkoutSummary[]>('/api/workouts')
   const own = useApi<OwnRoutine[]>('/api/own-routines')
   const admin = useIsAdmin()
+  if (useStrengthPlanned()) return null
   // Wait for all five, or the suggestion would change under the finger.
   if ([routines, folders, archive, workouts, own].some((s) => s.status === 'loading')) return null
   const next = leastRecent(
@@ -63,6 +68,7 @@ export function TodayCard() {
   const own = useApi<OwnRoutine[]>('/api/own-routines')
   const admin = useIsAdmin()
   const busy = useUnderWay() != null
+  const planned = useStrengthPlanned()
   if (plan.status === 'error' && plan.message === NOT_FOUND) {
     if (!admin) return <QuickStart />
     return (
@@ -101,7 +107,7 @@ export function TodayCard() {
             </Link>
           )}
         </>
-      ) : next ? (
+      ) : planned ? null : next ? (
         <>
           <StartLink routine={next} />
           <p>

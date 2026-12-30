@@ -1,4 +1,16 @@
-import { Archive, Download, EyeOff, Folder, Pencil, Play, Plus, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
+import {
+  Archive,
+  CalendarDays,
+  Download,
+  EyeOff,
+  Folder,
+  Pencil,
+  Play,
+  Plus,
+  RefreshCw,
+  Sparkles,
+  Trash2,
+} from 'lucide-react'
 import { type ReactNode, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ArchiveAction } from '../components/ArchiveAction'
@@ -75,7 +87,13 @@ function RoutinePanel({ routine, children }: { routine: RoutinePlan; children: R
             <Play size={16} aria-hidden="true" />
             Inizia
           </Link>
-          <Menu label="Altro">{children}</Menu>
+          <Menu label="Altro">
+            <Link className="btn btn-ghost" to={`/piano/settimana?routine=${routine.id}`}>
+              <CalendarDays size={16} aria-hidden="true" />
+              Metti nel programma
+            </Link>
+            {children}
+          </Menu>
         </>
       }
     >
@@ -255,6 +273,10 @@ export function RoutinesPage() {
             Nuova scheda
           </Link>
         )}
+        <Link className="btn btn-ghost" to="/piano/settimana">
+          <CalendarDays size={16} aria-hidden="true" />
+          Programma settimanale
+        </Link>
         {admin && (
           <Menu label="Altre azioni">
             <Link className="btn btn-ghost" to="/schede/programma">

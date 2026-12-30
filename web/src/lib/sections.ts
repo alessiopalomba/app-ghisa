@@ -24,7 +24,7 @@ export const PROGRESS_VIEWS = [
 
 /** Every section, in the order of the desktop navigation bar. */
 export const SECTIONS: Section[] = [
-  { to: '/', label: 'Oggi', icon: Sun },
+  { to: '/', label: 'Oggi', icon: Sun, also: ['/mattino', '/corsa'] },
   { to: '/panoramica', label: 'Progressi', icon: LayoutDashboard, also: PROGRESS_VIEWS.slice(1).map((v) => v.to) },
   { to: '/esercizi', label: 'Esercizi', icon: Dumbbell },
   { to: '/piano', label: 'Piano', icon: CalendarRange },

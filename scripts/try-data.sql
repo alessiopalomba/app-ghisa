@@ -152,3 +152,17 @@ ON CONFLICT DO NOTHING;
 INSERT INTO supplement_intake (user_id, supplement_id, date)
 SELECT :'user', '00000000-0000-0000-0000-000000000401', current_date - d FROM generate_series(0, 5) AS d
 ON CONFLICT DO NOTHING;
+
+-- Weekly program, morning routine and runs (ADR 0033), started two weeks ago.
+INSERT INTO weekly_session (user_id, id, valid_from, weekday, start_time, kind, routine_id, run_kind, duration_seconds, distance_meters)
+VALUES (:'user', '00000000-0000-0000-0000-000000000331', current_date - 14, NULL, '07:00', 'MORNING', NULL, NULL, NULL, NULL),
+       (:'user', '00000000-0000-0000-0000-000000000332', current_date - 14, extract(isodow FROM current_date - 1)::int, '18:30', 'ROUTINE', '00000000-0000-0000-0000-000000000029', NULL, NULL, NULL),
+       (:'user', '00000000-0000-0000-0000-000000000333', current_date - 14, extract(isodow FROM current_date)::int, '12:30', 'RUN', NULL, 'EASY', 1800, 5000),
+       (:'user', '00000000-0000-0000-0000-000000000334', current_date - 14, extract(isodow FROM current_date + 2)::int, '18:30', 'ROUTINE', 'try-routine-2', NULL, NULL, NULL)
+ON CONFLICT DO NOTHING;
+INSERT INTO morning_exercise (user_id, position, name, sets, reps, seconds)
+VALUES (:'user', 0, 'Gatto e mucca', 1, 10, NULL), (:'user', 1, 'Plank', 2, NULL, 30), (:'user', 2, 'Crunch', 2, 15, NULL)
+ON CONFLICT DO NOTHING;
+INSERT INTO run (user_id, id, date, kind, duration_seconds, distance_meters, effort, notes)
+VALUES (:'user', '00000000-0000-0000-0000-000000000335', current_date - 7, 'EASY', 1860, 5000, 5, 'Corsa di prova')
+ON CONFLICT DO NOTHING;

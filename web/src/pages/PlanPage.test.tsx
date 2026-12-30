@@ -220,7 +220,9 @@ describe('plan page', () => {
     expect(screen.getByText(/restano 40 giorni/)).toBeInTheDocument()
     expect(screen.getByText('2 schede create.')).toBeInTheDocument()
     expect(screen.getByText('Nessuna scheda ancora.')).toBeInTheDocument()
-    const links = screen.getAllByRole('link')
+    // Besides the way to the weekly program, only the phase to come offers its routines.
+    expect(screen.getByRole('link', { name: 'Programma settimanale' })).toHaveAttribute('href', '/piano/settimana')
+    const links = screen.getAllByRole('link').filter((l) => l.textContent !== 'Programma settimanale')
     expect(links).toHaveLength(1)
     expect(links[0]).toHaveAttribute('href', '/schede/programma?plan=p-1&phase=f-2')
     expect(links[0]).toHaveTextContent('Crea le schede di questa fase')

@@ -64,6 +64,11 @@ class AccountDeletionTests {
                     + " VALUES (:u, :x, 0, 'i', 1, 1, 0, 0, 0)",
             "supplement (user_id, id, name, active) VALUES (:u, :x, 's', true)",
             "supplement_intake (user_id, supplement_id, date) VALUES (:u, :x, current_date)",
+            "weekly_session (user_id, id, valid_from, start_time, kind) VALUES (:u, :x, current_date, '07:00', 'REST')",
+            "session_choice (user_id, session_id, date, skipped) VALUES (:u, :x, current_date, true)",
+            "morning_exercise (user_id, position, name, sets, reps) VALUES (:u, 0, 'm', 1, 10)",
+            "morning_done (user_id, date) VALUES (:u, current_date)",
+            "run (user_id, id, date, kind, duration_seconds) VALUES (:u, :x, current_date, 'EASY', 60)",
             "training_plan (id, user_id, name, days_per_week, starts_on, status, created_at, updated_at)"
                     + " VALUES (:x, :u, 'p', 3, current_date, 'ACTIVE', now(), now())",
             "plan_phase (id, plan_id, user_id, position, kind, name, weeks) VALUES (:y, :x, :u, 0, 'k', 'n', 1)",

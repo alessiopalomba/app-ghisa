@@ -20,4 +20,8 @@ public record LimitProperties(
         @DefaultValue("100") int supplements,
         @DefaultValue("20000") int supplementIntakes,
         @DefaultValue("500") int injuries,
-        @DefaultValue("100") int plans) {}
+        @DefaultValue("100") int plans,
+        @DefaultValue("2000") int scheduleRows,
+        @DefaultValue("5000") int sessionChoices,
+        @DefaultValue("5000") int morningDays,
+        @DefaultValue("5000") int runs) {}

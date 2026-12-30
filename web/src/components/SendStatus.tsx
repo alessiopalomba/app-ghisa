@@ -9,6 +9,12 @@ import { ConfirmAction } from './ConfirmAction'
 
 const RETRY_MS = 30_000
 
+function waitingText(waiting: { path?: string }[]): string {
+  const [n, workouts] = [waiting.length, waiting.every((p) => !p.path)]
+  if (n === 1) return workouts ? 'Allenamento salvato sul telefono, da inviare.' : 'Salvato sul telefono, da inviare.'
+  return `${n} ${workouts ? 'allenamenti salvati' : 'registrazioni salvate'} sul telefono, da inviare.`
+}
+
 /** Sends what is queued (at start, when the network or the app comes back, every half minute) and says where it stands. */
 export function SendStatus() {
   const owner = useMe()?.email ?? null
@@ -42,11 +48,7 @@ export function SendStatus() {
     <>
       {waiting > 0 && (
         <div className="state send-status" role="status">
-          <p>
-            {waiting === 1
-              ? 'Allenamento salvato sul telefono, da inviare.'
-              : `${waiting} allenamenti salvati sul telefono, da inviare.`}
-          </p>
+          <p>{waitingText(outbox.filter((p) => !p.error))}</p>
           {result.needsLogin ? (
             <>
               <p>La sessione è scaduta: accedi per inviare.</p>
@@ -63,7 +65,7 @@ export function SendStatus() {
       )}
       {waiting === 0 && result.sent > 0 && (
         <p className="state state-ok" role="status">
-          Allenamento inviato.
+          Inviato.
         </p>
       )}
       {outbox
@@ -71,8 +73,8 @@ export function SendStatus() {
         .map((item) => (
           <div className="state state-error send-status" role="alert" key={item.id}>
             <p>
-              Non inviato: «{item.body.title}» del {formatDate(item.body.startTime)}. {item.error} Resta salvato sul
-              telefono.
+              Non inviato: «{item.body.title}»{item.body.startTime && ` del ${formatDate(item.body.startTime)}`}.{' '}
+              {item.error} Resta salvato sul telefono.
             </p>
             <button
               className="btn btn-ghost"
@@ -84,7 +86,7 @@ export function SendStatus() {
               Riprova
             </button>
             <ConfirmAction
-              label="Elimina allenamento"
+              label={item.path ? 'Elimina' : 'Elimina allenamento'}
               icon={Trash2}
               confirm="Sì, eliminalo"
               question="Lo elimino dal telefono. Non si può recuperare."

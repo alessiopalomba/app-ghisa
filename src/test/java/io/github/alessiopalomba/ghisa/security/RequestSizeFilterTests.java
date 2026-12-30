@@ -20,7 +20,8 @@ class RequestSizeFilterTests {
             }
         };
         request.setContent(new byte[20]);
-        RequestSizeFilter filter = new RequestSizeFilter(new LimitProperties(1, 10, 1, 1, 1, 1, 1, 1, 1, 1, 1));
+        RequestSizeFilter filter =
+                new RequestSizeFilter(new LimitProperties(1, 10, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1));
 
         assertThatThrownBy(() -> filter.doFilter(request, new MockHttpServletResponse(), new MockFilterChain() {
                     @Override

@@ -43,7 +43,7 @@ async function run(): Promise<SendResult> {
     const next = () => readOutbox().find((p) => !p.error && p.owner === owner && !tried.has(p.id))
     for (let item = next(); item; item = next()) {
       tried.add(item.id)
-      const response = await fetch(`/api/workouts/${item.id}`, {
+      const response = await fetch(item.path ?? `/api/workouts/${item.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
         body: JSON.stringify(item.body),

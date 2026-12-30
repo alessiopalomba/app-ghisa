@@ -1,0 +1,290 @@
+package io.github.alessiopalomba.ghisa.service;
+
+import io.github.alessiopalomba.ghisa.model.AgendaStatus;
+import io.github.alessiopalomba.ghisa.model.SessionKind;
+import io.github.alessiopalomba.ghisa.model.dto.AgendaItemDto;
+import io.github.alessiopalomba.ghisa.model.dto.SessionChoiceDto;
+import io.github.alessiopalomba.ghisa.model.dto.SessionDto;
+import io.github.alessiopalomba.ghisa.model.dto.SessionVersionDto;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * The weekly program day by day, worked out from the data alone (ADR 0033): no scheduled job, nothing to update.
+ *
+ * <p>Strength sessions are a sequence, read from the strength slots of a week. A pointer moves on only when one is done,
+ * on any day and at any time; a slot left empty leaves it where it is, so the same routine comes at the next slot and
+ * the others follow, unless the user chose a day to make it up. Runs, the morning routine and rest never move.
+ */
+public final class Agenda {
+
+    /** What happened: {@code workouts} by day, the routines done in the order they were done. */
+    public record Done(
+            Map<LocalDate, List<String>> workouts,
+            Map<LocalDate, Integer> runs,
+            Set<LocalDate> mornings,
+            List<SessionChoiceDto> choices) {}
+
+    private static final int DAYS_IN_WEEK = 7;
+
+    private final List<SessionVersionDto> versions;
+    private final Done done;
+    private final LocalDate today;
+    private final Map<String, String> sameRoutine;
+    private final List<Item> items = new ArrayList<>();
+    /** Missed or skipped strength sessions still waiting for their day. */
+    private final List<Item> waiting = new ArrayList<>();
+
+    private List<String> sequence = List.of();
+    private int pointer;
+    /** Positions after the pointer already done out of turn: passed over when the pointer gets there. */
+    private final Set<Integer> ahead = new HashSet<>();
+
+    private static final class Item {
+        private final LocalDate date;
+        private final SessionDto session;
+        private final AgendaStatus status;
+        private final boolean recovery;
+        private LocalDate movedTo;
+        /** A workout was done for it: nothing left to ask. */
+        private boolean madeUp;
+
+        private Item(LocalDate date, SessionDto session, AgendaStatus status, boolean recovery) {
+            this.date = date;
+            this.session = session;
+            this.status = status;
+            this.recovery = recovery;
+        }
+    }
+
+    private Agenda(List<SessionVersionDto> versions, Done done, LocalDate today, Map<String, String> sameRoutine) {
+        this.versions = versions;
+        this.done = done;
+        this.today = today;
+        this.sameRoutine = sameRoutine;
+    }
+
+    /**
+     * The planned sessions from {@code from} to {@code to}, in order of day and time. {@code sameRoutine} maps the id
+     * of a routine to the one that stands for it (an imported copy and its Hevy original are one). Titles are left
+     * empty.
+     */
+    public static List<AgendaItemDto> of(
+            List<SessionVersionDto> versions,
+            Done done,
+            LocalDate today,
+            LocalDate from,
+            LocalDate to,
+            Map<String, String> sameRoutine) {
+        Agenda agenda = new Agenda(versions, done, today, sameRoutine);
+        versions.stream()
+                .map(SessionVersionDto::validFrom)
+                .min(Comparator.naturalOrder())
+                .ifPresent(start -> start.datesUntil(to.plusDays(1)).forEach(agenda::day));
+        return agenda.items.stream()
+                .filter(i -> !i.date.isBefore(from) && !i.date.isAfter(to))
+                .map(agenda::dto)
+                .toList();
+    }
+
+    private AgendaItemDto dto(Item item) {
+        SessionChoiceDto choice = choice(item.date, item.session);
+        Boolean recover = choice == null ? null : choice.recover();
+        LocalDate offer = null;
+        boolean missed = item.status == AgendaStatus.MOVED || item.status == AgendaStatus.SKIPPED;
+        if (missed && item.session.kind() == SessionKind.ROUTINE && !item.recovery && !item.madeUp) {
+            offer = Boolean.TRUE.equals(recover) ? choice.recoverOn() : freeDay(item.date);
+            offer = offer == null || offer.isBefore(today) ? null : offer;
+        }
+        return new AgendaItemDto(
+                item.date, item.session, null, item.status, item.movedTo, item.recovery, offer, recover);
+    }
+
+    /** The first day without strength or rest planned, from today on, before the next strength day. */
+    private LocalDate freeDay(LocalDate missed) {
+        LocalDate day = missed.plusDays(1);
+        for (int i = 0; i < DAYS_IN_WEEK; i++, day = day.plusDays(1)) {
+            List<SessionDto> planned = planned(day);
+            if (planned.stream().anyMatch(s -> s.kind() == SessionKind.ROUTINE)) {
+                return null;
+            }
+            if (!day.isBefore(today) && planned.stream().noneMatch(s -> s.kind() == SessionKind.REST)) {
+                return day;
+            }
+        }
+        return null;
+    }
+
+    private List<SessionDto> active(LocalDate date) {
+        return versions.stream()
+                .filter(v -> !v.validFrom().isAfter(date) && (v.validUntil() == null || date.isBefore(v.validUntil())))
+                .map(SessionVersionDto::session)
+                .sorted(Comparator.comparing(SessionDto::time).thenComparing(SessionDto::id))
+                .toList();
+    }
+
+    private List<SessionDto> planned(LocalDate date) {
+        return active(date).stream()
+                .filter(s -> isOn(s, date.getDayOfWeek().getValue()))
+                .toList();
+    }
+
+    private void day(LocalDate date) {
+        follow(date, active(date));
+        List<String> workouts = date.isAfter(today) ? List.of() : turns(date);
+        List<SessionDto> ofDay = new ArrayList<>(planned(date));
+        List<SessionDto> recoveries = recoveries(date);
+        ofDay.addAll(recoveries);
+        ofDay.sort(Comparator.comparing(SessionDto::time));
+        int strength = 0;
+        int runs = 0;
+        for (SessionDto session : ofDay) {
+            switch (session.kind()) {
+                case ROUTINE -> {
+                    // Nothing to do with an emptied sequence.
+                    if (!sequence.isEmpty()) {
+                        String workout = strength < workouts.size() ? workouts.get(strength++) : null;
+                        strength(date, session, workout, recoveries.contains(session));
+                    }
+                }
+                case RUN -> fixed(date, session, runs++ < done.runs().getOrDefault(date, 0));
+                case MORNING -> fixed(date, session, done.mornings().contains(date));
+                case REST -> items.add(new Item(date, session, AgendaStatus.PENDING, false));
+            }
+        }
+    }
+
+    /** The missed strength sessions the user said they would make up on this day. */
+    private List<SessionDto> recoveries(LocalDate date) {
+        return done.choices().stream()
+                .filter(c -> date.equals(c.recoverOn()))
+                .flatMap(c -> planned(c.date()).stream()
+                        .filter(s -> s.id().equals(c.sessionId()) && s.kind() == SessionKind.ROUTINE))
+                .toList();
+    }
+
+    private static boolean isOn(SessionDto session, int weekday) {
+        return session.weekday() == null || session.weekday() == weekday;
+    }
+
+    private void fixed(LocalDate date, SessionDto session, boolean isDone) {
+        AgendaStatus status = isDone
+                ? AgendaStatus.DONE
+                : skipped(date, session) || date.isBefore(today) ? AgendaStatus.SKIPPED : AgendaStatus.PENDING;
+        items.add(new Item(date, session, status, false));
+    }
+
+    private SessionChoiceDto choice(LocalDate date, SessionDto session) {
+        return done.choices().stream()
+                .filter(c -> c.sessionId().equals(session.id()) && c.date().equals(date))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private boolean skipped(LocalDate date, SessionDto session) {
+        SessionChoiceDto choice = choice(date, session);
+        return choice != null && choice.skipped();
+    }
+
+    private void strength(LocalDate date, SessionDto slot, String workout, boolean recovery) {
+        if (workout != null) {
+            items.add(new Item(date, with(slot, workout), AgendaStatus.DONE, recovery));
+            return;
+        }
+        String next = sequence.get(position(next(pointer)));
+        if (skipped(date, slot) || date.isBefore(today)) {
+            Item item = new Item(
+                    date, with(slot, next), skipped(date, slot) ? AgendaStatus.SKIPPED : AgendaStatus.MOVED, recovery);
+            items.add(item);
+            waiting.add(item);
+            return;
+        }
+        // To come: shown as if each one will be done.
+        items.add(new Item(date, with(slot, next), AgendaStatus.PENDING, recovery));
+        arrived(date, next, false);
+        advance();
+    }
+
+    /** The workouts of a day that belong to the sequence, each moving it on. */
+    private List<String> turns(LocalDate date) {
+        List<String> counted = new ArrayList<>();
+        for (String id : done.workouts().getOrDefault(date, List.of())) {
+            String routine = sameRoutine.getOrDefault(id, id);
+            if (!sequence.contains(routine)) {
+                continue;
+            }
+            int at = next(pointer);
+            if (sequence.get(position(at)).equals(routine)) {
+                advance();
+            } else {
+                for (int i = at + 1; i < at + sequence.size(); i++) {
+                    if (!ahead.contains(i) && sequence.get(position(i)).equals(routine)) {
+                        ahead.add(i);
+                        break;
+                    }
+                }
+            }
+            arrived(date, routine, true);
+            counted.add(routine);
+        }
+        return counted;
+    }
+
+    private void arrived(LocalDate date, String routine, boolean workout) {
+        waiting.removeIf(item -> {
+            boolean same = item.session.routineId().equals(routine) && !item.date.isAfter(date);
+            if (same) {
+                item.movedTo = date;
+                item.madeUp = workout;
+            }
+            return same;
+        });
+    }
+
+    /** Keeps the routine that was next when the program changes; on the first day, the one of the first slot to come. */
+    private void follow(LocalDate date, List<SessionDto> active) {
+        List<String> now = new ArrayList<>();
+        int before = 0;
+        for (int weekday = 1; weekday <= DAYS_IN_WEEK; weekday++) {
+            for (SessionDto s : active) {
+                if (s.kind() == SessionKind.ROUTINE && isOn(s, weekday)) {
+                    now.add(sameRoutine.getOrDefault(s.routineId(), s.routineId()));
+                    before += weekday < date.getDayOfWeek().getValue() ? 1 : 0;
+                }
+            }
+        }
+        if (now.equals(sequence)) {
+            return;
+        }
+        int kept = sequence.isEmpty() ? -1 : now.indexOf(sequence.get(position(next(pointer))));
+        // An emptied week keeps nothing: the next program starts from its own day.
+        pointer = kept >= 0 ? kept : now.isEmpty() ? 0 : before % now.size();
+        ahead.clear();
+        sequence = now;
+    }
+
+    private int position(int turn) {
+        return turn % sequence.size();
+    }
+
+    private int next(int turn) {
+        while (ahead.contains(turn)) {
+            turn++;
+        }
+        return turn;
+    }
+
+    private void advance() {
+        pointer = next(pointer) + 1;
+    }
+
+    private static SessionDto with(SessionDto slot, String routine) {
+        return new SessionDto(
+                slot.id(), slot.weekday(), slot.time(), slot.kind(), routine, null, null, null, slot.notes());
+    }
+}

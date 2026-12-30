@@ -60,6 +60,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class CoachController {
 
     private final ExerciseCatalog catalog;
+    private final WeekData week;
     private final StoredDataService storedData;
     private final HevyStoredDataReader reader;
     private final AllWorkouts allWorkouts;
@@ -98,7 +99,9 @@ public class CoachController {
             NutritionGoalService nutritionGoals,
             FoodDiaryService foodDiary,
             SupplementIntakeService supplementIntakes,
-            ExerciseCatalog catalog) {
+            ExerciseCatalog catalog,
+            WeekData week) {
+        this.week = week;
         this.catalog = catalog;
         this.supplementIntakes = supplementIntakes;
         this.nutritionGoals = nutritionGoals;
@@ -197,6 +200,7 @@ public class CoachController {
                 profiles.get(),
                 notes.list(),
                 foodDiary.summary(nutritionGoals.view(measurements)),
-                supplementIntakes.summary());
+                supplementIntakes.summary(),
+                week.forCoach());
     }
 }

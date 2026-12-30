@@ -2479,3 +2479,63 @@ html:has(.sheet-backdrop) body {
 .input[aria-invalid="true"] {
   border-color: var(--bad);
 }
+
+/* Weekly program (ADR 0033). On "Oggi" the time is the spine of the day: one column of clock times, what to do beside. */
+.today-sessions,
+.morning-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.today-session {
+  display: grid;
+  grid-template-columns: 3.6em minmax(0, 1fr);
+  gap: 6px 12px;
+  padding: 12px 0;
+}
+.today-session + .today-session {
+  border-top: 1px solid var(--hairline);
+}
+.today-session time {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.today-session p {
+  margin: 0;
+}
+.today-session[data-status="DONE"] time,
+.today-session[data-status="SKIPPED"] time {
+  color: var(--mute);
+  font-weight: 500;
+}
+.today-session[data-status="SKIPPED"] strong {
+  text-decoration: line-through;
+}
+.today-session .form-actions {
+  grid-column: 2;
+  gap: 8px;
+}
+.today-done {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.today-ask p {
+  margin: 0 0 10px;
+}
+fieldset.week-edit {
+  min-width: 0;
+  margin: 0;
+}
+.week-edit > .btn {
+  margin-top: 12px;
+}
+.cal-dots i.cal-missed {
+  background: transparent;
+  border: 1px solid var(--ink);
+}
+.cal-detail h4 {
+  margin: 8px 0 4px;
+}

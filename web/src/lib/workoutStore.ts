@@ -8,6 +8,8 @@ export interface Pending {
   id: string
   owner: string | null
   body: ReturnType<typeof toPutBody>
+  /** Where it is sent with a PUT; without one it is a finished workout. Runs and the morning routine set it. */
+  path?: string
   error?: string
 }
 
@@ -80,6 +82,19 @@ export function saveActive(workout: LiveWorkout | null): boolean {
   return write(ACTIVE, workout)
 }
 export const saveOutbox = (items: Pending[]) => write(OUTBOX, items.length > 0 ? items : null)
+
+/** Queues something else than a workout: the same id again takes the place of the first. */
+export function queuePut(
+  id: string,
+  owner: string | null,
+  path: string,
+  body: { title: string; [key: string]: unknown },
+): boolean {
+  return saveOutbox([
+    ...readOutbox().filter((p) => p.id !== id),
+    { id, owner, path, body: body as unknown as Pending['body'] },
+  ])
+}
 
 /** Queues the workout and only then forgets it as "in progress". */
 export function finishWorkout(workout: LiveWorkout, owner: string | null, now: Date): boolean {

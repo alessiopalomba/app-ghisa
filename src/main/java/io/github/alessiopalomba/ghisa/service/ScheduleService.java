@@ -1,0 +1,152 @@
+package io.github.alessiopalomba.ghisa.service;
+
+import io.github.alessiopalomba.ghisa.exception.ResourceNotFoundException;
+import io.github.alessiopalomba.ghisa.model.PlannedSession;
+import io.github.alessiopalomba.ghisa.model.PlannedSessionId;
+import io.github.alessiopalomba.ghisa.model.SessionChoice;
+import io.github.alessiopalomba.ghisa.model.SessionChoiceId;
+import io.github.alessiopalomba.ghisa.model.dto.SessionChoiceDto;
+import io.github.alessiopalomba.ghisa.model.dto.SessionDto;
+import io.github.alessiopalomba.ghisa.model.dto.SessionVersionDto;
+import io.github.alessiopalomba.ghisa.repository.PlannedSessionRepository;
+import io.github.alessiopalomba.ghisa.repository.SessionChoiceRepository;
+import io.github.alessiopalomba.ghisa.security.CurrentUser;
+import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** The current user's weekly program and what they say about single days (ADR 0033). */
+@Service
+public class ScheduleService {
+
+    private static final int RECOVERY_DAYS = 7;
+
+    private static final Comparator<SessionDto> IN_WEEK_ORDER = Comparator.<SessionDto>comparingInt(
+                    s -> s.weekday() == null ? 0 : s.weekday())
+            .thenComparing(SessionDto::time)
+            .thenComparing(SessionDto::id);
+
+    private final PlannedSessionRepository sessions;
+    private final SessionChoiceRepository choices;
+    private final CurrentUser currentUser;
+    private final RowQuota quota;
+
+    public ScheduleService(
+            PlannedSessionRepository sessions,
+            SessionChoiceRepository choices,
+            CurrentUser currentUser,
+            RowQuota quota) {
+        this.sessions = sessions;
+        this.choices = choices;
+        this.currentUser = currentUser;
+        this.quota = quota;
+    }
+
+    /** The program in force. */
+    @Transactional(readOnly = true)
+    public List<SessionDto> current() {
+        return sessions.findByIdUserId(currentUser.id()).stream()
+                .filter(s -> s.validUntil() == null)
+                .map(PlannedSession::toDto)
+                .sorted(IN_WEEK_ORDER)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<SessionVersionDto> versions() {
+        return sessions.findByIdUserId(currentUser.id()).stream()
+                .map(PlannedSession::version)
+                .toList();
+    }
+
+    /**
+     * The new program counts from {@code today}: what changes or goes is closed as of today, so the days before keep
+     * what was planned then.
+     */
+    @Transactional
+    public List<SessionDto> replace(List<SessionDto> content, LocalDate today) {
+        ScheduleValidator.sessions(content);
+        UUID user = currentUser.id();
+        sessions.lock("schedule/" + user);
+        Map<UUID, PlannedSession> open = sessions.findByIdUserId(user).stream()
+                .filter(s -> s.validUntil() == null)
+                .collect(Collectors.toMap(s -> s.id().id(), Function.identity()));
+        for (SessionDto session : content) {
+            PlannedSession old = open.remove(session.id());
+            if (old != null && old.toDto().equals(session)) {
+                continue;
+            }
+            // Changed again on the same day: the same row, which no past day has seen.
+            if (old != null && !old.id().validFrom().isBefore(today)) {
+                old.apply(session);
+                continue;
+            }
+            if (old != null) {
+                old.closeOn(today);
+            }
+            PlannedSessionId id = new PlannedSessionId(user, session.id(), today);
+            PlannedSession version = sessions.findById(id).orElseGet(() -> {
+                quota.requireRoomFor(RowQuota.Kind.SCHEDULE);
+                return new PlannedSession(id);
+            });
+            version.apply(session);
+            sessions.save(version);
+        }
+        for (PlannedSession gone : open.values()) {
+            if (gone.id().validFrom().isBefore(today)) {
+                gone.closeOn(today);
+            } else {
+                sessions.delete(gone);
+            }
+        }
+        return current();
+    }
+
+    @Transactional(readOnly = true)
+    public List<SessionChoiceDto> choices() {
+        return choices.findByIdUserId(currentUser.id()).stream()
+                .map(SessionChoice::toDto)
+                .toList();
+    }
+
+    /** "Salto". Marking it twice keeps one. */
+    @Transactional
+    public void skip(LocalDate date, UUID sessionId, LocalDate today) {
+        choice(date, sessionId, today).skip();
+    }
+
+    /** Takes back everything said about that day. */
+    @Transactional
+    public void forget(LocalDate date, UUID sessionId) {
+        choices.findById(new SessionChoiceId(currentUser.id(), sessionId, date)).ifPresent(choices::delete);
+    }
+
+    /** {@code on} {@code null}: it will not be made up. The answer can be changed by giving another. */
+    @Transactional
+    public void recover(LocalDate date, UUID sessionId, LocalDate on, LocalDate today) {
+        WorkoutValidator.require(
+                on == null || on.isAfter(date) && !on.isAfter(date.plusDays(RECOVERY_DAYS)),
+                "Giorno di recupero: entro una settimana da quello saltato");
+        choice(date, sessionId, today).recoverOn(on);
+    }
+
+    private SessionChoice choice(LocalDate date, UUID sessionId, LocalDate today) {
+        NutritionValidator.date(date, today);
+        if (sessions.findByIdUserId(currentUser.id()).stream()
+                .noneMatch(s -> s.id().id().equals(sessionId))) {
+            throw new ResourceNotFoundException("No session " + sessionId);
+        }
+        SessionChoiceId id = new SessionChoiceId(currentUser.id(), sessionId, date);
+        choices.lock("choice/" + id.userId() + "/" + sessionId + "/" + date);
+        return choices.findById(id).orElseGet(() -> {
+            quota.requireRoomFor(RowQuota.Kind.CHOICES);
+            return choices.save(new SessionChoice(id));
+        });
+    }
+}
