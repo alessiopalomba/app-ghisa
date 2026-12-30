@@ -44,7 +44,9 @@ const subscribe = (listener: () => void) => {
 /** Tells every page on screen that something was written: they reload in the background and keep showing the old data until the new arrives. */
 export function invalidateApi(): void {
   writes += 1
-  listeners.forEach((listener) => listener())
+  listeners.forEach((listener) => {
+    listener()
+  })
 }
 
 /** Forgets every answer: after a logout, and between tests. */

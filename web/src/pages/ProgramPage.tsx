@@ -97,9 +97,10 @@ export function ProgramPage() {
       .then((result) => {
         setFolderId(result.folderId)
         const errors: Record<number, string> = {}
-        result.results.forEach((item, k) =>
-          item.routine ? saved(pending[k], item.routine) : (errors[pending[k]] = item.error ?? 'Non creata.'),
-        )
+        result.results.forEach((item, k) => {
+          if (item.routine) saved(pending[k], item.routine)
+          else errors[pending[k]] = item.error ?? 'Non creata.'
+        })
         setDayErrors(errors)
       })
       .catch((e: unknown) => setCreateError(e instanceof Error ? e.message : 'Errore sconosciuto'))

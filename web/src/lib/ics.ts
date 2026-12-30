@@ -56,7 +56,7 @@ export function planToIcs(plan: Plan, now: Date): string {
     )
   }
   lines.push('END:VCALENDAR')
-  return lines.map(fold).join('\r\n') + '\r\n'
+  return `${lines.map(fold).join('\r\n')}\r\n`
 }
 
 /** Starts the download of the plan as a `.ics` file. */

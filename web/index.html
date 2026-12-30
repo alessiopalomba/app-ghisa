@@ -20,11 +20,11 @@
     <script>
       // Sets the theme before the first paint (no white flash): the saved choice, else the system preference.
       // Keep in step with src/lib/theme.ts.
-      (function () {
+      (() => {
         var theme = null
-        try { theme = localStorage.getItem('ghisa-theme') } catch (e) {}
+        try { theme = localStorage.getItem('ghisa-theme') } catch {}
         if (theme !== 'light' && theme !== 'dark') {
-          theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+          theme = window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
         }
         document.documentElement.dataset.theme = theme
       })()

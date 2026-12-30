@@ -17,6 +17,7 @@ describe('ErrorBoundary', () => {
   it('shows a notice instead of a white screen and lets the user try again', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     let explode = true
+    // biome-ignore lint/correctness/noComponentHookFactories: a throw-away page of this test
     const Page = () => <Boom explode={explode} />
     const user = userEvent.setup()
     render(

@@ -14,7 +14,10 @@ export interface Pending {
 const ACTIVE = 'ghisa.workout'
 const OUTBOX = 'ghisa.outbox'
 const listeners = new Set<() => void>()
-const emit = () => listeners.forEach((listener) => listener())
+const emit = () =>
+  listeners.forEach((listener) => {
+    listener()
+  })
 
 function subscribe(listener: () => void) {
   listeners.add(listener)

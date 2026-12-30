@@ -80,6 +80,7 @@ html,
 body {
   max-width: 100%;
   overflow-x: hidden;
+  /* biome-ignore lint/suspicious/noDuplicateProperties: the line above is the fallback where clip is unknown */
   overflow-x: clip;
   overscroll-behavior-x: none;
   -webkit-text-size-adjust: 100%;

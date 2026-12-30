@@ -53,8 +53,8 @@ describe('pure helpers of the pages', () => {
   it('ranks muscles by total sets and folds everything past the seventh into one other column', () => {
     const rows: MuscleVolume[] = []
     for (let i = 0; i < 9; i++) {
-      rows.push({ muscleGroup: 'm' + i, weekStart: '2026-11-02', sets: 20 - i, volumeKg: 100 })
-      rows.push({ muscleGroup: 'm' + i, weekStart: '2026-11-09', sets: 1, volumeKg: 50 })
+      rows.push({ muscleGroup: `m${i}`, weekStart: '2026-11-02', sets: 20 - i, volumeKg: 100 })
+      rows.push({ muscleGroup: `m${i}`, weekStart: '2026-11-09', sets: 1, volumeKg: 50 })
     }
     const { data, muscles } = pivotByWeek(rows, 'volumeKg')
     expect(muscles).toEqual(['m0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', '__other'])
