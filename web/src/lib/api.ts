@@ -21,7 +21,7 @@ export async function sendJson<T>(method: 'POST' | 'PUT' | 'DELETE', path: strin
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
-    throw new Error('Il backend non risponde: controlla la connessione e riprova.')
+    throw new Error('Ghisa non risponde: controlla la connessione e riprova.')
   }
   if (response.status === 401) {
     window.location.reload() // the session is over: the login page takes over (ADR 0021)
@@ -40,5 +40,5 @@ async function errorMessage(response: Response): Promise<string> {
   } catch {
     // No readable body: use the generic text for the status.
   }
-  return FALLBACK[response.status] ?? `Errore del server (${response.status})`
+  return FALLBACK[response.status] ?? 'Qualcosa è andato storto. Riprova tra poco.'
 }

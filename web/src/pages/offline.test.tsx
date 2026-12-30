@@ -82,7 +82,7 @@ describe('without network', () => {
     offline()
     const page = open('/allenati/r-1')
     await userEvent.click(await screen.findByRole('button', { name: 'Serie 1 fatta' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Termina' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Termina allenamento' }))
     expect(readActive()).toBeNull()
     page.unmount()
     clearApiCache()
@@ -120,7 +120,7 @@ describe('without network', () => {
         <p>app</p>
       </AuthGate>,
     )
-    expect(await screen.findByRole('alert')).toHaveTextContent('Il backend non risponde')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ghisa non risponde')
   })
 
   it('leaves nothing personal after logout', async () => {

@@ -50,8 +50,8 @@ export const MORE: Section[] = ['/panoramica', '/esercizi', '/corpo', '/cibo', '
 /** The order a swipe walks through: the tabs first, then the sections behind "Altro". */
 const SWIPE_ORDER = [...TABS, ...MORE].map((s) => s.to)
 
-/** Sections that are only the administrator's: the others do not see them in the bars. */
-export const ADMIN_SECTIONS = ['/chiedi']
+/** Sections that are only the administrator's: the others do not see them in the bars. Body measurements come only from Hevy. */
+export const ADMIN_SECTIONS = ['/chiedi', '/corpo']
 
 /** Where a swipe goes from this page: step 1 = next, -1 = previous; null at the ends and on pages that are not a section. */
 export function swipeTarget(pathname: string, step: 1 | -1, admin = true): string | null {

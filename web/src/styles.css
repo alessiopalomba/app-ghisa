@@ -54,7 +54,7 @@
   --accent-link: #2997ff;
   --on-accent: #ffffff;
   --accent-tint: rgba(41, 151, 255, 0.18);
-  --bad: #ff453a;
+  --bad: #ff6961;
   --bad-tint: rgba(255, 69, 58, 0.14);
   --good: #30d158;
   --good-tint: rgba(48, 209, 88, 0.14);
@@ -172,8 +172,8 @@ svg {
 .icon-btn {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border: 0;
   border-radius: 9999px;
   background: transparent;
@@ -263,7 +263,7 @@ svg {
   gap: 8px;
 }
 .chip {
-  height: 34px;
+  min-height: 44px;
   padding: 0 16px;
   border: 1px solid var(--hairline);
   border-radius: 9999px;
@@ -799,10 +799,9 @@ svg {
   gap: 2px 8px;
 }
 .ex-en {
-  font-size: 0.72em;
+  font-size: max(12px, 0.72em);
   font-weight: 500;
   color: var(--accent-link);
-  opacity: 0.85;
   letter-spacing: 0;
 }
 
@@ -886,8 +885,17 @@ svg {
 .gate .btn {
   text-decoration: none;
 }
-.gate-error {
-  color: var(--danger, #d92d20);
+.gate .gate-error {
+  max-width: 420px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--bad-tint);
+  color: var(--bad);
+}
+.gate .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 .gate-note {
   padding: 48px 24px;
@@ -923,11 +931,6 @@ svg {
     flex: 1;
     font-size: 17px;
   }
-  .icon-btn {
-    width: 44px;
-    height: 44px;
-  }
-
   .main {
     padding: 8px max(16px, env(safe-area-inset-right)) calc(var(--tabbar) + env(safe-area-inset-bottom) + 24px)
       max(16px, env(safe-area-inset-left));
@@ -982,8 +985,6 @@ svg {
     width: 100%;
   }
   .chip {
-    height: auto;
-    min-height: 40px;
     padding: 8px 16px;
     line-height: 1.25;
     text-align: left;
@@ -1102,6 +1103,23 @@ svg {
     content: "";
     position: absolute;
     inset: -12px -6px;
+  }
+  /* In lists with one link per row, the whole row opens it. */
+  .table-stats tr,
+  .rows li {
+    position: relative;
+  }
+  .table-stats td a.link {
+    position: static;
+  }
+  .table-stats td a.link::after,
+  .rows li > a.link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .routine .panel-head h2 {
+    flex-basis: 100%;
   }
   .table-compact td:nth-child(5) {
     flex: 1 1 100%;
@@ -1327,11 +1345,12 @@ svg {
   background: var(--ink);
 }
 
-/* The button that really deletes: red, so it is not mistaken for the harmless ones next to it. */
+/* The button that really deletes: red, so it is not mistaken for the harmless ones next to it.
+   The text is the card colour: white on the light red, near black on the lighter dark-theme red. */
 .btn-danger {
-  background: #d70015;
-  color: #fff;
-  border-color: #d70015;
+  background: var(--bad);
+  color: var(--card);
+  border-color: var(--bad);
 }
 .btn-danger:hover {
   filter: brightness(1.1);
@@ -1395,9 +1414,6 @@ svg {
   font: inherit;
   cursor: pointer;
 }
-.cal-day[data-out] {
-  opacity: 0.35;
-}
 .cal-day[data-kind] {
   background: rgba(var(--k-OTHER), 0.16);
 }
@@ -1412,6 +1428,11 @@ svg {
 }
 .cal-day[data-kind="RETURN"] {
   background: rgba(var(--k-RETURN), 0.2);
+}
+/* Days of the other months: quieter, still readable. */
+.cal-day[data-out] {
+  background: transparent;
+  color: var(--mute);
 }
 .cal-day[aria-current="date"] .cal-num {
   display: inline-grid;
@@ -1520,7 +1541,6 @@ svg {
 }
 .week-dow {
   font-size: 12px;
-  opacity: 0.7;
 }
 .week-num {
   font-size: 17px;
@@ -1564,7 +1584,7 @@ svg {
   flex: 1;
 }
 .offline-banner button {
-  min-height: 32px;
+  min-height: 44px;
   padding: 0 12px;
   border: 1px solid currentColor;
   border-radius: 9999px;
@@ -1657,18 +1677,24 @@ body {
 .kpi-hint {
   opacity: 0.9;
 }
+.panel-head h2 {
+  position: relative;
+  padding-left: 15px;
+  min-width: 0;
+}
+/* Beside the whole title, also when it takes two lines. */
 .panel-head h2::before {
   content: "";
-  display: inline-block;
+  position: absolute;
+  top: 0.15em;
+  bottom: 0.15em;
+  left: 0;
   width: 5px;
-  height: 0.85em;
-  margin-right: 10px;
   border-radius: 3px;
-  vertical-align: -0.06em;
   background: linear-gradient(var(--hue), var(--hue-2));
 }
 
-.btn:not(.btn-ghost) {
+.btn:not(.btn-ghost, .btn-danger) {
   border-color: transparent;
   background: linear-gradient(120deg, var(--hue), var(--hue-2));
   color: #fff;
@@ -1899,6 +1925,11 @@ body {
   color: var(--on-tile);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
 }
+.rest-label {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  font-weight: 600;
+}
 .rest-time {
   font-size: 32px;
   font-weight: 700;
@@ -2079,4 +2110,104 @@ details > summary {
   align-items: center;
   min-height: 44px;
   min-width: 44px;
+}
+
+/* Links on their own, not inside a sentence: a finger-sized target. */
+.panel-head .link,
+.main > .link,
+.rows li > .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.main > .link {
+  align-self: flex-start;
+}
+
+/* One border and our own arrow: iOS draws the native select with its own frame on top of ours. */
+select.input {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 40px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--mute) 50%), linear-gradient(135deg, var(--mute) 50%, transparent 50%);
+  background-position:
+    right 20px center,
+    right 14px center;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+}
+
+/* A summary that says it opens. */
+.chevron {
+  margin-left: 6px;
+}
+details[open] > summary > .chevron {
+  transform: rotate(180deg);
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+.more[open] {
+  flex-basis: 100%;
+}
+.more > summary {
+  display: inline-flex;
+}
+.more-items {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.empty p {
+  margin: 0 0 12px;
+}
+.failure .state {
+  margin: 0;
+}
+
+.chat-field {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The rest timer does not cover a question waiting for an answer. */
+.main:has(.confirming, .live-ask) .rest {
+  position: static;
+}
+
+/* The sheet is open: the page behind stays still (never position: fixed on body, it breaks iOS). */
+html:has(.sheet-backdrop),
+html:has(.sheet-backdrop) body {
+  overflow: hidden;
+}
+.sheet-close {
+  width: 100%;
+  margin-top: 8px;
+}
+
+/* A link inside a line of text answers to a taller area, without moving the text. */
+.panel p .link,
+.state .link {
+  padding-block: 13px;
+}
+@media (max-width: 720px) {
+  /* A linked row takes its title on its own line: beside three figures it had no room left. */
+  .rows li {
+    flex-wrap: wrap;
+  }
+  .rows li > a.link:first-child {
+    flex: 1 1 100%;
+    min-height: 0;
+  }
+}
+/* The narrowest phones: seven days of 44 px need almost all the panel. */
+@media (max-width: 360px) {
+  .cal-grid {
+    gap: 0;
+    margin-inline: -14px;
+  }
 }

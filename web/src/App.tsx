@@ -98,7 +98,14 @@ export function App() {
               }
             />
             <Route path="/schede/mie/:id" element={<OwnRoutinePage />} />
-            <Route path="/corpo" element={<MeasurementsPage />} />
+            <Route
+              path="/corpo"
+              element={
+                <AdminOnly title="Corpo">
+                  <MeasurementsPage />
+                </AdminOnly>
+              }
+            />
             <Route path="/cibo" element={<FoodPage />} />
             <Route path="/cibo/obiettivo" element={<NutritionGoalPage />} />
             <Route path="/cibo/integratori" element={<SupplementsPage />} />

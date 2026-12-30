@@ -20,6 +20,9 @@ export function RestTimer({ until, onChange }: { until: number; onChange: (until
 
   return (
     <div className="rest" data-over={over || undefined}>
+      <span className="rest-label" aria-hidden="true">
+        Recupero
+      </span>
       <span className="rest-time" role="timer" aria-label="Recupero">
         {over ? 'Vai!' : formatRest(left)}
       </span>

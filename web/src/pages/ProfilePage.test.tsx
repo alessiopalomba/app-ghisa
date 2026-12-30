@@ -69,8 +69,8 @@ describe('ProfilePage', () => {
     )
     expect(await screen.findByLabelText('Obiettivo')).toHaveValue('forza')
 
-    await user.click(screen.getByRole('button', { name: 'Cancella il profilo' }))
-    await user.click(screen.getByRole('button', { name: 'Sì, cancella' }))
+    await user.click(screen.getByRole('button', { name: 'Elimina il profilo' }))
+    await user.click(screen.getByRole('button', { name: 'Sì, elimina' }))
 
     await waitFor(() => expect(screen.getByLabelText('Obiettivo')).toHaveValue(''))
   })

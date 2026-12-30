@@ -3,15 +3,17 @@ import { Link } from 'react-router-dom'
 import { withOwn } from '../lib/ownRoutine'
 import { formatDay, KIND_LABEL, phaseBrief } from '../lib/plan'
 import { activeRoutines } from '../lib/routineFolders'
-import { followedPhase, leastRecent, nextRoutine, phaseProgress } from '../lib/today'
+import { followedPhase, leastRecent, nextOfPhase, phaseProgress } from '../lib/today'
 import type { OwnRoutine, Plan, RoutineArchiveEntry, RoutineFolder, RoutinePlan, WorkoutSummary } from '../lib/types'
 import { NOT_FOUND, useApi } from '../lib/useApi'
 import { useIsAdmin } from './AuthGate'
+import { useUnderWay } from './ResumeCard'
 import { Panel } from './ui'
 
-function StartLink({ routine }: { routine: RoutinePlan }) {
+export function StartLink({ routine }: { routine: RoutinePlan }) {
+  const busy = useUnderWay() != null
   return (
-    <Link className="btn" to={`/allenati/${routine.id}`}>
+    <Link className={busy ? 'btn btn-ghost' : 'btn'} to={`/allenati/${routine.id}`}>
       <Play size={16} aria-hidden="true" />
       Inizia {routine.title ?? 'la scheda'}
     </Link>
@@ -60,6 +62,7 @@ export function TodayCard() {
   const workouts = useApi<WorkoutSummary[]>('/api/workouts')
   const own = useApi<OwnRoutine[]>('/api/own-routines')
   const admin = useIsAdmin()
+  const busy = useUnderWay() != null
   if (plan.status === 'error' && plan.message === NOT_FOUND) {
     if (!admin) return <QuickStart />
     return (
@@ -80,19 +83,43 @@ export function TodayCard() {
   const progress = phaseProgress(phase, new Date())
   const known = routines.status === 'ok' && Array.isArray(routines.data) ? routines.data : []
   const done = workouts.status === 'ok' && Array.isArray(workouts.data) ? workouts.data : []
-  // The phase links Hevy routines: an imported one is done with its own copy. Wait for the list, or "Inizia" would change under the finger.
-  const mine = list(own)
-  const next =
-    own.status === 'loading'
-      ? null
-      : nextRoutine(
-          { ...phase, routineIds: phase.routineIds.map((id) => mine.find((r) => r.sourceHevyId === id)?.id ?? id) },
-          withOwn(known, mine),
-          done,
-        )
+  // Wait for the own routines, or "Inizia" would change under the finger.
+  const next = own.status === 'loading' ? null : nextOfPhase(phase, known, list(own), done)
   const brief = phaseBrief(phase.name, phase.kind, phase.weeks, phase.notes)
   return (
     <Panel title={phase.name} actions={<span className="chip-static">{KIND_LABEL[phase.kind]}</span>}>
+      {phase.routineIds.length === 0 ? (
+        <>
+          <p>Questa fase non ha ancora schede.</p>
+          {admin && (
+            <Link
+              className={busy ? 'btn btn-ghost' : 'btn'}
+              to={`/schede/programma?plan=${plan.data.id}&phase=${phase.id}`}
+              state={{ brief }}
+            >
+              Crea le schede
+            </Link>
+          )}
+        </>
+      ) : next ? (
+        <>
+          <StartLink routine={next} />
+          <p>
+            Prossima scheda:{' '}
+            <Link className="link" to="/schede">
+              <strong>{next.title ?? 'Senza nome'}</strong>
+            </Link>
+          </p>
+        </>
+      ) : own.status === 'loading' ? null : (
+        <p className="mute">
+          Le schede della fase non sono ancora tra quelle sincronizzate:{' '}
+          <Link className="link" to="/schede">
+            apri Schede
+          </Link>
+          {admin && ' e sincronizza'}.
+        </p>
+      )}
       {phase.state === 'UPCOMING' ? (
         <p className="mute">Parte il {formatDay(phase.startsOn)}</p>
       ) : (
@@ -116,34 +143,6 @@ export function TodayCard() {
             <div className="progress-fill" style={{ width: `${progress.percent}%` }} />
           </div>
         </>
-      )}
-      {phase.routineIds.length === 0 ? (
-        <>
-          <p>Questa fase non ha ancora schede.</p>
-          {admin && (
-            <Link className="btn" to={`/schede/programma?plan=${plan.data.id}&phase=${phase.id}`} state={{ brief }}>
-              Crea le schede
-            </Link>
-          )}
-        </>
-      ) : next ? (
-        <>
-          <p>
-            Prossima scheda:{' '}
-            <Link className="link" to="/schede">
-              <strong>{next.title ?? 'Senza nome'}</strong>
-            </Link>
-          </p>
-          <StartLink routine={next} />
-        </>
-      ) : own.status === 'loading' ? null : (
-        <p className="mute">
-          Le schede della fase non sono ancora tra quelle sincronizzate:{' '}
-          <Link className="link" to="/schede">
-            apri Schede
-          </Link>
-          {admin && ' e sincronizza'}.
-        </p>
       )}
     </Panel>
   )

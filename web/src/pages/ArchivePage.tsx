@@ -108,9 +108,9 @@ export function ArchivePage() {
                           method="DELETE"
                           path={`/api/routine-archive/${entry.id}`}
                           icon={Trash2}
-                          label="Cancella la copia"
-                          question={`Cancello per sempre la copia di «${entry.title}» dall'archivio di Ghisa. Non si può recuperare. Su Hevy non cambia niente${entry.movedOnHevy ? ': la scheda resta nella cartella «Archivio»' : ''}.`}
-                          confirm="Sì, cancella per sempre"
+                          label="Elimina la copia"
+                          question={`Elimino per sempre la copia di «${entry.title}» dall'archivio di Ghisa. Non si può recuperare. Su Hevy non cambia niente${entry.movedOnHevy ? ': la scheda resta nella cartella «Archivio»' : ''}.`}
+                          confirm="Sì, elimina per sempre"
                         />
                       )}
                     </Panel>

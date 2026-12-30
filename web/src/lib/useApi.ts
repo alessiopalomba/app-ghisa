@@ -70,7 +70,11 @@ export async function load<T>(path: string, fresh = false): Promise<T> {
     if (response.status === 401) throw new HttpError(NEEDS_LOGIN, 401)
     if (!response.ok)
       throw new HttpError(
-        response.status === 404 ? NOT_FOUND : `Errore del server (${response.status})`,
+        response.status === 404
+          ? NOT_FOUND
+          : response.status >= 500
+            ? 'Qualcosa è andato storto. Riprova tra poco.'
+            : 'La richiesta non è andata a buon fine. Riprova.',
         response.status,
       )
     const data = (await response.json()) as T
@@ -117,9 +121,7 @@ export function useApi<T>(path: string, reloadKey = 0): ApiState<T> {
           setState({
             status: 'error',
             message:
-              error instanceof HttpError
-                ? error.message
-                : 'Il backend non risponde: controlla la connessione e riprova.',
+              error instanceof HttpError ? error.message : 'Ghisa non risponde: controlla la connessione e riprova.',
           })
         }
       })

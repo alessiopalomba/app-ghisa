@@ -82,10 +82,12 @@ describe('login page', () => {
 })
 
 describe('an ordinary user', () => {
-  it('has no section for Claude, and its page says why', async () => {
+  it('has no section for Claude or Corpo, and their pages lead back', async () => {
     const fetch = backend(person('USER'))
     app('/chiedi')
-    expect(await screen.findByText(/collegati solo all'account dell'amministratore/)).toBeInTheDocument()
+    expect(await screen.findByText('Questa pagina non è disponibile per il tuo account.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Vai a Oggi' })).toHaveAttribute('href', '/')
+    expect(screen.queryByRole('link', { name: 'Corpo' })).toBeNull()
     expect(screen.queryByRole('link', { name: /Claude/ })).toBeNull()
     expect(fetch.mock.calls.map(([path]) => path)).not.toContain('/api/conversations')
   })
@@ -120,10 +122,10 @@ describe('deleting the account', () => {
     const assign = vi.fn()
     vi.stubGlobal('location', { ...window.location, assign, pathname: '/profilo', search: '' })
     show()
-    fireEvent.click(await screen.findByRole('button', { name: "Cancella l'account" }))
+    fireEvent.click(await screen.findByRole('button', { name: "Elimina l'account" }))
     expect(screen.getByText(/non ancora inviato: lo perdi/)).toBeInTheDocument()
     expect(fetch).not.toHaveBeenCalledWith('/api/account', expect.anything())
-    fireEvent.click(screen.getByRole('button', { name: 'Sì, cancella tutto' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sì, elimina tutto' }))
     await waitFor(() => expect(assign).toHaveBeenCalledWith('/'))
     expect(fetch).toHaveBeenCalledWith('/api/account', expect.objectContaining({ method: 'DELETE' }))
     expect(localStorage.getItem('ghisa.outbox')).toBeNull()
@@ -133,7 +135,7 @@ describe('deleting the account', () => {
     backend(person('ADMIN'))
     show()
     expect(await screen.findByText(/non si può cancellare/)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: "Cancella l'account" })).toBeNull()
+    expect(screen.queryByRole('button', { name: "Elimina l'account" })).toBeNull()
   })
 })
 

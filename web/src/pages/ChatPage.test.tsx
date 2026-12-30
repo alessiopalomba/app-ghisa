@@ -149,8 +149,8 @@ describe('saved chats', () => {
     expect(JSON.parse(String(sent.body)).conversationId).toBe('c1')
 
     await user.click(screen.getByRole('button', { name: 'Conversazioni salvate' }))
-    await user.click(await screen.findByRole('button', { name: 'Cancella' }))
-    await user.click(screen.getByRole('button', { name: 'Sì, cancella' }))
+    await user.click(await screen.findByRole('button', { name: 'Elimina conversazione' }))
+    await user.click(screen.getByRole('button', { name: 'Sì, elimina' }))
     await vi.waitFor(() => expect(screen.queryByText('Per gradi.')).not.toBeInTheDocument())
     expect(loadChat()).toEqual([])
   })

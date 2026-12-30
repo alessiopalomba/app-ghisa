@@ -84,7 +84,7 @@ export function SendStatus() {
               Riprova
             </button>
             <ConfirmAction
-              label="Elimina"
+              label="Elimina allenamento"
               icon={Trash2}
               confirm="Sì, eliminalo"
               question="Lo elimino dal telefono. Non si può recuperare."

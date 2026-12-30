@@ -28,7 +28,11 @@ export function WorkoutPage() {
   }
   if (editing) return <WorkoutEditor {...editing} onClose={() => setEditing(null)} />
   return (
-    <Loaded state={detail}>
+    <Loaded
+      state={detail}
+      page={{ title: 'Allenamento non caricato', notFound: 'Allenamento non trovato' }}
+      back={{ to: '/allenamenti', label: 'Torna agli allenamenti' }}
+    >
       {({ summary, sets }) => (
         <>
           <PageTitle title={summary.title ?? 'Allenamento'} subtitle={formatDate(summary.startTime)} />
@@ -55,7 +59,7 @@ export function WorkoutPage() {
                   <tr>
                     <th>#</th>
                     <th>Tipo</th>
-                    <th>Serie</th>
+                    <th>Carico</th>
                     <th className="num">RPE</th>
                   </tr>
                 </thead>
@@ -76,7 +80,7 @@ export function WorkoutPage() {
             <div className="stack">
               <button className="btn" type="button" disabled={opening} onClick={edit}>
                 <Pencil size={16} aria-hidden="true" />
-                Modifica
+                Modifica allenamento
               </button>
               {error && (
                 <p className="state state-error" role="alert">
@@ -90,9 +94,9 @@ export function WorkoutPage() {
               method="DELETE"
               path={`/api/workouts/${summary.id}`}
               icon={Trash2}
-              label="Cancella"
-              confirm="Sì, cancella"
-              question="Cancello questo allenamento da Ghisa. Non si può recuperare."
+              label="Elimina allenamento"
+              confirm="Sì, elimina"
+              question="Elimino questo allenamento da Ghisa. Non si può recuperare."
               onDone={() => navigate('/allenamenti', { replace: true })}
             />
           )}

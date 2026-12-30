@@ -30,19 +30,26 @@ export function ExercisesPage() {
       <PageTitle title="Esercizi" subtitle="Carichi, 1RM stimato e volume di ogni esercizio che hai fatto" />
       <Loaded state={exercises}>
         {(list) => {
-          if (list.length === 0) return <Empty>Nessun esercizio ancora.</Empty>
+          if (list.length === 0)
+            return (
+              <Empty action={{ to: '/schede', label: 'Apri le schede' }}>
+                Nessun esercizio ancora: compaiono dopo il primo allenamento.
+              </Empty>
+            )
           const muscles = [...new Set(list.map((e) => e.primaryMuscleGroup ?? NONE))].sort()
           const shown = filterExercises(list, text, muscle)
           return (
             <>
-              <input
-                className="search"
-                type="search"
-                placeholder="Cerca un esercizio"
-                aria-label="Cerca un esercizio"
-                value={text}
-                onChange={(event) => setText(event.target.value)}
-              />
+              <label className="field">
+                Cerca un esercizio
+                <input
+                  className="search"
+                  type="search"
+                  placeholder="Nome, es. squat"
+                  value={text}
+                  onChange={(event) => setText(event.target.value)}
+                />
+              </label>
               <Chips
                 label="Filtra per muscolo"
                 value={muscle}

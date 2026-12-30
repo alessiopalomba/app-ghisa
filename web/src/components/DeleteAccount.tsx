@@ -30,10 +30,10 @@ export function DeleteAccount() {
           method="DELETE"
           path="/api/account"
           icon={UserX}
-          label="Cancella l'account"
-          confirm="Sì, cancella tutto"
+          label="Elimina l'account"
+          confirm="Sì, elimina tutto"
           onDone={done}
-          question={`${hasUnsent(me.email) ? 'Hai un allenamento non ancora inviato: lo perdi. ' : ''}Cancello il tuo account e tutti i tuoi dati: allenamenti, schede, cibo, integratori, profilo, infortuni. Non si può recuperare.`}
+          question={`${hasUnsent(me.email) ? 'Hai un allenamento non ancora inviato: lo perdi. ' : ''}Elimino il tuo account e tutti i tuoi dati: allenamenti, schede, cibo, integratori, profilo, infortuni. Non si può recuperare.`}
         />
       )}
     </Panel>

@@ -1,8 +1,9 @@
 import { LogOut } from 'lucide-react'
 import { createContext, type ReactNode, useContext } from 'react'
+import { Link } from 'react-router-dom'
 import { csrfHeaders } from '../lib/csrf'
 import { forgetPersonalData, wasLoggedIn } from '../lib/offlineCopy'
-import { NEEDS_LOGIN, useApi } from '../lib/useApi'
+import { invalidateApi, NEEDS_LOGIN, useApi } from '../lib/useApi'
 import { hasUnsent } from '../lib/workoutStore'
 import { PrivacyPage } from '../pages/PrivacyPage'
 import { PageTitle } from './ui'
@@ -28,10 +29,10 @@ export function AdminOnly({ title, children }: { title: string; children: ReactN
   return (
     <>
       <PageTitle title={title} />
-      <p className="state">
-        Questa pagina usa Claude o Hevy, che sono collegati solo all'account dell'amministratore. Il resto di Ghisa è
-        tuo.
-      </p>
+      <p className="state">Questa pagina non è disponibile per il tuo account.</p>
+      <Link className="btn" to="/">
+        Vai a Oggi
+      </Link>
     </>
   )
 }
@@ -72,9 +73,14 @@ function LoginPage({ message, offerLogin }: { message: string; offerLogin: boole
           <p>La prima volta l&apos;account si crea da solo, con il tuo account Google.</p>
         </>
       ) : (
-        <p role="alert" className="gate-error">
-          {message}
-        </p>
+        <>
+          <p role="alert" className="gate-error">
+            {message}
+          </p>
+          <button className="btn" type="button" onClick={invalidateApi}>
+            Riprova
+          </button>
+        </>
       )}
       <a className="link" href="/privacy">
         Privacy: quali dati tiene Ghisa

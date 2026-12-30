@@ -1,16 +1,27 @@
 import { Archive, Download, EyeOff, Folder, Pencil, Play, Plus, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { type ReactNode, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArchiveAction } from '../components/ArchiveAction'
 import { useIsAdmin } from '../components/AuthGate'
 import { ConfirmAction } from '../components/ConfirmAction'
 import { ExerciseName } from '../components/ExerciseName'
-import { Empty, Loaded, PageTitle, Panel } from '../components/ui'
+import { ResumeCard, useUnderWay } from '../components/ResumeCard'
+import { StartLink } from '../components/TodayCard'
+import { Empty, Loaded, Menu, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { formatRest } from '../lib/format'
 import { asPlans } from '../lib/ownRoutine'
 import { activeRoutines, groupByFolder, type RoutineGroup } from '../lib/routineFolders'
-import type { OwnRoutine, Plan, RoutineArchiveEntry, RoutineExercise, RoutineFolder, RoutinePlan } from '../lib/types'
+import { leastRecent, nextOfPhase } from '../lib/today'
+import type {
+  OwnRoutine,
+  Plan,
+  RoutineArchiveEntry,
+  RoutineExercise,
+  RoutineFolder,
+  RoutinePlan,
+  WorkoutSummary,
+} from '../lib/types'
 import { type ApiState, useApi } from '../lib/useApi'
 
 function RoutineTable({ exercises }: { exercises: RoutineExercise[] }) {
@@ -50,29 +61,20 @@ function RoutineTable({ exercises }: { exercises: RoutineExercise[] }) {
   )
 }
 
-/** A routine of Ghisa (ADR 0029): start, edit, delete. */
-function OwnPanel({ routine }: { routine: RoutinePlan }) {
+/** Start is the one primary button of a routine; the rest is in its menu. */
+function RoutinePanel({ routine, children }: { routine: RoutinePlan; children: ReactNode }) {
+  const busy = useUnderWay() != null
   return (
     <Panel
+      className="routine"
       title={routine.title ?? 'Senza nome'}
       actions={
         <>
-          <Link className="btn" to={`/allenati/${routine.id}`}>
+          <Link className={busy ? 'btn btn-ghost' : 'btn'} to={`/allenati/${routine.id}`}>
             <Play size={16} aria-hidden="true" />
             Inizia
           </Link>
-          <Link className="btn btn-ghost" to={`/schede/mie/${routine.id}`}>
-            <Pencil size={16} aria-hidden="true" />
-            Modifica
-          </Link>
-          <ConfirmAction
-            method="DELETE"
-            path={`/api/own-routines/${routine.id}`}
-            icon={Trash2}
-            label="Elimina"
-            question={`Elimino «${routine.title ?? 'Senza nome'}» da Ghisa. Non si può recuperare.`}
-            confirm="Sì, eliminala"
-          />
+          <Menu label="Altro">{children}</Menu>
         </>
       }
     >
@@ -81,9 +83,28 @@ function OwnPanel({ routine }: { routine: RoutinePlan }) {
   )
 }
 
-/** A new routine of Ghisa, or the copy of those still only on Hevy. */
+/** A routine of Ghisa (ADR 0029): start, edit, delete. */
+function OwnPanel({ routine }: { routine: RoutinePlan }) {
+  return (
+    <RoutinePanel routine={routine}>
+      <Link className="btn btn-ghost" to={`/schede/mie/${routine.id}`}>
+        <Pencil size={16} aria-hidden="true" />
+        Modifica scheda
+      </Link>
+      <ConfirmAction
+        method="DELETE"
+        path={`/api/own-routines/${routine.id}`}
+        icon={Trash2}
+        label="Elimina scheda"
+        question={`Elimino «${routine.title ?? 'Senza nome'}» da Ghisa. Non si può recuperare.`}
+        confirm="Sì, eliminala"
+      />
+    </RoutinePanel>
+  )
+}
+
+/** The copy of the routines still only on Hevy. */
 function OwnActions() {
-  const admin = useIsAdmin()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null)
   const run = () => {
@@ -100,23 +121,17 @@ function OwnActions() {
       .finally(() => setBusy(false))
   }
   return (
-    <div className="panel-actions">
-      <Link className="btn" to="/schede/mie/nuova">
-        <Plus size={16} aria-hidden="true" />
-        Nuova scheda
-      </Link>
-      {admin && (
-        <button className="btn btn-ghost" type="button" disabled={busy} onClick={run}>
-          <Download size={16} aria-hidden="true" />
-          {busy ? 'Importo…' : 'Importa da Hevy'}
-        </button>
-      )}
+    <>
+      <button className="btn btn-ghost" type="button" disabled={busy} onClick={run}>
+        <Download size={16} aria-hidden="true" />
+        {busy ? 'Importo…' : 'Importa da Hevy'}
+      </button>
       {message && (
         <span role={message.error ? 'alert' : 'status'} className={message.error ? 'state state-error' : 'mute'}>
           {message.text}
         </span>
       )}
-    </div>
+    </>
   )
 }
 
@@ -180,6 +195,8 @@ export function RoutinesPage() {
   const archive = useSettled(useApi<RoutineArchiveEntry[]>('/api/routine-archive', reload))
   const planState = useSettled(useApi<Plan>('/api/plans/active', reload))
   const ownState = useSettled(useApi<OwnRoutine[]>('/api/own-routines', reload))
+  const workouts = useApi<WorkoutSummary[]>('/api/workouts', reload)
+  const underWay = useUnderWay()
   const own = ownState.status === 'ok' && Array.isArray(ownState.data) ? ownState.data : []
   const imported = new Set(own.map((r) => r.sourceHevyId))
   // No plan (404), an error or an unreadable answer: every active routine shows.
@@ -204,33 +221,56 @@ export function RoutinesPage() {
     ),
     groupByFolder(mine.plans, mine.folders),
   )
+  // What «Oggi» would start, at the top of the page: the followed phase's next routine, else the one done longest ago.
+  const waiting = [ownState, routines, folders, archive, planState, workouts].some((s) => s.status === 'loading')
+  const done = workouts.status === 'ok' && Array.isArray(workouts.data) ? workouts.data : []
+  const next =
+    open && open.routineIds.length > 0
+      ? nextOfPhase(open, all, own, done)
+      : leastRecent(
+          shown.flatMap((g) => [...g.own, ...g.routines]),
+          done,
+        )
+  // With nothing to show, the only invitation is to make the first one.
+  const first = !waiting && shown.length === 0 && routines.status === 'ok' && ownState.status === 'ok'
   return (
     <>
       <PageTitle
         title="Schede"
         subtitle={admin ? 'Le tue schede di Ghisa e quelle di Hevy non ancora importate' : 'Le tue schede di Ghisa'}
       />
-      {admin ? (
+      <ResumeCard />
+      {!waiting && !underWay && next && (
         <div className="panel-actions">
-          <Link className="btn" to="/schede/programma">
-            <Sparkles size={16} aria-hidden="true" />
-            Nuovo programma con Claude
-          </Link>
-          <Link className="btn btn-ghost" to="/schede/nuova">
-            <Sparkles size={16} aria-hidden="true" />
-            Una sola scheda
-          </Link>
-          <Link className="btn btn-ghost" to="/schede/archivio">
-            <Archive size={16} aria-hidden="true" />
-            Archivio
-          </Link>
-          <SyncNow onDone={() => setReload((n) => n + 1)} />
+          <StartLink routine={next} />
         </div>
-      ) : (
-        <p className="mute">
-          Le schede le crei tu. Le proposte di Claude e la sincronizzazione con Hevy sono solo dell&apos;amministratore.
-        </p>
       )}
+      <div className="panel-actions">
+        {!first && (
+          <Link className="btn btn-ghost" to="/schede/mie/nuova">
+            <Plus size={16} aria-hidden="true" />
+            Nuova scheda
+          </Link>
+        )}
+        {admin && (
+          <Menu label="Altre azioni">
+            <Link className="btn btn-ghost" to="/schede/programma">
+              <Sparkles size={16} aria-hidden="true" />
+              Nuovo programma con Claude
+            </Link>
+            <Link className="btn btn-ghost" to="/schede/nuova">
+              <Sparkles size={16} aria-hidden="true" />
+              Una scheda con Claude
+            </Link>
+            <Link className="btn btn-ghost" to="/schede/archivio">
+              <Archive size={16} aria-hidden="true" />
+              Archivio
+            </Link>
+            <OwnActions />
+            <SyncNow onDone={() => setReload((n) => n + 1)} />
+          </Menu>
+        )}
+      </div>
       {open && (
         <p className="mute">
           Piano «{plan.status === 'ok' ? plan.data.name : ''}»: ti mostro le schede della fase «{open.name}». Le altre
@@ -247,13 +287,10 @@ export function RoutinesPage() {
         <Loaded state={{ status: 'loading' }}>{() => null}</Loaded>
       ) : (
         <>
-          <OwnActions />
           {routines.status === 'error' && <Loaded state={routines}>{() => null}</Loaded>}
           {shown.length === 0 && routines.status === 'ok' && (
-            <Empty>
-              {admin
-                ? 'Nessuna scheda attiva. Quelle archiviate sono nell’Archivio.'
-                : 'Nessuna scheda ancora: parti da «Nuova scheda».'}
+            <Empty action={{ to: '/schede/mie/nuova', label: 'Crea la prima scheda' }}>
+              {admin ? 'Nessuna scheda attiva. Quelle archiviate sono nell’Archivio.' : 'Non hai ancora schede.'}
             </Empty>
           )}
           {shown.map((group) => (
@@ -278,33 +315,21 @@ export function RoutinesPage() {
                 <OwnPanel key={routine.id} routine={routine} />
               ))}
               {group.routines.map((routine) => (
-                <Panel
-                  key={routine.id}
-                  title={routine.title ?? 'Senza nome'}
-                  actions={
-                    <>
-                      <Link className="btn" to={`/allenati/${routine.id}`}>
-                        <Play size={16} aria-hidden="true" />
-                        Inizia
-                      </Link>
-                      <Link className="btn btn-ghost" to={`/schede/${routine.id}/modifica`}>
-                        <Pencil size={16} aria-hidden="true" />
-                        Modifica
-                      </Link>
-                      <ConfirmAction
-                        method="POST"
-                        path={`/api/routines/${routine.id}/hide`}
-                        icon={EyeOff}
-                        label="Nascondi"
-                        onDone={() => setReload((n) => n + 1)}
-                        question={`Nascondo «${routine.title ?? 'Senza nome'}» da Ghisa e ne tengo una copia nell'archivio. Su Hevy la scheda resta dov'è; dall'archivio la fai riapparire.`}
-                        confirm="Sì, nascondila"
-                      />
-                    </>
-                  }
-                >
-                  <RoutineTable exercises={routine.exercises} />
-                </Panel>
+                <RoutinePanel key={routine.id} routine={routine}>
+                  <Link className="btn btn-ghost" to={`/schede/${routine.id}/modifica`}>
+                    <Pencil size={16} aria-hidden="true" />
+                    Modifica scheda
+                  </Link>
+                  <ConfirmAction
+                    method="POST"
+                    path={`/api/routines/${routine.id}/hide`}
+                    icon={EyeOff}
+                    label="Nascondi scheda"
+                    onDone={() => setReload((n) => n + 1)}
+                    question={`Nascondo «${routine.title ?? 'Senza nome'}» da Ghisa e ne tengo una copia nell'archivio. Su Hevy la scheda resta dov'è; dall'archivio la fai riapparire.`}
+                    confirm="Sì, nascondila"
+                  />
+                </RoutinePanel>
               ))}
             </section>
           ))}

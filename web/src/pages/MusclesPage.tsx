@@ -53,7 +53,11 @@ export function MusclesPage() {
       <Loaded state={muscles}>
         {(rows) => {
           if (rows.length === 0)
-            return <Empty>Nessun dato: servono allenamenti con esercizi di cui Hevy conosce il muscolo.</Empty>
+            return (
+              <Empty action={{ to: '/schede', label: 'Apri le schede' }}>
+                Nessun dato ancora: finisci un allenamento e qui vedi quali muscoli alleni.
+              </Empty>
+            )
           const { data, muscles: keys } = pivotByWeek(rows, metric)
           const totals = [...new Set(rows.map((r) => r.muscleGroup))]
             .map((m) => ({

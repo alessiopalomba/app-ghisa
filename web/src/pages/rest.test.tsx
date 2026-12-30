@@ -95,7 +95,7 @@ describe('rest', () => {
 describe('changes to this workout only', () => {
   it('asks when the exercise is chosen, also for sets ticked after opening the list', async () => {
     open()
-    await userEvent.click(await screen.findByRole('button', { name: 'Sostituisci' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Sostituisci esercizio' }))
     await userEvent.click(screen.getByRole('button', { name: 'Serie 1 fatta' }))
     await userEvent.type(await screen.findByRole('searchbox', { name: 'Sostituisci con' }), 'pull')
     await userEvent.click(screen.getByRole('button', { name: 'Scegli Pull Up' }))
@@ -133,7 +133,7 @@ describe('changes to this workout only', () => {
         <App />
       </MemoryRouter>,
     )
-    await userEvent.click((await screen.findAllByRole('button', { name: 'Togli' }))[0])
+    await userEvent.click((await screen.findAllByRole('button', { name: 'Togli esercizio' }))[0])
     expect(screen.getByRole('textbox', { name: 'Serie 1: peso (kg)' })).toHaveValue('11')
   })
 
@@ -152,12 +152,12 @@ describe('changes to this workout only', () => {
 
   it('adds a set, replaces after a yes, adds and removes exercises without writing the routine', async () => {
     const fake = open()
-    await userEvent.click(await screen.findByRole('button', { name: 'Serie' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Aggiungi serie' }))
     expect(readActive()!.exercises[0].sets).toHaveLength(2)
 
     await userEvent.click(screen.getByRole('button', { name: 'Serie 1 fatta' }))
     expect(screen.getByRole('timer')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Sostituisci' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sostituisci esercizio' }))
     await userEvent.type(await screen.findByRole('searchbox', { name: 'Sostituisci con' }), 'pull')
     await userEvent.click(screen.getByRole('button', { name: 'Scegli Pull Up' }))
     await userEvent.click(screen.getByRole('button', { name: 'Sì, sostituiscilo' }))
@@ -169,7 +169,7 @@ describe('changes to this workout only', () => {
     await userEvent.type(await screen.findByRole('searchbox', { name: 'Aggiungi un esercizio' }), 'bench')
     await userEvent.click(screen.getByRole('button', { name: 'Aggiungi Bench Press' }))
     expect(readActive()!.exercises.map((e) => e.templateId)).toEqual(['T2', 'T1'])
-    await userEvent.click(screen.getAllByRole('button', { name: 'Togli' })[1])
+    await userEvent.click(screen.getAllByRole('button', { name: 'Togli esercizio' })[1])
     expect(readActive()!.exercises).toHaveLength(1)
     expect(fake.mock.calls.some(([url, init]) => url.startsWith('/api/routines') && init?.method != null)).toBe(false)
   })

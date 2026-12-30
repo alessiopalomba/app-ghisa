@@ -50,7 +50,7 @@ export function PrivacyPage() {
       </Panel>
       <Panel title="Come cancellare tutto">
         <p>
-          Vai in Profilo e scegli «Cancella l&apos;account»: spariscono l&apos;account e tutti i tuoi dati dal database,
+          Vai in Profilo e scegli «Elimina l&apos;account»: spariscono l&apos;account e tutti i tuoi dati dal database,
           e non si possono recuperare. Eventuali copie di sicurezza del database fatte da chi gestisce il computer non
           vengono toccate. Sugli altri dispositivi da cui eri entrato, cancella anche i dati del sito dalle impostazioni
           del browser.

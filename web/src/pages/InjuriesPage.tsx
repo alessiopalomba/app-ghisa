@@ -60,10 +60,10 @@ function InjuryCard({ injury, onEdit, onSaved }: { injury: Injury; onEdit: () =>
         method="DELETE"
         path={`/api/injuries/${injury.id}`}
         icon={Trash2}
-        label="Cancella"
+        label="Elimina infortunio"
         onDone={onSaved}
-        question={`Cancello l'infortunio «${injury.bodyArea}» da Ghisa. Non si può recuperare.`}
-        confirm="Sì, cancella"
+        question={`Elimino l'infortunio «${injury.bodyArea}» da Ghisa. Non si può recuperare.`}
+        confirm="Sì, elimina"
       />
       {admin && injury.status !== 'RESOLVED' && <AdvicePanel injury={injury} onSaved={onSaved} />}
     </li>

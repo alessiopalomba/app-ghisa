@@ -73,7 +73,7 @@ describe('own routines', () => {
     expect(screen.queryByText('Spinta Hevy')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Importa da Hevy' }))
     expect(await screen.findByText('Schede importate: 2.')).toBeInTheDocument()
-    await userEvent.click(within(folder).getByRole('button', { name: 'Elimina' }))
+    await userEvent.click(within(folder).getByRole('button', { name: 'Elimina scheda' }))
     expect(calls.some((c) => c.method === 'DELETE')).toBe(false)
     await userEvent.click(screen.getByRole('button', { name: 'Sì, eliminala' }))
     expect(calls.find((c) => c.method === 'DELETE')?.url).toBe('/api/own-routines/own-1')
@@ -90,7 +90,7 @@ describe('own routines', () => {
       vi.fn(() => Promise.reject(new TypeError('offline'))),
     )
     await userEvent.click(screen.getByRole('button', { name: 'Salva scheda' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Il backend non risponde')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ghisa non risponde')
     expect(screen.getByLabelText('Nome della scheda')).toHaveValue('Tirata')
     const after = online()
     await userEvent.click(screen.getByRole('button', { name: 'Salva scheda' }))

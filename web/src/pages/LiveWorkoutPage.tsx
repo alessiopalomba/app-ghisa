@@ -5,7 +5,7 @@ import { useMe } from '../components/AuthGate'
 import { ConfirmAction } from '../components/ConfirmAction'
 import { ExerciseName } from '../components/ExerciseName'
 import { RestTimer } from '../components/RestTimer'
-import { Loaded, PageTitle, Panel } from '../components/ui'
+import { ErrorState, Loaded, PageTitle, Panel } from '../components/ui'
 import { formatNumber } from '../lib/format'
 import { toEdit } from '../lib/ownRoutine'
 import { fieldsFor, SET_TYPES } from '../lib/routineEdit'
@@ -257,7 +257,7 @@ function ExerciseActions({
       <div className="live-actions">
         <button className="btn btn-ghost" type="button" onClick={onAddSet}>
           <Plus size={16} aria-hidden="true" />
-          Serie
+          Aggiungi serie
         </button>
         <button
           className="btn btn-ghost"
@@ -266,11 +266,11 @@ function ExerciseActions({
           onClick={() => setStep(step === 'replace' ? 'idle' : 'replace')}
         >
           <Repeat size={16} aria-hidden="true" />
-          Sostituisci
+          Sostituisci esercizio
         </button>
         <button className="btn btn-ghost" type="button" onClick={() => (ticked ? setStep('askRemove') : onRemove())}>
           <Trash2 size={16} aria-hidden="true" />
-          Togli
+          Togli esercizio
         </button>
       </div>
       {step === 'replace' && (
@@ -352,7 +352,7 @@ function Live({ workout }: { workout: LiveWorkout }) {
       {wrong && <p className="state state-error">Correggi i valori segnalati prima di terminare.</p>}
       {done > 0 && done < total && !wrong ? (
         <ConfirmAction
-          label="Termina"
+          label="Termina allenamento"
           icon={Flag}
           confirm="Sì, termina"
           action={finish}
@@ -361,7 +361,7 @@ function Live({ workout }: { workout: LiveWorkout }) {
       ) : (
         <button className="btn" type="button" disabled={done === 0 || wrong} onClick={finish}>
           <Flag size={16} aria-hidden="true" />
-          Termina
+          Termina allenamento
         </button>
       )}
       <ConfirmAction
@@ -384,7 +384,9 @@ function Live({ workout }: { workout: LiveWorkout }) {
 /** Reads the routine and last time's sets afresh (the phone's copy only without network), then starts. */
 function Start({ routineId }: { routineId: string }) {
   const owner = useMe()?.email ?? null
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<{ title: string; message: string } | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const fail = (message: string, title = 'Allenamento non avviato') => setError({ title, message })
   useEffect(() => {
     let cancelled = false
     // An own routine wins; anything else is a Hevy one (also when the list of own routines cannot be read).
@@ -408,22 +410,28 @@ function Start({ routineId }: { routineId: string }) {
           ),
           crypto.randomUUID(),
         )
-        if (!saveActive({ ...workout, owner })) setError(NOT_SAVED)
+        if (!saveActive({ ...workout, owner })) fail(NOT_SAVED)
       })
       .catch((e: unknown) => {
         if (cancelled) return
-        if (!(e instanceof HttpError))
-          setError('Il backend non risponde e sul telefono non c’è una copia di questa scheda.')
-        else setError(e.status === 404 ? 'Scheda non trovata.' : e.message)
+        if (!(e instanceof HttpError)) fail('Ghisa non risponde e sul telefono non c’è una copia di questa scheda.')
+        else if (e.status !== 404) fail(e.message)
+        else fail('Forse è stata eliminata, o il link è sbagliato.', 'Scheda non trovata')
       })
     return () => {
       cancelled = true
     }
-  }, [routineId, owner])
+  }, [routineId, owner, attempt])
   return error ? (
-    <p className="state state-error" role="alert">
-      {error}
-    </p>
+    <ErrorState
+      title={error.title}
+      message={error.message}
+      back={{ to: '/schede', label: 'Torna alle schede' }}
+      onRetry={() => {
+        setError(null)
+        setAttempt((n) => n + 1)
+      }}
+    />
   ) : (
     <p className="state" role="status">
       Preparo l&apos;allenamento…

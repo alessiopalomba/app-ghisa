@@ -23,7 +23,11 @@ export function ExercisePage() {
   const [metric, setMetric] = useState<Metric>('oneRepMaxKg')
   const current = METRICS.find((m) => m.value === metric)!
   return (
-    <Loaded state={detail}>
+    <Loaded
+      state={detail}
+      page={{ title: 'Esercizio non caricato', notFound: 'Esercizio non trovato' }}
+      back={{ to: '/esercizi', label: 'Torna agli esercizi' }}
+    >
       {({ summary, history, plannedRestSeconds }) => (
         <>
           <PageTitle
@@ -36,11 +40,13 @@ export function ExercisePage() {
             <Kpi label="Sedute" value={String(summary.sessions)} hint={`ultima: ${formatDate(summary.lastDone)}`} />
             <Kpi label="Carico massimo" value={formatKg(summary.maxWeightKg)} />
             <Kpi label="1RM stimato" value={formatKg(summary.bestOneRepMaxKg)} hint="formula di Epley" />
-            <Kpi
-              label="Recupero pianificato"
-              value={plannedRestSeconds == null ? '–' : formatRest(plannedRestSeconds)}
-              hint="dalla scheda, non misurato"
-            />
+            {plannedRestSeconds != null && (
+              <Kpi
+                label="Recupero pianificato"
+                value={formatRest(plannedRestSeconds)}
+                hint="dalla scheda, non misurato"
+              />
+            )}
           </div>
           <Panel
             title="Progressi seduta per seduta"

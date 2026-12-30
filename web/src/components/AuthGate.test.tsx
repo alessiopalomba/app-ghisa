@@ -57,7 +57,7 @@ describe('AuthGate', () => {
         <p>app</p>
       </AuthGate>,
     )
-    expect(await screen.findByRole('alert')).toHaveTextContent('Il backend non risponde')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ghisa non risponde')
     expect(screen.queryByRole('link', { name: 'Accedi con Google' })).toBeNull()
   })
 })

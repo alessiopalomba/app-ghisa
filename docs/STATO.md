@@ -33,6 +33,7 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - **Altro:** rilascio con tag `v*` non provato; linee guida basate solo su Ousterhout e Fowler (parziali); ADR 0001 e 0002 del workspace assenti; `mvnw` assente; repository `spring-commons` non creato (mancano account e chiave per Maven Central); copertura del catalogo `free-exercise-db`.
 
 ## In corso
+- **Ramo `claude/159-design`** (revisione grafica, non unito, 2026-12-30): conferme rosse, errori con «Riprova» e ritorno, pagina di accesso, foglio «Altro», utente ordinario senza Corpo né testi da amministratore, contrasti, bersagli da 44 px, Schede con «Inizia» in alto e menu, verbi coerenti, stati vuoti. Verificato con i test del web e con WebKit a 390 e 320 px (dati inventati); non provato su un iPhone vero.
 - **Ramo `claude/159-checks`** (ADR 0032, non unito): gitleaks in CI, Spotless, Biome, copertura del web (righe 90%, rami 84%), tipi generati da `openapi.json`. Verificato in locale; la CI di GitHub non ancora.
 - **Registrazione aperta** (PR app-ghisa #162, unita): registrazione aperta con tetti (50 account, righe per utente, corpo 1 MB), cancellazione dell'account, catalogo esercizi per i nuovi utenti, interfaccia per utenti ordinari, pagina `/privacy`. Verificato con i test automatici; non provato con un vero account Google né in un browser vero.
 - Minori aperti: app-ghisa#151 (integratori), app-ghisa-ui#77 (modifica allenamento, moduli infortunio e piano).

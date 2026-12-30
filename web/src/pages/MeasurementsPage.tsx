@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useIsAdmin } from '../components/AuthGate'
 import { TrendLine } from '../components/charts'
 import { Chips, Empty, Loaded, PageTitle, Panel } from '../components/ui'
 import { formatDate, formatNumber, formatShortDate } from '../lib/format'
@@ -15,17 +14,9 @@ export function availableKeys(list: BodyMeasurement[]): string[] {
 
 export function MeasurementsPage() {
   const measurements = useApi<BodyMeasurement[]>('/api/measurements')
-  const admin = useIsAdmin()
   return (
     <>
-      <PageTitle
-        title="Corpo"
-        subtitle={
-          admin
-            ? 'Peso e misure nel tempo, come le hai registrate su Hevy'
-            : 'Peso e misure arrivano da Hevy, collegato solo all’amministratore'
-        }
-      />
+      <PageTitle title="Corpo" subtitle="Peso e misure nel tempo, come le hai registrate su Hevy" />
       <Loaded state={measurements}>
         {(list) => (list.length === 0 ? <Empty>Nessuna misura registrata.</Empty> : <Body list={list} />)}
       </Loaded>

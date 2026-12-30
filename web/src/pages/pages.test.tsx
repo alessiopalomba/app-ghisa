@@ -132,7 +132,8 @@ describe('App', () => {
     expect(screen.getByText('ogni 7 giorni')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('link', { name: 'Esercizi' }))
-    expect(await screen.findByText('Nessun esercizio ancora.')).toBeInTheDocument()
+    expect(await screen.findByText(/Nessun esercizio ancora/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Apri le schede' })).toHaveAttribute('href', '/schede')
   })
 
   it('says so when the backend does not answer', async () => {
@@ -146,7 +147,7 @@ describe('App', () => {
       </MemoryRouter>,
     )
     await waitFor(() => expect(screen.getAllByRole('alert').length).toBeGreaterThan(0))
-    expect(screen.getAllByRole('alert')[0]).toHaveTextContent('Il backend non risponde')
+    expect(screen.getAllByRole('alert')[0]).toHaveTextContent('Ghisa non risponde')
   })
 
   it('shows a clear message for an unknown workout', async () => {
@@ -156,6 +157,8 @@ describe('App', () => {
         <App />
       </MemoryRouter>,
     )
-    expect(await screen.findByRole('alert')).toHaveTextContent(/^Non trovato$/)
+    expect(await screen.findByRole('heading', { name: 'Allenamento non trovato' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Riprova' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Torna agli allenamenti' })).toHaveAttribute('href', '/allenamenti')
   })
 })

@@ -83,7 +83,7 @@ describe('editing a finished workout', () => {
     saveOutbox([{ id: 'id-queued', owner: 'x', body: { title: 'Altro', routineId: 'r-1', ...times, sets: [] } }])
     const fake = backend()
     open()
-    await tap('Modifica')
+    await tap('Modifica allenamento')
     await userEvent.clear(weight())
     await userEvent.type(weight(), '42,5')
     await userEvent.selectOptions(screen.getAllByRole('combobox', { name: 'Serie 1: RPE' })[0], '9')
@@ -93,7 +93,7 @@ describe('editing a finished workout', () => {
     const before = fake.mock.calls.length
     await tap('Salva')
 
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Modifica' })).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Modifica allenamento' })).toBeInTheDocument())
     expect(puts(fake)).toHaveLength(1)
     expect(puts(fake)[0][0]).toBe('/api/workouts/w-1')
     const body = JSON.parse(puts(fake)[0][1]!.body as string)
@@ -117,22 +117,22 @@ describe('editing a finished workout', () => {
   it('does not save an invalid number or a workout with no sets, and "Annulla" sends nothing', async () => {
     const fake = backend()
     open()
-    await tap('Modifica')
+    await tap('Modifica allenamento')
     await userEvent.type(weight(), '.000,5')
     expect(screen.getByRole('button', { name: 'Salva' })).toBeDisabled()
     for (let left = 3; left > 0; left--) await userEvent.click(screen.getAllByRole('button', { name: /: togli$/ })[0])
     expect(screen.getByRole('button', { name: 'Salva' })).toBeDisabled()
     await tap('Annulla')
-    expect(await screen.findByRole('button', { name: 'Modifica' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Modifica allenamento' })).toBeInTheDocument()
     expect(puts(fake)).toHaveLength(0)
   })
 
   it('says why it cannot edit without network', async () => {
     const fake = backend()
     open()
-    await screen.findByRole('button', { name: 'Modifica' })
+    await screen.findByRole('button', { name: 'Modifica allenamento' })
     fake.down()
-    await tap('Modifica')
+    await tap('Modifica allenamento')
     expect(await screen.findByText(/per modificare serve la connessione/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Salva' })).toBeNull()
   })
@@ -144,7 +144,7 @@ describe('editing a finished workout', () => {
   ])('keeps what was typed when the save fails: %s', async (_, status, down, message) => {
     const fake = backend(status)
     open()
-    await tap('Modifica')
+    await tap('Modifica allenamento')
     await userEvent.clear(weight())
     await userEvent.type(weight(), '45')
     if (down) fake.down()
@@ -167,7 +167,7 @@ describe('editing a finished workout', () => {
   ])('does not send and keeps the text: %s', async (_, path, answer, status, message) => {
     const fake = backend()
     open()
-    await tap('Modifica')
+    await tap('Modifica allenamento')
     await userEvent.clear(weight())
     await userEvent.type(weight(), '45')
     const usual = fake.getMockImplementation()!
@@ -183,7 +183,7 @@ describe('editing a finished workout', () => {
   it('gives up on a save with no answer and lets it be tried again', async () => {
     const fake = backend()
     open()
-    await tap('Modifica')
+    await tap('Modifica allenamento')
     const late = new AbortController()
     const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(late.signal)
     const usual = fake.getMockImplementation()!
@@ -209,9 +209,9 @@ describe('editing a finished workout', () => {
   ])('says why it cannot open the editor: %s', async (status, message) => {
     const fake = backend()
     open()
-    await screen.findByRole('button', { name: 'Modifica' })
+    await screen.findByRole('button', { name: 'Modifica allenamento' })
     fake.mockImplementation(() => Promise.resolve(new Response('{}', { status })))
-    await tap('Modifica')
+    await tap('Modifica allenamento')
     expect(await screen.findByText(message)).toBeInTheDocument()
   })
 
@@ -219,6 +219,6 @@ describe('editing a finished workout', () => {
     backend(200, 'HEVY')
     open()
     expect(await screen.findByText('Durata')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Modifica' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Modifica allenamento' })).toBeNull()
   })
 })

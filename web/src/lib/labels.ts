@@ -23,7 +23,7 @@ const MUSCLES: Record<string, string> = {
 }
 
 const SET_TYPES: Record<string, string> = {
-  normal: 'Serie',
+  normal: 'Normale',
   warmup: 'Riscaldamento',
   failure: 'Cedimento',
   dropset: 'Dropset',

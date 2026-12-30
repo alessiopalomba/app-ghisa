@@ -1,0 +1,214 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, vi } from 'vitest'
+import { App } from './App'
+import { AuthGate } from './components/AuthGate'
+import { TabBar } from './components/TabBar'
+import { clearApiCache } from './lib/useApi'
+import { saveActive } from './lib/workoutStore'
+
+/** Behaviours asked by the design review. */
+
+const routine = { id: 'own-1', title: 'Forza', folder: null, updatedAt: '2026-01-01', exercises: [] }
+const workout = {
+  summary: { id: 'w1', title: 'Gambe', startTime: '2026-01-02T10:00:00Z', source: 'HEVY', exercises: 1, sets: 1 },
+  sets: [{ exerciseIndex: 0, exerciseTitle: 'Squat (Barbell)', templateId: 't1', setIndex: 0, type: 'normal' }],
+}
+
+function backend(answers: Record<string, unknown>) {
+  const fetch = vi.fn((path: string) =>
+    Promise.resolve(
+      path in answers
+        ? new Response(JSON.stringify(answers[path]), { status: 200 })
+        : new Response('{}', { status: 404 }),
+    ),
+  )
+  vi.stubGlobal('fetch', fetch)
+  return fetch
+}
+
+const at = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>,
+  )
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  localStorage.clear()
+  clearApiCache()
+})
+
+it('says a server failure in plain words, and «Riprova» reads again', async () => {
+  let down = true
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() =>
+      Promise.resolve(
+        down ? new Response('{}', { status: 500 }) : new Response(JSON.stringify(workout), { status: 200 }),
+      ),
+    ),
+  )
+  at('/allenamenti/w1')
+  expect(await screen.findByRole('heading', { name: 'Allenamento non caricato' })).toBeInTheDocument()
+  expect(screen.getByRole('alert')).toHaveTextContent('Qualcosa è andato storto. Riprova tra poco.')
+  down = false
+  await userEvent.click(screen.getByRole('button', { name: 'Riprova' }))
+  expect(await screen.findByRole('cell', { name: 'Normale' })).toBeInTheDocument()
+  expect(screen.getByRole('columnheader', { name: 'Carico' })).toBeInTheDocument()
+})
+
+it('offers «Riprova» on the login page when the backend answers 500', async () => {
+  let down = true
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() =>
+      Promise.resolve(
+        down
+          ? new Response('{}', { status: 500 })
+          : new Response(JSON.stringify({ login: false, email: null, name: null, role: null }), { status: 200 }),
+      ),
+    ),
+  )
+  render(
+    <MemoryRouter>
+      <AuthGate>
+        <p>app</p>
+      </AuthGate>
+    </MemoryRouter>,
+  )
+  const retry = await screen.findByRole('button', { name: 'Riprova' })
+  expect(screen.getByRole('alert')).toHaveClass('gate-error')
+  down = false
+  await userEvent.click(retry)
+  expect(await screen.findByText('app')).toBeInTheDocument()
+})
+
+it('keeps the focus inside the «Altro» sheet and gives it back', async () => {
+  render(
+    <MemoryRouter>
+      <TabBar />
+    </MemoryRouter>,
+  )
+  const more = screen.getByRole('button', { name: 'Altro' })
+  await userEvent.click(more)
+  const sheet = screen.getByRole('dialog')
+  expect(sheet).toHaveAttribute('aria-modal', 'true')
+  const first = within(sheet).getAllByRole('link')[0]
+  const close = within(sheet).getByRole('button', { name: 'Chiudi' })
+  expect(first).toHaveFocus()
+  await userEvent.tab({ shift: true })
+  expect(close).toHaveFocus()
+  await userEvent.tab()
+  expect(first).toHaveFocus()
+  await userEvent.click(close)
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(more).toHaveFocus()
+})
+
+it('does not save an empty routine, and says why', async () => {
+  backend({ '/api/own-routines': [], '/api/exercise-templates': [] })
+  at('/schede/mie/nuova')
+  const save = await screen.findByRole('button', { name: 'Salva scheda' })
+  expect(save).toBeDisabled()
+  expect(save).toHaveAccessibleDescription('Per salvare serve un nome e almeno un esercizio.')
+})
+
+it('leaves «Riprendi» as the only primary button while a workout is under way', async () => {
+  saveActive({
+    id: 'a',
+    owner: null,
+    routineId: 'own-1',
+    title: 'Forza',
+    restUntil: null,
+    exercises: [
+      {
+        key: 'e',
+        templateId: 't1',
+        title: 'Squat (Barbell)',
+        sets: [{ type: 'normal', completedAt: '2026-01-01T10:00:00Z' }],
+      },
+    ],
+  } as unknown as Parameters<typeof saveActive>[0])
+  backend({
+    '/api/own-routines': [routine],
+    '/api/routines': [],
+    '/api/routine-folders': [],
+    '/api/routine-archive': [],
+    '/api/workouts': [],
+  })
+  const { container } = at('/schede')
+  expect(await screen.findByRole('heading', { name: 'Forza' })).toBeInTheDocument()
+  await waitFor(() =>
+    expect([...container.querySelectorAll('main .btn:not(.btn-ghost)')].map((b) => b.textContent)).toEqual([
+      'Riprendi',
+    ]),
+  )
+})
+
+it('puts the routine to do at the top of Schede', async () => {
+  backend({
+    '/api/own-routines': [routine],
+    '/api/routines': [],
+    '/api/routine-folders': [],
+    '/api/routine-archive': [],
+    '/api/workouts': [],
+  })
+  at('/schede')
+  expect(await screen.findByRole('link', { name: 'Inizia Forza' })).toHaveAttribute('href', '/allenati/own-1')
+})
+
+it('invites someone with no routine once, with the button that makes it', async () => {
+  backend({
+    '/api/me': { login: true, email: 'u@example.com', name: 'U', role: 'USER' },
+    '/api/own-routines': [],
+    '/api/routines': [],
+    '/api/routine-folders': [],
+    '/api/routine-archive': [],
+    '/api/workouts': [],
+  })
+  render(
+    <MemoryRouter initialEntries={['/schede']}>
+      <AuthGate>
+        <App />
+      </AuthGate>
+    </MemoryRouter>,
+  )
+  expect(await screen.findByRole('link', { name: 'Crea la prima scheda' })).toHaveAttribute('href', '/schede/mie/nuova')
+  expect(screen.queryByRole('link', { name: 'Nuova scheda' })).toBeNull()
+  expect(screen.queryByText(/amministratore|Hevy/)).toBeNull()
+})
+
+it('offers no dead end in Piano to someone who cannot make a plan', async () => {
+  backend({ '/api/me': { login: true, email: 'u@example.com', name: 'U', role: 'USER' }, '/api/workouts': [] })
+  render(
+    <MemoryRouter initialEntries={['/piano']}>
+      <AuthGate>
+        <App />
+      </AuthGate>
+    </MemoryRouter>,
+  )
+  expect(await screen.findByRole('link', { name: 'Apri le schede' })).toHaveAttribute('href', '/schede')
+  expect(screen.queryByText(/amministratore|Claude che/)).toBeNull()
+})
+
+it('shows one error in Cibo when the diary cannot be read', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.resolve(new Response('{}', { status: 500 }))),
+  )
+  at('/cibo')
+  await waitFor(() => expect(screen.getAllByRole('button', { name: 'Riprova' })).toHaveLength(1))
+  await waitFor(() => expect(screen.queryByText('Integratori di oggi')).toBeNull())
+  expect(screen.getAllByRole('alert')).toHaveLength(1)
+})
+
+it('names a custom activity factor with the comma', async () => {
+  backend({
+    '/api/nutrition/goal': { goal: { goal: 'CUT', activityFactor: 1.5 }, targets: null, missing: [], notes: [] },
+  })
+  at('/cibo/obiettivo')
+  expect(await screen.findByRole('option', { name: 'Personalizzato (1,5)' })).toBeInTheDocument()
+})

@@ -32,7 +32,8 @@ function WorkoutList({
 }) {
   const titles = useMemo(() => [...new Set(list.map((w) => w.title ?? 'Senza nome'))], [list])
   const shown = list.filter((w) => title === ALL || (w.title ?? 'Senza nome') === title)
-  if (list.length === 0) return <Empty>Nessun allenamento ancora.</Empty>
+  if (list.length === 0)
+    return <Empty action={{ to: '/schede', label: 'Apri le schede' }}>Nessun allenamento ancora.</Empty>
   return (
     <>
       <Chips

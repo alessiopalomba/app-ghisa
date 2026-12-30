@@ -13,8 +13,8 @@ export interface SendResult {
 }
 
 const REFUSED: Record<number, string> = {
-  400: 'Il server non accetta i dati di questo allenamento.',
-  409: 'Il server ha già un allenamento importato con lo stesso codice.',
+  400: 'Ghisa non accetta i dati di questo allenamento.',
+  409: 'Ghisa ha già un allenamento importato con lo stesso codice.',
 }
 
 let running: Promise<SendResult> | null = null
