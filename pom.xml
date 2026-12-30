@@ -20,6 +20,8 @@
     <properties>
         <java.version>25</java.version>
         <!-- Code quality tools (ADR 0011). Versions checked on Maven Central on 2026-11-06. -->
+        <spotless.version>3.12.0</spotless.version>
+        <palantir-java-format.version>2.103.0</palantir-java-format.version>
         <jacoco.version>0.8.16</jacoco.version>
         <pitest.version>1.31.1</pitest.version>
         <pitest-junit5.version>1.2.3</pitest-junit5.version>
@@ -111,6 +113,27 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+            <!-- Format: mvn spotless:apply. The build fails on unformatted code. -->
+            <plugin>
+                <groupId>com.diffplug.spotless</groupId>
+                <artifactId>spotless-maven-plugin</artifactId>
+                <version>${spotless.version}</version>
+                <configuration>
+                    <java>
+                        <palantirJavaFormat>
+                            <version>${palantir-java-format.version}</version>
+                        </palantirJavaFormat>
+                        <removeUnusedImports/>
+                    </java>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
             <!-- Test coverage (ADR 0011): XML report in target/site/jacoco/jacoco.xml, read by SonarQube Cloud. -->
             <plugin>
