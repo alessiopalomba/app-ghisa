@@ -2279,9 +2279,22 @@ html:has(.sheet-backdrop) body {
 .live-bar > .stack > .btn {
   width: 100%;
 }
+/* Compact: with the header above, the sets still need room between the two. */
 .live-bar .rest {
   position: static;
   box-shadow: none;
+  padding: 6px 10px;
+  gap: 2px 6px;
+}
+.live-bar .rest-time {
+  font-size: 24px;
+  white-space: nowrap;
+}
+.live-bar .rest .btn.btn-ghost {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  font-size: 15px;
 }
 .live-head {
   position: sticky;
@@ -2301,7 +2314,7 @@ html:has(.sheet-backdrop) body {
 }
 .live-head p {
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 .live-set {
@@ -2348,9 +2361,9 @@ html:has(.sheet-backdrop) body {
 .set-head,
 .set-line {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 44px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 .set-head {
   font-size: 13px;
@@ -2370,12 +2383,13 @@ html:has(.sheet-backdrop) body {
   width: 100%;
   min-width: 0;
   min-height: 48px;
-  padding-inline: 8px;
+  padding-inline: 6px;
   font-size: 16px;
 }
 .set-line select.input {
-  padding-right: 22px;
-  background-position-x: right 6px;
+  padding: 0 14px 0 8px;
+  font-size: 15px;
+  background-position: calc(100% - 10px) 50%, calc(100% - 5px) 50%;
   text-overflow: ellipsis;
 }
 .set-values {
@@ -2383,6 +2397,13 @@ html:has(.sheet-backdrop) body {
   align-items: center;
   gap: 4px;
   min-width: 0;
+}
+/* No arrows in the narrow fields: the iPhone has none, and they eat the digits. */
+.set-line input[type="number"] {
+  appearance: textfield;
+}
+.set-line input[type="number"]::-webkit-inner-spin-button {
+  display: none;
 }
 .set-values .input {
   flex: 1;
