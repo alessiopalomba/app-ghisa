@@ -140,7 +140,12 @@ export function PlanPage() {
                     Se crei un piano nuovo, questo finisce nello storico e il nuovo prende il suo posto. Le schede su
                     Hevy non cambiano.
                   </p>
-                  <NewPlan onCreated={created} onCancel={() => setCreating(false)} request={request} />
+                  <NewPlan
+                    onCreated={created}
+                    onCancel={() => setCreating(false)}
+                    request={request}
+                    like={request == null ? undefined : current}
+                  />
                 </>
               )}
             </>

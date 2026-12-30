@@ -77,6 +77,7 @@ public class LinkedChangeService {
         LinkedChangeDto item = follow(change, stored).stream()
                 .filter(i -> i.action() == LinkedAction.APPLY
                         && i.id().equals(request.id())
+                        && Objects.equals(i.from(), request.from())
                         && Objects.equals(i.to(), request.to()))
                 .findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("La proposta non vale più: i dati sono cambiati"));

@@ -9,6 +9,11 @@ import { confirmLeave, useUnsaved } from '../lib/unsaved'
 
 const DAYS = ['1', '2', '3', '4', '5', '6']
 const MONTHS = ['3', '6', '9', '12']
+/** The offered duration closest to how long a plan lasts. */
+const monthsOf = (plan: Plan) => {
+  const months = (Date.parse(plan.endsOn) - Date.parse(plan.startsOn)) / (30.44 * 86_400_000)
+  return MONTHS.reduce((best, m) => (Math.abs(Number(m) - months) < Math.abs(Number(best) - months) ? m : best))
+}
 const today = () => new Date().toLocaleDateString('sv-SE')
 
 /** Ask Claude for the phases of the plan, change them, then confirm: only then is anything saved. */
@@ -16,14 +21,17 @@ export function NewPlan({
   onCreated,
   onCancel,
   request: given = '',
+  like,
 }: {
   onCreated: (plan: Plan) => void
   onCancel?: () => void
   /** Already written in the box; Claude is asked only on the button. */
   request?: string
+  /** The plan being adapted: its days and duration are already chosen. */
+  like?: Plan
 }) {
-  const [days, setDays] = useState('4')
-  const [months, setMonths] = useState('12')
+  const [days, setDays] = useState(like ? String(like.daysPerWeek) : '4')
+  const [months, setMonths] = useState(like ? monthsOf(like) : '12')
   const [goal, setGoal] = useState('')
   const [request, setRequest] = useState(given)
   const [asking, setAsking] = useState(false)

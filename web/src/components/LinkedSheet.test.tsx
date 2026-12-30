@@ -90,7 +90,12 @@ test('«Aggiorna» sends the value shown and follows up; a refusal stays on scre
   expect(await screen.findByText('Voce plan-days')).toBeInTheDocument()
   expect(screen.queryByText('Voce gone:1')).not.toBeInTheDocument()
   expect(calls[2].url).toContain('/api/linked-changes/apply?zone=')
-  expect(calls[2].body).toMatchObject({ id: 'gone:1', to: '4 allenamenti', change: { kind: 'PROFILE' } })
+  expect(calls[2].body).toMatchObject({
+    id: 'gone:1',
+    from: '3 allenamenti',
+    to: '4 allenamenti',
+    change: { kind: 'PROFILE' },
+  })
 })
 
 test('the coach button only opens the page with the request written: Claude is not called', async () => {
@@ -123,4 +128,53 @@ test('what already followed by itself is only said; nothing to say opens nothing
   await userEvent.click(screen.getByRole('button', { name: 'Chiudi' }))
   await act(async () => followChange({ kind: 'PROFILE' }))
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+test('closing while «Aggiorna» is on its way brings nothing back', async () => {
+  backend()
+  await open()
+  let answer: (r: Response) => void = () => {}
+  const replies = [
+    Promise.resolve(new Response(JSON.stringify({ items: [item('plan-days'), item('activity')], followUp: null }))),
+    new Promise<Response>((resolve) => (answer = resolve)),
+  ]
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => replies.shift()),
+  )
+  await act(async () => followChange({ kind: 'PROFILE' }))
+  await userEvent.click(screen.getAllByRole('button', { name: 'Aggiorna' })[0])
+
+  // What Esc and «back» do to a modal dialog.
+  act(() => void screen.getByRole('dialog').dispatchEvent(new Event('close')))
+  await act(async () => answer(new Response(JSON.stringify({ items: [item('activity')], followUp: null }))))
+
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+test('inside the guided setup nothing is asked and nothing opens', async () => {
+  const calls = backend({ items: [item('plan-days')], followUp: null })
+  window.history.pushState({}, '', '/guida/profilo')
+  await open()
+
+  expect(calls).toHaveLength(0)
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  window.history.pushState({}, '', '/')
+})
+
+test('after «Aggiorna» what waits from an earlier save is worked out again', async () => {
+  const calls = backend(
+    { items: [item('activity')], followUp: null },
+    { items: [item('plan-days')], followUp: null },
+    { items: [], followUp: null },
+    { items: [item('activity', { to: '5 allenamenti' })], followUp: null },
+  )
+  await open()
+  await act(async () => followChange({ kind: 'SCHEDULE' }))
+
+  await userEvent.click(screen.getAllByRole('button', { name: 'Aggiorna' })[1])
+
+  expect(await screen.findByText('a 5 allenamenti')).toBeInTheDocument()
+  expect(screen.queryByText('Voce plan-days')).not.toBeInTheDocument()
+  expect(calls[3].body).toMatchObject({ kind: 'PROFILE' })
 })

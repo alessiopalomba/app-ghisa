@@ -86,6 +86,8 @@ export function LinkedSheet() {
       ref={dialog}
       className="linked-sheet"
       aria-labelledby="linked-title"
+      // Esc twice or «back» can close it without asking: the list follows.
+      onClose={dismissAll}
       onCancel={(event) => {
         event.preventDefault()
         dismissAll()

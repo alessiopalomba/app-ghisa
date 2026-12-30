@@ -18,6 +18,8 @@ const NONE: Pending[] = []
 let pending = NONE
 /** What the user already answered while the sheet was open: it does not come back. */
 let answered = new Set<string>()
+/** Grows when the whole sheet is closed: an answer still on its way then brings nothing back. */
+let closed = 0
 const listeners = new Set<() => void>()
 
 function set(next: Pending[]) {
@@ -41,6 +43,8 @@ const entries = (change: LinkedRequest, items: LinkedChange[]) =>
 
 /** Called once a save went through. */
 export function followChange(change: Partial<LinkedRequest> & Pick<LinkedRequest, 'kind'>): void {
+  // The guided setup is filling an empty app, one step at a time: nothing opens over it.
+  if (window.location.pathname.startsWith('/guida')) return
   const request = change as LinkedRequest
   sendJson<LinkedResult>('POST', API, request)
     .then(({ items }) => {
@@ -58,18 +62,36 @@ export function dismiss(id: string): void {
 }
 
 export function dismissAll(): void {
+  closed++
   set(NONE)
+}
+
+/** What is still waiting from another save, worked out again: a write may have moved it. */
+async function refresh(change: LinkedRequest): Promise<void> {
+  const before = closed
+  const { items } = await sendJson<LinkedResult>('POST', API, change)
+  if (closed === before) replace(change, items)
+}
+
+function replace(change: LinkedRequest, items: LinkedChange[]) {
+  set([...pending.filter((p) => p.change !== change), ...entries(change, items)])
 }
 
 /** "Aggiorna": the backend writes it only if it still reads as shown. */
 export async function applyChange({ change, item }: Pending): Promise<void> {
+  const before = closed
   const { items, followUp } = await sendJson<LinkedResult>('POST', zoned(`${API}/apply`), {
     change,
     id: item.id,
+    from: item.from,
     to: item.to,
   })
+  if (closed !== before) return
   answered.add(item.id)
   // What came from the same save is replaced by how it reads now.
-  set([...pending.filter((p) => p.change !== change), ...entries(change, items)])
+  replace(change, items)
+  const others = new Set(pending.map((p) => p.change).filter((other) => other !== change))
+  // The write went through: a failed refresh only leaves the entry as it was, checked again on «Aggiorna».
+  for (const other of others) await refresh(other).catch(() => {})
   if (followUp) followChange(followUp)
 }

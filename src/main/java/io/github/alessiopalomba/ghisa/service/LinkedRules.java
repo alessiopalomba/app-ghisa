@@ -321,13 +321,14 @@ final class LinkedRules {
     }
 
     private static void planDays(int days, String why, State now, List<LinkedChangeDto> items) {
-        if (now.plan() != null && now.plan().daysPerWeek() != days) {
+        int goal = Math.min(days, PlanService.MAX_DAYS_PER_WEEK);
+        if (now.plan() != null && now.plan().daysPerWeek() != goal) {
             items.add(apply(
                     PLAN_DAYS,
                     "Obiettivo settimanale del piano",
                     times(now.plan().daysPerWeek(), "allenamento", "allenamenti"),
-                    times(days, "allenamento", "allenamenti"),
-                    why + "."));
+                    times(goal, "allenamento", "allenamenti"),
+                    why + "." + (goal < days ? " Il piano arriva al massimo a " + goal + " allenamenti." : "")));
         }
     }
 

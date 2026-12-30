@@ -171,6 +171,20 @@ class LinkedRulesTests {
     }
 
     @Test
+    void theWeeklyGoalNeverPassesWhatAPlanHolds() {
+        plan = plan(3);
+        routines = List.of();
+
+        assertThat(of(profileBefore(profile(180, 2, "palestra"))).getFirst().to())
+                .isEqualTo("4 allenamenti");
+        profile = profile(180, 7, "palestra");
+        assertThat(of(profileBefore(profile(180, 2, "palestra"))).getFirst().to())
+                .isEqualTo("6 allenamenti");
+        plan = plan(6);
+        assertThat(ids(of(profileBefore(profile(180, 2, "palestra"))))).doesNotContain("plan-days");
+    }
+
+    @Test
     void newEquipmentAsksTheCoachForTheRoutines() {
         List<LinkedChangeDto> items = of(profileBefore(profile(180, 4, "solo manubri")));
 
