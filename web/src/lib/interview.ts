@@ -131,7 +131,7 @@ export const join = ({ picked, other }: Choice): string | null =>
   [...picked, other.trim()].filter(Boolean).join(', ') || null
 
 /** Spread over the week with a rest day in between where it fits; three days is the normal case. */
-const SPREAD: Record<number, number[]> = {
+export const SPREAD: Record<number, number[]> = {
   1: [1],
   2: [1, 4],
   3: [1, 3, 5],

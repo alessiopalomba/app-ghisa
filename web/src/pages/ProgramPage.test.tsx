@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ExerciseTemplate, ProgramProposal } from '../lib/types'
+import { clearApiCache } from '../lib/useApi'
 import { ProgramPage } from './ProgramPage'
 
 const templates: ExerciseTemplate[] = [
@@ -60,10 +61,10 @@ interface Call {
   body: unknown
 }
 
-/** The fake backend. {@code fail}: titles of the routines that cannot be saved, each refused once. */
-function backend(options: { fail?: string[] } = {}) {
+/** The fake backend. {@code refuse}: the first confirm fails. */
+function backend(options: { refuse?: boolean } = {}) {
   const calls: Call[] = []
-  const fail = new Set(options.fail)
+  let refuse = options.refuse
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string, init?: RequestInit) => {
@@ -72,20 +73,26 @@ function backend(options: { fail?: string[] } = {}) {
       let status = 200
       let answer: unknown = templates
       if (url === '/api/program-proposals') answer = program
-      else if (url.startsWith('/api/own-routines/')) {
-        if (fail.delete(body.title)) {
-          status = 500
-          answer = { message: 'Non salvata: riprova.' }
-        } else answer = { ...body, id: url.split('/').pop(), updatedAt: '' }
+      else if (url === '/api/plans/active') status = 404
+      else if (url.startsWith('/api/plan-start')) {
+        if (refuse) status = 400
+        answer = refuse ? { detail: 'Scegli l’orario.' } : {}
+        refuse = false
       }
       return Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(answer) } as Response)
     }),
   )
   return calls
 }
-const saves = (calls: Call[]) => calls.filter((c) => c.method === 'PUT')
+const confirms = (calls: Call[]) => calls.filter((c) => c.url.startsWith('/api/plan-start'))
+// biome-ignore lint/suspicious/noExplicitAny: the body sent, read loosely
+const sent = (calls: Call[], i = 0) => confirms(calls)[i].body as any
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  localStorage.clear()
+  clearApiCache()
+})
 
 async function askClaude(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: 'Chiedi a Claude' }))
@@ -118,17 +125,21 @@ describe('program page', () => {
     expect(screen.getByText(/Hack Squat/)).toBeInTheDocument()
     expect(screen.getAllByLabelText('Nome della scheda')[0]).toHaveValue('Giorno 1 – Gambe')
     expect(screen.getByLabelText(/Nome del programma/)).toHaveValue('Tre giorni')
-    expect(saves(calls)).toHaveLength(0)
+    expect(confirms(calls)).toHaveLength(0)
   })
 
-  it('saves every day in Ghisa in the named folder, with the edits', async () => {
-    const calls = backend()
-    const user = userEvent.setup()
+  const open = () =>
     render(
       <MemoryRouter>
         <ProgramPage />
       </MemoryRouter>,
     )
+  const confirmButton = () => screen.getByRole('button', { name: 'Conferma e salva 2 schede' })
+
+  it('confirms once: plan, routines with the edits and the chosen days', async () => {
+    const calls = backend()
+    const user = userEvent.setup()
+    open()
     await askClaude(user)
 
     await user.clear(screen.getByLabelText(/Nome del programma/))
@@ -136,53 +147,91 @@ describe('program page', () => {
     await user.click(screen.getByRole('button', { name: 'Giorno 2 · Petto' }))
     await user.clear(screen.getAllByLabelText('Nome della scheda')[1])
     await user.type(screen.getAllByLabelText('Nome della scheda')[1], 'Petto e spalle')
-    await user.click(screen.getByRole('button', { name: 'Salva 2 schede in Ghisa' }))
+    await user.click(screen.getByRole('button', { name: 'Martedì' }))
+    await waitFor(() => expect(confirmButton()).toBeEnabled())
+    await user.click(confirmButton())
 
-    expect(await screen.findByText(/Programma «Rientro» salvato: 2 schede nella stessa cartella/)).toBeInTheDocument()
-    expect(saves(calls).map((c) => c.body)).toMatchObject([
-      { title: 'Giorno 1 – Gambe', folder: 'Rientro' },
-      { title: 'Petto e spalle', folder: 'Rientro' },
-    ])
-    expect(calls.some((c) => c.url.startsWith('/api/routine'))).toBe(false)
+    expect(await screen.findByText(/Programma «Rientro» salvato: 2 schede/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Vai al calendario' })).toHaveAttribute('href', '/piano/settimana')
+    expect(confirms(calls)).toHaveLength(1)
+    expect(sent(calls)).toMatchObject({
+      plan: { name: 'Rientro', daysPerWeek: 3, phases: [{ weeks: 6 }] },
+      phaseId: null,
+      routines: [
+        { title: 'Giorno 1 – Gambe', folder: 'Rientro' },
+        { title: 'Petto e spalle', folder: 'Rientro' },
+      ],
+      weekdays: [1, 2, 4],
+      time: '18:00',
+    })
+    expect(calls.filter((c) => c.method !== 'GET' && c.url !== '/api/program-proposals')).toHaveLength(1)
   })
 
-  it('refuses an empty program name', async () => {
+  it('keeps every edit of a set, a trailing zero included', async () => {
+    const calls = backend()
+    const user = userEvent.setup()
+    open()
+    await askClaude(user)
+    const type = async (field: RegExp, value: string) => {
+      const input = screen.getAllByLabelText(field)[0]
+      await user.clear(input)
+      await user.type(input, value)
+    }
+
+    await type(/: ripetizioni$/, '12')
+    await type(/: peso \(kg\)/, '62.50')
+    await waitFor(() => expect(confirmButton()).toBeEnabled())
+    await user.click(confirmButton())
+
+    await screen.findByText(/salvato: 2 schede/)
+    expect(sent(calls).routines[0].exercises[0].sets[0]).toMatchObject({ reps: 12, weightKg: 62.5 })
+  })
+
+  it('refuses an empty program name and fewer days than routines', async () => {
     backend()
     const user = userEvent.setup()
-    render(
-      <MemoryRouter>
-        <ProgramPage />
-      </MemoryRouter>,
-    )
+    open()
     await askClaude(user)
+    await waitFor(() => expect(confirmButton()).toBeEnabled())
 
+    await user.click(screen.getByRole('button', { name: 'Lunedì' }))
+    expect(confirmButton()).toBeDisabled()
+    expect(screen.getByText('Scegli almeno 2 giorni.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Lunedì' }))
+    await user.click(screen.getByRole('button', { name: 'Giorno 2 · Petto' }))
+    const reps = screen.getAllByLabelText(/: ripetizioni$/)[1]
+    await user.clear(reps)
+    await user.type(reps, '5000')
+    await user.click(screen.getByRole('button', { name: 'Giorno 1 · Gambe' }))
+    expect(screen.getByRole('button', { name: '⚠ Giorno 2 · Petto · da correggere' })).toBeInTheDocument()
+    expect(screen.getByText('Correggi i valori segnalati in: Giorno 2 · Petto.')).toBeInTheDocument()
     await user.clear(screen.getByLabelText(/Nome del programma/))
-
-    expect(screen.getByRole('button', { name: 'Salva 2 schede in Ghisa' })).toBeDisabled()
+    expect(screen.getByText('Scrivi il nome del programma.')).toBeInTheDocument()
+    expect(confirmButton()).toBeDisabled()
   })
 
-  it('keeps the saved days, says why one failed and sends only that one again, with the same id', async () => {
-    const calls = backend({ fail: ['Giorno 2 – Petto'] })
+  it('keeps the proposal and its ids when refused or closed, and sends them again', async () => {
+    const calls = backend({ refuse: true })
     const user = userEvent.setup()
-    render(
-      <MemoryRouter>
-        <ProgramPage />
-      </MemoryRouter>,
-    )
+    const first = open()
     await askClaude(user)
-    await user.click(screen.getByRole('button', { name: 'Salva 2 schede in Ghisa' }))
+    expect(screen.getByRole('heading', { name: 'Tre giorni' })).toHaveFocus()
+    await waitFor(() => expect(confirmButton()).toBeEnabled())
+    await user.click(confirmButton())
+    expect(await screen.findByRole('alert')).toHaveTextContent('Non so se è stato salvato, riprova.')
+    expect(screen.getByRole('alert')).toHaveFocus()
 
-    expect(await screen.findByRole('button', { name: 'Riprova le 1 mancanti' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '✓ Giorno 1 · Gambe' })).toBeInTheDocument()
-    expect(screen.getByLabelText(/Nome del programma/)).toBeDisabled()
-    await user.click(screen.getByRole('button', { name: 'Giorno 2 · Petto' }))
-    expect(screen.getByText('Giorno 2: Non salvata: riprova.', { exact: false })).toBeInTheDocument()
+    first.unmount()
+    open()
+    expect(await screen.findByText('Gambe e petto separati.')).toBeInTheDocument()
+    await waitFor(() => expect(confirmButton()).toBeEnabled())
+    await user.click(confirmButton())
 
-    await user.click(screen.getByRole('button', { name: 'Riprova le 1 mancanti' }))
-
-    expect(await screen.findByText(/Programma «Tre giorni» salvato: 2 schede/)).toBeInTheDocument()
-    expect(saves(calls)).toHaveLength(3)
-    expect(saves(calls)[2].url).toBe(saves(calls)[1].url)
+    await screen.findByText(/Programma «Tre giorni» salvato/)
+    expect(sent(calls, 1).routines.map((r: { id: string }) => r.id)).toEqual(
+      sent(calls, 0).routines.map((r: { id: string }) => r.id),
+    )
+    expect(localStorage.getItem('ghisa.draft.program.new')).toBeNull()
   })
 
   it('says why Claude could not answer', async () => {
@@ -239,24 +288,17 @@ describe('program page for a phase of the plan', () => {
     ],
   }
 
-  function planBackend(linkStatus = 200) {
+  function planBackend() {
     const calls: Call[] = []
     vi.stubGlobal(
       'fetch',
       vi.fn((url: string, init?: RequestInit) => {
         const body = init?.body ? JSON.parse(String(init.body)) : undefined
         calls.push({ method: init?.method ?? 'GET', url, body })
-        let status = 200
         let answer: unknown = templates
         if (url === '/api/plans/active') answer = plan
         else if (url === '/api/program-proposals') answer = program
-        else if (url.startsWith('/api/own-routines/')) {
-          answer = { ...body, id: url.split('/').pop(), updatedAt: '' }
-        } else if (url.endsWith('/routines')) {
-          status = linkStatus
-          answer = {}
-        }
-        return Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(answer) } as Response)
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(answer) } as Response)
       }),
     )
     return calls
@@ -292,27 +334,9 @@ describe('program page for a phase of the plan', () => {
 
     await screen.findByText('Gambe e petto separati.')
     expect(screen.getByLabelText(/Nome del programma/)).toHaveValue('Volume')
-    await user.click(screen.getByRole('button', { name: 'Salva 2 schede in Ghisa' }))
+    await user.click(screen.getByRole('button', { name: 'Conferma e salva 2 schede' }))
 
     await screen.findByText(/Programma «Volume» salvato/)
-    expect(saves(calls)[0].body).toMatchObject({ folder: 'Volume' })
-    const links = calls.filter((c) => c.url === '/api/plans/p-1/phases/f-2/routines')
-    expect(links.map((c) => c.body)).toEqual(saves(calls).map((c) => ({ routineId: c.url.split('/').pop() })))
-  })
-
-  it('says so when the routines are saved but could not be linked to the phase', async () => {
-    const calls = planBackend(500)
-    const user = userEvent.setup()
-    open()
-
-    await user.click(await screen.findByRole('button', { name: 'Chiedi a Claude' }))
-    await screen.findByText('Gambe e petto separati.')
-    await user.click(screen.getByRole('button', { name: 'Salva 2 schede in Ghisa' }))
-
-    expect(await screen.findByText(/non sono riuscito a collegarla alla fase/)).toBeInTheDocument()
-    expect(screen.getByText(/Programma «Volume» salvato/)).toBeInTheDocument()
-    const before = calls.filter((c) => c.url.endsWith('/routines')).length
-    await user.click(screen.getByRole('button', { name: 'Riprova il collegamento' }))
-    await vi.waitFor(() => expect(calls.filter((c) => c.url.endsWith('/routines')).length).toBe(before + 2))
+    expect(sent(calls)).toMatchObject({ plan: null, phaseId: 'f-2', routines: [{ folder: 'Volume' }, {}] })
   })
 })

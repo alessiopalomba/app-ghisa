@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ImportCard } from '../components/ImportCard'
 import { MorningIcon, RunIcon } from '../components/icons'
+import { MoveSessions } from '../components/MoveSessions'
 import { SaveBar, SaveStatus } from '../components/Save'
 import { useAgenda } from '../components/TodayPlan'
 import { Loaded, PageTitle, Panel } from '../components/ui'
@@ -263,6 +264,9 @@ function SessionFields({
 /** The days of the week the program is grouped by; `null` = every day. */
 const DAYS: (number | null)[] = [null, 1, 2, 3, 4, 5, 6, 7]
 const dayTitle = (day: number | null) => (day == null ? 'Tutti i giorni' : WEEKDAYS[day - 1])
+/** Whether that day has more than one strength session, those of every day counted. */
+const twoStrengthOn = (draft: Draft[], day: number) =>
+  draft.filter((d) => d.kind === 'ROUTINE' && (d.weekday === '' || d.weekday === String(day))).length > 1
 /** 1 = Monday. */
 const weekdayToday = () => ((new Date().getDay() + 6) % 7) + 1
 
@@ -514,10 +518,18 @@ export function WeekPage() {
                         </button>
                       )}
                     </div>
+                    {day != null && twoStrengthOn(draft, day) && (
+                      <p className="state">Due schede di forza in questo giorno.</p>
+                    )}
                     {planned.map(fields)}
                   </section>
                 )
               })}
+              {DAYS.some((day) => day != null && twoStrengthOn(draft, day)) && (
+                <p className="state" role="status">
+                  In un giorno ci sono due schede di forza: controlla che sia voluto.
+                </p>
+              )}
               <SaveBar dirty={dirty} saving={saving} error={error?.text}>
                 <button className="btn btn-ghost" type="button" onClick={cancel}>
                   Annulla
@@ -548,6 +560,7 @@ export function WeekPage() {
           )
         }
       </Loaded>
+      {!draft && stored != null && <MoveSessions program={stored} />}
       <div className="panel-actions setup-hide">
         <Link className="btn btn-ghost" to="/mattino">
           <MorningIcon size={16} aria-hidden="true" />

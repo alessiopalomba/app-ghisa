@@ -2,6 +2,7 @@ package io.github.alessiopalomba.ghisa.controller;
 
 import io.github.alessiopalomba.ghisa.model.dto.AgendaDto;
 import io.github.alessiopalomba.ghisa.model.dto.MorningDto;
+import io.github.alessiopalomba.ghisa.model.dto.MoveDto;
 import io.github.alessiopalomba.ghisa.model.dto.RecoveryDto;
 import io.github.alessiopalomba.ghisa.model.dto.RunDto;
 import io.github.alessiopalomba.ghisa.model.dto.ScheduleDto;
@@ -77,6 +78,19 @@ public class WeekController {
         ZoneId at = week.zone(zone);
         RecoveryDto answer = NutritionRequest.body(body, RecoveryDto.class);
         schedule.recover(NutritionRequest.date(date), id, answer.on(), week.today(at));
+    }
+
+    @PutMapping(path = "/days/{date}/{id}/move", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void move(
+            @PathVariable String date,
+            @PathVariable UUID id,
+            @RequestParam(required = false) String zone,
+            @RequestBody byte[] body) {
+        ZoneId at = week.zone(zone);
+        MoveDto to = NutritionRequest.body(body, MoveDto.class);
+        LocalDate from = NutritionRequest.date(date);
+        schedule.move(from, id, to.on(), to.time(), week.routineOf(from, id, at), week.today(at));
     }
 
     @DeleteMapping("/days/{date}/{id}")

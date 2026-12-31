@@ -9,6 +9,12 @@ export function reveal(form: HTMLElement | null): void {
   form?.querySelector<HTMLElement>('input, select, textarea')?.focus({ preventScroll: true })
 }
 
+/** A callback ref for what appears after an action: brought on screen and focused (class «into-view», tabIndex -1). */
+export function bringIntoView(box: HTMLElement | null): void {
+  box?.scrollIntoView?.({ block: 'nearest' })
+  box?.focus({ preventScroll: true })
+}
+
 export function SaveStatus({
   dirty,
   saving,

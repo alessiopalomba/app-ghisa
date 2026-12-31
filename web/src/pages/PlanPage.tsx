@@ -64,7 +64,7 @@ function PhaseCard({
       </p>
       {admin && phase.state !== 'ENDED' && (
         <Link className="btn btn-ghost" to={to} state={{ brief }}>
-          {made === 0 ? 'Crea le schede di questa fase' : 'Aggiungi altre schede'}
+          {made === 0 ? 'Crea le schede di questa fase' : 'Rifai le schede della fase'}
         </Link>
       )}
       {passable && waiting > 0 && <p className="mute">{onlyOnHevyMessage(waiting, 'qui sopra')}</p>}

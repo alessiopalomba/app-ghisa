@@ -7,6 +7,7 @@ import io.github.alessiopalomba.ghisa.model.dto.SessionChoiceDto;
 import io.github.alessiopalomba.ghisa.model.dto.SessionDto;
 import io.github.alessiopalomba.ghisa.model.dto.SessionVersionDto;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -48,6 +49,11 @@ public final class Agenda {
     private int pointer;
     /** Positions after the pointer already done out of turn: passed over when the pointer gets there. */
     private final Set<Integer> ahead = new HashSet<>();
+
+    /** Routines whose turn went to a moved session (they keep it wherever it goes), still to be done. */
+    private final List<String> reserved = new ArrayList<>();
+    /** Those of a moved session that was then missed: the next strength slot takes them first. */
+    private final List<String> owed = new ArrayList<>();
 
     /** A routine was done in advance, outside any slot: the next strength slot has nothing to make up. */
     private boolean early;
@@ -117,8 +123,16 @@ public final class Agenda {
             offer = Boolean.TRUE.equals(recover) ? choice.recoverOn() : freeDay(item.date);
             offer = offer == null || offer.isBefore(today) ? null : offer;
         }
+        LocalDate movedFrom = item.recovery
+                ? null
+                : done.choices().stream()
+                        .filter(c ->
+                                item.date.equals(c.movedTo()) && c.sessionId().equals(item.session.id()))
+                        .map(SessionChoiceDto::date)
+                        .findFirst()
+                        .orElse(null);
         return new AgendaItemDto(
-                item.date, item.session, null, item.status, item.movedTo, item.recovery, offer, recover);
+                item.date, item.session, null, item.status, item.movedTo, item.recovery, offer, recover, movedFrom);
     }
 
     /** The first day without strength or rest planned, from today on, before the next strength day. */
@@ -144,14 +158,47 @@ public final class Agenda {
                 .toList();
     }
 
+    /** The sessions of the day: those of the program, less the ones moved away, plus the ones moved here. */
     private List<SessionDto> planned(LocalDate date) {
+        List<SessionDto> planned = new ArrayList<>(regular(date).stream()
+                .filter(s -> {
+                    SessionChoiceDto choice = choice(date, s);
+                    return choice == null || choice.movedTo() == null;
+                })
+                .toList());
+        for (SessionChoiceDto move : done.choices()) {
+            if (date.equals(move.movedTo())) {
+                regular(move.date()).stream()
+                        .filter(s -> s.id().equals(move.sessionId()))
+                        .forEach(s -> planned.add(at(s, move.movedTime())));
+            }
+        }
+        planned.sort(Comparator.comparing(SessionDto::time).thenComparing(SessionDto::id));
+        return planned;
+    }
+
+    private List<SessionDto> regular(LocalDate date) {
         return active(date).stream()
                 .filter(s -> isOn(s, date.getDayOfWeek().getValue()))
                 .toList();
     }
 
+    private static SessionDto at(SessionDto s, LocalTime time) {
+        return new SessionDto(
+                s.id(),
+                s.weekday(),
+                time,
+                s.kind(),
+                s.routineId(),
+                s.runKind(),
+                s.durationSeconds(),
+                s.distanceMeters(),
+                s.notes());
+    }
+
     private void day(LocalDate date) {
         follow(active(date));
+        reserve(date);
         // Before the day's workouts: one of them may be the recovery itself.
         List<SessionDto> recoveries = recoveries(date);
         List<String> late = new ArrayList<>();
@@ -178,6 +225,47 @@ public final class Agenda {
             }
         }
         early |= inAdvance;
+    }
+
+    /**
+     * A moved strength session takes the turn of its routine on the first of its two days, so that the others keep
+     * theirs.
+     */
+    private void reserve(LocalDate date) {
+        for (SessionChoiceDto move : done.choices()) {
+            if (move.movedTo() == null || !date.equals(Collections.min(List.of(move.date(), move.movedTo())))) {
+                continue;
+            }
+            String routine = pinned(move);
+            if (routine == null) {
+                continue;
+            }
+            for (int turn = next(pointer); turn < next(pointer) + sequence.size(); turn++) {
+                if (!ahead.contains(turn) && sequence.get(position(turn)).equals(routine)) {
+                    ahead.add(turn);
+                    reserved.add(routine);
+                    break;
+                }
+            }
+        }
+    }
+
+    /** The routine a move carries with it, or {@code null} if it has none or it left the program. */
+    private String pinned(SessionChoiceDto move) {
+        if (move.movedRoutine() == null) {
+            return null;
+        }
+        String routine = sameRoutine.getOrDefault(move.movedRoutine(), move.movedRoutine());
+        return sequence.contains(routine) ? routine : null;
+    }
+
+    private String movedHere(LocalDate date, SessionDto slot) {
+        return done.choices().stream()
+                .filter(c -> date.equals(c.movedTo()) && c.sessionId().equals(slot.id()))
+                .map(this::pinned)
+                .filter(java.util.Objects::nonNull)
+                .findFirst()
+                .orElse(null);
     }
 
     /** The strength sessions still missing that the user said they would make up on this day. */
@@ -218,13 +306,18 @@ public final class Agenda {
     }
 
     private void strength(LocalDate date, SessionDto slot, String workout, boolean recovery) {
-        boolean covered = !recovery && early;
-        early &= recovery;
+        String kept = recovery ? null : movedHere(date, slot);
+        boolean covered = !recovery && kept == null && early;
+        early &= recovery || kept != null;
         if (workout != null) {
             items.add(new Item(date, with(slot, workout), AgendaStatus.DONE, recovery));
             return;
         }
-        String next = sequence.get(position(next(pointer)));
+        if (kept != null) {
+            moved(date, slot, kept);
+            return;
+        }
+        String next = owed.isEmpty() ? sequence.get(position(next(pointer))) : owed.getFirst();
         if (skipped(date, slot) || date.isBefore(today)) {
             Item item = new Item(
                     date, with(slot, next), skipped(date, slot) ? AgendaStatus.SKIPPED : AgendaStatus.MOVED, recovery);
@@ -236,7 +329,28 @@ public final class Agenda {
         // To come: shown as if each one will be done.
         items.add(new Item(date, with(slot, next), AgendaStatus.PENDING, recovery));
         arrived(date, next, false);
-        advance();
+        if (!owed.remove(next)) {
+            advance();
+        }
+    }
+
+    /** A moved session with no workout on its day: it has its own routine and moves no one else. */
+    private void moved(LocalDate date, SessionDto slot, String routine) {
+        boolean missed = skipped(date, slot) || date.isBefore(today);
+        if (!reserved.contains(routine)) {
+            // Done in the meantime.
+            items.add(new Item(date, with(slot, routine), AgendaStatus.DONE, false));
+            return;
+        }
+        AgendaStatus status =
+                !missed ? AgendaStatus.PENDING : skipped(date, slot) ? AgendaStatus.SKIPPED : AgendaStatus.MOVED;
+        Item item = new Item(date, with(slot, routine), status, false);
+        items.add(item);
+        reserved.remove(routine);
+        if (missed) {
+            owed.add(routine);
+            waiting.add(item);
+        }
     }
 
     /**
@@ -255,6 +369,12 @@ public final class Agenda {
                 continue;
             }
             int at = next(pointer);
+            // Its turn was already taken by a moved session.
+            if (reserved.remove(routine) || owed.remove(routine)) {
+                arrived(date, routine, true);
+                counted.add(routine);
+                continue;
+            }
             if (sequence.get(position(at)).equals(routine)) {
                 advance();
             } else {
@@ -303,6 +423,8 @@ public final class Agenda {
         }
         pointer = resume(now);
         ahead.clear();
+        reserved.clear();
+        owed.retainAll(now);
         early = false;
         sequence = now;
     }

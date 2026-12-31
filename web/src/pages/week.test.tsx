@@ -35,6 +35,7 @@ const item = (over: Partial<AgendaItem>): AgendaItem => ({
   recovery: false,
   recoverOn: null,
   recover: null,
+  movedFrom: null,
   ...over,
 })
 const morning = session({ id: 's-2', kind: 'MORNING', routineId: null, time: '07:00:00' })
@@ -275,6 +276,11 @@ describe('week page', () => {
     expect(screen.queryByText('Modifiche non salvate')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Aggiungi a lunedì' }))
     expect(screen.getByText('Modifiche non salvate')).toBeInTheDocument()
+    expect(screen.queryByText(/due schede di forza/)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Aggiungi a lunedì' }))
+    expect(screen.getByText(/ci sono due schede di forza/)).toBeInTheDocument()
+    const monday = screen.getByRole('region', { name: 'Lunedì' })
+    expect(within(monday).getByText('Due schede di forza in questo giorno.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Annulla' }))
     expect(screen.queryByText('Niente')).not.toBeInTheDocument()
   })

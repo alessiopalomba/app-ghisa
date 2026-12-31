@@ -2,6 +2,7 @@ package io.github.alessiopalomba.ghisa.repository;
 
 import io.github.alessiopalomba.ghisa.model.Workout;
 import io.github.alessiopalomba.ghisa.model.WorkoutId;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -20,6 +21,10 @@ public interface WorkoutRepository extends JpaRepository<Workout, WorkoutId> {
             value = "SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))) AS locked",
             nativeQuery = true)
     int lock(@Param("key") String key);
+
+    /** When the first workout from {@code from} on started; {@code null} without one. */
+    @Query("select min(w.startTime) from Workout w where w.id.userId = :userId and w.startTime >= :from")
+    Instant firstStartFrom(@Param("userId") UUID userId, @Param("from") Instant from);
 
     @EntityGraph(attributePaths = "sets")
     List<Workout> findByIdUserIdOrderByStartTimeAscIdIdAsc(UUID userId);

@@ -1,6 +1,7 @@
 package io.github.alessiopalomba.ghisa.model.dto;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -10,4 +11,7 @@ public record SessionChoiceDto(
         LocalDate date,
         boolean skipped,
         @Nullable Boolean recover,
-        @Nullable LocalDate recoverOn) {}
+        @Nullable LocalDate recoverOn,
+        @Nullable LocalDate movedTo,
+        @Nullable LocalTime movedTime,
+        @Nullable String movedRoutine) {}

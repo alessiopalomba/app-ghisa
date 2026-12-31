@@ -32,6 +32,14 @@
             "format" : "date",
             "type" : "string"
           },
+          "movedFrom" : {
+            "anyOf" : [ {
+              "format" : "date",
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "movedTo" : {
             "anyOf" : [ {
               "format" : "date",
@@ -73,7 +81,7 @@
             } ]
           }
         },
-        "required" : [ "date", "movedTo", "recover", "recoverOn", "recovery", "session", "status", "title" ],
+        "required" : [ "date", "movedFrom", "movedTo", "recover", "recoverOn", "recovery", "session", "status", "title" ],
         "type" : "object"
       },
       "ArchivedRoutineDto" : {
@@ -1711,6 +1719,48 @@
         "required" : [ "daysPerWeek", "goal", "months", "request" ],
         "type" : "object"
       },
+      "PlanStartDto" : {
+        "properties" : {
+          "phaseId" : {
+            "anyOf" : [ {
+              "format" : "uuid",
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "plan" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/PlanInputDto"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "routines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OwnRoutineDto"
+            },
+            "type" : "array"
+          },
+          "time" : {
+            "anyOf" : [ {
+              "format" : "time-local",
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "weekdays" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "phaseId", "plan", "routines", "time", "weekdays" ],
+        "type" : "object"
+      },
       "PrincipleDto" : {
         "properties" : {
           "source" : {
@@ -2242,6 +2292,29 @@
             "format" : "date",
             "type" : "string"
           },
+          "movedRoutine" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "movedTime" : {
+            "anyOf" : [ {
+              "format" : "time-local",
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "movedTo" : {
+            "anyOf" : [ {
+              "format" : "date",
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "recover" : {
             "anyOf" : [ {
               "type" : "boolean"
@@ -2265,7 +2338,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "date", "recover", "recoverOn", "sessionId", "skipped" ],
+        "required" : [ "date", "movedRoutine", "movedTime", "movedTo", "recover", "recoverOn", "sessionId", "skipped" ],
         "type" : "object"
       },
       "SessionDto" : {
@@ -4199,6 +4272,42 @@
         "tags" : [ "coach-controller" ]
       }
     },
+    "/api/plan-start" : {
+      "post" : {
+        "operationId" : "start",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "zone",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanStartDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "plan-start-controller" ]
+      }
+    },
     "/api/plans" : {
       "post" : {
         "operationId" : "create",
@@ -4932,6 +5041,51 @@
             "type" : "string"
           }
         } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "week-controller" ]
+      }
+    },
+    "/api/week/days/{date}/{id}/move" : {
+      "put" : {
+        "operationId" : "move",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "date",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "zone",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "format" : "byte",
+                "type" : "string"
+              }
+            }
+          },
+          "required" : true
+        },
         "responses" : {
           "204" : {
             "description" : "No Content"

@@ -13,8 +13,10 @@ import io.github.alessiopalomba.ghisa.model.dto.PlanInputDto;
 import io.github.alessiopalomba.ghisa.model.dto.PlanPhaseDto;
 import io.github.alessiopalomba.ghisa.repository.PlanPhaseRepository;
 import io.github.alessiopalomba.ghisa.repository.TrainingPlanRepository;
+import io.github.alessiopalomba.ghisa.repository.WorkoutRepository;
 import io.github.alessiopalomba.ghisa.security.CurrentUser;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -43,6 +45,7 @@ public class PlanService {
     private final RowQuota quota;
     private final TrainingPlanRepository plans;
     private final PlanPhaseRepository phases;
+    private final WorkoutRepository workouts;
     private final CurrentUser currentUser;
     private final ZoneId zone;
     private final Clock clock;
@@ -53,7 +56,9 @@ public class PlanService {
             GhisaProperties properties,
             CurrentUser currentUser,
             Clock clock,
-            RowQuota quota) {
+            RowQuota quota,
+            WorkoutRepository workouts) {
+        this.workouts = workouts;
         this.quota = quota;
         this.plans = plans;
         this.phases = phases;
@@ -113,10 +118,29 @@ public class PlanService {
                 .orElseThrow(() -> new ResourceNotFoundException("No phase " + phaseId));
         if (phase.routineIds().size() >= MAX_ROUTINES_PER_PHASE
                 && !phase.routineIds().contains(routineId)) {
-            throw new InvalidRequestException("A phase holds at most " + MAX_ROUTINES_PER_PHASE + " routines");
+            throw new InvalidRequestException("Una fase può avere al massimo " + MAX_ROUTINES_PER_PHASE + " schede.");
         }
         phase.addRoutine(routineId);
         return toDto(plan, today());
+    }
+
+    /** The routines made now take the place of those the phase had; none is deleted. */
+    @Transactional
+    public void replaceRoutines(UUID planId, UUID phaseId, List<String> routineIds) {
+        PlanPhase phase = phases.findForUpdate(phaseId, planId, currentUser.id())
+                .orElseThrow(() -> new ResourceNotFoundException("No phase " + phaseId));
+        phase.removeRoutines(phase.routineIds().stream()
+                .filter(id -> !routineIds.contains(id))
+                .toList());
+        routineIds.forEach(phase::addRoutine);
+    }
+
+    /** The weeks of this phase, not closed yet, start with its first workout. */
+    @Transactional
+    public void countFromFirstWorkout(UUID planId, UUID phaseId) {
+        phases.findForUpdate(phaseId, planId, currentUser.id())
+                .orElseThrow(() -> new ResourceNotFoundException("No phase " + phaseId))
+                .countFromFirstWorkout();
     }
 
     /** Deletes the plan and its phases from Ghisa. The routines made for it and the archived copies are kept. */
@@ -165,6 +189,9 @@ public class PlanService {
         LocalDate start = plan.startsOn();
         boolean openFound = false;
         for (PlanPhase phase : phases.findByPlanIdAndUserIdOrderByPositionAsc(plan.id(), currentUser.id())) {
+            if (phase.fromFirstWorkout()) {
+                start = firstDay(start, phase.closedOn(), today);
+            }
             LocalDate end = phase.closedOn() != null
                     ? phase.closedOn()
                     : start.plusWeeks(phase.weeks()).minusDays(1);
@@ -200,10 +227,25 @@ public class PlanService {
                 plan.name(),
                 plan.goal(),
                 plan.daysPerWeek(),
-                plan.startsOn(),
+                list.isEmpty() ? plan.startsOn() : list.getFirst().startsOn(),
                 start.minusDays(1),
                 plan.status(),
                 list);
+    }
+
+    /**
+     * The day of the first workout from {@code start} on; until there is one, an open phase has not begun and slides
+     * with today.
+     */
+    // shortcut: only workouts recorded in Ghisa count, not the history imported from Hevy (Ghisa left it, ADR 0036).
+    private LocalDate firstDay(LocalDate start, LocalDate closedOn, LocalDate today) {
+        Instant first = workouts.firstStartFrom(
+                currentUser.id(), start.atStartOfDay(zone).toInstant());
+        LocalDate day = first == null ? null : LocalDate.ofInstant(first, zone);
+        if (closedOn != null) {
+            return day == null || day.isAfter(closedOn) ? start : day;
+        }
+        return day != null ? day : start.isAfter(today) ? start : today;
     }
 
     private static void validate(PlanInputDto input) {

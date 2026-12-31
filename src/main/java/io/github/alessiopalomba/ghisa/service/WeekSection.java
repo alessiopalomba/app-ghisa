@@ -80,6 +80,14 @@ final class WeekSection {
                     .append(missed)
                     .append('\n');
         }
+        String moved = week.agenda().items().stream()
+                .filter(i -> i.movedFrom() != null && !i.date().isBefore(today))
+                .map(i -> what(i.session(), i.title()) + " dal " + i.movedFrom() + " al " + i.date() + " alle "
+                        + i.session().time())
+                .collect(Collectors.joining("; "));
+        if (!moved.isEmpty()) {
+            text.append("Spostate a mano: ").append(moved).append('\n');
+        }
         String next = week.agenda().items().stream()
                 .filter(i -> !i.date().isBefore(today) && i.date().isBefore(today.plusDays(DAYS_AHEAD)))
                 .filter(i -> i.session().kind() == SessionKind.ROUTINE && i.status() != AgendaStatus.SKIPPED)

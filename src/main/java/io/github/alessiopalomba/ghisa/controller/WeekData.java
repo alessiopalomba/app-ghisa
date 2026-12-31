@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
@@ -126,9 +127,22 @@ public class WeekData {
                         i.movedTo(),
                         i.recovery(),
                         i.recoverOn(),
-                        i.recover()))
+                        i.recover(),
+                        i.movedFrom()))
                 .toList();
         return new AgendaDto(today, items);
+    }
+
+    /** The routine the session planned on {@code date} has now, wherever it is; {@code null} if it has none. */
+    String routineOf(LocalDate date, UUID sessionId, ZoneId at) {
+        return agenda(at).items().stream()
+                .filter(i -> !i.recovery()
+                        && i.session().id().equals(sessionId)
+                        && date.equals(i.movedFrom() == null ? i.date() : i.movedFrom()))
+                .map(i -> i.session().routineId())
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
     }
 
     WeekDto forCoach() {
