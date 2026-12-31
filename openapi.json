@@ -4308,6 +4308,50 @@
         "tags" : [ "plan-start-controller" ]
       }
     },
+    "/api/plan-start/after/{phaseId}" : {
+      "post" : {
+        "operationId" : "startAfter",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "phaseId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "zone",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanStartDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "plan-start-controller" ]
+      }
+    },
     "/api/plans" : {
       "post" : {
         "operationId" : "create",
@@ -4434,6 +4478,49 @@
           }
         },
         "tags" : [ "routine-archive-controller" ]
+      }
+    },
+    "/api/plans/{planId}/phases/{phaseId}/postpone" : {
+      "post" : {
+        "operationId" : "postpone",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "planId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "phaseId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "weeks",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "plan-controller" ]
       }
     },
     "/api/plans/{planId}/phases/{phaseId}/routines" : {

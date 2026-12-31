@@ -9,8 +9,9 @@ import { sendJson } from '../lib/api'
 import { SPREAD } from '../lib/interview'
 import { useDraft } from '../lib/nutrition'
 import { ownExercises, toOwnBody } from '../lib/ownRoutine'
+import { archivedByAdvance } from '../lib/phaseRoutines'
 import { exerciseErrors } from '../lib/routineEdit'
-import type { ExerciseTemplate, Plan, ProgramProposal, RoutineEdit, Session } from '../lib/types'
+import type { ExerciseTemplate, OwnRoutine, Plan, ProgramProposal, RoutineEdit, Session } from '../lib/types'
 import { confirmLeave } from '../lib/unsaved'
 import { NOT_FOUND, useApi } from '../lib/useApi'
 import { hhmm, WEEKDAYS, zoned } from '../lib/week'
@@ -40,7 +41,10 @@ export function ProgramPage() {
   const templates = useApi<ExerciseTemplate[]>('/api/exercise-templates')
   const [params] = useSearchParams()
   // `brief` comes from a phase of the plan, `request` from «Chiedi al coach di adeguare».
-  const state = useLocation().state as { brief?: string; request?: string } | null
+  const state = useLocation().state as {
+    brief?: string
+    request?: string
+  } | null
   const brief = state?.request ?? state?.brief ?? ''
   const adapting = state?.request != null
   const plan = useApi<Plan>('/api/plans/active')
@@ -48,6 +52,15 @@ export function ProgramPage() {
     plan.status === 'ok' && params.get('plan') === plan.data.id
       ? plan.data.phases.find((p) => p.id === params.get('phase'))
       : undefined
+  // From the banner of the change of phase: the confirm also passes this one and archives its routines.
+  const from = params.get('from')
+  const leaving = phase && plan.status === 'ok' ? plan.data.phases.find((p) => p.id === from) : undefined
+  const own = useApi<OwnRoutine[]>('/api/own-routines')
+  const closing = leaving?.state === 'ENDED' ? undefined : leaving
+  const archives =
+    closing && plan.status === 'ok'
+      ? archivedByAdvance(plan.data, closing, own.status === 'ok' && Array.isArray(own.data) ? own.data : [])
+      : 0
   const [days, setDays] = useState(3)
   const [goal, setGoal] = useState('')
   const [request, setRequest] = useState(brief)
@@ -89,7 +102,12 @@ export function ProgramPage() {
     setFresh(false)
   }, [fresh])
   /** What was just saved. */
-  const [saved, setSaved] = useState<{ title: string; count: number; calendar: boolean } | null>(null)
+  const [saved, setSaved] = useState<{
+    title: string
+    count: number
+    calendar: boolean
+    closed?: string
+  } | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -161,7 +179,7 @@ export function ProgramPage() {
     const name = folder.slice(0, 80)
     setSaving(true)
     setError(null)
-    sendJson('POST', zoned('/api/plan-start'), {
+    sendJson('POST', zoned(from ? `/api/plan-start/after/${from}` : '/api/plan-start'), {
       plan: noPlan
         ? {
             name,
@@ -180,7 +198,7 @@ export function ProgramPage() {
       time: calendar ? time : null,
     })
       .then(() => {
-        setSaved({ title: folder, count, calendar })
+        setSaved({ title: folder, count, calendar, closed: closing?.name })
         latest.current = null
         forget()
       })
@@ -194,17 +212,22 @@ export function ProgramPage() {
         title="Nuovo programma con Claude"
         subtitle="Un allenamento per ogni giorno: li rivedi e con una sola conferma vanno in schede, piano e calendario"
       />
-      {target && (
+      {target && !saved && (
         <p className="state" role="status">
-          Schede per la fase «{target.name}» del piano «{planData?.name}»: quelle che salvi prendono il posto delle
-          schede della fase. Le vecchie restano fra le tue schede.
+          {closing
+            ? `Cambio di fase: quando confermi chiudi «${closing.name}», passi a «${target.name}» e ${
+                archives === 1 ? '1 vecchia scheda va' : `${archives} vecchie schede vanno`
+              } in archivio. Non cancello niente; prima della conferma non cambia niente.`
+            : `Schede per la fase «${target.name}» del piano «${planData?.name}»: quelle che salvi prendono il posto delle schede della fase. Le vecchie restano fra le tue schede.`}
         </p>
       )}
       {saved && (
         <div className="state state-ok into-view" role="status" tabIndex={-1} ref={bringIntoView}>
           <p>
             <Check size={16} aria-hidden="true" /> Programma «{saved.title}» salvato: {saved.count} schede nella stessa
-            cartella{saved.calendar ? ' e in calendario' : ''}.
+            cartella
+            {saved.calendar ? ' e in calendario' : ''}.
+            {saved.closed && ` Fase «${saved.closed}» chiusa: le sue schede sono in Archivio.`}
           </p>
           <div className="form-actions">
             {saved.calendar && (
@@ -224,7 +247,10 @@ export function ProgramPage() {
             Quanti giorni a settimana ti alleni?
             <Chips
               label="Giorni a settimana"
-              options={DAY_OPTIONS.map((n) => ({ value: String(n), label: String(n) }))}
+              options={DAY_OPTIONS.map((n) => ({
+                value: String(n),
+                label: String(n),
+              }))}
               value={String(days)}
               onChange={(v) => setDays(Number(v))}
             />
@@ -306,7 +332,11 @@ export function ProgramPage() {
                     templates={list}
                     hideActions
                     onSaved={() => undefined}
-                    onChange={(draft) => change({ drafts: { ...latest.current?.drafts, [i]: draft } })}
+                    onChange={(draft) =>
+                      change({
+                        drafts: { ...latest.current?.drafts, [i]: draft },
+                      })
+                    }
                     original={original(i)}
                     resume={review.drafts[i]}
                   />
@@ -381,7 +411,7 @@ export function ProgramPage() {
               ))}
               <div className="form-actions">
                 <button className="btn" type="button" disabled={saving || causes.length > 0} onClick={confirm}>
-                  {saving ? 'Sto salvando…' : `Conferma e salva ${count} schede`}
+                  {saving ? 'Sto salvando…' : `Conferma e ${closing ? 'cambia fase' : `salva ${count} schede`}`}
                 </button>
               </div>
               {error && (

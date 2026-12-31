@@ -249,6 +249,66 @@ class PlanStartControllerTests {
         assertThat(items(today)).hasSize(1);
     }
 
+    @Test
+    void puttingTheChangeOffAddsAWeekOnceHoweverLateItIs() throws Exception {
+        JsonNode plan = twoPhases();
+        String path = "/api/plans/" + plan.path("id").asString() + "/phases/"
+                + plan.path("phases").get(0).path("id").asString() + "/postpone?weeks=";
+        // Two weeks of phase started 24 days ago: over since 11 days.
+        jdbc.sql("UPDATE training_plan SET starts_on = starts_on - 24").update();
+
+        read(mvc(post(path + 2)));
+        JsonNode after = read(mvc(post(path + 2))).path("phases").get(0);
+
+        assertThat(after.path("weeks").asInt()).isEqualTo(5);
+        assertThat(after.path("state").asString()).isEqualTo("CURRENT");
+        assertThat(after.path("daysLeft").asInt()).isEqualTo(10);
+
+        jdbc.sql("UPDATE training_plan SET starts_on = starts_on - 100").update();
+        assertThat(mvc(post(path + 5)).getStatus()).isEqualTo(400);
+    }
+
+    @Test
+    void aChangeOfPhaseArchivesTheOldRoutinesOnlyWithItsConfirm() throws Exception {
+        JsonNode plan = twoPhases();
+        String first = plan.path("phases").get(0).path("id").asString();
+        String second = plan.path("phases").get(1).path("id").asString();
+        read(send(post("/api/plan-start"), confirm(routine(FIRST, "A"), "[1]")));
+        String path = "/api/plan-start/after/" + first;
+        String next = confirm(routine(SECOND, "B"), "[1]")
+                .replace("\"routines\"", "\"phaseId\": \"" + second + "\", \"routines\"");
+
+        // Refused (fewer days than routines, or not the phase after): nothing is closed nor archived.
+        assertThat(send(post(path), next.replace("[1]", "[]").replace(second, first))
+                        .getStatus())
+                .isEqualTo(400);
+        assertThat(send(post(path), next.replace("\"18:00\"", "null")).getStatus())
+                .isEqualTo(400);
+        assertThat(count("own_routine WHERE archived_at IS NOT NULL")).isZero();
+        assertThat(count("plan_phase WHERE closed_on IS NOT NULL")).isZero();
+
+        read(send(post(path), next));
+        JsonNode after = read(send(post(path), next));
+
+        assertThat(after.path("phases").get(0).path("state").asString()).isEqualTo("ENDED");
+        assertThat(after.path("phases").get(1).path("routineIds"))
+                .extracting(JsonNode::asString)
+                .containsExactly(SECOND);
+        assertThat(count("own_routine")).isEqualTo(2);
+        assertThat(jdbc.sql("SELECT title FROM own_routine WHERE archived_at IS NOT NULL")
+                        .query(String.class)
+                        .single())
+                .isEqualTo("A");
+    }
+
+    private JsonNode twoPhases() throws Exception {
+        return read(send(
+                post("/api/plans"),
+                "{\"name\": \"Anno\", \"daysPerWeek\": 3, \"phases\": ["
+                        + "{\"kind\": \"ACCUMULATION\", \"name\": \"Volume\", \"weeks\": 2},"
+                        + "{\"kind\": \"DELOAD\", \"name\": \"Scarico\", \"weeks\": 1}]}"));
+    }
+
     private static String to(LocalDate day, String time) {
         return "{\"on\": \"" + day + "\", \"time\": \"" + time + "\"}";
     }

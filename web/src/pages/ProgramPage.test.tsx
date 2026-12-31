@@ -50,8 +50,16 @@ const program: ProgramProposal = {
   rationale: 'Gambe e petto separati.',
   costUsd: 0.1,
   days: [
-    { name: 'Gambe', exercises: [exercise('tmpl-squat', 'Squat (Barbell)')], unmatched: ['Hack Squat'] },
-    { name: 'Petto', exercises: [exercise('tmpl-bench', 'Bench Press (Barbell)')], unmatched: [] },
+    {
+      name: 'Gambe',
+      exercises: [exercise('tmpl-squat', 'Squat (Barbell)')],
+      unmatched: ['Hack Squat'],
+    },
+    {
+      name: 'Petto',
+      exercises: [exercise('tmpl-bench', 'Bench Press (Barbell)')],
+      unmatched: [],
+    },
   ],
 }
 
@@ -79,7 +87,11 @@ function backend(options: { refuse?: boolean } = {}) {
         answer = refuse ? { detail: 'Scegli l’orario.' } : {}
         refuse = false
       }
-      return Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(answer) } as Response)
+      return Promise.resolve({
+        ok: status < 400,
+        status,
+        json: () => Promise.resolve(answer),
+      } as Response)
     }),
   )
   return calls
@@ -184,7 +196,10 @@ describe('program page', () => {
     await user.click(confirmButton())
 
     await screen.findByText(/salvato: 2 schede/)
-    expect(sent(calls).routines[0].exercises[0].sets[0]).toMatchObject({ reps: 12, weightKg: 62.5 })
+    expect(sent(calls).routines[0].exercises[0].sets[0]).toMatchObject({
+      reps: 12,
+      weightKg: 62.5,
+    })
   })
 
   it('refuses an empty program name and fewer days than routines', async () => {
@@ -203,7 +218,11 @@ describe('program page', () => {
     await user.clear(reps)
     await user.type(reps, '5000')
     await user.click(screen.getByRole('button', { name: 'Giorno 1 · Gambe' }))
-    expect(screen.getByRole('button', { name: '⚠ Giorno 2 · Petto · da correggere' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', {
+        name: '⚠ Giorno 2 · Petto · da correggere',
+      }),
+    ).toBeInTheDocument()
     expect(screen.getByText('Correggi i valori segnalati in: Giorno 2 · Petto.')).toBeInTheDocument()
     await user.clear(screen.getByLabelText(/Nome del programma/))
     expect(screen.getByText('Scrivi il nome del programma.')).toBeInTheDocument()
@@ -243,9 +262,16 @@ describe('program page', () => {
             ? ({
                 ok: false,
                 status: 503,
-                json: () => Promise.resolve({ message: 'Claude non ha risposto: riprova.' }),
+                json: () =>
+                  Promise.resolve({
+                    message: 'Claude non ha risposto: riprova.',
+                  }),
               } as Response)
-            : ({ ok: true, status: 200, json: () => Promise.resolve(templates) } as Response),
+            : ({
+                ok: true,
+                status: 200,
+                json: () => Promise.resolve(templates),
+              } as Response),
         ),
       ),
     )
@@ -283,7 +309,7 @@ describe('program page for a phase of the plan', () => {
         endsOn: '2027-02-01',
         state: 'CURRENT',
         daysLeft: 40,
-        routineIds: [],
+        routineIds: [] as string[],
       },
     ],
   }
@@ -298,7 +324,11 @@ describe('program page for a phase of the plan', () => {
         let answer: unknown = templates
         if (url === '/api/plans/active') answer = plan
         else if (url === '/api/program-proposals') answer = program
-        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(answer) } as Response)
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () => Promise.resolve(answer),
+        } as Response)
       }),
     )
     return calls
@@ -337,6 +367,34 @@ describe('program page for a phase of the plan', () => {
     await user.click(screen.getByRole('button', { name: 'Conferma e salva 2 schede' }))
 
     await screen.findByText(/Programma «Volume» salvato/)
-    expect(sent(calls)).toMatchObject({ plan: null, phaseId: 'f-2', routines: [{ folder: 'Volume' }, {}] })
+    expect(sent(calls)).toMatchObject({
+      plan: null,
+      phaseId: 'f-2',
+      routines: [{ folder: 'Volume' }, {}],
+    })
+  })
+
+  it('on a change of phase says what gets archived and confirms both at once', async () => {
+    const before = plan.phases
+    plan.phases = [
+      { ...before[0], id: 'f-1', name: 'Base', routineIds: ['r-old'] },
+      { ...before[0], position: 1, state: 'UPCOMING' },
+    ]
+    const calls = planBackend()
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter initialEntries={['/schede/programma?plan=p-1&phase=f-2&from=f-1']}>
+        <ProgramPage />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByText(/Cambio di fase: quando confermi chiudi «Base»/)).toBeInTheDocument()
+    await askClaude(user)
+    expect(confirms(calls)).toEqual([])
+    await user.click(screen.getByRole('button', { name: 'Conferma e cambia fase' }))
+
+    expect(await screen.findByText(/Fase «Base» chiusa/)).toBeInTheDocument()
+    expect(confirms(calls)[0].url).toContain('/api/plan-start/after/f-1')
+    plan.phases = before
   })
 })

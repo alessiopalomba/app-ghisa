@@ -341,7 +341,8 @@ class DataSeparationTests {
             "/api/plan-proposals",
             "/api/injuries/" + UUID.randomUUID() + "/advice",
             "/api/plans/" + UUID.randomUUID() + "/phases/" + UUID.randomUUID() + "/archive",
-            "/api/plans/" + UUID.randomUUID() + "/advance"
+            "/api/plans/" + UUID.randomUUID() + "/advance",
+            "/api/plan-start/after/" + UUID.randomUUID()
         }) {
             mvc.perform(post(path)
                             .header("Host", "localhost")

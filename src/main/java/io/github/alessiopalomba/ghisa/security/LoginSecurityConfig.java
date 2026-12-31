@@ -60,7 +60,8 @@ class LoginSecurityConfig {
         "/api/program-proposals",
         "/api/plan-proposals",
         "/api/plans/*/phases/*/archive",
-        "/api/plans/*/advance"
+        "/api/plans/*/advance",
+        "/api/plan-start/after/*"
     };
 
     @Bean

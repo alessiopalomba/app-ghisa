@@ -1,8 +1,9 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Plan } from '../lib/types'
+import { clearApiCache } from '../lib/useApi'
 import { PhaseDueBanner } from './PhaseDueBanner'
 
 const phase = (over: object) => ({
@@ -44,12 +45,18 @@ function backend(answer: Plan | null) {
   )
 }
 
-beforeEach(() => localStorage.clear())
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  clearApiCache()
+})
 
 describe('phase due banner', () => {
   it('asks to import first when the phase has routines still only on Hevy', async () => {
-    const pending = { count: 1, routines: [{ id: 'r-1', title: 'Di Hevy', exercises: [] }], referenced: ['r-1'] }
+    const pending = {
+      count: 1,
+      routines: [{ id: 'r-1', title: 'Di Hevy', exercises: [] }],
+      referenced: ['r-1'],
+    }
     vi.stubGlobal(
       'fetch',
       vi.fn((url: string) =>
@@ -72,62 +79,101 @@ describe('phase due banner', () => {
     expect(screen.queryByRole('button', { name: 'Concludi il piano' })).not.toBeInTheDocument()
   })
 
-  it('asks to pass on when a phase is over by its dates, and "Non ancora" silences it for today', async () => {
-    backend(plan([phase({}), phase({ id: 'f-2', position: 1, name: 'Scarico', state: 'UPCOMING', routineIds: [] })]))
-    const user = userEvent.setup()
+  const two = (first: object, second: object = {}) =>
+    plan([
+      phase(first),
+      phase({
+        id: 'f-2',
+        position: 1,
+        name: 'Scarico',
+        state: 'UPCOMING',
+        routineIds: [],
+        ...second,
+      }),
+    ])
+  const open = () =>
     render(
       <MemoryRouter>
         <PhaseDueBanner />
       </MemoryRouter>,
     )
 
-    expect(await screen.findByText('La fase «Volume» è finita secondo le date')).toBeInTheDocument()
-    expect(screen.getByText(/Passi a «Scarico»\?/)).toBeInTheDocument()
+  it('puts the change off by a week, saying the length on screen, and says the new end', async () => {
+    const later = two({
+      state: 'CURRENT',
+      daysLeft: 9,
+      weeks: 4,
+      endsOn: '2027-01-09',
+    })
+    let now = two({})
+    let fail = true
+    const posts: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        if (init?.method === 'POST') {
+          posts.push(url)
+          if (fail) {
+            fail = false
+            return Promise.resolve(new Response('{"detail":"Occupato."}', { status: 500 }))
+          }
+          now = later
+          return Promise.resolve(new Response(JSON.stringify(later)))
+        }
+        return Promise.resolve(new Response(JSON.stringify(url === '/api/plans/active' ? now : [])))
+      }),
+    )
+    const user = userEvent.setup()
+    open()
 
-    await user.click(screen.getByRole('button', { name: 'Non ancora' }))
+    await user.click(await screen.findByRole('button', { name: 'Rimanda di una settimana' }))
+    expect(await screen.findByRole('alert')).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Rimanda di una settimana' }))
 
-    expect(screen.queryByText('La fase «Volume» è finita secondo le date')).not.toBeInTheDocument()
+    expect(await screen.findByText(/Rimandato: «Volume» ora finisce il/)).toHaveFocus()
+    expect(posts).toEqual(Array(2).fill('/api/plans/p-1/phases/f-1/postpone?weeks=3'))
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
-  it('stays silent with no plan, with a phase in progress, and after "Non ancora" earlier today', async () => {
-    backend(null)
-    const { unmount } = render(
-      <MemoryRouter>
-        <PhaseDueBanner />
-      </MemoryRouter>,
+  it('in the last week sends to the coach for the next phase, writing nothing', async () => {
+    backend(two({ state: 'CURRENT', daysLeft: 2 }))
+    open()
+
+    expect(await screen.findByText('La fase «Volume» finisce tra 2 giorni')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Cambia ora' })).toHaveAttribute(
+      'href',
+      '/schede/programma?plan=p-1&phase=f-2&from=f-1',
     )
+    expect(screen.getByRole('button', { name: 'Cambia senza il coach' })).toBeInTheDocument()
+  })
+
+  it('passes on after a confirm when the next phase already has its routines', async () => {
+    backend(two({ state: 'CURRENT', daysLeft: 0 }, { routineIds: ['r-2'] }))
+    const user = userEvent.setup()
+    open()
+
+    await user.click(await screen.findByRole('button', { name: 'Cambia ora' }))
+
+    expect(screen.getByRole('button', { name: 'Sì, passa oltre' })).toBeInTheDocument()
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  })
+
+  it('stays silent with no plan and before the last week', async () => {
+    backend(null)
+    const { unmount } = open()
     await new Promise((r) => setTimeout(r, 20))
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
     unmount()
 
-    backend(plan([phase({ state: 'CURRENT', daysLeft: 5 })]))
-    const second = render(
-      <MemoryRouter>
-        <PhaseDueBanner />
-      </MemoryRouter>,
-    )
-    await new Promise((r) => setTimeout(r, 20))
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
-    second.unmount()
-
-    localStorage.setItem('ghisa.phaseDue.f-1', new Date().toISOString().slice(0, 10))
-    backend(plan([phase({})]))
-    render(
-      <MemoryRouter>
-        <PhaseDueBanner />
-      </MemoryRouter>,
-    )
+    backend(two({ state: 'CURRENT', daysLeft: 7 }))
+    open()
     await new Promise((r) => setTimeout(r, 20))
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
   it('offers to conclude the plan when the due phase is the last', async () => {
     backend(plan([phase({})]))
-    render(
-      <MemoryRouter>
-        <PhaseDueBanner />
-      </MemoryRouter>,
-    )
+    open()
 
     expect(await screen.findByRole('button', { name: 'Concludi il piano' })).toBeInTheDocument()
   })

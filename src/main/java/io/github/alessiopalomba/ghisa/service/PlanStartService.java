@@ -30,6 +30,7 @@ public class PlanStartService {
     private static final int MAX_ROUTINES = 7;
 
     private final PlanService plans;
+    private final PlanAdvanceService advancer;
     private final OwnRoutineService routines;
     private final ScheduleService schedule;
     private final UserDataRepository userData;
@@ -37,15 +38,40 @@ public class PlanStartService {
 
     public PlanStartService(
             PlanService plans,
+            PlanAdvanceService advancer,
             OwnRoutineService routines,
             ScheduleService schedule,
             UserDataRepository userData,
             CurrentUser currentUser) {
         this.plans = plans;
+        this.advancer = advancer;
         this.routines = routines;
         this.schedule = schedule;
         this.userData = userData;
         this.currentUser = currentUser;
+    }
+
+    /**
+     * The confirm of a change of phase: {@code closing} is passed (its routines archived) and the new routines go into
+     * the phase after it, all or nothing. A phase already closed is left as it is.
+     */
+    @Transactional
+    public PlanDto startAfter(UUID closing, PlanStartDto request, LocalDate today) {
+        userData.lockUntilCommit(currentUser.id());
+        PlanDto plan = plans.active().orElseThrow(() -> new InvalidRequestException("Non c'è un piano attivo."));
+        PlanPhaseDto old = plan.phases().stream()
+                .filter(p -> p.id().equals(closing))
+                .findFirst()
+                .orElseThrow(() -> new InvalidRequestException("Quella fase non è del piano che segui."));
+        boolean toNext = plan.phases().stream()
+                .anyMatch(p -> p.position() == old.position() + 1 && p.id().equals(request.phaseId()));
+        if (!toNext) {
+            throw new InvalidRequestException("Le nuove schede vanno nella fase che viene dopo.");
+        }
+        if (old.state() != PhaseState.ENDED) {
+            advancer.advance(plan.id(), closing);
+        }
+        return start(request, today);
     }
 
     @Transactional

@@ -2,6 +2,7 @@ import { Archive, ArrowRight } from 'lucide-react'
 import { useState } from 'react'
 import { sendJson } from '../lib/api'
 import type { RoutineArchiveResult } from '../lib/types'
+import { bringIntoView } from './Save'
 
 interface Props {
   path: string
@@ -68,7 +69,7 @@ export function ArchiveAction({ path, body = {}, count, label, advance = false, 
         </p>
       )}
       {error && (
-        <p className="state state-error" role="alert">
+        <p className="state state-error into-view" role="alert" tabIndex={-1} ref={bringIntoView}>
           {error}
         </p>
       )}
