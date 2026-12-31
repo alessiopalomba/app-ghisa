@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
+import { ownExercises } from '../lib/ownRoutine'
 import type { ExerciseTemplate, RoutineEdit, RoutineProposal } from '../lib/types'
 import { confirmLeave } from '../lib/unsaved'
 import { useApi } from '../lib/useApi'
@@ -10,7 +11,7 @@ import { RoutineEditor } from './RoutineEditor'
 
 const DEFAULT_REQUEST = 'Proponi una scheda adatta a come sto andando, tenendo conto dei miei infortuni.'
 
-/** Ask Claude for a routine, read the draft, edit it, review the changes and create it on Hevy. */
+/** Ask Claude for a routine, read the draft, edit it, review the changes and save it in Ghisa. */
 export function ProposeRoutinePage() {
   const templates = useApi<ExerciseTemplate[]>('/api/exercise-templates')
   // Prefilled when coming from «Chiedi al coach di adeguare»; Claude is asked only on the button.
@@ -18,7 +19,7 @@ export function ProposeRoutinePage() {
   const [request, setRequest] = useState(given ?? DEFAULT_REQUEST)
   const [asking, setAsking] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [proposal, setProposal] = useState<{ id: number; data: RoutineProposal } | null>(null)
+  const [proposal, setProposal] = useState<{ id: string; data: RoutineProposal } | null>(null)
   const [created, setCreated] = useState<RoutineEdit | null>(null)
 
   const ask = (event: React.FormEvent) => {
@@ -29,7 +30,8 @@ export function ProposeRoutinePage() {
     setError(null)
     setCreated(null)
     sendJson<RoutineProposal>('POST', '/api/routine-proposals', { request })
-      .then((data) => setProposal({ id: (proposal?.id ?? 0) + 1, data }))
+      // The routine gets its id now: saving twice makes one.
+      .then((data) => setProposal({ id: crypto.randomUUID(), data }))
       .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Errore sconosciuto'))
       .finally(() => setAsking(false))
   }
@@ -38,7 +40,7 @@ export function ProposeRoutinePage() {
     <>
       <PageTitle
         title="Nuova scheda con Claude"
-        subtitle="Claude propone una bozza, tu la rivedi e decidi se crearla su Hevy"
+        subtitle="Claude propone una bozza, tu la rivedi e decidi se salvarla"
       />
       <Panel title="Cosa ti serve?">
         <form className="form" onSubmit={ask}>
@@ -71,7 +73,7 @@ export function ProposeRoutinePage() {
       </Panel>
       {created && (
         <p className="state state-ok" role="status">
-          Scheda «{created.title}» creata anche su Hevy.{' '}
+          Scheda «{created.title}» salvata in Ghisa.{' '}
           <Link className="link" to="/schede">
             Vai alle schede
           </Link>
@@ -89,7 +91,7 @@ export function ProposeRoutinePage() {
             )}
             <p className="mute fineprint">
               È una bozza di un assistente, non un consiglio medico: controllala, soprattutto se hai un infortunio.
-              Nulla è salvato finché non premi «Crea su Hevy».
+              Nulla è salvato finché non premi «Salva scheda».
             </p>
           </Panel>
           <Loaded state={templates}>
@@ -99,7 +101,12 @@ export function ProposeRoutinePage() {
                 mode="create"
                 templates={list}
                 onSaved={setCreated}
-                original={{ id: '', title: proposal.data.title, updatedAt: '', exercises: proposal.data.exercises }}
+                original={{
+                  id: proposal.id,
+                  title: proposal.data.title,
+                  updatedAt: '',
+                  exercises: ownExercises(proposal.data.exercises),
+                }}
               />
             )}
           </Loaded>

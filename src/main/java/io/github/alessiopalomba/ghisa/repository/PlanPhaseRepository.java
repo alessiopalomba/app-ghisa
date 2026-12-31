@@ -14,7 +14,10 @@ public interface PlanPhaseRepository extends JpaRepository<PlanPhase, UUID> {
 
     List<PlanPhase> findByPlanIdAndUserIdOrderByPositionAsc(UUID planId, UUID userId);
 
-    Optional<PlanPhase> findByIdAndPlanIdAndUserId(UUID id, UUID planId, UUID userId);
+    /** Every phase of the user, locked like {@link #findForUpdate}. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from PlanPhase p where p.userId = :userId")
+    List<PlanPhase> findAllForUpdate(UUID userId);
 
     /** The same phase, locked until the transaction ends: its routines are one column, written one at a time. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)

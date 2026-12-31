@@ -1,20 +1,20 @@
-import type { RoutinePlan } from './types'
+import type { PendingImport } from './types'
 import { load } from './useApi'
 import { AGENDA } from './week'
 
-/** Downloads what starting a workout without network needs, each routine included. Failures keep the older copy. */
+/** Downloads what starting a workout without network needs, the routines included. Failures keep the older copy. */
 export async function keepOffline(): Promise<void> {
   const quietly = (path: string) => load(path).catch(() => undefined)
-  const [routines] = await Promise.all(
+  const [, , pending] = await Promise.all(
     [
-      '/api/routines',
+      '/api/own-routines',
+      '/api/own-routines/archived',
+      '/api/own-routines/pending',
       '/api/exercise-templates',
       '/api/last-sets',
-      '/api/routine-folders',
       '/api/routine-archive',
       '/api/plans/active',
       '/api/workouts',
-      '/api/own-routines',
       AGENDA,
       '/api/week/schedule',
       '/api/week/morning',
@@ -22,8 +22,9 @@ export async function keepOffline(): Promise<void> {
       '/api/week/runs',
     ].map(quietly),
   )
-  if (!Array.isArray(routines)) return
-  for (const routine of routines as RoutinePlan[]) await quietly(`/api/routines/${encodeURIComponent(routine.id)}`)
+  // Those not imported yet are started from their own copy, one by one.
+  for (const routine of (pending as PendingImport | undefined)?.routines ?? [])
+    await quietly(`/api/routines/${encodeURIComponent(routine.id)}`)
 }
 
 /** At start, and whenever the network or the app comes back. */

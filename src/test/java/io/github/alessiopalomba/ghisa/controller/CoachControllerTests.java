@@ -151,7 +151,7 @@ class CoachControllerTests {
     }
 
     @Test
-    void theContextHasTheOwnRoutinesAndNotTheHevyOnesTheyWereImportedFrom() throws Exception {
+    void theContextHasTheOwnRoutinesInUseAndNoHevyOne() throws Exception {
         jdbc.sql("DELETE FROM own_routine").update();
         resources.storeOne(
                 HevyResourceKind.ROUTINE,
@@ -182,10 +182,16 @@ class CoachControllerTests {
                     "application/json");
 
             assertThat(runner.stdins.getLast())
-                    .contains(
-                            "Copia di Ghisa: Panca mia 1 serie [9 @ 62.5 kg], recupero pianificato 75 s",
-                            "Solo su Hevy")
-                    .doesNotContain("Vecchia di Hevy");
+                    .contains("Copia di Ghisa: Panca mia 1 serie [9 @ 62.5 kg], recupero pianificato 75 s")
+                    .doesNotContain("Vecchia di Hevy", "Solo su Hevy");
+
+            jdbc.sql("UPDATE own_routine SET archived_at = now()").update();
+            send(
+                    "POST",
+                    "/api/chat",
+                    "{\"messages\": [{\"role\": \"user\", \"content\": \"ciao\"}]}",
+                    "application/json");
+            assertThat(runner.stdins.getLast()).doesNotContain("Copia di Ghisa");
         } finally {
             jdbc.sql("DELETE FROM own_routine").update();
         }

@@ -1,6 +1,6 @@
 # Stato del progetto app-ghisa
 
-Ultimo aggiornamento: 2026-12-30 (fette fino alla 3 della #167 unite e installate; fetta 4 sul ramo, non unita).
+Ultimo aggiornamento: 2026-12-31 (#177, PR A sul ramo `claude/177-own-routines`, non unita).
 Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo stato attuale e fatti verificati; le ipotesi sono marcate. La storia è in `stato-storico.md`.
 
 ## Fatto (su `main`)
@@ -33,6 +33,7 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - **Altro:** rilascio con tag `v*` non provato; linee guida basate solo su Ousterhout e Fowler (parziali); ADR 0001 e 0002 del workspace assenti; `mvnw` assente; repository `spring-commons` non creato (mancano account e chiave per Maven Central); copertura del catalogo `free-exercise-db`.
 
 ## In corso
+- **2026-12-31, lasciare Hevy (issue #177 PR A, ADR 0036, V21)**, PR aperta, non unita né installata: l'importazione sposta piano e programma sulle schede di Ghisa, archivio senza Hevy, proposte di Claude salvate in Ghisa. Corretti anche: collegamento perso chiudendo una fase, 500 con `injuryMuscles: [null]`, un test web instabile. Fino a «Porta le schede in Ghisa» le schede di Hevy usate da piano e programma restano come prima. Corretti gli 8 difetti trovati dal collaudo sulla PR (V21 estesa con `dismissed_hevy_routine`). Corretti anche i rilievi grafici; `scripts/try.sh` ora non può raggiungere Claude (prima usava quello vero del PC). Manca la PR B (togliere le scritture su Hevy). Non provata su iPhone vero né con Claude e Hevy veri.
 - **2026-12-30, programma settimanale (issue #167, ADR 0033, V19)**, PR #169 **unita e installata** (V18 → V19, copia del database fatta, health UP): pagina `/piano/settimana`, routine del mattino, corsa a mano, recupero delle schede saltate, calendario e contesto del coach. Non provato su iPhone.
 - **Issue #167, fetta 1 (con #164)**, PR #168 unita e installata il 2026-12-30: «Modifica» sui dati salvati, stati di salvataggio, avviso sui moduli non salvati, bozze sul telefono. Non provato su iPhone vero.
 - **Issue #167, navigazione**, PR #170 **unita e installata** il 2026-12-30 (copia del database fatta, health UP): cinque voci uguali per tutti, nuovo «Oggi», «Chiedi» nell'intestazione (solo admin). Non provata su iPhone vero.

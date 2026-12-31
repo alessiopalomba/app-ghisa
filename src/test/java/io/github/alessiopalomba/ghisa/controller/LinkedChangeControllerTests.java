@@ -59,6 +59,13 @@ class LinkedChangeControllerTests {
     }
 
     @Test
+    void aNullAmongTheInjuryMusclesIsABadRequest() throws Exception {
+        assertThat(sendJson(post("/api/linked-changes"), "{\"kind\": \"INJURY\", \"injuryMuscles\": [null]}")
+                        .getStatus())
+                .isEqualTo(400);
+    }
+
+    @Test
     void nothingIsWrittenUntilConfirmedAndThenOnlyWhatWasShown() throws Exception {
         read(sendJson(put("/api/day-times"), "{\"wakeTime\": \"06:00\", \"meals\": []}"));
         read(sendJson(

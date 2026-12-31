@@ -60,9 +60,10 @@ interface Call {
   body: unknown
 }
 
-/** The fake backend. {@code failFrom}: the program answers with that day (0-based) and the next ones not created. */
-function backend(options: { failFrom?: number; status?: number } = {}) {
+/** The fake backend. {@code fail}: titles of the routines that cannot be saved, each refused once. */
+function backend(options: { fail?: string[] } = {}) {
   const calls: Call[] = []
+  const fail = new Set(options.fail)
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string, init?: RequestInit) => {
@@ -71,40 +72,18 @@ function backend(options: { failFrom?: number; status?: number } = {}) {
       let status = 200
       let answer: unknown = templates
       if (url === '/api/program-proposals') answer = program
-      else if (url === '/api/routine-programs') {
-        status = options.status ?? 201
-        answer =
-          status >= 400
-            ? { message: 'Le modifiche a Hevy sono spente.' }
-            : {
-                folderId: 42,
-                folderTitle: body.folderTitle,
-                results: body.routines.map((r: { title: string; exercises: unknown[] }, k: number) =>
-                  options.failFrom !== undefined && k >= options.failFrom
-                    ? {
-                        routine: null,
-                        error:
-                          k === options.failFrom
-                            ? 'Hevy non ha risposto come previsto: riprova tra poco.'
-                            : 'Non provata: una scheda precedente non è stata creata.',
-                      }
-                    : {
-                        routine: {
-                          id: `r-${body.folderId ?? 0}-${k + 1}`,
-                          title: r.title,
-                          updatedAt: '',
-                          exercises: r.exercises,
-                        },
-                        error: null,
-                      },
-                ),
-              }
+      else if (url.startsWith('/api/own-routines/')) {
+        if (fail.delete(body.title)) {
+          status = 500
+          answer = { message: 'Non salvata: riprova.' }
+        } else answer = { ...body, id: url.split('/').pop(), updatedAt: '' }
       }
       return Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(answer) } as Response)
     }),
   )
   return calls
 }
+const saves = (calls: Call[]) => calls.filter((c) => c.method === 'PUT')
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -139,10 +118,10 @@ describe('program page', () => {
     expect(screen.getByText(/Hack Squat/)).toBeInTheDocument()
     expect(screen.getAllByLabelText('Nome della scheda')[0]).toHaveValue('Giorno 1 – Gambe')
     expect(screen.getByLabelText(/Nome del programma/)).toHaveValue('Tre giorni')
-    expect(calls.some((c) => c.url === '/api/routine-programs')).toBe(false)
+    expect(saves(calls)).toHaveLength(0)
   })
 
-  it('creates the whole program in one request: the named folder and every day, with the edits', async () => {
+  it('saves every day in Ghisa in the named folder, with the edits', async () => {
     const calls = backend()
     const user = userEvent.setup()
     render(
@@ -157,19 +136,14 @@ describe('program page', () => {
     await user.click(screen.getByRole('button', { name: 'Giorno 2 · Petto' }))
     await user.clear(screen.getAllByLabelText('Nome della scheda')[1])
     await user.type(screen.getAllByLabelText('Nome della scheda')[1], 'Petto e spalle')
-    await user.click(screen.getByRole('button', { name: 'Crea cartella e 2 schede su Hevy' }))
+    await user.click(screen.getByRole('button', { name: 'Salva 2 schede in Ghisa' }))
 
-    expect(
-      await screen.findByText(/Programma «Rientro» creato su Hevy: 2 schede nella stessa cartella/),
-    ).toBeInTheDocument()
-    const sent = calls.filter((c) => c.url === '/api/routine-programs')
-    expect(sent).toHaveLength(1)
-    expect(sent[0].body).toMatchObject({ folderTitle: 'Rientro', folderId: null })
-    expect((sent[0].body as { routines: { title: string }[] }).routines.map((r) => r.title)).toEqual([
-      'Giorno 1 – Gambe',
-      'Petto e spalle',
+    expect(await screen.findByText(/Programma «Rientro» salvato: 2 schede nella stessa cartella/)).toBeInTheDocument()
+    expect(saves(calls).map((c) => c.body)).toMatchObject([
+      { title: 'Giorno 1 – Gambe', folder: 'Rientro' },
+      { title: 'Petto e spalle', folder: 'Rientro' },
     ])
-    expect(calls.some((c) => c.url === '/api/routines')).toBe(false)
+    expect(calls.some((c) => c.url.startsWith('/api/routine'))).toBe(false)
   })
 
   it('refuses an empty program name', async () => {
@@ -184,11 +158,11 @@ describe('program page', () => {
 
     await user.clear(screen.getByLabelText(/Nome del programma/))
 
-    expect(screen.getByRole('button', { name: 'Crea cartella e 2 schede su Hevy' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Salva 2 schede in Ghisa' })).toBeDisabled()
   })
 
-  it('keeps the created days, says why one failed and retries only the missing ones in the same folder', async () => {
-    const calls = backend({ failFrom: 1 })
+  it('keeps the saved days, says why one failed and sends only that one again, with the same id', async () => {
+    const calls = backend({ fail: ['Giorno 2 – Petto'] })
     const user = userEvent.setup()
     render(
       <MemoryRouter>
@@ -196,39 +170,19 @@ describe('program page', () => {
       </MemoryRouter>,
     )
     await askClaude(user)
-    await user.click(screen.getByRole('button', { name: 'Crea cartella e 2 schede su Hevy' }))
+    await user.click(screen.getByRole('button', { name: 'Salva 2 schede in Ghisa' }))
 
     expect(await screen.findByRole('button', { name: 'Riprova le 1 mancanti' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '✓ Giorno 1 · Gambe' })).toBeInTheDocument()
     expect(screen.getByLabelText(/Nome del programma/)).toBeDisabled()
     await user.click(screen.getByRole('button', { name: 'Giorno 2 · Petto' }))
-    expect(screen.getByRole('alert')).toHaveTextContent('Giorno 2: Hevy non ha risposto come previsto')
+    expect(screen.getByText('Giorno 2: Non salvata: riprova.', { exact: false })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Riprova le 1 mancanti' }))
 
-    expect(await screen.findByText(/Programma «Tre giorni» creato su Hevy: 2 schede/)).toBeInTheDocument()
-    const retry = calls.filter((c) => c.url === '/api/routine-programs')[1].body as {
-      folderId: number
-      routines: { title: string }[]
-    }
-    expect(retry.folderId).toBe(42)
-    expect(retry.routines.map((r) => r.title)).toEqual(['Giorno 2 – Petto'])
-  })
-
-  it('shows the refusal when the whole request is refused', async () => {
-    backend({ status: 403 })
-    const user = userEvent.setup()
-    render(
-      <MemoryRouter>
-        <ProgramPage />
-      </MemoryRouter>,
-    )
-    await askClaude(user)
-
-    await user.click(screen.getByRole('button', { name: 'Crea cartella e 2 schede su Hevy' }))
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('Le modifiche a Hevy sono spente.')
-    expect(screen.getByRole('button', { name: 'Crea cartella e 2 schede su Hevy' })).toBeEnabled()
+    expect(await screen.findByText(/Programma «Tre giorni» salvato: 2 schede/)).toBeInTheDocument()
+    expect(saves(calls)).toHaveLength(3)
+    expect(saves(calls)[2].url).toBe(saves(calls)[1].url)
   })
 
   it('says why Claude could not answer', async () => {
@@ -296,16 +250,8 @@ describe('program page for a phase of the plan', () => {
         let answer: unknown = templates
         if (url === '/api/plans/active') answer = plan
         else if (url === '/api/program-proposals') answer = program
-        else if (url === '/api/routine-programs') {
-          status = 201
-          answer = {
-            folderId: 9,
-            folderTitle: body.folderTitle,
-            results: body.routines.map((r: { title: string; exercises: unknown[] }, k: number) => ({
-              routine: { id: `r-7${k}`, title: r.title, updatedAt: '', exercises: r.exercises },
-              error: null,
-            })),
-          }
+        else if (url.startsWith('/api/own-routines/')) {
+          answer = { ...body, id: url.split('/').pop(), updatedAt: '' }
         } else if (url.endsWith('/routines')) {
           status = linkStatus
           answer = {}
@@ -346,24 +292,27 @@ describe('program page for a phase of the plan', () => {
 
     await screen.findByText('Gambe e petto separati.')
     expect(screen.getByLabelText(/Nome del programma/)).toHaveValue('Volume')
-    await user.click(screen.getByRole('button', { name: 'Crea cartella e 2 schede su Hevy' }))
+    await user.click(screen.getByRole('button', { name: 'Salva 2 schede in Ghisa' }))
 
-    await screen.findByText(/Programma «Volume» creato su Hevy/)
-    expect(calls.find((c) => c.url === '/api/routine-programs')?.body).toMatchObject({ folderTitle: 'Volume' })
+    await screen.findByText(/Programma «Volume» salvato/)
+    expect(saves(calls)[0].body).toMatchObject({ folder: 'Volume' })
     const links = calls.filter((c) => c.url === '/api/plans/p-1/phases/f-2/routines')
-    expect(links.map((c) => c.body)).toEqual([{ routineId: 'r-70' }, { routineId: 'r-71' }])
+    expect(links.map((c) => c.body)).toEqual(saves(calls).map((c) => ({ routineId: c.url.split('/').pop() })))
   })
 
-  it('says so when the routines are on Hevy but could not be linked to the phase', async () => {
-    planBackend(500)
+  it('says so when the routines are saved but could not be linked to the phase', async () => {
+    const calls = planBackend(500)
     const user = userEvent.setup()
     open()
 
     await user.click(await screen.findByRole('button', { name: 'Chiedi a Claude' }))
     await screen.findByText('Gambe e petto separati.')
-    await user.click(screen.getByRole('button', { name: 'Crea cartella e 2 schede su Hevy' }))
+    await user.click(screen.getByRole('button', { name: 'Salva 2 schede in Ghisa' }))
 
     expect(await screen.findByText(/non sono riuscito a collegarla alla fase/)).toBeInTheDocument()
-    expect(screen.getByText(/Programma «Volume» creato su Hevy/)).toBeInTheDocument()
+    expect(screen.getByText(/Programma «Volume» salvato/)).toBeInTheDocument()
+    const before = calls.filter((c) => c.url.endsWith('/routines')).length
+    await user.click(screen.getByRole('button', { name: 'Riprova il collegamento' }))
+    await vi.waitFor(() => expect(calls.filter((c) => c.url.endsWith('/routines')).length).toBe(before + 2))
   })
 })

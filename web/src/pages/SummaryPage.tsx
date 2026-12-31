@@ -1,5 +1,6 @@
 import { useIsAdmin } from '../components/AuthGate'
 import { FoodRow } from '../components/FoodRow'
+import { ImportCard } from '../components/ImportCard'
 import { PhaseDueBanner } from '../components/PhaseDueBanner'
 import { ResumeCard } from '../components/ResumeCard'
 import { SetupRow } from '../components/Setup'
@@ -19,6 +20,7 @@ export function SummaryPage() {
       <SetupRow />
       {admin && <PhaseDueBanner />}
       <TodayPlan />
+      <ImportCard />
       <FoodRow />
       <WeekStrip />
       <TopSignal />

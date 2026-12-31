@@ -2,7 +2,6 @@ import {
   Archive,
   CalendarDays,
   ChevronDown,
-  EyeOff,
   Folder,
   Footprints,
   Pencil,
@@ -18,20 +17,21 @@ import { ArchiveAction } from '../components/ArchiveAction'
 import { useIsAdmin } from '../components/AuthGate'
 import { ConfirmAction } from '../components/ConfirmAction'
 import { ExerciseName } from '../components/ExerciseName'
+import { ImportRoutines } from '../components/HevyActions'
 import { ResumeCard, useUnderWay } from '../components/ResumeCard'
 import { SaveStatus } from '../components/Save'
 import { Empty, Loaded, Menu, PageTitle, Panel } from '../components/ui'
 import { formatRest } from '../lib/format'
 import { followChange } from '../lib/linked'
 import { asPlans } from '../lib/ownRoutine'
-import { activeRoutines, groupByFolder, type RoutineGroup } from '../lib/routineFolders'
+import { pendingRoutines } from '../lib/pending'
+import { groupByFolder } from '../lib/routineFolders'
 import { leastRecent, nextOfPhase } from '../lib/today'
 import type {
   OwnRoutine,
+  PendingImport,
   Plan,
-  RoutineArchiveEntry,
   RoutineExercise,
-  RoutineFolder,
   RoutinePlan,
   Session,
   WorkoutSummary,
@@ -112,10 +112,20 @@ function RoutinePanel({ routine, next, children }: { routine: RoutinePlan; next:
   )
 }
 
-/** A routine of Ghisa (ADR 0029): start, edit, delete. */
-function OwnPanel({ routine, next }: { routine: RoutinePlan; next: boolean }) {
+/** A routine of Ghisa (ADR 0029): start, edit, archive, delete. */
+function OwnPanel({
+  routine,
+  next,
+  onDone,
+}: {
+  routine: RoutinePlan
+  next: boolean
+  /** The panel leaves with what was done: the page says it. */
+  onDone: (message: string) => void
+}) {
   const schedule = useApi<{ sessions: Session[] }>('/api/week/schedule')
   const planned = schedule.status === 'ok' && schedule.data?.sessions?.some((s) => s.routineId === routine.id)
+  const title = routine.title ?? 'Senza nome'
   return (
     <RoutinePanel routine={routine} next={next}>
       <Link className="btn btn-ghost" to={`/schede/mie/${routine.id}`}>
@@ -123,30 +133,33 @@ function OwnPanel({ routine, next }: { routine: RoutinePlan; next: boolean }) {
         Modifica scheda
       </Link>
       <ConfirmAction
+        method="POST"
+        path={`/api/own-routines/${routine.id}/archive`}
+        icon={Archive}
+        label="Archivia scheda"
+        question={`Metto «${title}» in archivio: non la vedi più tra le schede finché non la rimetti. Non cancello niente.${
+          planned ? ' È nel programma settimanale: finché è in archivio esce dalla rotazione.' : ''
+        }`}
+        confirm="Sì, archivia"
+        onDone={() => onDone(`«${title}» è in archivio.`)}
+      />
+      <ConfirmAction
         method="DELETE"
         path={`/api/own-routines/${routine.id}`}
         icon={Trash2}
         label="Elimina scheda"
-        question={`Elimino «${routine.title ?? 'Senza nome'}» da Ghisa. Non si può recuperare.${
-          planned ? ' È nel programma settimanale: esce dalla rotazione e le altre schede scalano.' : ''
+        question={`Elimino «${title}» da Ghisa. Non si può recuperare.${
+          planned ? ' È nel programma settimanale: la sua sessione viene tolta dal programma.' : ''
         }`}
         confirm="Sì, eliminala"
-        onDone={() => followChange({ kind: 'ROUTINE_DELETED', routineId: routine.id })}
+        onDone={() => {
+          onDone(`«${title}» eliminata.`)
+          // The server has taken its sessions off the program: what follows is what follows from a changed program.
+          if (planned) followChange({ kind: 'SCHEDULE', sessions: schedule.data.sessions })
+        }}
       />
     </RoutinePanel>
   )
-}
-
-/** Own and Hevy routines in one section per folder name: Hevy's folders in Hevy's order, then the own ones, then no folder. */
-function sections(hevy: RoutineGroup[], own: RoutineGroup[]) {
-  const all = hevy.map((g) => ({ ...g, own: [] as RoutinePlan[] }))
-  for (const group of own) {
-    const same = all.find((g) => g.title.toLowerCase() === group.title.toLowerCase())
-    if (same) same.own = [...same.own, ...group.routines]
-    else all.push({ ...group, key: `own-${group.key}`, routines: [], own: group.routines })
-  }
-  const last = (g: { title: string }) => Number(g.title === 'Senza cartella')
-  return all.sort((a, b) => last(a) - last(b))
 }
 
 /**
@@ -162,62 +175,54 @@ function useSettled<T>(state: ApiState<T>): ApiState<T> {
 export function RoutinesPage() {
   const admin = useIsAdmin()
   const saved = (useLocation().state as { saved?: string } | null)?.saved
-  const [reload, setReload] = useState(0)
-  const routines = useSettled(useApi<RoutinePlan[]>('/api/routines', reload))
-  const folders = useSettled(useApi<RoutineFolder[]>('/api/routine-folders', reload))
-  const archive = useSettled(useApi<RoutineArchiveEntry[]>('/api/routine-archive', reload))
-  const planState = useSettled(useApi<Plan>('/api/plans/active', reload))
-  const ownState = useSettled(useApi<OwnRoutine[]>('/api/own-routines', reload))
-  const workouts = useApi<WorkoutSummary[]>('/api/workouts', reload)
+  const [message, setMessage] = useState<string>()
+  const planState = useSettled(useApi<Plan>('/api/plans/active'))
+  const ownState = useSettled(useApi<OwnRoutine[]>('/api/own-routines'))
+  const pendingState = useSettled(useApi<PendingImport>('/api/own-routines/pending'))
+  const workouts = useApi<WorkoutSummary[]>('/api/workouts')
   const own = ownState.status === 'ok' && Array.isArray(ownState.data) ? ownState.data : []
-  const imported = new Set(own.map((r) => r.sourceHevyId))
-  // No plan (404), an error or an unreadable answer: every active routine shows.
+  const pending = pendingState.status === 'ok' ? (pendingState.data.count ?? 0) : 0
+  const onlyHevy = pendingRoutines(pendingState).used
+  // No plan (404), an error or an unreadable answer: every routine shows.
   const plan =
     planState.status === 'ok' && Array.isArray(planState.data.phases) ? planState : { status: 'none' as const }
-  const known = folders.status === 'ok' && Array.isArray(folders.data) ? folders.data : []
-  // A routine that Hevy has moved to its Archivio folder is not active any more: it lives on the Archivio page.
   // With a plan, only the routines of the phase being followed show, plus those that belong to no phase: the rest wait for their phase.
   const open = plan.status === 'ok' ? plan.data.phases.find((p) => p.state !== 'ENDED') : undefined
   const inAPhase = new Set(plan.status === 'ok' ? plan.data.phases.flatMap((p) => p.routineIds) : [])
   const followed = new Set(open?.routineIds ?? [])
   const visibleNow = (id: string) => plan.status !== 'ok' || followed.has(id) || !inAPhase.has(id)
-  const entries = archive.status === 'ok' && Array.isArray(archive.data) ? archive.data : []
-  const all = routines.status === 'ok' && Array.isArray(routines.data) ? routines.data : []
-  const visible = activeRoutines(all, known, entries).filter((r) => visibleNow(r.id))
-  // A copy waits only when its original belongs to another phase: archived or hidden, it still holds the user's changes.
-  const mine = asPlans(own.filter((r) => r.sourceHevyId == null || visibleNow(r.sourceHevyId)))
-  const shown = sections(
-    groupByFolder(
-      visible.filter((r) => !imported.has(r.id)),
-      known,
-    ),
-    groupByFolder(mine.plans, mine.folders),
-  )
+  const mine = asPlans(own.filter((r) => visibleNow(r.id)))
+  const shown = groupByFolder(mine.plans, mine.folders)
   // What «Oggi» would start, at the top of the page: the followed phase's next routine, else the one done longest ago.
-  const waiting = [ownState, routines, folders, archive, planState, workouts].some((s) => s.status === 'loading')
+  const waiting = [ownState, planState, workouts].some((s) => s.status === 'loading')
   const done = workouts.status === 'ok' && Array.isArray(workouts.data) ? workouts.data : []
+  const hevyShown = onlyHevy.filter((r) => visibleNow(r.id))
   const next =
     open && open.routineIds.length > 0
-      ? nextOfPhase(open, all, own, done)
-      : leastRecent(
-          shown.flatMap((g) => [...g.own, ...g.routines]),
-          done,
-        )
+      ? nextOfPhase(open, own, done, onlyHevy)
+      : leastRecent([...mine.plans, ...hevyShown], done)
   // Its folder comes first, and it first in the folder.
   const isNext = (r: RoutinePlan) => r.id === next?.id
   const nextFirst = (list: RoutinePlan[]) => [...list].sort((a, b) => Number(isNext(b)) - Number(isNext(a)))
-  const hasNext = (g: (typeof shown)[number]) => Number([...g.own, ...g.routines].some(isNext))
+  const hasNext = (g: (typeof shown)[number]) => Number(g.routines.some(isNext))
   const ordered = [...shown].sort((a, b) => hasNext(b) - hasNext(a))
   // With nothing to show, the only invitation is to make the first one.
-  const first = !waiting && shown.length === 0 && routines.status === 'ok' && ownState.status === 'ok'
+  const first = !waiting && shown.length === 0 && ownState.status === 'ok' && pending === 0
+  // The whole folder is archived, also the routines that wait for their phase.
+  const inFolder = (title: string) => own.filter((r) => r.folder === title).length
   return (
     <>
       <PageTitle
         title="Schede"
-        subtitle={admin ? 'Le tue schede di Ghisa e quelle di Hevy non ancora importate' : 'Le tue schede di Ghisa'}
+        subtitle={
+          open && plan.status === 'ok' ? `Fase «${open.name}» del piano «${plan.data.name}»` : 'Le tue schede di Ghisa'
+        }
       />
-      <SaveStatus saved={saved} />
+      <SaveStatus saved={message ?? saved} />
       <ResumeCard />
+      <div className="form-actions">
+        <ImportRoutines pending={pending} />
+      </div>
       <div className="panel-actions">
         {!first && (
           <Link className="btn btn-ghost" to="/schede/mie/nuova">
@@ -225,44 +230,56 @@ export function RoutinesPage() {
             Nuova scheda
           </Link>
         )}
-        {admin && (
-          <Menu label="Altre azioni">
-            <Link className="btn btn-ghost" to="/schede/programma">
-              <Sparkles size={16} aria-hidden="true" />
-              Crea più schede con Claude
-            </Link>
-            <Link className="btn btn-ghost" to="/schede/nuova">
-              <Sparkles size={16} aria-hidden="true" />
-              Una scheda con Claude
-            </Link>
-            <Link className="btn btn-ghost" to="/schede/archivio">
-              <Archive size={16} aria-hidden="true" />
-              Archivio
-            </Link>
-          </Menu>
-        )}
+        <Menu label="Altre azioni">
+          {admin && (
+            <>
+              <Link className="btn btn-ghost" to="/schede/programma">
+                <Sparkles size={16} aria-hidden="true" />
+                Crea più schede con Claude
+              </Link>
+              <Link className="btn btn-ghost" to="/schede/nuova">
+                <Sparkles size={16} aria-hidden="true" />
+                Una scheda con Claude
+              </Link>
+            </>
+          )}
+          <Link className="btn btn-ghost" to="/schede/archivio">
+            <Archive size={16} aria-hidden="true" />
+            Archivio
+          </Link>
+        </Menu>
       </div>
-      {open && (
-        <p className="mute">
-          Piano «{plan.status === 'ok' ? plan.data.name : ''}»: ti mostro le schede della fase «{open.name}».{' '}
-          {admin && ' Le altre fasi sono in Piano a fasi.'}
-        </p>
-      )}
-      {ownState.status === 'error' && (
-        <p className="state state-error" role="alert">
-          Le tue schede non si leggono: {ownState.message}
-        </p>
-      )}
-      {/* Wait for everything that decides what shows, or an imported routine would show twice, or come and go. */}
       {waiting ? (
         <Loaded state={{ status: 'loading' }}>{() => null}</Loaded>
       ) : (
         <>
-          {routines.status === 'error' && <Loaded state={routines}>{() => null}</Loaded>}
-          {shown.length === 0 && routines.status === 'ok' && (
+          {ownState.status === 'error' && (
+            <p className="state state-error" role="alert">
+              Le tue schede non si leggono: {ownState.message}
+            </p>
+          )}
+          {shown.length === 0 && ownState.status === 'ok' && pending === 0 && (
             <Empty action={{ to: '/schede/mie/nuova', label: 'Crea la prima scheda' }}>
-              {admin ? 'Nessuna scheda attiva. Quelle archiviate sono nell’Archivio.' : 'Non hai ancora schede.'}
+              {own.length > 0 || inAPhase.size > 0
+                ? 'Nessuna scheda attiva. Quelle archiviate sono nell’Archivio.'
+                : 'Non hai ancora schede.'}
             </Empty>
+          )}
+          {hevyShown.length > 0 && (
+            <section className="stack folder-group" aria-label="Ancora da portare in Ghisa">
+              <h2 className="folder-title">
+                <Folder size={20} aria-hidden="true" />
+                Ancora da portare in Ghisa
+              </h2>
+              <p className="mute">
+                Le usano il piano o il programma. Si avviano come sempre; per modificarle vanno prima portate in Ghisa.
+              </p>
+              {nextFirst(hevyShown).map((routine) => (
+                <RoutinePanel key={routine.id} routine={routine} next={isNext(routine)}>
+                  {null}
+                </RoutinePanel>
+              ))}
+            </section>
           )}
           {ordered.map((group) => (
             <section key={group.key} className="stack folder-group" aria-label={group.title}>
@@ -270,37 +287,20 @@ export function RoutinesPage() {
                 <Folder size={20} aria-hidden="true" />
                 {group.title}
                 <span className="mute">
-                  {group.routines.length + group.own.length === 1
-                    ? '1 scheda'
-                    : `${group.routines.length + group.own.length} schede`}
+                  {group.routines.length === 1 ? '1 scheda' : `${group.routines.length} schede`}
                 </span>
               </h2>
-              {admin && /^\d+$/.test(group.key) && group.title.toLowerCase() !== 'archivio' && (
+              {group.key !== 'none' && (
                 <ArchiveAction
-                  path={`/api/routine-folders/${group.key}/archive`}
-                  count={group.routines.length}
+                  path="/api/own-routines/folder-archive"
+                  body={{ folder: group.title }}
+                  count={inFolder(group.title)}
                   label="Archivia la cartella"
+                  onDone={(titles) => setMessage(`In archivio: ${titles.join(', ')}.`)}
                 />
               )}
-              {nextFirst(group.own).map((routine) => (
-                <OwnPanel key={routine.id} routine={routine} next={isNext(routine)} />
-              ))}
               {nextFirst(group.routines).map((routine) => (
-                <RoutinePanel key={routine.id} routine={routine} next={isNext(routine)}>
-                  <Link className="btn btn-ghost" to={`/schede/${routine.id}/modifica`}>
-                    <Pencil size={16} aria-hidden="true" />
-                    Modifica scheda
-                  </Link>
-                  <ConfirmAction
-                    method="POST"
-                    path={`/api/routines/${routine.id}/hide`}
-                    icon={EyeOff}
-                    label="Nascondi scheda"
-                    onDone={() => setReload((n) => n + 1)}
-                    question={`Nascondo «${routine.title ?? 'Senza nome'}» da Ghisa e ne tengo una copia nell'archivio. Su Hevy la scheda resta dov'è; dall'archivio la fai riapparire.`}
-                    confirm="Sì, nascondila"
-                  />
-                </RoutinePanel>
+                <OwnPanel key={routine.id} routine={routine} next={isNext(routine)} onDone={setMessage} />
               ))}
             </section>
           ))}

@@ -33,12 +33,6 @@ public class RoutineArchiveService {
                         UUID.randomUUID(), user, routineId, title, payload, phaseId, folderTitle, clock.instant())));
     }
 
-    /** Hevy has confirmed the move: the routine now shows as archived. */
-    @Transactional
-    public void markMoved(UUID id) {
-        archive.findById(id).filter(a -> a.movedOnHevyAt() == null).ifPresent(a -> a.movedOnHevy(clock.instant()));
-    }
-
     /** Hides the routine from Ghisa: a copy is kept (made now if there is none) and nothing changes on Hevy. */
     @Transactional
     public void hide(String routineId, String title, String payload, String folderTitle) {

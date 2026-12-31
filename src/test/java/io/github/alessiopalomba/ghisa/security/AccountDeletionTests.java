@@ -66,6 +66,7 @@ class AccountDeletionTests {
             "own_routine (user_id, id, title, updated_at) VALUES (:u, :x, 't', now())",
             "own_routine_exercise (user_id, routine_id, exercise_index, template_id, title) VALUES (:u, :x, 0, 't', 'e')",
             "own_routine_set (user_id, routine_id, exercise_index, set_index, type) VALUES (:u, :x, 0, 0, 'normal')",
+            "dismissed_hevy_routine (user_id, hevy_id) VALUES (:u, 'gone')",
             "nutrition_goal (user_id, goal, activity_factor) VALUES (:u, 'MAINTAIN', 1.5)",
             "food (user_id, id, name, kcal, protein, carbs, fat) VALUES (:u, :x, 'f', 1, 0, 0, 0)",
             "meal_entry (user_id, id, date, meal, name, grams, kcal, protein, carbs, fat)"

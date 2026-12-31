@@ -20,6 +20,7 @@ public class UserDataRepository {
             "own_routine_set",
             "own_routine_exercise",
             "own_routine",
+            "dismissed_hevy_routine",
             "saved_meal_item",
             "saved_meal",
             "meal_entry",

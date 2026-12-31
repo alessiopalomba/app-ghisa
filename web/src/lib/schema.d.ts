@@ -548,6 +548,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/own-routines/archived": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["archived"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/own-routines/folder-archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["archiveFolder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/own-routines/import": {
         parameters: {
             query?: never;
@@ -558,6 +590,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["importFromHevy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/own-routines/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pending"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -575,6 +623,38 @@ export interface paths {
         put: operations["save_3"];
         post?: never;
         delete: operations["delete_3"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/own-routines/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/own-routines/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["restore"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -766,22 +846,6 @@ export interface paths {
         get: operations["folders"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/routine-folders/{folderId}/archive": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["archiveFolder"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1244,6 +1308,11 @@ export interface components {
             status: "PENDING" | "DONE" | "SKIPPED" | "MOVED";
             title: string | null;
         };
+        ArchivedRoutineDto: {
+            /** Format: date-time */
+            archivedAt: string;
+            routine: components["schemas"]["OwnRoutineDto"];
+        };
         AthleteProfileDto: {
             birthYear: number | null;
             daysPerWeek: number | null;
@@ -1582,6 +1651,7 @@ export interface components {
             title: string;
         };
         OwnRoutineImportDto: {
+            cut: string[];
             /** Format: int32 */
             imported: number;
             /** Format: int32 */
@@ -1604,6 +1674,12 @@ export interface components {
             startTime: string;
             title: string | null;
         };
+        PendingImportDto: {
+            /** Format: int32 */
+            count: number;
+            referenced: string[];
+            routines: components["schemas"]["RoutineDetailsDto"][];
+        };
         PhaseInputDto: {
             /** @enum {string} */
             kind: "ACCUMULATION" | "INTENSIFICATION" | "DELOAD" | "RETURN" | "OTHER";
@@ -1614,11 +1690,6 @@ export interface components {
         };
         PhaseRoutineRequestDto: {
             routineId: string;
-        };
-        PlanAdvanceDto: {
-            advanced: boolean;
-            archive: components["schemas"]["RoutineArchiveResultDto"];
-            plan: components["schemas"]["PlanDto"];
         };
         PlanDto: {
             /** Format: int32 */
@@ -1713,16 +1784,8 @@ export interface components {
             routineId: string;
             title: string;
         };
-        RoutineArchiveItemDto: {
-            gone: boolean;
-            message: string | null;
-            movedOnHevy: boolean;
-            routineId: string;
-            title: string;
-        };
         RoutineArchiveResultDto: {
-            folderId: number | null;
-            routines: components["schemas"]["RoutineArchiveItemDto"][];
+            titles: string[];
         };
         RoutineDetailsDto: {
             exercises: components["schemas"]["RoutineExerciseDto"][];
@@ -1770,6 +1833,9 @@ export interface components {
             id: number;
             index: number | null;
             title: string | null;
+        };
+        RoutineFolderNameDto: {
+            folder: string;
         };
         RoutineGapDto: {
             averageGapDays: number | null;
@@ -2938,6 +3004,50 @@ export interface operations {
             };
         };
     };
+    archived: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ArchivedRoutineDto"][];
+                };
+            };
+        };
+    };
+    archiveFolder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoutineFolderNameDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RoutineArchiveResultDto"];
+                };
+            };
+        };
+    };
     importFromHevy: {
         parameters: {
             query?: never;
@@ -2954,6 +3064,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["OwnRoutineImportDto"];
+                };
+            };
+        };
+    };
+    pending: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PendingImportDto"];
                 };
             };
         };
@@ -2985,6 +3115,46 @@ export interface operations {
         };
     };
     delete_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    restore: {
         parameters: {
             query?: never;
             header?: never;
@@ -3109,7 +3279,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["PlanAdvanceDto"];
+                    "*/*": components["schemas"]["RoutineArchiveResultDto"];
                 };
             };
         };
@@ -3306,28 +3476,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RoutineFolderDto"][];
-                };
-            };
-        };
-    };
-    archiveFolder: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                folderId: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["RoutineArchiveResultDto"];
                 };
             };
         };

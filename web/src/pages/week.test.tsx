@@ -72,8 +72,7 @@ describe('the week page', () => {
   it('says it holds every week, and opens the row tapped', async () => {
     backend({
       '/api/week/schedule': planned,
-      '/api/own-routines': [],
-      '/api/routines': [{ id: 'r-1', title: 'Spinta' }],
+      '/api/own-routines': [{ id: 'r-1', title: 'Spinta', sourceHevyId: null, exercises: [] }],
     })
     const user = userEvent.setup()
     show(<WeekPage />)
@@ -191,7 +190,7 @@ describe('today plan', () => {
   it('suggests a routine, the one full button, when the week has no strength session', async () => {
     backend({
       '/api/week/agenda': { today, items: [] },
-      '/api/routines': [{ id: 'r-9', title: 'Gambe', folderId: null, exercises: [] }],
+      '/api/own-routines': [{ id: 'r-9', title: 'Gambe', folder: null, sourceHevyId: null, exercises: [] }],
     })
     show(<TodayPlan />)
 
@@ -258,6 +257,8 @@ describe('week page', () => {
     await user.type(screen.getByLabelText('Chilometri'), '0')
     await user.click(save())
     expect(within(day).getByRole('alert')).toHaveTextContent('Chilometri')
+    // «Salva» moves the focus to the wrong row on the next frame: wait for it, or it may take it back from Friday.
+    await waitFor(() => expect(within(day).getByRole('button', { name: /Lunedì 18:00/ })).toHaveFocus())
     await user.click(screen.getByRole('button', { name: 'Aggiungi a venerdì' }))
     expect(screen.getByRole('button', { name: 'Venerdì 18:00 · Scheda da scegliere' })).toHaveFocus()
     await user.click(screen.getByRole('button', { name: 'Annulla' }))

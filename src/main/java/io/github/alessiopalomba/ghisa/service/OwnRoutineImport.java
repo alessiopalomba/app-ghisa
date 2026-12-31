@@ -51,6 +51,22 @@ final class OwnRoutineImport {
                 null);
     }
 
+    /** Whether {@link #copy} leaves out something of the routine, over Ghisa's limits. */
+    static boolean cuts(RoutineEditDto source) {
+        List<RoutineEditExerciseDto> exercises = source.exercises();
+        return exercises.size() > OwnRoutineValidator.MAX_EXERCISES
+                || exercises.stream().mapToInt(e -> e.sets().size()).sum() > WorkoutValidator.MAX_SETS
+                || exercises.stream()
+                        .anyMatch(e -> String.join("\n", e.notes()).length() > OwnRoutineValidator.MAX_NOTES)
+                || exercises.stream().flatMap(e -> e.sets().stream()).anyMatch(s -> {
+                    OwnRoutineSetDto copy = set(s);
+                    return s.weightKg() != null && copy.weightKg() == null
+                            || s.reps() != null && copy.reps() == null
+                            || s.durationSeconds() != null && copy.durationSeconds() == null
+                            || s.distanceMeters() != null && copy.distanceMeters() == null;
+                });
+    }
+
     private static OwnRoutineSetDto set(RoutineEditSetDto set) {
         Integer reps = set.reps() != null ? set.reps() : set.repRangeStart();
         Double distance =

@@ -83,7 +83,7 @@ function backend(answers: { proposal?: Answer; create?: Answer } = {}) {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('ask Claude for a routine', () => {
-  it('shows the draft, what changes, and creates the routine only after the review', async () => {
+  it('shows the draft and saves it in Ghisa only when the user says so', async () => {
     const calls = backend()
     const user = userEvent.setup()
     render(
@@ -100,20 +100,16 @@ describe('ask Claude for a routine', () => {
       request: expect.stringContaining('infortuni'),
     })
     expect(screen.getByLabelText('Nome della scheda')).toHaveValue('Rientro')
-    expect(calls.some((c) => c.url === '/api/routines')).toBe(false)
+    expect(calls.some((c) => c.method === 'PUT')).toBe(false)
 
-    await user.click(screen.getByRole('button', { name: 'Rivedi le modifiche' }))
-    expect(screen.getByText('Nome: «» → «Rientro»')).toBeInTheDocument()
-    expect(screen.getByText('Aggiunto: Squat (Barbell) (1 serie)')).toBeInTheDocument()
-    expect(calls.some((c) => c.url === '/api/routines')).toBe(false)
+    await user.click(screen.getByRole('button', { name: 'Salva scheda' }))
 
-    await user.click(screen.getByRole('button', { name: 'Crea su Hevy' }))
-
-    expect(await screen.findByText(/creata anche su Hevy/)).toBeInTheDocument()
-    const post = calls.find((c) => c.url === '/api/routines')!
-    expect(post.method).toBe('POST')
-    expect(post.body).toMatchObject({ title: 'Rientro' })
-    expect(post.body).not.toHaveProperty('expectedUpdatedAt')
+    expect(await screen.findByText(/salvata in Ghisa/)).toBeInTheDocument()
+    const put = calls.find((c) => c.method === 'PUT')!
+    expect(put.url).toMatch(/^\/api\/own-routines\/[0-9a-f-]{36}$/)
+    expect(put.body).toMatchObject({ title: 'Rientro', folder: null })
+    expect(put.body).not.toHaveProperty('expectedUpdatedAt')
+    expect(calls.some((c) => c.url.startsWith('/api/routines'))).toBe(false)
     expect(screen.queryByLabelText('Nome della scheda')).not.toBeInTheDocument()
   })
 
@@ -130,11 +126,10 @@ describe('ask Claude for a routine', () => {
     const title = await screen.findByLabelText('Nome della scheda')
     await user.clear(title)
     await user.type(title, 'Mia scheda')
-    await user.click(screen.getByRole('button', { name: 'Rivedi le modifiche' }))
-    await user.click(screen.getByRole('button', { name: 'Crea su Hevy' }))
+    await user.click(screen.getByRole('button', { name: 'Salva scheda' }))
 
-    await screen.findByText(/creata anche su Hevy/)
-    expect(calls.find((c) => c.url === '/api/routines')?.body).toMatchObject({ title: 'Mia scheda' })
+    await screen.findByText(/salvata in Ghisa/)
+    expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject({ title: 'Mia scheda' })
   })
 
   it('says why Claude could not answer', async () => {
@@ -162,12 +157,10 @@ describe('ask Claude for a routine', () => {
     )
 
     await user.click(await screen.findByRole('button', { name: 'Chiedi a Claude' }))
-    await user.click(await screen.findByRole('button', { name: 'Rivedi le modifiche' }))
-    await user.click(screen.getByRole('button', { name: 'Crea su Hevy' }))
+    await user.click(await screen.findByRole('button', { name: 'Salva scheda' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Hai già creato questa scheda poco fa.')
     expect(screen.queryByRole('button', { name: /Ricarica la scheda/ })).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Torna alle modifiche' }))
     expect(screen.getByLabelText('Nome della scheda')).toHaveValue('Rientro')
   })
 

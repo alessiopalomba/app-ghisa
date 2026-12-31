@@ -6,7 +6,7 @@
 
 ## Cosa fa
 - **In palestra:** scheda del giorno, serie con un tocco partendo dalla volta prima, timer di recupero, funziona senza rete.
-- **Schede e piano:** schede proprie o importate da Hevy, piano a fasi, infortuni, carichi, volume e frequenza.
+- **Schede e piano:** schede di Ghisa (quelle di Hevy si importano), piano a fasi, infortuni, carichi, volume e frequenza.
 - **Cibo:** obiettivo stimato di calorie e macro, diario, pasti salvati.
 - **Integratori:** lista del giorno e catalogo con fonti.
 - **Coach (facoltativo):** Claude legge un riassunto dei tuoi dati e propone schede e programmi.

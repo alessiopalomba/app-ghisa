@@ -83,23 +83,8 @@ const duePlan: Plan = {
     },
   ],
 }
-let advanceAnswer: unknown = {
-  advanced: true,
-  plan: duePlan,
-  archive: {
-    folderId: 42,
-    routines: [
-      { routineId: 'r-1', title: 'Gambe A', movedOnHevy: true, gone: false, message: null },
-      {
-        routineId: 'r-2',
-        title: 'Spinta',
-        movedOnHevy: false,
-        gone: true,
-        message: 'Non la trovo tra le schede salvate.',
-      },
-    ],
-  },
-}
+const advanceAnswer = { titles: ['Gambe A', 'Spinta'] }
+const own = ['r-1', 'r-2'].map((id) => ({ id, title: id, folder: null, sourceHevyId: null, exercises: [] }))
 
 interface Call {
   method: string
@@ -126,6 +111,7 @@ function backend(first: Plan | null) {
         answer = plan
         active = plan
       } else if (url === '/api/plans/p-1/advance') answer = advanceAnswer
+      else if (url === '/api/own-routines') answer = own
       return Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(answer) } as Response)
     }),
   )
@@ -256,7 +242,7 @@ describe('plan page', () => {
     expect(calls.some((c) => c.url === '/api/plans' && c.method === 'POST')).toBe(false)
   })
 
-  it('passes on from a due phase only after the user confirms, and says which routines Hevy moved', async () => {
+  it('passes on from a due phase only after the user confirms, and says which routines were archived', async () => {
     const calls = backend(duePlan)
     const user = userEvent.setup()
     render(
@@ -269,50 +255,14 @@ describe('plan page', () => {
     expect(screen.getByText('Da confermare')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Passa alla fase successiva' }))
 
-    expect(
-      screen.getByText(/Passo oltre: Salvo la copia di 2 schede e le sposto su Hevy nella cartella «Archivio»/),
-    ).toBeInTheDocument()
+    expect(screen.getByText(/Passo oltre: metto in archivio 2 schede/)).toBeInTheDocument()
     expect(calls.some((c) => c.url.endsWith('/advance'))).toBe(false)
 
     await user.click(screen.getByRole('button', { name: 'Sì, passa oltre' }))
 
-    expect(await screen.findByText('✓ Gambe A: copia salvata e spostata su Hevy')).toBeInTheDocument()
-    expect(screen.getByText("– Spinta: non c'è più su Hevy, niente da archiviare")).toBeInTheDocument()
-    expect(screen.getByText('Fase chiusa: ora segui la successiva.')).toBeInTheDocument()
+    expect(await screen.findByText('Fase chiusa. In archivio: Gambe A, Spinta.')).toBeInTheDocument()
     expect(calls.filter((c) => c.url === '/api/plans/p-1/advance' && c.method === 'POST')).toHaveLength(1)
     expect(calls.filter((c) => c.url === '/api/plans/active').length).toBeGreaterThan(1)
-  })
-
-  it('does not close the phase when a routine could not be moved, and offers to try again', async () => {
-    backend(duePlan)
-    advanceAnswer = {
-      advanced: false,
-      plan: duePlan,
-      archive: {
-        folderId: 42,
-        routines: [
-          {
-            routineId: 'r-1',
-            title: 'Gambe A',
-            movedOnHevy: false,
-            gone: false,
-            message: 'Copia salvata, ma Hevy non ha risposto come previsto: riprova tra poco.',
-          },
-        ],
-      },
-    }
-    const user = userEvent.setup()
-    render(
-      <MemoryRouter>
-        <PlanPage />
-      </MemoryRouter>,
-    )
-
-    await user.click(await screen.findByRole('button', { name: 'Passa alla fase successiva' }))
-    await user.click(screen.getByRole('button', { name: 'Sì, passa oltre' }))
-
-    expect(await screen.findByText(/La fase non è stata chiusa/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Riprova a passare oltre' })).toBeInTheDocument()
   })
 
   it('lets the user cancel, and offers passing on only on the phase being followed', async () => {
@@ -352,12 +302,7 @@ describe('plan page', () => {
         return Promise.resolve({
           ok: !advance,
           status: advance ? 403 : 200,
-          json: () =>
-            Promise.resolve(
-              advance
-                ? { message: 'Le modifiche a Hevy sono spente: attivale in locale con ghisa.write.enabled.' }
-                : duePlan,
-            ),
+          json: () => Promise.resolve(advance ? { message: 'Non c’è una fase in corso da chiudere.' } : duePlan),
         } as Response)
       }),
     )
@@ -371,6 +316,23 @@ describe('plan page', () => {
     await user.click(await screen.findByRole('button', { name: 'Passa alla fase successiva' }))
     await user.click(screen.getByRole('button', { name: 'Sì, passa oltre' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Le modifiche a Hevy sono spente')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Non c’è una fase in corso da chiudere.')
+  })
+
+  it('says that nothing is archived when a later phase uses the same routines', async () => {
+    backend({
+      ...duePlan,
+      phases: [duePlan.phases[0], { ...duePlan.phases[1], routineIds: ['r-1', 'r-2'] }],
+    })
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter>
+        <PlanPage />
+      </MemoryRouter>,
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Passa alla fase successiva' }))
+
+    expect(screen.getByText('Passo oltre: nessuna scheda va in archivio.')).toBeInTheDocument()
   })
 })

@@ -64,12 +64,12 @@ afterEach(() => {
 })
 
 describe('own routines', () => {
-  it('lists them by folder, hides the imported Hevy one and deletes after a yes', async () => {
+  it('lists them by folder, shows no Hevy routine and deletes after a yes', async () => {
     const calls = online()
     open('/schede')
     const folder = await screen.findByRole('region', { name: 'Rientro' })
     expect(within(folder).getByRole('link', { name: 'Inizia' })).toHaveAttribute('href', '/allenati/own-1')
-    expect(await screen.findByText('Gambe')).toBeInTheDocument()
+    expect(screen.queryByText('Gambe')).not.toBeInTheDocument()
     expect(screen.queryByText('Spinta Hevy')).not.toBeInTheDocument()
     await userEvent.click(within(folder).getByRole('button', { name: 'Elimina scheda' }))
     expect(calls.some((c) => c.method === 'DELETE')).toBe(false)
@@ -80,8 +80,8 @@ describe('own routines', () => {
   it('imports the routines from Profilo', async () => {
     online()
     open('/profilo')
-    await userEvent.click(await screen.findByRole('button', { name: 'Importa da Hevy' }))
-    expect(await screen.findByText('Schede importate: 2.')).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'Porta le schede in Ghisa' }))
+    expect(await screen.findByText('Fatto: 2 schede ora sono in Ghisa.')).toBeInTheDocument()
   })
 
   it('creates a routine with a client id and keeps what was typed when saving fails', async () => {
@@ -217,7 +217,7 @@ describe('own routines, defects found by the tester', () => {
     folder,
   })
 
-  it('shows an imported copy only when its Hevy original would show', async () => {
+  it('shows the routines of the phase followed, also when the phase still names the Hevy original', async () => {
     const phase = (id: string, state: string, routineIds: string[]) => ({
       id,
       state,
@@ -235,42 +235,30 @@ describe('own routines, defects found by the tester', () => {
       '/api/plans/active': {
         id: 'p',
         name: 'Anno',
-        phases: [phase('a', 'CURRENT', ['r-1']), phase('b', 'UPCOMING', ['r-2'])],
+        phases: [phase('a', 'CURRENT', ['o1']), phase('b', 'UPCOMING', ['o2'])],
       },
       '/api/own-routines': [
         copy('o1', 'Copia in corso', 'r-1'),
         copy('o2', 'Copia futura', 'r-2'),
-        copy('o3', 'Copia archiviata', 'r-3'),
         copy('o4', 'Nata qui', null),
-        copy('o5', 'Originale sparito', 'r-9'),
       ],
-      '/api/routine-archive': [{ id: 'a1', routineId: 'r-3', movedOnHevy: true, hiddenInGhisa: false }],
     })
     open('/schede')
     expect(await screen.findByRole('heading', { name: 'Copia in corso' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Nata qui' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Originale sparito' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Copia futura' })).not.toBeInTheDocument()
-    // Archived but in no phase: the copy holds the user's changes, it stays.
-    expect(screen.getByRole('heading', { name: 'Copia archiviata' })).toBeInTheDocument()
   })
 
   it('has one section per folder name, and one without folder', async () => {
     changed({
       '/api/own-routines': [copy('o1', 'Mia', null, 'rientro'), copy('o2', 'Sciolta mia', null)],
-      '/api/routines': [
-        { id: 'h1', title: 'Di Hevy', folderId: 7, exercises: [] },
-        { id: 'h2', title: 'Sciolta Hevy', folderId: null, exercises: [] },
-      ],
-      '/api/routine-folders': [{ id: 7, title: 'Rientro', index: 0 }],
     })
     open('/schede')
-    await screen.findByRole('heading', { name: 'Di Hevy' })
+    await screen.findByRole('heading', { name: 'Mia' })
     expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual([
-      'Rientro',
+      'rientro',
       'Senza cartella',
     ])
-    expect(screen.getAllByRole('region')[0]).toHaveTextContent('2 schede')
   })
 
   it('keeps the routines of folders that differ only by case', async () => {
@@ -327,7 +315,9 @@ describe('own routines, defects found by the tester', () => {
   it('says when the import skipped routines', async () => {
     changed({ '/api/own-routines/import': { imported: 1, skipped: 2 } })
     open('/profilo')
-    await userEvent.click(await screen.findByRole('button', { name: 'Importa da Hevy' }))
-    expect(await screen.findByText('Schede importate: 1. Non importate perché non leggibili: 2.')).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'Porta le schede in Ghisa' }))
+    expect(
+      await screen.findByText('Fatto: 1 scheda ora è in Ghisa. Non copiate perché non leggibili: 2.'),
+    ).toBeInTheDocument()
   })
 })

@@ -45,7 +45,7 @@ public class SummaryController {
     @GetMapping("/summary")
     public SummaryDto summary() {
         return summary.summary(
-                allWorkouts.byRoutine(),
+                allWorkouts.byRoutineInUse(),
                 catalog.list(),
                 injuries.list(),
                 LocalDate.now(clock.withZone(zone)),

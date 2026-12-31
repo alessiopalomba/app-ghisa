@@ -12,6 +12,8 @@ import io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailDto;
 import io.github.alessiopalomba.ghisa.model.dto.WorkoutSummaryDto;
 import io.github.alessiopalomba.ghisa.service.ExerciseMetricsService;
 import io.github.alessiopalomba.ghisa.service.MuscleMetricsService;
+import io.github.alessiopalomba.ghisa.service.OwnRoutineService;
+import io.github.alessiopalomba.ghisa.service.OwnRoutineViews;
 import io.github.alessiopalomba.ghisa.service.StoredDataService;
 import io.github.alessiopalomba.ghisa.service.WorkoutMetricsService;
 import java.util.Comparator;
@@ -37,6 +39,8 @@ public class MetricsController {
     private final ExerciseMetricsService exerciseMetrics;
     private final MuscleMetricsService muscleMetrics;
 
+    private final OwnRoutineService ownRoutines;
+
     public MetricsController(
             StoredDataService storedData,
             HevyStoredDataReader reader,
@@ -44,7 +48,9 @@ public class MetricsController {
             WorkoutMetricsService workoutMetrics,
             ExerciseMetricsService exerciseMetrics,
             MuscleMetricsService muscleMetrics,
-            ExerciseCatalog catalog) {
+            ExerciseCatalog catalog,
+            OwnRoutineService ownRoutines) {
+        this.ownRoutines = ownRoutines;
         this.catalog = catalog;
         this.storedData = storedData;
         this.reader = reader;
@@ -76,7 +82,8 @@ public class MetricsController {
 
     @GetMapping("/exercises/{templateId}")
     public ExerciseDetailDto exercise(@PathVariable String templateId) {
-        return exerciseMetrics.detail(templateId, allWorkouts.list(), templates(), routines());
+        return exerciseMetrics.detail(
+                templateId, allWorkouts.list(), templates(), OwnRoutineViews.details(ownRoutines.list()));
     }
 
     @GetMapping("/muscles")

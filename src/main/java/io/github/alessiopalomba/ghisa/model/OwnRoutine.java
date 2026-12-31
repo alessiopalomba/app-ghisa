@@ -14,6 +14,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.UUID;
 
 /** A routine made in Ghisa (table {@code own_routine}, ADR 0029), with its exercises and sets. */
 @Entity
@@ -34,6 +35,10 @@ public class OwnRoutine {
 
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    /** Written only by the repository's queries, so that saving the content never undoes an archive or a restore. */
+    @Column(name = "archived_at", updatable = false)
+    private Instant archivedAt;
 
     @ElementCollection
     @CollectionTable(
@@ -80,8 +85,25 @@ public class OwnRoutine {
         }
     }
 
+    public UUID ownId() {
+        return id.id();
+    }
+
+    public String title() {
+        return title;
+    }
+
+    public String folder() {
+        return folder;
+    }
+
     public String sourceHevyId() {
         return sourceHevyId;
+    }
+
+    /** {@code null} while the routine is in use. */
+    public Instant archivedAt() {
+        return archivedAt;
     }
 
     public Instant updatedAt() {

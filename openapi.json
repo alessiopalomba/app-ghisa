@@ -76,6 +76,19 @@
         "required" : [ "date", "movedTo", "recover", "recoverOn", "recovery", "session", "status", "title" ],
         "type" : "object"
       },
+      "ArchivedRoutineDto" : {
+        "properties" : {
+          "archivedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "routine" : {
+            "$ref" : "#/components/schemas/OwnRoutineDto"
+          }
+        },
+        "required" : [ "archivedAt", "routine" ],
+        "type" : "object"
+      },
       "AthleteProfileDto" : {
         "properties" : {
           "birthYear" : {
@@ -1310,6 +1323,12 @@
       },
       "OwnRoutineImportDto" : {
         "properties" : {
+          "cut" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "imported" : {
             "format" : "int32",
             "type" : "integer"
@@ -1319,7 +1338,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "imported", "skipped" ],
+        "required" : [ "cut", "imported", "skipped" ],
         "type" : "object"
       },
       "OwnRoutineSetDto" : {
@@ -1405,6 +1424,28 @@
         "required" : [ "endTime", "id", "routineId", "sets", "startTime", "title" ],
         "type" : "object"
       },
+      "PendingImportDto" : {
+        "properties" : {
+          "count" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "referenced" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "routines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RoutineDetailsDto"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "count", "referenced", "routines" ],
+        "type" : "object"
+      },
       "PhaseInputDto" : {
         "properties" : {
           "kind" : {
@@ -1436,21 +1477,6 @@
           }
         },
         "required" : [ "routineId" ],
-        "type" : "object"
-      },
-      "PlanAdvanceDto" : {
-        "properties" : {
-          "advanced" : {
-            "type" : "boolean"
-          },
-          "archive" : {
-            "$ref" : "#/components/schemas/RoutineArchiveResultDto"
-          },
-          "plan" : {
-            "$ref" : "#/components/schemas/PlanDto"
-          }
-        },
-        "required" : [ "advanced", "archive", "plan" ],
         "type" : "object"
       },
       "PlanDto" : {
@@ -1728,49 +1754,16 @@
         "required" : [ "archivedAt", "exercises", "folderTitle", "hiddenInGhisa", "id", "movedOnHevy", "routineId", "title" ],
         "type" : "object"
       },
-      "RoutineArchiveItemDto" : {
-        "properties" : {
-          "gone" : {
-            "type" : "boolean"
-          },
-          "message" : {
-            "anyOf" : [ {
-              "type" : "string"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "movedOnHevy" : {
-            "type" : "boolean"
-          },
-          "routineId" : {
-            "type" : "string"
-          },
-          "title" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "gone", "message", "movedOnHevy", "routineId", "title" ],
-        "type" : "object"
-      },
       "RoutineArchiveResultDto" : {
         "properties" : {
-          "folderId" : {
-            "anyOf" : [ {
-              "format" : "int64",
-              "type" : "integer"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "routines" : {
+          "titles" : {
             "items" : {
-              "$ref" : "#/components/schemas/RoutineArchiveItemDto"
+              "type" : "string"
             },
             "type" : "array"
           }
         },
-        "required" : [ "folderId", "routines" ],
+        "required" : [ "titles" ],
         "type" : "object"
       },
       "RoutineDetailsDto" : {
@@ -2004,6 +1997,15 @@
           }
         },
         "required" : [ "id", "index", "title" ],
+        "type" : "object"
+      },
+      "RoutineFolderNameDto" : {
+        "properties" : {
+          "folder" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "folder" ],
         "type" : "object"
       },
       "RoutineGapDto" : {
@@ -3836,6 +3838,55 @@
         "tags" : [ "own-routine-controller" ]
       }
     },
+    "/api/own-routines/archived" : {
+      "get" : {
+        "operationId" : "archived",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ArchivedRoutineDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "own-routine-controller" ]
+      }
+    },
+    "/api/own-routines/folder-archive" : {
+      "post" : {
+        "operationId" : "archiveFolder",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RoutineFolderNameDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RoutineArchiveResultDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "own-routine-controller" ]
+      }
+    },
     "/api/own-routines/import" : {
       "post" : {
         "operationId" : "importFromHevy",
@@ -3845,6 +3896,24 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/OwnRoutineImportDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "own-routine-controller" ]
+      }
+    },
+    "/api/own-routines/pending" : {
+      "get" : {
+        "operationId" : "pending",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PendingImportDto"
                 }
               }
             },
@@ -3905,6 +3974,46 @@
               }
             },
             "description" : "OK"
+          }
+        },
+        "tags" : [ "own-routine-controller" ]
+      }
+    },
+    "/api/own-routines/{id}/archive" : {
+      "post" : {
+        "operationId" : "archive",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "own-routine-controller" ]
+      }
+    },
+    "/api/own-routines/{id}/restore" : {
+      "post" : {
+        "operationId" : "restore",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
           }
         },
         "tags" : [ "own-routine-controller" ]
@@ -4021,7 +4130,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PlanAdvanceDto"
+                  "$ref" : "#/components/schemas/RoutineArchiveResultDto"
                 }
               }
             },
@@ -4252,33 +4361,6 @@
           }
         },
         "tags" : [ "routine-controller" ]
-      }
-    },
-    "/api/routine-folders/{folderId}/archive" : {
-      "post" : {
-        "operationId" : "archiveFolder",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "folderId",
-          "required" : true,
-          "schema" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/RoutineArchiveResultDto"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "routine-archive-controller" ]
       }
     },
     "/api/routine-programs" : {

@@ -276,6 +276,8 @@ svg {
   text-decoration: none;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: 44px;
 }
 .chip:hover {
   background: var(--hover);
@@ -858,6 +860,10 @@ svg {
   font-size: 14px;
   font-weight: 500;
 }
+/* «Archivia la cartella» as wide as its words; full width on the phone (media query at the end). */
+.folder-group > .stack > .btn {
+  align-self: flex-start;
+}
 
 /* Tab bar: only on the phone (see the media query at the end). */
 .tabbar {
@@ -1017,6 +1023,9 @@ svg {
   }
   .folder-title {
     font-size: 20px;
+  }
+  .folder-group > .stack > .btn {
+    align-self: stretch;
   }
 
   /* Tables become cards: one per row, each value with its column name (data-label, set by tableLabels.ts). */

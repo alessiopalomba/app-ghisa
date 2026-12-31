@@ -1,26 +1,28 @@
 package io.github.alessiopalomba.ghisa.controller;
 
-import io.github.alessiopalomba.ghisa.exception.HevyApiException;
+import io.github.alessiopalomba.ghisa.config.GhisaProperties;
 import io.github.alessiopalomba.ghisa.exception.InvalidRequestException;
-import io.github.alessiopalomba.ghisa.model.HevyResourceKind;
-import io.github.alessiopalomba.ghisa.model.RoutineArchive;
+import io.github.alessiopalomba.ghisa.model.dto.ArchivedRoutineDto;
 import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineDto;
 import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineImportDto;
+import io.github.alessiopalomba.ghisa.model.dto.PendingImportDto;
+import io.github.alessiopalomba.ghisa.model.dto.PhaseState;
+import io.github.alessiopalomba.ghisa.model.dto.RoutineArchiveResultDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineDetailsDto;
-import io.github.alessiopalomba.ghisa.model.dto.RoutineEditDto;
-import io.github.alessiopalomba.ghisa.model.dto.RoutineFolderDto;
+import io.github.alessiopalomba.ghisa.model.dto.RoutineFolderNameDto;
+import io.github.alessiopalomba.ghisa.model.dto.SessionDto;
 import io.github.alessiopalomba.ghisa.service.OwnRoutineService;
-import io.github.alessiopalomba.ghisa.service.RoutineArchiveService;
-import io.github.alessiopalomba.ghisa.service.StoredDataService;
-import java.util.ArrayList;
-import java.util.HashMap;
+import io.github.alessiopalomba.ghisa.service.PlanService;
+import io.github.alessiopalomba.ghisa.service.ScheduleService;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
-import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import java.util.stream.Stream;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -42,8 +44,6 @@ import tools.jackson.databind.json.JsonMapper;
 @RequestMapping("/api/own-routines")
 public class OwnRoutineController {
 
-    private static final Logger LOG = LoggerFactory.getLogger(OwnRoutineController.class);
-
     /** Unlike the application's mapper, refuses 5.5 repetitions instead of cutting them to 5. */
     private static final ObjectReader BODY = JsonMapper.builder()
             .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT)
@@ -51,19 +51,26 @@ public class OwnRoutineController {
             .readerFor(OwnRoutineDto.class);
 
     private final OwnRoutineService ownRoutines;
-    private final StoredDataService storedData;
-    private final HevyStoredDataReader reader;
-    private final RoutineArchiveService archive;
+    private final HevyRoutineCandidates candidates;
+
+    private final PlanService plans;
+    private final ScheduleService schedule;
+    private final Clock clock;
+    private final ZoneId zone;
 
     public OwnRoutineController(
             OwnRoutineService ownRoutines,
-            StoredDataService storedData,
-            HevyStoredDataReader reader,
-            RoutineArchiveService archive) {
+            HevyRoutineCandidates candidates,
+            PlanService plans,
+            ScheduleService schedule,
+            Clock clock,
+            GhisaProperties properties) {
+        this.plans = plans;
+        this.schedule = schedule;
+        this.clock = clock;
+        this.zone = properties.zone();
         this.ownRoutines = ownRoutines;
-        this.storedData = storedData;
-        this.reader = reader;
-        this.archive = archive;
+        this.candidates = candidates;
     }
 
     @GetMapping
@@ -91,37 +98,58 @@ public class OwnRoutineController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable UUID id) {
-        ownRoutines.delete(id);
+        ownRoutines.delete(id, LocalDate.now(clock.withZone(zone)));
+    }
+
+    @GetMapping("/archived")
+    public List<ArchivedRoutineDto> archived() {
+        return ownRoutines.archived();
+    }
+
+    /** The body is ignored but must be JSON ({@code {}}), like every write. */
+    @PostMapping(path = "/{id}/archive", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void archive(@PathVariable UUID id) {
+        ownRoutines.archive(id);
+    }
+
+    @PostMapping(path = "/{id}/restore", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void restore(@PathVariable UUID id) {
+        ownRoutines.restore(id);
+    }
+
+    @PostMapping(path = "/folder-archive", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public RoutineArchiveResultDto archiveFolder(@RequestBody RoutineFolderNameDto request) {
+        return new RoutineArchiveResultDto(ownRoutines.archiveFolder(request.folder()));
+    }
+
+    /** The stored Hevy routines with no copy yet. */
+    @GetMapping("/pending")
+    public PendingImportDto pending() {
+        List<RoutineDetailsDto> pending = candidates.pending();
+        Set<String> used = Stream.concat(
+                        plans.active().stream()
+                                .flatMap(p -> p.phases().stream())
+                                .filter(p -> p.state() != PhaseState.ENDED)
+                                .flatMap(p -> p.routineIds().stream()),
+                        schedule.current().stream().map(SessionDto::routineId))
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        return new PendingImportDto(
+                pending.size(),
+                pending,
+                pending.stream()
+                        .map(RoutineDetailsDto::id)
+                        .filter(used::contains)
+                        .toList());
     }
 
     /** The body is ignored but must be JSON ({@code {}}), like every write. */
     @PostMapping(path = "/import", consumes = MediaType.APPLICATION_JSON_VALUE)
     public OwnRoutineImportDto importFromHevy() {
-        Set<String> gone = archive.list().stream()
-                .filter(a -> a.hiddenAt() != null || a.movedOnHevyAt() != null)
-                .map(RoutineArchive::routineId)
-                .collect(Collectors.toSet());
-        Map<Long, String> folderTitles =
-                reader.routineFolders(storedData.resourceJson(HevyResourceKind.ROUTINE_FOLDER)).stream()
-                        .filter(f -> f.title() != null)
-                        .collect(Collectors.toMap(RoutineFolderDto::id, RoutineFolderDto::title));
-        List<RoutineEditDto> routines = new ArrayList<>();
-        Map<String, String> folders = new HashMap<>();
-        int unreadable = 0;
-        for (String json : storedData.resourceJson(HevyResourceKind.ROUTINE)) {
-            try {
-                RoutineDetailsDto details = reader.routines(List.of(json)).getFirst();
-                String folder = details.folderId() == null ? null : folderTitles.get(details.folderId());
-                if (!gone.contains(details.id()) && !RoutineArchiveController.ARCHIVE_FOLDER.equalsIgnoreCase(folder)) {
-                    routines.add(reader.routineForEdit(json));
-                    folders.put(details.id(), folder);
-                }
-            } catch (HevyApiException e) {
-                unreadable++;
-                LOG.warn("Stored Hevy routine not imported: {}", e.getMessage());
-            }
-        }
-        OwnRoutineImportDto result = ownRoutines.importFromHevy(routines, folders);
-        return new OwnRoutineImportDto(result.imported(), result.skipped() + unreadable);
+        HevyRoutineCandidates.Found found = candidates.find();
+        OwnRoutineImportDto result = ownRoutines.importFromHevy(found.routines(), found.folders());
+        return new OwnRoutineImportDto(result.imported(), result.skipped() + found.unreadable(), result.cut());
     }
 }

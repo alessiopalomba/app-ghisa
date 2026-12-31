@@ -58,7 +58,6 @@ class LoginSecurityConfig {
         "/api/program-proposals",
         "/api/plan-proposals",
         "/api/plans/*/phases/*/archive",
-        "/api/routine-folders/*/archive",
         "/api/plans/*/advance"
     };
 

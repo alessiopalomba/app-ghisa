@@ -29,7 +29,7 @@ import io.github.alessiopalomba.ghisa.service.InjuryService;
 import io.github.alessiopalomba.ghisa.service.NoteProposal;
 import io.github.alessiopalomba.ghisa.service.NutritionGoalService;
 import io.github.alessiopalomba.ghisa.service.OwnRoutineService;
-import io.github.alessiopalomba.ghisa.service.OwnRoutineUnion;
+import io.github.alessiopalomba.ghisa.service.OwnRoutineViews;
 import io.github.alessiopalomba.ghisa.service.PlanProposalParser;
 import io.github.alessiopalomba.ghisa.service.PlanService;
 import io.github.alessiopalomba.ghisa.service.ProfileService;
@@ -187,16 +187,14 @@ public class CoachController {
     }
 
     private CoachDataDto data() {
-        List<String> routines = storedData.resourceJson(HevyResourceKind.ROUTINE);
         List<OwnRoutineDto> own = ownRoutines.list();
         List<BodyMeasurementDto> measurements =
                 reader.bodyMeasurements(storedData.resourceJson(HevyResourceKind.BODY_MEASUREMENT));
         return new CoachDataDto(
                 allWorkouts.byRoutine(),
                 catalog.list(),
-                OwnRoutineUnion.details(own, reader.routines(routines)),
-                OwnRoutineUnion.loads(
-                        own, routines.stream().map(reader::routineForEdit).toList()),
+                OwnRoutineViews.details(own),
+                OwnRoutineViews.loads(own),
                 plans.active().orElse(null),
                 measurements,
                 injuries.list(),

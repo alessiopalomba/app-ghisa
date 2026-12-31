@@ -4,17 +4,34 @@ import { Link, useLocation } from 'react-router-dom'
 import { ArchiveAction } from '../components/ArchiveAction'
 import { useIsAdmin } from '../components/AuthGate'
 import { ConfirmAction } from '../components/ConfirmAction'
+import { ImportCard } from '../components/ImportCard'
 import { SaveStatus } from '../components/Save'
 import { Empty, Loaded, Menu, PageTitle, Panel } from '../components/ui'
 import { downloadPlanIcs } from '../lib/ics'
+import { pendingRoutines } from '../lib/pending'
+import { advanceMessage, archivedByAdvance, routinesOfPhase } from '../lib/phaseRoutines'
 import { formatDay, KIND_LABEL, phaseBrief, STATE_LABEL, weeksText } from '../lib/plan'
-import type { Plan, PlanPhase } from '../lib/types'
+import type { ArchivedRoutine, OwnRoutine, PendingImport, Plan, PlanPhase } from '../lib/types'
 import { NOT_FOUND, useApi } from '../lib/useApi'
 import { NewPlan } from './NewPlan'
 
-function PhaseCard({ plan, phase, onAdvanced }: { plan: Plan; phase: PlanPhase; onAdvanced: () => void }) {
+function PhaseCard({
+  plan,
+  phase,
+  own,
+  others,
+  onAdvanced,
+}: {
+  plan: Plan
+  phase: PlanPhase
+  own: OwnRoutine[]
+  /** Ids of routines that exist but are not in `own`: archived, or still only on Hevy. */
+  others: string[]
+  onAdvanced: (titles: string[]) => void
+}) {
   const admin = useIsAdmin()
   const last = phase.position === plan.phases.length - 1
+  const made = routinesOfPhase(phase, own, others).length
   const brief = phaseBrief(phase.name, phase.kind, phase.weeks, phase.notes)
   const to = `/schede/programma?plan=${plan.id}&phase=${phase.id}`
   return (
@@ -38,20 +55,18 @@ function PhaseCard({ plan, phase, onAdvanced }: { plan: Plan; phase: PlanPhase; 
       )}
       {phase.notes && <p>{phase.notes}</p>}
       <p className="mute">
-        {phase.routineIds.length === 0
-          ? 'Nessuna scheda ancora.'
-          : `${phase.routineIds.length} ${phase.routineIds.length === 1 ? 'scheda creata' : 'schede create'}.`}
+        {made === 0 ? 'Nessuna scheda ancora.' : `${made} ${made === 1 ? 'scheda creata' : 'schede create'}.`}
       </p>
       {admin && phase.state !== 'ENDED' && (
         <Link className="btn btn-ghost" to={to} state={{ brief }}>
-          {phase.routineIds.length === 0 ? 'Crea le schede di questa fase' : 'Aggiungi altre schede'}
+          {made === 0 ? 'Crea le schede di questa fase' : 'Aggiungi altre schede'}
         </Link>
       )}
       {admin && (phase.state === 'CURRENT' || phase.state === 'DUE') && (
         <ArchiveAction
           advance
           path={`/api/plans/${plan.id}/advance`}
-          count={phase.routineIds.length}
+          count={archivedByAdvance(plan, phase, own)}
           onDone={onAdvanced}
           label={last ? 'Concludi il piano' : 'Passa alla fase successiva'}
         />
@@ -68,7 +83,16 @@ export function PlanPage() {
   const request = (useLocation().state as { request?: string } | null)?.request
   const [creating, setCreating] = useState(admin && request != null)
   const [done, setDone] = useState(false)
+  const [advanced, setAdvanced] = useState<string>()
   const plan = useApi<Plan>('/api/plans/active', reload)
+  const own = useApi<OwnRoutine[]>('/api/own-routines')
+  const archived = useApi<ArchivedRoutine[]>('/api/own-routines/archived')
+  const pending = useApi<PendingImport>('/api/own-routines/pending')
+  const mine = own.status === 'ok' && Array.isArray(own.data) ? own.data : []
+  const others = [
+    ...(archived.status === 'ok' && Array.isArray(archived.data) ? archived.data.map((a) => a.routine.id) : []),
+    ...pendingRoutines(pending).all.map((r) => r.id),
+  ]
   const none = plan.status === 'error' && plan.message === NOT_FOUND
   const created = () => {
     setDone(true)
@@ -91,7 +115,8 @@ export function PlanPage() {
         <Loaded state={plan}>
           {(current) => (
             <>
-              <SaveStatus saved={done && 'Piano salvato.'} />
+              <SaveStatus saved={advanced ?? (done && 'Piano salvato.')} />
+              <ImportCard />
               <Panel title={current.name}>
                 <p className="mute">
                   {current.daysPerWeek} giorni a settimana · {formatDay(current.startsOn)} – {formatDay(current.endsOn)}
@@ -99,7 +124,17 @@ export function PlanPage() {
                 </p>
                 <ol className="phase-timeline">
                   {current.phases.map((phase) => (
-                    <PhaseCard key={phase.id} plan={current} phase={phase} onAdvanced={() => setReload((n) => n + 1)} />
+                    <PhaseCard
+                      key={phase.id}
+                      plan={current}
+                      phase={phase}
+                      own={mine}
+                      others={others}
+                      onAdvanced={(titles) => {
+                        setAdvanced(advanceMessage(titles))
+                        setReload((n) => n + 1)
+                      }}
+                    />
                   ))}
                 </ol>
                 <Menu label="Altre azioni">
@@ -129,7 +164,7 @@ export function PlanPage() {
                     icon={Trash2}
                     label="Elimina il piano"
                     onDone={() => setReload((n) => n + 1)}
-                    question={`Elimino il piano «${current.name}» e le sue fasi da Ghisa. Le schede su Hevy e le copie dell'archivio restano.`}
+                    question={`Elimino il piano «${current.name}» e le sue fasi da Ghisa. Le schede e l'archivio restano.`}
                     confirm="Sì, elimina il piano"
                   />
                 </Menu>
@@ -137,8 +172,8 @@ export function PlanPage() {
               {creating && (
                 <>
                   <p className="state" role="status">
-                    Se crei un piano nuovo, questo finisce nello storico e il nuovo prende il suo posto. Le schede su
-                    Hevy non cambiano.
+                    Se crei un piano nuovo, questo finisce nello storico e il nuovo prende il suo posto. Le schede non
+                    cambiano.
                   </p>
                   <NewPlan
                     onCreated={created}
