@@ -23,9 +23,14 @@ const proposal = ({ goals, weekdays, time, minutes }: StepSuggestion) =>
     .filter(Boolean)
     .join(' ')
 
+/** The coach never suggests it, so it never takes it away either. */
+const OWN_GOAL = 'Perdere grasso'
+
 /** Only what the suggestion names: the rest, and the user's own words, stay. */
 const patch = ({ goals, weekdays, time, minutes }: StepSuggestion, answers: Answers): Partial<Answers> => ({
-  ...(goals.length > 0 && { goal: { ...answers.goal, picked: goals } }),
+  ...(goals.length > 0 && {
+    goal: { ...answers.goal, picked: [...goals, ...answers.goal.picked.filter((g) => g === OWN_GOAL)] },
+  }),
   ...(weekdays.length > 0 && { weekdays }),
   ...(time && { time }),
   ...(minutes && { minutes }),
@@ -71,11 +76,16 @@ function Ask({
   const coach = useCoach()
   const [advice, setAdvice] = useState<Advice | null>(null)
   const [choice, setChoice] = useState<'applied' | 'ignored' | null>(null)
+  // «Riprova» runs the same function again: it must read what is on screen then.
+  const screen = useRef(onScreen)
+  screen.current = onScreen
   const ask = () => {
-    const body = { step, answers: onScreen().slice(0, MAX_ANSWERS) }
     setAdvice(null)
     setChoice(null)
-    coach.ask(() => sendJson<Advice>('POST', '/api/interview/advice', body).then(setAdvice))
+    coach.ask(() => {
+      const body = { step, answers: screen.current().slice(0, MAX_ANSWERS) }
+      return sendJson<Advice>('POST', '/api/interview/advice', body).then(setAdvice)
+    })
   }
   const suggestion = advice?.suggestion
   // The answer arrives below the fold, behind the buttons of the interview: brought into view once.
@@ -97,6 +107,9 @@ function Ask({
             <>
               <p>
                 <strong>Proposta: {proposal(suggestion)}</strong>
+              </p>
+              <p className="mute fineprint">
+                Prende il posto di quello che hai scelto qui; «{OWN_GOAL}» e le tue parole restano.
               </p>
               <div className="coach-advice-actions">
                 <button

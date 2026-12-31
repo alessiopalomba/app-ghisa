@@ -322,7 +322,7 @@ describe('asking the coach on a step', () => {
     expect(screen.getByText(/non sono un medico né un professionista/)).toBeInTheDocument()
     const body = JSON.parse(String(writes()[0][1]!.body))
     expect(body.step).toBe('DAYS')
-    expect(body.answers).toBe('Obiettivo: Più forza\nGiorni: Martedì · alle 19:00')
+    expect(body.answers).toBe('Giorni: Martedì · alle 19:00\nObiettivo: Più forza')
     expect(screen.getByRole('button', { name: 'Lunedì' })).toHaveAttribute('aria-pressed', 'false')
 
     await tap('Usa la proposta')
@@ -343,6 +343,37 @@ describe('asking the coach on a step', () => {
 
     expect(screen.queryByRole('button', { name: 'Usa la proposta' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Martedì' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('sends what is on screen at the retry, not what was there at the first try', async () => {
+    onDays()
+    const { writes } = backend(503)
+    open()
+    await heading('Quando ti alleni?')
+    await tap('Chiedi al coach')
+    await screen.findByRole('button', { name: 'Riprova' })
+    await tap('Giovedì')
+    await tap('Riprova')
+
+    await waitFor(() => expect(writes()).toHaveLength(2))
+    expect(JSON.parse(String(writes()[1][1]!.body)).answers).toContain('Giovedì')
+  })
+
+  it('keeps the weight goal the user chose when applying a suggestion', async () => {
+    localStorage.setItem(
+      'ghisa.draft.interview',
+      JSON.stringify({ ...START, at: 1, answers: { goal: { picked: ['Perdere grasso', 'Più massa'], other: 'mio' } } }),
+    )
+    const goals = { goals: ['Più forza'], weekdays: [], time: null, minutes: null }
+    backend(204, { [ADVICE]: { answer: 'Ok.', suggestion: goals, costUsd: 0 } })
+    open()
+    await heading('Cosa vuoi ottenere?')
+    await tap('Chiedi al coach')
+    await screen.findByText('Ok.')
+    await tap('Usa la proposta')
+
+    const pressed = (name: string) => screen.getByRole('button', { name }).getAttribute('aria-pressed')
+    expect([pressed('Perdere grasso'), pressed('Più forza'), pressed('Più massa')]).toEqual(['true', 'true', 'false'])
   })
 
   it('gives everyone else the fixed advice with its source, and never calls the coach', async () => {

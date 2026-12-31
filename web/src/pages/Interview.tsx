@@ -448,9 +448,10 @@ function Screens({
     else push(at + 1)
   }
   const change: Change = (patch) => setDraft({ ...draft, answers: { ...draft.answers, ...patch } })
-  // What the coach reads: the screens answered so far and this one.
+  // What the coach reads: this screen first, so that a cut never takes it, then the ones answered so far.
   const onScreen = () =>
-    TOPICS.filter((t) => (t === topic ? t.id !== 'ache' || answers.ache.has : draft.done[t.id] === 'yes'))
+    [...TOPICS.filter((t) => t === topic), ...TOPICS.filter((t) => t !== topic)]
+      .filter((t) => (t === topic ? t.id !== 'ache' || answers.ache.has : draft.done[t.id] === 'yes'))
       .map((t) => `${t.short}: ${describe(t.id, answers, open)}`)
       .join('\n')
   const long = (t: (typeof TOPICS)[number]) => draft.done[t.id] === 'yes' && tooLong(t, answers)
@@ -509,7 +510,7 @@ function Screens({
             Non salvo niente finché non tocchi «Conferma» alla fine: fino ad allora le risposte restano su questo
             telefono.{' '}
             {admin
-              ? 'Se tocchi «Chiedi al coach», quelle che vedi vanno subito a Claude per avere il consiglio; dopo «Conferma» le invio insieme alle tue domande.'
+              ? 'Se tocchi «Chiedi al coach», le risposte date fin lì vanno subito a Claude, con quello che il coach ha già di te: profilo, note, infortuni, piano, settimana e orari. Dopo «Conferma» le invio insieme alle tue domande.'
               : 'Dopo, restano in Ghisa.'}
           </p>
         </>
