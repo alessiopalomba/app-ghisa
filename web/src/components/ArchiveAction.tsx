@@ -51,6 +51,7 @@ export function ArchiveAction({ path, body = {}, count, label, advance = false, 
           {count === 0
             ? 'nessuna scheda va in archivio.'
             : `${advance ? 'metto' : 'Metto'} in archivio ${count === 1 ? '1 scheda' : `${count} schede`}. Non cancello niente: le rimetti dall’Archivio quando vuoi.`}
+          {advance && count > 0 && ' Le loro sedute escono dal programma settimanale: rimettile da lì.'}
         </p>
       )}
       {step === 'confirm' && (

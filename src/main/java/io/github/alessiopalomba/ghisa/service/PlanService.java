@@ -77,6 +77,15 @@ public class PlanService {
                 .map(plan -> toDto(plan, today));
     }
 
+    /**
+     * Locks every phase before anything reads it, so what is written back is not older than a change made meanwhile:
+     * an already loaded phase is not read again when locked later.
+     */
+    @Transactional
+    public void lockPhases() {
+        phases.findAllForUpdate(currentUser.id());
+    }
+
     /** Makes a new plan and ends the one that was active: it stays as history. */
     @Transactional
     public PlanDto create(PlanInputDto input) {
@@ -187,6 +196,13 @@ public class PlanService {
         if (longer > MAX_PHASE_WEEKS) {
             throw new InvalidRequestException(
                     "Una fase dura al massimo " + MAX_PHASE_WEEKS + " settimane: non posso rimandare ancora.");
+        }
+        int total = toDto(open.plan(), today).phases().stream()
+                .mapToInt(PlanPhaseDto::weeks)
+                .sum();
+        if (total - weeks + longer > MAX_TOTAL_WEEKS) {
+            throw new InvalidRequestException(
+                    "Un piano dura al massimo " + MAX_TOTAL_WEEKS + " settimane: non posso rimandare ancora.");
         }
         open.phase().lengthen(longer);
         return toDto(open.plan(), today);

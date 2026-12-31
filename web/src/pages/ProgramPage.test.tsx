@@ -391,6 +391,8 @@ describe('program page for a phase of the plan', () => {
     expect(await screen.findByText(/Cambio di fase: quando confermi chiudi «Base»/)).toBeInTheDocument()
     await askClaude(user)
     expect(confirms(calls)).toEqual([])
+    await user.click(screen.getByLabelText('Metti le schede in calendario'))
+    expect(screen.getByText(/le sedute con le vecchie schede passano/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Conferma e cambia fase' }))
 
     expect(await screen.findByText(/Fase «Base» chiusa/)).toBeInTheDocument()

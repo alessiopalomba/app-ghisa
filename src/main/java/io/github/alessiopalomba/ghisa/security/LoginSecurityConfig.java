@@ -61,6 +61,7 @@ class LoginSecurityConfig {
         "/api/plan-proposals",
         "/api/plans/*/phases/*/archive",
         "/api/plans/*/advance",
+        "/api/plans/*/phases/*/postpone",
         "/api/plan-start/after/*"
     };
 

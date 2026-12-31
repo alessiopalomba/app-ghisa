@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { sendJson } from '../lib/api'
 import { pendingRoutines } from '../lib/pending'
-import { advanceMessage, archivedByAdvance, onlyOnHevy, onlyOnHevyMessage } from '../lib/phaseRoutines'
+import { advanceMessage, archivedByAdvance, duePhase, onlyOnHevy, onlyOnHevyMessage } from '../lib/phaseRoutines'
 import { formatDay, phaseBrief } from '../lib/plan'
 import type { OwnRoutine, PendingImport, Plan } from '../lib/types'
-import { useApi } from '../lib/useApi'
+import { HttpError, useApi } from '../lib/useApi'
 import { ArchiveAction } from './ArchiveAction'
 import { CoachIcon } from './icons'
 import { bringIntoView } from './Save'
@@ -31,9 +31,7 @@ export function PhaseDueBanner() {
   )
   if (plan.status !== 'ok' || !Array.isArray(plan.data.phases)) return said || null
   if (own.status === 'loading' || pending.status === 'loading') return said || null
-  const due = plan.data.phases.find(
-    (p) => p.state === 'DUE' || (p.state === 'CURRENT' && p.daysLeft <= 6 && p.position < plan.data.phases.length - 1),
-  )
+  const due = duePhase(plan.data)
   if (!due) return said || null
   const next = plan.data.phases.find((p) => p.position === due.position + 1)
   const waiting = onlyOnHevy(due, pendingRoutines(pending).all)
@@ -51,7 +49,13 @@ export function PhaseDueBanner() {
         setDone(`Rimandato: «${due.name}» ora finisce il ${end ? formatDay(end) : 'più avanti'}.`)
         setReload((n) => n + 1)
       })
-      .catch((e: unknown) => setError(`Non so se è stato rimandato, riprova. ${e instanceof Error ? e.message : ''}`))
+      .catch((e: unknown) => {
+        const message = e instanceof Error ? e.message : ''
+        // A refusal is certain; with no answer, or a server error, it may have gone through.
+        setError(
+          e instanceof HttpError && e.status < 500 ? message : `Non so se è stato rimandato, riprova. ${message}`,
+        )
+      })
       .finally(() => setBusy(false))
   }
   const advance = (label: string) => (

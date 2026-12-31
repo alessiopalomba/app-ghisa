@@ -13,7 +13,7 @@ import { archivedByAdvance } from '../lib/phaseRoutines'
 import { exerciseErrors } from '../lib/routineEdit'
 import type { ExerciseTemplate, OwnRoutine, Plan, ProgramProposal, RoutineEdit, Session } from '../lib/types'
 import { confirmLeave } from '../lib/unsaved'
-import { NOT_FOUND, useApi } from '../lib/useApi'
+import { HttpError, NOT_FOUND, useApi } from '../lib/useApi'
 import { hhmm, WEEKDAYS, zoned } from '../lib/week'
 import type { Profile } from './ProfilePage'
 import { RoutineEditor } from './RoutineEditor'
@@ -202,7 +202,12 @@ export function ProgramPage() {
         latest.current = null
         forget()
       })
-      .catch((e: unknown) => setError(`Non so se è stato salvato, riprova. ${e instanceof Error ? e.message : ''}`))
+      .catch((e: unknown) => {
+        const message = e instanceof Error ? e.message : ''
+        // A change of phase refused is certain (for instance, already confirmed elsewhere).
+        const refused = from && e instanceof HttpError && e.status < 500
+        setError(refused ? message : `Non so se è stato salvato, riprova. ${message}`)
+      })
       .finally(() => setSaving(false))
   }
 
@@ -402,6 +407,9 @@ export function ProgramPage() {
                     </p>
                   )}
                 </>
+              )}
+              {closing && !calendar && (
+                <p className="mute">Giorni e orari restano: le sedute con le vecchie schede passano a quelle nuove.</p>
               )}
               <p className="mute">Le settimane della fase contano dal primo allenamento fatto.</p>
               {causes.map((cause) => (

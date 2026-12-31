@@ -67,7 +67,8 @@ class ProfileControllerTests {
 
     @Test
     void refusesValuesOutOfRangeAndKeepsTheLimits() throws Exception {
-        int youngest = java.time.Year.now().getValue() - 10;
+        // The server counts the year in UTC: around New Year the local one differs.
+        int youngest = java.time.Year.now(java.time.ZoneOffset.UTC).getValue() - 10;
         for (String ok : new String[] {
             "{\"birthYear\": 1920}",
             "{\"birthYear\": " + youngest + "}",

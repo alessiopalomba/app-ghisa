@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Plan } from '../lib/types'
 import { clearApiCache } from '../lib/useApi'
 import { PhaseDueBanner } from './PhaseDueBanner'
+import { TopSignal } from './Signals'
 
 const phase = (over: object) => ({
   id: 'f-1',
@@ -133,6 +134,46 @@ describe('phase due banner', () => {
     expect(await screen.findByText(/Rimandato: «Volume» ora finisce il/)).toHaveFocus()
     expect(posts).toEqual(Array(2).fill('/api/plans/p-1/phases/f-1/postpone?weeks=3'))
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('shows a refusal as the server says it, without doubting it', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) =>
+        Promise.resolve(
+          init?.method === 'POST'
+            ? new Response('{"message":"Un piano dura al massimo 60 settimane."}', { status: 400 })
+            : new Response(JSON.stringify(url === '/api/plans/active' ? two({}) : [])),
+        ),
+      ),
+    )
+    const user = userEvent.setup()
+    open()
+
+    await user.click(await screen.findByRole('button', { name: 'Rimanda di una settimana' }))
+
+    expect((await screen.findByRole('alert')).textContent).toBe('Un piano dura al massimo 60 settimane.')
+  })
+
+  it('does not say on Oggi twice that the phase is ending', async () => {
+    const signals = [
+      { code: 'PHASE_DUE', level: 'WARN', title: 'Fase finita', detail: 'Passa oltre.', templateId: null },
+      { code: 'VOLUME', level: 'INFO', title: 'Altro', detail: 'Da sapere.', templateId: null },
+    ]
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        Promise.resolve(new Response(JSON.stringify(url === '/api/summary' ? { signals } : two({})))),
+      ),
+    )
+    render(
+      <MemoryRouter>
+        <TopSignal />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByText('Altro')).toBeInTheDocument()
+    expect(screen.queryByText('Fase finita')).not.toBeInTheDocument()
   })
 
   it('in the last week sends to the coach for the next phase, writing nothing', async () => {
