@@ -503,15 +503,15 @@ function Screens({
       {at === 0 && (
         <>
           <p>
-            Ti chiedo obiettivo, giorni e durata degli allenamenti, fastidi, allergie, cucina, spesa e gusti. Mi servono
+            Ti chiedo obiettivo, giorni e durata degli allenamenti, fastidi, allergie, cucina, spesa e gusti. Mi servono{' '}
             {admin ? 'per adattare quello che ti propongo' : 'per tenerli nel tuo profilo'}. Puoi saltare ogni domanda.
           </p>
           <p>
             Non salvo niente finché non tocchi «Conferma» alla fine: fino ad allora le risposte restano su questo
-            telefono.{' '}
+            telefono
             {admin
-              ? 'Se tocchi «Chiedi al coach», le risposte date fin lì vanno subito a Claude, con quello che il coach ha già di te: profilo, note, infortuni, piano, settimana e orari. Dopo «Conferma» le invio insieme alle tue domande.'
-              : 'Dopo, restano in Ghisa.'}
+              ? ', a meno che tu non tocchi «Chiedi al coach»: allora quelle date fin lì vanno subito a Claude, con quello che il coach ha già di te: profilo, note, infortuni, piano, settimana e orari. Dopo «Conferma» le invio insieme alle tue domande.'
+              : '. Dopo, restano in Ghisa.'}
           </p>
         </>
       )}

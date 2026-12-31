@@ -3044,6 +3044,9 @@ html:has(.linked-sheet) body {
 .interview .coach-box {
   bottom: calc(env(safe-area-inset-bottom) + 76px);
 }
+.interview .coach-failed {
+  scroll-margin-bottom: calc(env(safe-area-inset-bottom) + 76px);
+}
 .coach-advice {
   scroll-margin-bottom: calc(env(safe-area-inset-bottom) + 76px);
   padding: 16px 20px;

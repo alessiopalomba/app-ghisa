@@ -45,7 +45,7 @@ function Fixed({ step }: { step: string }) {
   return (
     <details>
       <summary>
-        Un consiglio
+        {step === 'ACHE' ? 'Quando sentire un medico o chiamare il 112' : 'Un consiglio'}
         <ChevronDown className="chevron" size={16} aria-hidden="true" />
       </summary>
       <ul className="coach-principles">
@@ -53,7 +53,7 @@ function Fixed({ step }: { step: string }) {
           <li key={p.text}>
             {p.text}
             <a className="link fineprint" href={p.url} target="_blank" rel="noreferrer">
-              Fonte: {p.source}
+              Fonte: {p.source} (in inglese)
             </a>
           </li>
         ))}
@@ -93,6 +93,10 @@ function Ask({
   useEffect(() => {
     if (advice) box.current?.scrollIntoView?.({ block: 'nearest' })
   }, [advice])
+  // The buttons that had the focus are gone once chosen.
+  useEffect(() => {
+    if (choice) box.current?.focus({ preventScroll: true })
+  }, [choice])
   return (
     // No wrapper: the waiting box can stick only inside the whole question.
     <>
@@ -100,38 +104,50 @@ function Ask({
         Chiedi al coach
       </button>
       <CoachWaiting coach={coach} doing="Il coach legge le tue risposte…" />
-      {advice && (
-        <section className="coach-advice" ref={box} aria-label="Consiglio del coach" aria-live="polite">
-          <p>{advice.answer}</p>
-          {suggestion && !choice && (
-            <>
-              <p>
-                <strong>Proposta: {proposal(suggestion)}</strong>
-              </p>
-              <p className="mute fineprint">
-                Prende il posto di quello che hai scelto qui; «{OWN_GOAL}» e le tue parole restano.
-              </p>
-              <div className="coach-advice-actions">
-                <button
-                  className="btn"
-                  type="button"
-                  onClick={() => {
-                    onApply(patch(suggestion, answers))
-                    setChoice('applied')
-                  }}
-                >
-                  Usa la proposta
-                </button>
-                <button className="btn btn-ghost" type="button" onClick={() => setChoice('ignored')}>
-                  Ignora
-                </button>
-              </div>
-            </>
-          )}
-          {choice === 'applied' && <p role="status">Proposta inserita: puoi ancora cambiarla.</p>}
-          <p className="mute fineprint">Consiglio generale: non sono un medico né un professionista.</p>
-        </section>
-      )}
+      {/* Always there, or what arrives in it is not announced. */}
+      <section
+        className={advice ? 'coach-advice' : 'sr-only'}
+        ref={box}
+        tabIndex={-1}
+        aria-label="Consiglio del coach"
+        aria-live="polite"
+      >
+        {advice && (
+          <>
+            <p>{advice.answer}</p>
+            {suggestion && !choice && (
+              <>
+                <p>
+                  <strong>Proposta: {proposal(suggestion)}</strong>
+                </p>
+                <p className="mute fineprint">
+                  Prende il posto di quello che hai scelto qui
+                  {suggestion.goals.length > 0 ? `; «${OWN_GOAL}» e le tue parole restano.` : '.'}
+                </p>
+                <div className="coach-advice-actions">
+                  <button
+                    className="btn"
+                    type="button"
+                    onClick={() => {
+                      onApply(patch(suggestion, answers))
+                      setChoice('applied')
+                    }}
+                  >
+                    Usa la proposta
+                  </button>
+                  <button className="btn btn-ghost" type="button" onClick={() => setChoice('ignored')}>
+                    Ignora
+                  </button>
+                </div>
+              </>
+            )}
+            {choice === 'applied' && <p role="status">Proposta inserita: puoi ancora cambiarla.</p>}
+            <p className="mute fineprint">Consiglio generale: non sono un medico né un professionista.</p>
+          </>
+        )}
+      </section>
+      {/* The fixed lines on when to call a doctor or 112 are for the administrator too. */}
+      {step === 'ACHE' && <Fixed step={step} />}
     </>
   )
 }

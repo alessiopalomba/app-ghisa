@@ -325,7 +325,9 @@ describe('asking the coach on a step', () => {
     expect(body.answers).toBe('Giorni: Martedì · alle 19:00\nObiettivo: Più forza')
     expect(screen.getByRole('button', { name: 'Lunedì' })).toHaveAttribute('aria-pressed', 'false')
 
+    expect(screen.getByText('Prende il posto di quello che hai scelto qui.')).toBeInTheDocument()
     await tap('Usa la proposta')
+    expect(screen.getByRole('region', { name: 'Consiglio del coach' })).toHaveFocus()
     expect(screen.getByRole('button', { name: 'Lunedì' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: 'Martedì' })).toHaveAttribute('aria-pressed', 'false')
     expect(screen.getByLabelText('A che ora inizi di solito')).toHaveValue('18:00')
@@ -391,7 +393,10 @@ describe('asking the coach on a step', () => {
     await userEvent.click(await screen.findByText('Un consiglio'))
 
     expect(screen.getByText('Almeno due giorni.')).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Fonte: Fonte inventata' })).toHaveAttribute('href', 'https://example.org/')
+    expect(screen.getByRole('link', { name: 'Fonte: Fonte inventata (in inglese)' })).toHaveAttribute(
+      'href',
+      'https://example.org/',
+    )
     expect(screen.queryByRole('button', { name: 'Chiedi al coach' })).not.toBeInTheDocument()
     expect(screen.queryByText('No')).not.toBeInTheDocument()
     expect(writes()).toHaveLength(0)

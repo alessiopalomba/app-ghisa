@@ -51,8 +51,8 @@ export function PrivacyPage() {
           Nell&apos;intervista iniziale, se l&apos;amministratore tocca «Chiedi al coach», le risposte date fino a quel
           momento, anche nelle schermate precedenti (pure su fastidi e allergie), vanno a Claude prima di «Conferma» e
           senza essere salvate, insieme a ciò che il coach ha già: profilo, cose da ricordare, infortuni, piano a fasi,
-          settimana e orari di sveglia e pasti. I tuoi dati non vengono inviati né a Claude né a Hevy. L&apos;elenco
-          degli esercizi che vedi viene dal catalogo di Hevy scaricato dall&apos;amministratore.
+          settimana e orari di sveglia e pasti. I dati degli altri account non vengono mai inviati né a Claude né a
+          Hevy. L&apos;elenco degli esercizi che vedi viene dal catalogo di Hevy scaricato dall&apos;amministratore.
         </p>
       </Panel>
       <Panel title="Scaricare i tuoi dati o ricominciare">
