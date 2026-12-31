@@ -12,10 +12,11 @@ public record OwnRoutineSet(
         @Column(name = "type") String type,
         @Column(name = "weight_kg") Double weightKg,
         @Column(name = "reps") Integer reps,
+        @Column(name = "reps_max") Integer repsMax,
         @Column(name = "duration_seconds") Integer durationSeconds,
         @Column(name = "distance_meters") Double distanceMeters) {
 
     public OwnRoutineSetDto toDto() {
-        return new OwnRoutineSetDto(type, weightKg, reps, durationSeconds, distanceMeters);
+        return new OwnRoutineSetDto(type, weightKg, reps, repsMax, durationSeconds, distanceMeters);
     }
 }

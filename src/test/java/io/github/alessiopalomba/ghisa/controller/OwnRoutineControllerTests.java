@@ -137,6 +137,7 @@ class OwnRoutineControllerTests {
         assertThat(exercise.path("notes").asString()).isEqualTo("uno\ndue");
         assertThat(exercise.path("sets").get(0).path("type").asString()).isEqualTo("normal");
         assertThat(exercise.path("sets").get(0).path("reps").asInt()).isEqualTo(6);
+        assertThat(exercise.path("sets").get(0).path("repsMax").asInt()).isEqualTo(8);
         assertThat(exercise.path("sets").get(0).path("weightKg").isNull()).isTrue();
 
         // What was imported can be saved again as it is, and an edit does not lose where it came from.
@@ -184,6 +185,53 @@ class OwnRoutineControllerTests {
                 .contains("Esercizi: da 0 a 50");
         assertThat(save(ID, BODY.replace("80", "1001")).getContentAsString()).contains("Peso: da 0 a 1000 kg");
         assertThat(save(ID, "nope").getContentAsString()).contains("non è una scheda");
+    }
+
+    @Test
+    void aRepRangeIsStoredAndMustHaveAMinimumNotAboveIt() throws Exception {
+        for (String set :
+                new String[] {"\"reps\": 8, \"repsMax\": 7", "\"repsMax\": 12", "\"reps\": 8, \"repsMax\": 1001"}) {
+            assertThat(save(ID, BODY.replace("\"reps\": 5", set)).getStatus())
+                    .as(set)
+                    .isEqualTo(400);
+        }
+        assertThat(count("own_routine")).isZero();
+
+        read(save(ID, BODY.replace("\"reps\": 5", "\"reps\": 8, \"repsMax\": 12")));
+        JsonNode sets = read(send(get("/api/own-routines")))
+                .get(0)
+                .path("exercises")
+                .get(0)
+                .path("sets");
+
+        assertThat(sets.get(1).path("repsMax").asInt()).isEqualTo(12);
+        // A body without the field, as an older client sends it, is one number of reps.
+        assertThat(sets.get(0).path("repsMax").isNull()).isTrue();
+    }
+
+    @Test
+    void theImportSaysWhichRoutinesLostSupersetsOrCustomMetrics() throws Exception {
+        String plain = hevy("plain", "null").replace("9999", "90").replace("5000", "50");
+        stored("ROUTINE", "plain", plain.replace("t".repeat(300), "Semplice"));
+        stored(
+                "ROUTINE",
+                "superset",
+                plain.replace("\"plain\"", "\"superset\"")
+                        .replace("t".repeat(300), "Superserie")
+                        .replace("\"index\": 0, \"title\"", "\"superset_id\": 1, \"title\""));
+        stored(
+                "ROUTINE",
+                "metric",
+                plain.replace("\"plain\"", "\"metric\"")
+                        .replace("t".repeat(300), "Misura")
+                        .replace("\"weight_kg\"", "\"custom_metric\": 3, \"weight_kg\""));
+
+        JsonNode result = read(send(post("/api/own-routines/import")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}")));
+
+        assertThat(result.path("imported").asInt()).isEqualTo(3);
+        assertThat(result.path("cut")).extracting(JsonNode::asString).containsExactlyInAnyOrder("Superserie", "Misura");
     }
 
     private static String expecting(String updatedAt, String title) {

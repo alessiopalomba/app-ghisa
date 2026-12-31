@@ -121,16 +121,25 @@ const SET_FIELDS = [
   ['distanceMeters', 'distanza (m)'],
 ] as const
 
+function rangeErrors({ reps, repRangeEnd: max }: RoutineEditExercise['sets'][number]): string[] {
+  if (max == null) return []
+  const error = limitError('reps', max)
+  if (error) return [`ripetizioni massime: scrivi ${error}.`]
+  if (reps == null) return ['ripetizioni: scrivi anche il minimo.']
+  return max < reps ? ['ripetizioni: il massimo non può essere meno del minimo.'] : []
+}
+
 /** Every number out of limits of an exercise, said with where it is. */
 export function exerciseErrors(exercise: RoutineEditExercise): string[] {
   const rest = limitError('restSeconds', exercise.restSeconds)
   const own = rest ? [`Recupero: scrivi ${rest}.`] : []
-  const sets = exercise.sets.flatMap((set, i) =>
-    SET_FIELDS.flatMap(([key, label]) => {
+  const sets = exercise.sets.flatMap((set, i) => [
+    ...SET_FIELDS.flatMap(([key, label]) => {
       const error = limitError(key, set[key])
       return error ? [`Serie ${i + 1}, ${label}: scrivi ${error}.`] : []
     }),
-  )
+    ...rangeErrors(set).map((error) => `Serie ${i + 1}, ${error}`),
+  ])
   return [...own, ...sets]
 }
 

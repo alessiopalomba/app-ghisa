@@ -8,10 +8,12 @@ import io.github.alessiopalomba.ghisa.model.dto.RoutineEditExerciseDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineEditSetDto;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Stream;
 
 /**
  * Turns a stored Hevy routine into an own one. Hevy has no such limits, so what does not fit is cut or left empty:
- * the copy can always be saved again. Supersets and custom metrics are not copied; of a rep range, its lower end.
+ * the copy can always be saved again. Supersets and custom metrics are not copied, and the routine is reported as copied in part.
  */
 final class OwnRoutineImport {
 
@@ -51,16 +53,19 @@ final class OwnRoutineImport {
                 null);
     }
 
-    /** Whether {@link #copy} leaves out something of the routine, over Ghisa's limits. */
+    /** Whether {@link #copy} leaves out something of the routine: over Ghisa's limits, or not kept by Ghisa. */
     static boolean cuts(RoutineEditDto source) {
         List<RoutineEditExerciseDto> exercises = source.exercises();
         return exercises.size() > OwnRoutineValidator.MAX_EXERCISES
                 || exercises.stream().mapToInt(e -> e.sets().size()).sum() > WorkoutValidator.MAX_SETS
                 || exercises.stream()
                         .anyMatch(e -> String.join("\n", e.notes()).length() > OwnRoutineValidator.MAX_NOTES)
+                || exercises.stream().anyMatch(e -> e.supersetId() != null)
                 || exercises.stream().flatMap(e -> e.sets().stream()).anyMatch(s -> {
                     OwnRoutineSetDto copy = set(s);
-                    return s.weightKg() != null && copy.weightKg() == null
+                    return s.customMetric() != null
+                            || isRange(s) && copy.repsMax() == null
+                            || s.weightKg() != null && copy.weightKg() == null
                             || s.reps() != null && copy.reps() == null
                             || s.durationSeconds() != null && copy.durationSeconds() == null
                             || s.distanceMeters() != null && copy.distanceMeters() == null;
@@ -68,15 +73,29 @@ final class OwnRoutineImport {
     }
 
     private static OwnRoutineSetDto set(RoutineEditSetDto set) {
-        Integer reps = set.reps() != null ? set.reps() : set.repRangeStart();
+        // The range is the target, also when Hevy sends a single number with it.
+        Integer reps = fit(
+                isRange(set)
+                        ? set.repRangeStart()
+                        : Stream.of(set.reps(), set.repRangeStart(), set.repRangeEnd())
+                                .filter(Objects::nonNull)
+                                .findFirst()
+                                .orElse(null),
+                WorkoutValidator.MAX_REPS);
+        Integer repsMax = isRange(set) ? fit(set.repRangeEnd(), WorkoutValidator.MAX_REPS) : null;
         Double distance =
                 set.distanceMeters() == null ? null : set.distanceMeters().doubleValue();
         return new OwnRoutineSetDto(
                 WorkoutValidator.TYPES.contains(set.type() == null ? "" : set.type()) ? set.type() : "normal",
                 fit(set.weightKg(), WorkoutValidator.MAX_WEIGHT_KG),
-                fit(reps, WorkoutValidator.MAX_REPS),
+                reps,
+                reps == null || repsMax == null || repsMax < reps ? null : repsMax,
                 fit(set.durationSeconds(), WorkoutValidator.MAX_DURATION_SECONDS),
                 fit(distance, WorkoutValidator.MAX_DISTANCE_METERS));
+    }
+
+    private static boolean isRange(RoutineEditSetDto set) {
+        return set.repRangeStart() != null && set.repRangeEnd() != null;
     }
 
     private static <T extends Number> T fit(T value, double max) {

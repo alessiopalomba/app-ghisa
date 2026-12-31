@@ -2,6 +2,7 @@ package io.github.alessiopalomba.ghisa.controller;
 
 import io.github.alessiopalomba.ghisa.exception.InvalidRequestException;
 import io.github.alessiopalomba.ghisa.exception.ResourceNotFoundException;
+import io.github.alessiopalomba.ghisa.exception.RoutineConflictException;
 import io.github.alessiopalomba.ghisa.model.HevyResourceKind;
 import io.github.alessiopalomba.ghisa.model.dto.PhaseState;
 import io.github.alessiopalomba.ghisa.model.dto.PlanDto;
@@ -42,6 +43,7 @@ public class RoutineArchiveController {
     private final StoredDataService storedData;
     private final HevyStoredDataReader reader;
     private final RoutineArchiveService archive;
+    private final HevyRoutineCandidates candidates;
 
     public RoutineArchiveController(
             PlanService plans,
@@ -49,7 +51,9 @@ public class RoutineArchiveController {
             OwnRoutineService ownRoutines,
             StoredDataService storedData,
             HevyStoredDataReader reader,
-            RoutineArchiveService archive) {
+            RoutineArchiveService archive,
+            HevyRoutineCandidates candidates) {
+        this.candidates = candidates;
         this.plans = plans;
         this.advances = advances;
         this.ownRoutines = ownRoutines;
@@ -99,6 +103,7 @@ public class RoutineArchiveController {
                 .filter(ph -> ph.id().equals(phaseId))
                 .findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("No phase " + phaseId + " in the active plan"));
+        requireImported(phase);
         return new RoutineArchiveResultDto(ownRoutines.archive(phase.routineIds()));
     }
 
@@ -112,7 +117,16 @@ public class RoutineArchiveController {
                 .filter(p -> p.state() == PhaseState.CURRENT || p.state() == PhaseState.DUE)
                 .findFirst()
                 .orElseThrow(() -> new InvalidRequestException("Non c'è una fase in corso da chiudere."));
+        requireImported(open);
         return new RoutineArchiveResultDto(advances.advance(planId, open.id()));
+    }
+
+    /** A routine still only on Hevy cannot be archived: closing or archiving its phase would leave it behind. */
+    private void requireImported(PlanPhaseDto phase) {
+        if (candidates.pending().stream().anyMatch(r -> phase.routineIds().contains(r.id()))) {
+            throw new RoutineConflictException(
+                    "Questa fase usa schede che stanno solo su Hevy: prima «Porta le schede in Ghisa».");
+        }
     }
 
     /** The title of the Hevy folder the routine is in now, as last synced (null if it is in none). */

@@ -52,7 +52,11 @@ export function ExerciseEditor({
       templateId: next.id,
       title: next.title,
       notes: [],
-      sets: exercise.sets.map((s) => ({ ...emptySet(s.type), reps: usesReps ? s.reps : null })),
+      sets: exercise.sets.map((s) => ({
+        ...emptySet(s.type),
+        reps: usesReps ? s.reps : null,
+        repRangeEnd: usesReps ? s.repRangeEnd : null,
+      })),
     })
   }
   const name = exercise.title ?? exercise.templateId

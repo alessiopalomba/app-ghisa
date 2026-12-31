@@ -9,7 +9,12 @@ function NumberInput({
   step,
   field,
   onChange,
+  placeholder,
+  invalid,
 }: {
+  placeholder?: string
+  /** Wrong for a reason the field alone cannot tell. */
+  invalid?: boolean
   label: string
   field: Limited
   value: number | null
@@ -23,7 +28,8 @@ function NumberInput({
       min={0}
       step={step ?? 'any'}
       aria-label={label}
-      aria-invalid={limitError(field, value) != null}
+      aria-invalid={invalid || limitError(field, value) != null}
+      placeholder={placeholder}
       value={value ?? ''}
       onChange={(e) => onChange(parseNumber(e.target.value))}
     />
@@ -56,14 +62,27 @@ export function SetRow({
         onChange={(weightKg) => patch({ weightKg })}
       />
     ),
+    // Two numbers for a range: the iPhone's number pad has no «-».
     fields.reps && (
-      <NumberInput
-        field="reps"
-        label={`${name}: ripetizioni`}
-        value={set.reps}
-        step="1"
-        onChange={(reps) => patch({ reps })}
-      />
+      <span className="rep-range">
+        <NumberInput
+          field="reps"
+          label={`${name}: ripetizioni`}
+          value={set.reps}
+          step="1"
+          onChange={(reps) => patch({ reps })}
+        />
+        <span aria-hidden="true">-</span>
+        <NumberInput
+          field="reps"
+          label={`${name}: ripetizioni massime (facoltative)`}
+          value={set.repRangeEnd ?? null}
+          step="1"
+          placeholder="max"
+          invalid={set.repRangeEnd != null && (set.reps == null || set.repRangeEnd < set.reps)}
+          onChange={(repRangeEnd) => patch({ repRangeEnd })}
+        />
+      </span>
     ),
     fields.duration && (
       <NumberInput

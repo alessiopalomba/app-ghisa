@@ -1644,6 +1644,7 @@ export interface components {
             distanceMeters: number | null;
             durationSeconds: number | null;
             reps: number | null;
+            repsMax: number | null;
             type: string;
             weightKg: number | null;
         };
