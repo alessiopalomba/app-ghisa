@@ -147,6 +147,10 @@ public class LinkedChangeService {
         if (change.goal() != null) {
             NutritionValidator.validate(change.goal());
         }
+        if (change.injuryMuscles() != null) {
+            WorkoutValidator.require(
+                    change.injuryMuscles().stream().allMatch(Objects::nonNull), "injuryMuscles: valori mancanti");
+        }
         if (change.sessions() != null) {
             ScheduleValidator.sessions(change.sessions());
         }

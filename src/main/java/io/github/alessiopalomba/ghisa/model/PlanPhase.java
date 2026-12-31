@@ -11,6 +11,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -83,6 +84,16 @@ public class PlanPhase {
             ids.add(routineId);
             this.routineIds = String.join(",", ids);
         }
+    }
+
+    /** Each id with a replacement becomes it; the order stays and nothing is listed twice. */
+    public void relink(Map<String, String> replacements) {
+        this.routineIds = String.join(
+                ",",
+                routineIds().stream()
+                        .map(id -> replacements.getOrDefault(id, id))
+                        .distinct()
+                        .toList());
     }
 
     public UUID id() {

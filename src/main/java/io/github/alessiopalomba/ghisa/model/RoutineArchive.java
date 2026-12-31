@@ -107,9 +107,4 @@ public class RoutineArchive {
     public Instant movedOnHevyAt() {
         return movedOnHevyAt;
     }
-
-    /** Hevy has answered that the routine is now in the Archivio folder. */
-    public void movedOnHevy(Instant when) {
-        this.movedOnHevyAt = when;
-    }
 }

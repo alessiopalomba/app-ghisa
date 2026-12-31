@@ -101,7 +101,7 @@ public class PlanService {
                 .forEach(plan -> plan.retarget(days, clock.instant()));
     }
 
-    /** Remembers a routine just made on Hevy for a phase of the active plan. */
+    /** Remembers a routine just made for a phase of the active plan. */
     @Transactional
     public PlanDto addRoutine(UUID planId, UUID phaseId, String routineId) {
         if (routineId == null || !ROUTINE_ID.matcher(routineId).matches()) {
@@ -119,7 +119,7 @@ public class PlanService {
         return toDto(plan, today());
     }
 
-    /** Deletes the plan and its phases from Ghisa. The routines made for it stay on Hevy and the archived copies are kept. */
+    /** Deletes the plan and its phases from Ghisa. The routines made for it and the archived copies are kept. */
     @Transactional
     public void delete(UUID planId) {
         TrainingPlan plan = plans.findByIdAndUserId(planId, currentUser.id())
@@ -137,6 +137,8 @@ public class PlanService {
         TrainingPlan plan = plans.findByIdAndUserId(planId, currentUser.id())
                 .orElseThrow(() -> new ResourceNotFoundException("No plan " + planId));
         LocalDate today = today();
+        // Locked before anything loads it, or closing it would write back routines read before someone linked one.
+        Optional<PlanPhase> locked = phases.findForUpdate(phaseId, planId, currentUser.id());
         PlanPhaseDto open = toDto(plan, today).phases().stream()
                 .filter(p -> p.state() != PhaseState.ENDED)
                 .findFirst()
@@ -147,9 +149,7 @@ public class PlanService {
                 || (open.state() != PhaseState.CURRENT && open.state() != PhaseState.DUE)) {
             throw new InvalidRequestException("Non c'è una fase in corso da chiudere.");
         }
-        phases.findByIdAndPlanIdAndUserId(phaseId, planId, currentUser.id())
-                .orElseThrow()
-                .close(today);
+        locked.orElseThrow().close(today);
         if (open.position()
                 == phases.findByPlanIdAndUserIdOrderByPositionAsc(planId, currentUser.id())
                                 .size()

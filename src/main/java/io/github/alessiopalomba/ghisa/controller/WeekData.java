@@ -2,11 +2,9 @@ package io.github.alessiopalomba.ghisa.controller;
 
 import io.github.alessiopalomba.ghisa.config.GhisaProperties;
 import io.github.alessiopalomba.ghisa.exception.InvalidRequestException;
-import io.github.alessiopalomba.ghisa.model.HevyResourceKind;
 import io.github.alessiopalomba.ghisa.model.dto.AgendaDto;
 import io.github.alessiopalomba.ghisa.model.dto.AgendaItemDto;
 import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineDto;
-import io.github.alessiopalomba.ghisa.model.dto.RoutineDetailsDto;
 import io.github.alessiopalomba.ghisa.model.dto.RunDto;
 import io.github.alessiopalomba.ghisa.model.dto.SessionVersionDto;
 import io.github.alessiopalomba.ghisa.model.dto.WeekDto;
@@ -16,19 +14,16 @@ import io.github.alessiopalomba.ghisa.service.MorningService;
 import io.github.alessiopalomba.ghisa.service.OwnRoutineService;
 import io.github.alessiopalomba.ghisa.service.RunService;
 import io.github.alessiopalomba.ghisa.service.ScheduleService;
-import io.github.alessiopalomba.ghisa.service.StoredDataService;
 import java.time.Clock;
 import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 
 /** Puts together what the agenda of the weekly program is worked out from (ADR 0033), for the page and the coach. */
@@ -45,8 +40,6 @@ public class WeekData {
     private final RunService runs;
     private final AllWorkouts allWorkouts;
     private final OwnRoutineService ownRoutines;
-    private final StoredDataService storedData;
-    private final HevyStoredDataReader reader;
     private final Clock clock;
     private final ZoneId zone;
 
@@ -56,8 +49,6 @@ public class WeekData {
             RunService runs,
             AllWorkouts allWorkouts,
             OwnRoutineService ownRoutines,
-            StoredDataService storedData,
-            HevyStoredDataReader reader,
             Clock clock,
             GhisaProperties properties) {
         this.schedule = schedule;
@@ -65,8 +56,6 @@ public class WeekData {
         this.runs = runs;
         this.allWorkouts = allWorkouts;
         this.ownRoutines = ownRoutines;
-        this.storedData = storedData;
-        this.reader = reader;
         this.clock = clock;
         this.zone = properties.zone();
     }
@@ -89,16 +78,13 @@ public class WeekData {
 
     AgendaDto agenda(ZoneId at) {
         LocalDate today = today(at);
-        List<OwnRoutineDto> own = ownRoutines.list();
-        List<RoutineDetailsDto> hevy = reader.routines(storedData.resourceJson(HevyResourceKind.ROUTINE));
-        // An imported copy and its Hevy original are one routine; the own copy is the one that is started.
+        List<OwnRoutineDto> own = ownRoutines.all();
+        // A reference to a Hevy routine that has a copy means the copy.
         Map<String, String> copies = own.stream()
                 .filter(r -> r.sourceHevyId() != null)
                 .collect(Collectors.toMap(OwnRoutineDto::sourceHevyId, r -> r.id().toString()));
-        Map<String, String> titles = new HashMap<>();
-        hevy.stream().filter(r -> r.title() != null).forEach(r -> titles.put(r.id(), r.title()));
-        own.forEach(r -> titles.put(r.id().toString(), r.title()));
-
+        Map<String, String> titles =
+                own.stream().collect(Collectors.toMap(r -> r.id().toString(), OwnRoutineDto::title));
         Map<LocalDate, List<String>> workouts = allWorkouts.list().stream()
                 .filter(w -> w.routineId() != null)
                 .sorted(Comparator.comparing(WorkoutDetailsDto::startTime))
@@ -108,9 +94,9 @@ public class WeekData {
         Map<LocalDate, Integer> ran = runs.all().stream().collect(Collectors.toMap(RunDto::date, r -> 1, Integer::sum));
         Agenda.Done done = new Agenda.Done(workouts, ran, Set.copyOf(morning.days()), schedule.choices());
         List<SessionVersionDto> versions = schedule.versions();
-        Set<String> existing = Stream.concat(
-                        hevy.stream().map(RoutineDetailsDto::id), own.stream().map(r -> r.id().toString()))
-                .collect(Collectors.toSet());
+        // Archived routines, and Hevy ones with no copy, are out of the rotation.
+        Set<String> existing =
+                ownRoutines.list().stream().map(r -> r.id().toString()).collect(Collectors.toSet());
         Set<String> gone = versions.stream()
                 .map(v -> v.session().routineId())
                 .filter(Objects::nonNull)

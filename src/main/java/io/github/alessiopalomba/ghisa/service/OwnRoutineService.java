@@ -5,6 +5,7 @@ import io.github.alessiopalomba.ghisa.exception.ResourceNotFoundException;
 import io.github.alessiopalomba.ghisa.exception.RoutineConflictException;
 import io.github.alessiopalomba.ghisa.model.OwnRoutine;
 import io.github.alessiopalomba.ghisa.model.OwnRoutineId;
+import io.github.alessiopalomba.ghisa.model.dto.ArchivedRoutineDto;
 import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineDto;
 import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineImportDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineEditDto;
@@ -13,11 +14,14 @@ import io.github.alessiopalomba.ghisa.security.CurrentUser;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,20 +34,95 @@ public class OwnRoutineService {
     private final OwnRoutineRepository routines;
     private final CurrentUser currentUser;
     private final Clock clock;
+    private final OwnRoutineLinks links;
 
-    public OwnRoutineService(OwnRoutineRepository routines, CurrentUser currentUser, Clock clock, RowQuota quota) {
+    public OwnRoutineService(
+            OwnRoutineRepository routines,
+            CurrentUser currentUser,
+            Clock clock,
+            RowQuota quota,
+            OwnRoutineLinks links) {
+        this.links = links;
         this.quota = quota;
         this.routines = routines;
         this.currentUser = currentUser;
         this.clock = clock;
     }
 
-    /** By title. */
+    /** The routines in use, by title: the archived ones are offered only by {@link #archived}. */
     @Transactional(readOnly = true)
     public List<OwnRoutineDto> list() {
-        return routines.findByIdUserIdOrderByTitleAscIdIdAsc(currentUser.id()).stream()
+        return stored().stream()
+                .filter(r -> r.archivedAt() == null)
                 .map(OwnRoutine::toDto)
                 .toList();
+    }
+
+    /** Archived ones too: what knows a past workout or an old reference needs them. */
+    @Transactional(readOnly = true)
+    public List<OwnRoutineDto> all() {
+        return stored().stream().map(OwnRoutine::toDto).toList();
+    }
+
+    /** Newest first. */
+    @Transactional(readOnly = true)
+    public List<ArchivedRoutineDto> archived() {
+        return stored().stream()
+                .filter(r -> r.archivedAt() != null)
+                .sorted(Comparator.comparing(OwnRoutine::archivedAt).reversed())
+                .map(r -> new ArchivedRoutineDto(r.archivedAt(), r.toDto()))
+                .toList();
+    }
+
+    /**
+     * Archives the routines in use among {@code references} (own ids, or the Hevy ids they were imported from); the
+     * others are left alone. Returns the titles of those archived.
+     */
+    @Transactional
+    public List<String> archive(Collection<String> references) {
+        return archiveWhere(r -> references.contains(r.ownId().toString()) || references.contains(r.sourceHevyId()));
+    }
+
+    /** Every routine in use of one folder, whatever the letter case. */
+    @Transactional
+    public List<String> archiveFolder(String folder) {
+        List<String> titles = folder == null ? List.of() : archiveWhere(r -> folder.equalsIgnoreCase(r.folder()));
+        if (titles.isEmpty()) {
+            throw new ResourceNotFoundException("La cartella non ha schede da archiviare.");
+        }
+        return titles;
+    }
+
+    @Transactional
+    public void archive(UUID id) {
+        OwnRoutine routine = existing(id);
+        if (routine.archivedAt() == null) {
+            routines.setArchivedAt(new OwnRoutineId(currentUser.id(), id), now());
+        }
+    }
+
+    @Transactional
+    public void restore(UUID id) {
+        existing(id);
+        routines.setArchivedAt(new OwnRoutineId(currentUser.id(), id), null);
+    }
+
+    private List<String> archiveWhere(Predicate<OwnRoutine> wanted) {
+        Instant now = now();
+        List<OwnRoutine> found = stored().stream()
+                .filter(r -> r.archivedAt() == null && wanted.test(r))
+                .toList();
+        found.forEach(r -> routines.setArchivedAt(new OwnRoutineId(currentUser.id(), r.ownId()), now));
+        return found.stream().map(OwnRoutine::title).toList();
+    }
+
+    private OwnRoutine existing(UUID id) {
+        return routines.findById(new OwnRoutineId(currentUser.id(), id))
+                .orElseThrow(() -> new ResourceNotFoundException("No Ghisa routine " + id));
+    }
+
+    private List<OwnRoutine> stored() {
+        return routines.findByIdUserIdOrderByTitleAscIdIdAsc(currentUser.id());
     }
 
     /** Creates the routine or replaces the whole of it. */
@@ -72,7 +151,10 @@ public class OwnRoutineService {
         routines.delete(routine);
     }
 
-    /** Copies the given Hevy routines not copied yet. {@code folders}: routine id to folder title. */
+    /**
+     * Copies the given Hevy routines not copied yet and, in the same transaction, moves every stored reference to a
+     * copied routine onto the copy. {@code folders}: routine id to folder title.
+     */
     @Transactional
     public OwnRoutineImportDto importFromHevy(List<RoutineEditDto> hevy, Map<String, String> folders) {
         UUID user = currentUser.id();
@@ -97,6 +179,12 @@ public class OwnRoutineService {
             routines.save(routine);
             imported++;
         }
+        links.relink(
+                user,
+                stored().stream()
+                        .filter(r -> r.sourceHevyId() != null)
+                        .collect(Collectors.toMap(
+                                OwnRoutine::sourceHevyId, r -> r.ownId().toString())));
         return new OwnRoutineImportDto(imported, skipped);
     }
 

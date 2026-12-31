@@ -10,6 +10,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Map;
 
 /** One version of a session of the weekly program (table {@code weekly_session}, ADR 0033). */
 @Entity
@@ -67,6 +68,13 @@ public class PlannedSession {
         durationSeconds = session.durationSeconds();
         distanceMeters = session.distanceMeters();
         notes = session.notes();
+    }
+
+    /** The same routine under its new id, in this version too: it does not change what was planned. */
+    public void relink(Map<String, String> replacements) {
+        if (routineId != null) {
+            routineId = replacements.getOrDefault(routineId, routineId);
+        }
     }
 
     public SessionDto toDto() {

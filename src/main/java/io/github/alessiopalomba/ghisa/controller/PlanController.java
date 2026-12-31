@@ -41,13 +41,14 @@ public class PlanController {
         return service.create(input);
     }
 
-    /** Remembers a routine just made on Hevy for a phase. */
+    /** Deletes the plan and its phases; the routines stay. */
     @DeleteMapping("/{planId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable UUID planId) {
         service.delete(planId);
     }
 
+    /** Remembers a routine just made for a phase. */
     @PostMapping(path = "/{planId}/phases/{phaseId}/routines", consumes = MediaType.APPLICATION_JSON_VALUE)
     public PlanDto addRoutine(
             @PathVariable UUID planId, @PathVariable UUID phaseId, @RequestBody PhaseRoutineRequestDto request) {

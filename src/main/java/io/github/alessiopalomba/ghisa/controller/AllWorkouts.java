@@ -2,10 +2,12 @@ package io.github.alessiopalomba.ghisa.controller;
 
 import io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailsDto;
 import io.github.alessiopalomba.ghisa.service.OwnRoutineService;
-import io.github.alessiopalomba.ghisa.service.OwnRoutineUnion;
+import io.github.alessiopalomba.ghisa.service.OwnRoutineViews;
 import io.github.alessiopalomba.ghisa.service.OwnWorkoutService;
 import io.github.alessiopalomba.ghisa.service.StoredDataService;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 /** The one place where the metrics and the coach get the user's workouts from: imported and own (ADR 0028). */
@@ -35,6 +37,18 @@ public class AllWorkouts {
 
     /** For what counts sessions per routine: an imported copy and its Hevy original are one routine. */
     public List<WorkoutDetailsDto> byRoutine() {
-        return OwnRoutineUnion.underSourceRoutine(ownRoutines.list(), list());
+        return OwnRoutineViews.underOwnRoutine(ownRoutines.all(), list());
+    }
+
+    /** The same, with the workouts of archived routines under none: nothing is suggested about them any more. */
+    public List<WorkoutDetailsDto> byRoutineInUse() {
+        Set<String> archived = ownRoutines.archived().stream()
+                .map(a -> a.routine().id().toString())
+                .collect(Collectors.toSet());
+        return byRoutine().stream()
+                .map(w -> w.routineId() != null && archived.contains(w.routineId())
+                        ? OwnRoutineViews.underRoutine(w, null)
+                        : w)
+                .toList();
     }
 }

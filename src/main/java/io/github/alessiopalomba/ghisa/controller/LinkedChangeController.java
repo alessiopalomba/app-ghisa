@@ -6,7 +6,7 @@ import io.github.alessiopalomba.ghisa.model.dto.LinkedRequestDto;
 import io.github.alessiopalomba.ghisa.model.dto.LinkedResultDto;
 import io.github.alessiopalomba.ghisa.service.LinkedChangeService;
 import io.github.alessiopalomba.ghisa.service.OwnRoutineService;
-import io.github.alessiopalomba.ghisa.service.OwnRoutineUnion;
+import io.github.alessiopalomba.ghisa.service.OwnRoutineViews;
 import io.github.alessiopalomba.ghisa.service.StoredDataService;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -61,8 +61,7 @@ public class LinkedChangeController {
     private LinkedChangeService.Stored stored() {
         return new LinkedChangeService.Stored(
                 reader.bodyMeasurements(storedData.resourceJson(HevyResourceKind.BODY_MEASUREMENT)),
-                OwnRoutineUnion.details(
-                        ownRoutines.list(), reader.routines(storedData.resourceJson(HevyResourceKind.ROUTINE))),
+                OwnRoutineViews.details(ownRoutines.list()),
                 catalog.list());
     }
 }

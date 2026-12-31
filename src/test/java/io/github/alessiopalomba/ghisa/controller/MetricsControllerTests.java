@@ -98,8 +98,18 @@ class MetricsControllerTests {
 
     @Test
     void exercisesShowProgressAndThePlannedRest() throws Exception {
+        UUID routine = UUID.randomUUID();
+        jdbc.sql("DELETE FROM own_routine").update();
+        jdbc.sql("INSERT INTO own_routine (user_id, id, title, updated_at) VALUES (?, ?, 'Lower', now())")
+                .params(userId(), routine)
+                .update();
+        jdbc.sql("""
+                INSERT INTO own_routine_exercise (user_id, routine_id, exercise_index, template_id, title, rest_seconds)
+                VALUES (?, ?, 0, 't-squat', 'Squat (Barbell)', 150)
+                """).params(userId(), routine).update();
         JsonNode list = get("/api/exercises");
         JsonNode detail = get("/api/exercises/t-squat");
+        jdbc.sql("DELETE FROM own_routine").update();
 
         assertThat(list).hasSize(1);
         assertThat(list.get(0).path("title").asString()).isEqualTo("Squat (Barbell)");
@@ -148,7 +158,7 @@ class MetricsControllerTests {
                 """).params(userId(), copy.toString()).update();
         try {
             assertThat(get("/api/overview").path("routines")).singleElement().satisfies(routine -> {
-                assertThat(routine.path("routineId").asString()).isEqualTo("r1");
+                assertThat(routine.path("routineId").asString()).isEqualTo(copy.toString());
                 assertThat(routine.path("sessions").asInt()).isEqualTo(3);
             });
             assertThat(get("/api/summary").path("signals"))

@@ -296,6 +296,19 @@ class DataSeparationTests {
                         .with(as(BOB, "USER"))
                         .with(csrf()))
                 .andExpect(status().isNotFound());
+        mvc.perform(get("/api/own-routines/archived")
+                        .header("Host", "localhost")
+                        .with(as(BOB, "USER")))
+                .andExpect(jsonPath("$.length()").value(0));
+        for (String action : new String[] {"/archive", "/restore"}) {
+            mvc.perform(post(url + action)
+                            .header("Host", "localhost")
+                            .with(as(BOB, "USER"))
+                            .with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{}"))
+                    .andExpect(status().isNotFound());
+        }
         mvc.perform(post("/api/own-routines/import")
                         .header("Host", "localhost")
                         .with(as(BOB, "USER"))
@@ -328,7 +341,6 @@ class DataSeparationTests {
             "/api/plan-proposals",
             "/api/injuries/" + UUID.randomUUID() + "/advice",
             "/api/plans/" + UUID.randomUUID() + "/phases/" + UUID.randomUUID() + "/archive",
-            "/api/routine-folders/7/archive",
             "/api/plans/" + UUID.randomUUID() + "/advance"
         }) {
             mvc.perform(post(path)
