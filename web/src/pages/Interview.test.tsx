@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as auth from '../components/AuthGate'
 import { join, START, split, suggest, TOPICS, toRequest } from '../lib/interview'
 import { forgetPersonalData } from '../lib/offlineCopy'
 import type { Session } from '../lib/types'
@@ -39,17 +40,20 @@ const session = (kind: Session['kind'], weekday: number, time: string): Session 
   notes: null,
 })
 
-function backend(confirm = 204) {
+function backend(confirm = 204, extra: Record<string, unknown> = {}) {
   const data: Record<string, unknown> = {
     '/api/profile': profile,
     '/api/week/schedule': { sessions: [session('RUN', 7, '07:00:00'), session('ROUTINE', 2, '19:00:00')] },
     '/api/nutrition/goal': { goal: null },
     '/api/injuries': [],
+    ...extra,
   }
   const fetch = vi.fn((path: string, init?: RequestInit) =>
     Promise.resolve(
       init?.method === 'POST'
-        ? new Response(null, { status: confirm })
+        ? path in extra
+          ? new Response(JSON.stringify(extra[path]))
+          : new Response(null, { status: confirm })
         : new Response(JSON.stringify(data[path.split('?')[0]] ?? {})),
     ),
   )
@@ -289,5 +293,76 @@ describe('the coach interview', () => {
     await tap('Conferma')
     expect(await screen.findByRole('alert')).toHaveTextContent('Non salvato.')
     expect(localStorage.getItem('ghisa.draft.interview')).not.toBeNull()
+  })
+})
+
+const ADVICE = '/api/interview/advice'
+const suggestion = { goals: [], weekdays: [1, 3, 5], time: '18:00', minutes: null }
+
+describe('asking the coach on a step', () => {
+  const onDays = () =>
+    localStorage.setItem(
+      'ghisa.draft.interview',
+      JSON.stringify({
+        ...START,
+        at: 2,
+        done: { goal: 'yes' },
+        answers: { goal: { picked: ['Più forza'], other: '' } },
+      }),
+    )
+
+  it('sends what is on screen and changes the answers only when the user applies the suggestion', async () => {
+    onDays()
+    const { writes } = backend(204, { [ADVICE]: { answer: 'Tre giorni vanno bene.', suggestion, costUsd: 0 } })
+    open()
+    await heading('Quando ti alleni?')
+    await tap('Chiedi al coach')
+
+    expect(await screen.findByText('Tre giorni vanno bene.')).toBeInTheDocument()
+    expect(screen.getByText(/non sono un medico né un professionista/)).toBeInTheDocument()
+    const body = JSON.parse(String(writes()[0][1]!.body))
+    expect(body.step).toBe('DAYS')
+    expect(body.answers).toBe('Obiettivo: Più forza\nGiorni: Martedì · alle 19:00')
+    expect(screen.getByRole('button', { name: 'Lunedì' })).toHaveAttribute('aria-pressed', 'false')
+
+    await tap('Usa la proposta')
+    expect(screen.getByRole('button', { name: 'Lunedì' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Martedì' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByLabelText('A che ora inizi di solito')).toHaveValue('18:00')
+    expect(writes().map(([path]) => path)).toEqual([ADVICE])
+  })
+
+  it('leaves the answers alone when the suggestion is ignored', async () => {
+    onDays()
+    backend(204, { [ADVICE]: { answer: 'Ok.', suggestion, costUsd: 0 } })
+    open()
+    await heading('Quando ti alleni?')
+    await tap('Chiedi al coach')
+    await screen.findByText('Ok.')
+    await tap('Ignora')
+
+    expect(screen.queryByRole('button', { name: 'Usa la proposta' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Martedì' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('gives everyone else the fixed advice with its source, and never calls the coach', async () => {
+    vi.spyOn(auth, 'useIsAdmin').mockReturnValue(false)
+    onDays()
+    const principle = {
+      step: 'DAYS',
+      text: 'Almeno due giorni.',
+      source: 'Fonte inventata',
+      url: 'https://example.org/',
+    }
+    const { writes } = backend(204, { '/api/coach/knowledge': [principle, { ...principle, step: 'GOAL', text: 'No' }] })
+    open()
+    await heading('Quando ti alleni?')
+    await userEvent.click(await screen.findByText('Un consiglio'))
+
+    expect(screen.getByText('Almeno due giorni.')).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Fonte: Fonte inventata' })).toHaveAttribute('href', 'https://example.org/')
+    expect(screen.queryByRole('button', { name: 'Chiedi al coach' })).not.toBeInTheDocument()
+    expect(screen.queryByText('No')).not.toBeInTheDocument()
+    expect(writes()).toHaveLength(0)
   })
 })

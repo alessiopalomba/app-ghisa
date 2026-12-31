@@ -38,6 +38,7 @@ import { HttpError, useApi } from '../lib/useApi'
 import { WEEKDAYS } from '../lib/week'
 import { todayIso } from './InjuryForm'
 import type { Profile } from './ProfilePage'
+import { StepAdvice } from './StepAdvice'
 
 const DOUBLE_TAP_MS = 400
 
@@ -446,6 +447,12 @@ function Screens({
     if (review) navigate(-1)
     else push(at + 1)
   }
+  const change: Change = (patch) => setDraft({ ...draft, answers: { ...draft.answers, ...patch } })
+  // What the coach reads: the screens answered so far and this one.
+  const onScreen = () =>
+    TOPICS.filter((t) => (t === topic ? t.id !== 'ache' || answers.ache.has : draft.done[t.id] === 'yes'))
+      .map((t) => `${t.short}: ${describe(t.id, answers, open)}`)
+      .join('\n')
   const long = (t: (typeof TOPICS)[number]) => draft.done[t.id] === 'yes' && tooLong(t, answers)
   const confirm = () => {
     setSaving(true)
@@ -500,13 +507,17 @@ function Screens({
           </p>
           <p>
             Non salvo niente finché non tocchi «Conferma» alla fine: fino ad allora le risposte restano su questo
-            telefono. {admin ? 'Dopo, le invio a Claude insieme alle tue domande.' : 'Dopo, restano in Ghisa.'}
+            telefono.{' '}
+            {admin
+              ? 'Se tocchi «Chiedi al coach», quelle che vedi vanno subito a Claude per avere il consiglio; dopo «Conferma» le invio insieme alle tue domande.'
+              : 'Dopo, restano in Ghisa.'}
           </p>
         </>
       )}
       {topic && (
         <div className="stack" key={topic.id}>
-          {SCREENS[topic.id](answers, (patch) => setDraft({ ...draft, answers: { ...draft.answers, ...patch } }), open)}
+          {SCREENS[topic.id](answers, change, open)}
+          <StepAdvice topic={topic.id} onScreen={onScreen} answers={answers} onApply={change} />
         </div>
       )}
       {at === summary && (

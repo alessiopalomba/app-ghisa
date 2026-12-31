@@ -61,6 +61,10 @@ public class ChatContextService {
         text.append("\n== INFORTUNI\n").append(ContextSections.injuries(data.injuries()));
         text.append("\n== PIANO ANNUALE\n").append(PlanSection.plan(data.plan()));
         text.append(WeekSection.of(data.week()));
+        // A question about one interview screen needs who this is, not the training history.
+        if (task == ClaudeTask.STEP_ADVICE) {
+            return cut(text);
+        }
         text.append("\n== SEGNALAZIONI DELL'APP (regole fisse)\n");
         for (SignalDto s : summaryService
                 .summary(data.workouts(), data.templates(), data.injuries(), data.today())
@@ -86,6 +90,10 @@ public class ChatContextService {
             text.append("\n== ULTIMI ALLENAMENTI (dal più recente)\n").append(workouts(data.workouts()));
         }
         text.append("\n== ESERCIZI (1RM stimato con Epley, ultime sedute)\n").append(exercises(data));
+        return cut(text);
+    }
+
+    private static String cut(StringBuilder text) {
         return text.length() <= MAX_CHARS ? text.toString() : text.substring(0, MAX_CHARS) + "\n[contesto troncato]";
     }
 

@@ -335,6 +335,7 @@ class DataSeparationTests {
         for (String path : new String[] {
             "/api/sync",
             "/api/chat",
+            "/api/interview/advice",
             "/api/routine-proposals",
             "/api/program-proposals",
             "/api/plan-proposals",

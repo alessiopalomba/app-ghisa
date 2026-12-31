@@ -3037,6 +3037,48 @@ html:has(.linked-sheet) body {
 .main.setup .chip[aria-pressed="true"] {
   background: linear-gradient(120deg, color-mix(in srgb, var(--hue) 88%, #000), var(--hue-2));
 }
+.interview .advice-ask {
+  min-height: 48px;
+}
+/* The waiting box sticks above the buttons of the interview, and the answer scrolls clear of them. */
+.interview .coach-box {
+  bottom: calc(env(safe-area-inset-bottom) + 76px);
+}
+.coach-advice {
+  scroll-margin-bottom: calc(env(safe-area-inset-bottom) + 76px);
+  padding: 16px 20px;
+  background: var(--card);
+  border: 1px solid var(--soft);
+  border-radius: 20px;
+}
+.coach-advice p {
+  margin: 0 0 8px;
+}
+.coach-advice p:last-child {
+  margin: 0;
+}
+.coach-advice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.coach-advice-actions .btn {
+  flex: 1 1 170px;
+  min-height: 48px;
+}
+.coach-principles {
+  margin: 0;
+  padding-left: 20px;
+}
+.coach-principles li {
+  margin-bottom: 12px;
+}
+.coach-principles a {
+  display: block;
+  min-height: 44px;
+  padding-top: 6px;
+}
 /* «Avanti» stays on screen, whatever the length of the question. */
 .interview .setup-nav {
   position: sticky;

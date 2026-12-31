@@ -47,7 +47,9 @@ export function PrivacyPage() {
       </Panel>
       <Panel title="Claude e Hevy">
         <p>
-          Il coach Claude e la sincronizzazione con Hevy funzionano solo per l&apos;account dell&apos;amministratore. I
+          Il coach Claude e la sincronizzazione con Hevy funzionano solo per l&apos;account dell&apos;amministratore.
+          Nell&apos;intervista iniziale, se l&apos;amministratore tocca «Chiedi al coach», le risposte a schermo (anche
+          su fastidi e allergie) vanno a Claude insieme al suo profilo, prima di «Conferma» e senza essere salvate. I
           tuoi dati non vengono inviati né a Claude né a Hevy. L&apos;elenco degli esercizi che vedi viene dal catalogo
           di Hevy scaricato dall&apos;amministratore.
         </p>

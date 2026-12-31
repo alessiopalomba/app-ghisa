@@ -6,6 +6,8 @@ package io.github.alessiopalomba.ghisa.model;
  */
 public enum ClaudeTask {
     CHAT("sonnet", "low"),
+    /** A few sentences about one interview screen; it may be about pain or food, so not a smaller model. */
+    STEP_ADVICE("sonnet", "low"),
     INJURY_ADVICE("sonnet", "high"),
     ROUTINE("sonnet", "medium"),
     PROGRAM("sonnet", "medium"),

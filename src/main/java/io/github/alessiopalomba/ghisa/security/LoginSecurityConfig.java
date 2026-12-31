@@ -54,6 +54,7 @@ class LoginSecurityConfig {
     static final String[] ADMIN_ONLY_POST = {
         "/api/sync",
         "/api/chat",
+        "/api/interview/advice",
         "/api/injuries/*/advice",
         "/api/routine-proposals",
         "/api/program-proposals",

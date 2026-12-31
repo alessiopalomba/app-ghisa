@@ -116,6 +116,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/coach/knowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["knowledge"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/conversations": {
         parameters: {
             query?: never;
@@ -270,6 +286,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/interview/advice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["step"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1761,6 +1793,13 @@ export interface components {
             months: number;
             request: string;
         };
+        PrincipleDto: {
+            source: string;
+            /** @enum {string} */
+            step: "GOAL" | "DAYS" | "SESSION" | "ACHE" | "KITCHEN";
+            text: string;
+            url: string;
+        };
         ProgramDayDto: {
             exercises: components["schemas"]["RoutineEditExerciseDto"][];
             name: string;
@@ -1937,6 +1976,23 @@ export interface components {
             level: "GOOD" | "INFO" | "WARN";
             templateId: string | null;
             title: string;
+        };
+        StepAdviceDto: {
+            answer: string;
+            /** Format: double */
+            costUsd: number;
+            suggestion: components["schemas"]["StepSuggestionDto"] | null;
+        };
+        StepAdviceRequestDto: {
+            answers: string;
+            /** @enum {string} */
+            step: "GOAL" | "DAYS" | "SESSION" | "ACHE" | "KITCHEN";
+        };
+        StepSuggestionDto: {
+            goals: string[];
+            minutes: number | null;
+            time: string | null;
+            weekdays: number[];
         };
         SummaryDto: {
             daysSinceLastWorkout: number | null;
@@ -2211,6 +2267,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    knowledge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PrincipleDto"][];
+                };
             };
         };
     };
@@ -2531,6 +2607,30 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    step: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepAdviceRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StepAdviceDto"];
+                };
             };
         };
     };
