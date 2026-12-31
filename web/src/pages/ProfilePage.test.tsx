@@ -15,6 +15,12 @@ const empty = {
   equipment: null,
   healthNotes: null,
   preferences: null,
+  trainingWeekdays: null,
+  trainingTime: null,
+  allergies: null,
+  kitchen: null,
+  budget: null,
+  foodTastes: null,
 }
 
 afterEach(() => vi.unstubAllGlobals())
@@ -51,6 +57,37 @@ describe('ProfilePage', () => {
     const put = fetch.mock.calls.find(([, init]) => init?.method === 'PUT')!
     expect(put[0]).toBe('/api/profile')
     expect(JSON.parse(String(put[1]!.body))).toEqual({ ...empty, goal: 'forza', heightCm: 180 })
+  })
+
+  it('shows and edits the training days and time', async () => {
+    const saved = { ...empty, trainingWeekdays: [1], trainingTime: '18:30:00', daysPerWeek: 1, allergies: 'Uova' }
+    const fetch = vi.fn((path: string, init?: RequestInit) =>
+      Promise.resolve(
+        new Response(path === '/api/coach-notes' ? '[]' : init?.body ? String(init.body) : JSON.stringify(saved)),
+      ),
+    )
+    vi.stubGlobal('fetch', fetch)
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter>
+        <ProfilePage />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByText('Lunedì')).toBeInTheDocument()
+    expect(screen.getByText('18:30')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Modifica' }))
+    await user.click(screen.getByRole('button', { name: 'Giovedì' }))
+    await user.click(screen.getByRole('button', { name: 'Salva il profilo' }))
+
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Profilo salvato.'))
+    const put = fetch.mock.calls.find(([, init]) => init?.method === 'PUT')!
+    expect(JSON.parse(String(put[1]!.body))).toMatchObject({
+      trainingWeekdays: [1, 4],
+      daysPerWeek: 2,
+      trainingTime: '18:30',
+      allergies: 'Uova',
+    })
   })
 
   it('empties the form after deleting the profile', async () => {

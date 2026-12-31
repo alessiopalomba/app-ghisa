@@ -3009,3 +3009,47 @@ html:has(.linked-sheet) body {
 .linked-values > strong {
   display: block;
 }
+
+/* ---------- Coach interview (ADR 0037): two columns of large choices. ---------- */
+.interview .chips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.interview .chip {
+  min-height: 56px;
+  height: auto;
+  padding: 8px 12px;
+  border-radius: 14px;
+  font-size: 16px;
+  text-align: center;
+}
+.interview summary {
+  min-height: 44px;
+  cursor: pointer;
+}
+.interview-summary {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.interview-summary li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+.interview-summary .btn {
+  flex: none;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.interview-summary li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.interview-summary strong,
+.interview-summary li > span span {
+  display: block;
+}

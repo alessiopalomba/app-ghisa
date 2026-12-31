@@ -100,7 +100,13 @@ public class LinkedChangeService {
                     p.minutesPerSession(),
                     p.equipment(),
                     p.healthNotes(),
-                    p.preferences()));
+                    p.preferences(),
+                    p.trainingWeekdays(),
+                    p.trainingTime(),
+                    p.allergies(),
+                    p.kitchen(),
+                    p.budget(),
+                    p.foodTastes()));
         } else if (id.equals(LinkedRules.ACTIVITY)) {
             goals.save(LinkedRules.withActivity(goals.saved(), LinkedRules.activity(item.to())));
         } else if (id.startsWith(LinkedRules.MANUAL)) {

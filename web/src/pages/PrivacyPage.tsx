@@ -24,8 +24,9 @@ export function PrivacyPage() {
           <li>
             Quello che inserisci tu: allenamenti, schede, piano a fasi, programma settimanale, routine del mattino (gli
             esercizi e i giorni in cui l&apos;hai fatta), ora della sveglia e orari dei pasti, corse, cibo e obiettivi,
-            integratori, profilo (anno di nascita, sesso, altezza, note sulla salute) e infortuni. Sono anche dati sulla
-            tua salute: scrivi solo quello che vuoi.
+            integratori, profilo (anno di nascita, sesso, altezza, note sulla salute, giorni e ora in cui ti alleni,
+            allergie, cucina, spesa e gusti a tavola) e infortuni. Sono anche dati sulla tua salute: scrivi solo quello
+            che vuoi.
           </li>
         </ul>
       </Panel>

@@ -91,10 +91,24 @@
       },
       "AthleteProfileDto" : {
         "properties" : {
+          "allergies" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "birthYear" : {
             "anyOf" : [ {
               "format" : "int32",
               "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "budget" : {
+            "anyOf" : [ {
+              "type" : "string"
             }, {
               "type" : "null"
             } ]
@@ -108,6 +122,13 @@
             } ]
           },
           "equipment" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "foodTastes" : {
             "anyOf" : [ {
               "type" : "string"
             }, {
@@ -136,6 +157,13 @@
               "type" : "null"
             } ]
           },
+          "kitchen" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "minutesPerSession" : {
             "anyOf" : [ {
               "format" : "int32",
@@ -159,6 +187,25 @@
               "type" : "null"
             } ]
           },
+          "trainingTime" : {
+            "anyOf" : [ {
+              "format" : "time-local",
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "trainingWeekdays" : {
+            "anyOf" : [ {
+              "items" : {
+                "format" : "int32",
+                "type" : "integer"
+              },
+              "type" : "array"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "trainingYears" : {
             "anyOf" : [ {
               "format" : "int32",
@@ -168,7 +215,7 @@
             } ]
           }
         },
-        "required" : [ "birthYear", "daysPerWeek", "equipment", "goal", "healthNotes", "heightCm", "minutesPerSession", "preferences", "sex", "trainingYears" ],
+        "required" : [ "allergies", "birthYear", "budget", "daysPerWeek", "equipment", "foodTastes", "goal", "healthNotes", "heightCm", "kitchen", "minutesPerSession", "preferences", "sex", "trainingTime", "trainingWeekdays", "trainingYears" ],
         "type" : "object"
       },
       "BodyMeasurementDto" : {
@@ -675,6 +722,22 @@
           }
         },
         "required" : [ "bodyArea", "currentCondition", "description", "estimateSource", "estimatedRecoveryDays", "kind", "muscleGroups", "startedOn", "status" ],
+        "type" : "object"
+      },
+      "InterviewDto" : {
+        "properties" : {
+          "injury" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/InjuryInputDto"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "profile" : {
+            "$ref" : "#/components/schemas/AthleteProfileDto"
+          }
+        },
+        "required" : [ "injury", "profile" ],
         "type" : "object"
       },
       "LastSetsDto" : {
@@ -3213,6 +3276,27 @@
           }
         },
         "tags" : [ "coach-controller" ]
+      }
+    },
+    "/api/interview" : {
+      "post" : {
+        "operationId" : "confirm",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InterviewDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "interview-controller" ]
       }
     },
     "/api/last-sets" : {

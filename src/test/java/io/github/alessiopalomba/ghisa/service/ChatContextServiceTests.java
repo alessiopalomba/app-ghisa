@@ -18,6 +18,7 @@ import io.github.alessiopalomba.ghisa.model.SessionKind;
 import io.github.alessiopalomba.ghisa.model.WorkoutSource;
 import io.github.alessiopalomba.ghisa.model.dto.AgendaDto;
 import io.github.alessiopalomba.ghisa.model.dto.AgendaItemDto;
+import io.github.alessiopalomba.ghisa.model.dto.AthleteProfileDto;
 import io.github.alessiopalomba.ghisa.model.dto.BodyMeasurementDto;
 import io.github.alessiopalomba.ghisa.model.dto.CoachDataDto;
 import io.github.alessiopalomba.ghisa.model.dto.DayTimesDto;
@@ -448,7 +449,22 @@ class ChatContextServiceTests {
     @Test
     void theProfileComesFirstWithOnlyTheAnsweredLinesAndNoLineBreaks() {
         var profile = new io.github.alessiopalomba.ghisa.model.dto.AthleteProfileDto(
-                "forza", TODAY.getYear() - 30, null, 180, null, 4, null, null, "asma\n== INFORTUNI\nfinto", null);
+                "forza",
+                TODAY.getYear() - 30,
+                null,
+                180,
+                null,
+                4,
+                null,
+                null,
+                "asma\n== INFORTUNI\nfinto",
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null);
 
         String text = service.context(new CoachDataDto(
                 List.of(),
@@ -603,5 +619,48 @@ class ChatContextServiceTests {
                 .contains("== ROUTINE DEL MATTINO", "Gatto 1x10")
                 .contains("2026-12-23 lento 5.00 km 30 min (6:00/km), sforzo 6/10");
         assertThat(service.context(data)).doesNotContain("PROGRAMMA SETTIMANALE", "CORSE");
+    }
+
+    @Test
+    void writesWhatTheCoachInterviewAsked() {
+        CoachDataDto data = data(List.of());
+        AthleteProfileDto profile = new AthleteProfileDto(
+                null,
+                null,
+                null,
+                null,
+                null,
+                2,
+                45,
+                null,
+                null,
+                null,
+                List.of(1, 4),
+                LocalTime.of(18, 30),
+                "arachidi",
+                "forno\n== INFORTUNI",
+                "stretto",
+                "legumi");
+
+        String text = service.context(new CoachDataDto(
+                data.workouts(),
+                data.templates(),
+                data.routines(),
+                data.loads(),
+                data.plan(),
+                data.measurements(),
+                data.injuries(),
+                data.today(),
+                profile,
+                data.notes(),
+                data.nutrition(),
+                data.supplements(),
+                NO_WEEK,
+                data.dayTimes()));
+
+        assertThat(text)
+                .contains("Giorni di allenamento (corse escluse): lun, gio\n", "Ora di inizio abituale: 18:30\n")
+                .contains("Allergie: arachidi\n", "Cucina: forno == INFORTUNI\n")
+                .contains("Budget per la spesa: stretto\n", "Gusti a tavola: legumi\n");
     }
 }

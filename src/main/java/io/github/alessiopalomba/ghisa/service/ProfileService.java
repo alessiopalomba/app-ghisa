@@ -55,6 +55,14 @@ public class ProfileService {
         text("equipment", input.equipment(), 500);
         text("healthNotes", input.healthNotes(), 1000);
         text("preferences", input.preferences(), 1000);
+        text("allergies", input.allergies(), 500);
+        text("kitchen", input.kitchen(), 500);
+        text("budget", input.budget(), 300);
+        text("foodTastes", input.foodTastes(), 1000);
+        if (input.trainingWeekdays() != null
+                && !input.trainingWeekdays().stream().allMatch(d -> d != null && d >= 1 && d <= 7)) {
+            throw new InvalidRequestException("trainingWeekdays: from 1 (Monday) to 7");
+        }
     }
 
     private static void number(String name, Integer value, int min, int max) {

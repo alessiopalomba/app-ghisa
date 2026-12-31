@@ -7,6 +7,13 @@ import { useApi } from './useApi'
 
 export const STEPS = [
   {
+    id: 'coach',
+    title: 'Conosciamoci',
+    why: 'Il coach si presenta e ti fa qualche domanda.',
+    todo: 'Obiettivo, giorni, fastidi, allergie, cucina e gusti.',
+    optional: true,
+  },
+  {
     id: 'profilo',
     title: 'Il tuo profilo',
     why: 'Sesso, età e altezza servono a calcolare quanto mangiare; esperienza e attrezzatura dicono da dove parti.',
@@ -23,13 +30,6 @@ export const STEPS = [
     title: 'Quando ti alleni',
     why: 'Con giorni e orari «Oggi» ti mostra cosa tocca, senza doverci pensare.',
     todo: 'Crea una scheda e mettila nel programma della settimana.',
-  },
-  {
-    id: 'infortuni',
-    title: 'Infortuni e fastidi',
-    why: 'Se qualcosa ti fa male, Ghisa lo tiene presente mentre ti alleni. Se stai bene, vai avanti.',
-    todo: 'Solo se hai qualcosa che ti fa male.',
-    optional: true,
   },
   {
     id: 'mattino',
@@ -104,11 +104,10 @@ export function useSetup(): { status: SetupStatus | null; loading: boolean } {
   const times = useApi<{ wakeTime?: string | null; meals?: unknown[] }>('/api/day-times')
   const sessions = useList('/api/week/schedule', 'sessions')
   const morning = useList('/api/week/morning', 'exercises')
-  const injuries = useList('/api/injuries')
   const supplements = useList(SUPPLEMENTS)
   // The server says whether there is any data at all: every table counts.
   const account = useApi<{ empty?: boolean }>('/api/account/data')
-  const lists = [sessions, morning, injuries, supplements]
+  const lists = [sessions, morning, supplements]
   const loading = [profile, goal, times, account].some((s) => s.status === 'loading') || lists.some((l) => l.loading)
   const about = profile.status === 'ok' ? profile.data : undefined
   const aim = goal.status === 'ok' ? goal.data : undefined
@@ -116,10 +115,10 @@ export function useSetup(): { status: SetupStatus | null; loading: boolean } {
   if (!about || !('birthYear' in about) || !aim || !('goal' in aim) || !day?.meals || lists.some((l) => !l.list))
     return { status: null, loading }
   const done: Record<StepId, boolean> = {
+    coach: ['trainingWeekdays', 'allergies', 'kitchen', 'budget', 'foodTastes'].some((key) => about[key] != null),
     profilo: ['birthYear', 'sex', 'heightCm', 'trainingYears', 'equipment'].every((key) => about[key] != null),
     obiettivo: aim.goal != null,
     allenamento: (sessions.list as { kind: string }[]).some((s) => s.kind === 'ROUTINE' || s.kind === 'RUN'),
-    infortuni: injuries.list!.length > 0,
     mattino: morning.list!.length > 0,
     orari: day.wakeTime != null && day.meals.length > 0,
     integratori: supplements.list!.length > 0,

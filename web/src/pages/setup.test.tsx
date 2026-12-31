@@ -127,18 +127,18 @@ describe('the card on Profilo', () => {
       '/api/day-times': { wakeTime: '07:00', meals: [{ name: 'Pranzo', time: '13:00' }] },
     })
     open('/profilo', <SetupCard />, '/profilo')
-    await waitFor(() => expect(fetch.mock.calls.length).toBeGreaterThanOrEqual(8))
+    await waitFor(() => expect(fetch.mock.calls.length).toBeGreaterThanOrEqual(7))
     expect(screen.queryByText('Completa il profilo')).not.toBeInTheDocument()
   })
 })
 
 describe('the guided setup', () => {
   it('starts from the first thing missing, moves on and remembers where one stopped', async () => {
-    backend({ '/api/profile': filled })
+    backend({ '/api/profile': { ...filled, allergies: 'Nessuna' } })
     const user = userEvent.setup()
     const first = open('/guida')
     expect(await screen.findByRole('heading', { level: 1, name: 'Il tuo obiettivo' })).toBeInTheDocument()
-    expect(screen.getByText('Passo 2 di 7')).toBeInTheDocument()
+    expect(screen.getByText('Passo 3 di 7')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Salta per ora' }))
     expect(where()).toBe('/guida/allenamento')
@@ -150,6 +150,13 @@ describe('the guided setup', () => {
 
     open('/guida')
     await waitFor(() => expect(where()).toBe('/guida/orari'))
+  })
+
+  it('opens with the coach interview for a user with nothing', async () => {
+    backend()
+    open('/guida')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ciao, sono il tuo coach' })).toBeInTheDocument()
+    expect(where()).toBe('/guida/coach')
   })
 
   it('asks for the profile in an open form, and saves it there', async () => {
@@ -192,7 +199,7 @@ describe('the guided setup', () => {
     expect(screen.getByRole('link', { name: 'Crea una scheda' })).toHaveAttribute('href', '/schede/mie/nuova')
   })
 
-  it.each(['infortuni', 'mattino', 'integratori', 'obiettivo'])('opens the step «%s»', async (step) => {
+  it.each(['mattino', 'integratori', 'obiettivo'])('opens the step «%s»', async (step) => {
     backend({ '/api/supplements/catalog': [] })
     open(`/guida/${step}`)
     expect(await screen.findByRole('button', { name: 'Salta per ora' })).toBeInTheDocument()
