@@ -168,6 +168,7 @@ function Finished() {
 
 /** The guided setup (ADR 0034): the whole screen, one topic for each step, every one of them can be skipped. */
 export function SetupPage() {
+  const admin = useIsAdmin()
   const { passo } = useParams()
   const navigate = useNavigate()
   const { status, loading } = useSetup()
@@ -249,7 +250,12 @@ export function SetupPage() {
         )}
         {(state as { answered?: boolean } | null)?.answered && (
           <p className="state state-ok" role="status">
-            Risposte salvate.
+            Risposte salvate.{' '}
+            {admin && (
+              <Link className="link" to="/schede/programma">
+                Prepara schede e calendario
+              </Link>
+            )}
           </p>
         )}
         <h1 ref={title} tabIndex={-1}>

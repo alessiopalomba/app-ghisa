@@ -5,6 +5,7 @@ import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
+import java.time.LocalTime;
 
 /** What the user said about a session on a day (table {@code session_choice}, ADR 0033). */
 @Entity
@@ -17,6 +18,9 @@ public class SessionChoice {
     private boolean skipped;
     private Boolean recover;
     private LocalDate recoverOn;
+
+    private LocalDate movedTo;
+    private LocalTime movedTime;
 
     /** For JPA only. */
     protected SessionChoice() {}
@@ -35,7 +39,13 @@ public class SessionChoice {
         recoverOn = day;
     }
 
+    /** Both {@code null}: back where the program has it. */
+    public void moveTo(LocalDate day, LocalTime time) {
+        movedTo = day;
+        movedTime = time;
+    }
+
     public SessionChoiceDto toDto() {
-        return new SessionChoiceDto(id.sessionId(), id.date(), skipped, recover, recoverOn);
+        return new SessionChoiceDto(id.sessionId(), id.date(), skipped, recover, recoverOn, movedTo, movedTime);
     }
 }

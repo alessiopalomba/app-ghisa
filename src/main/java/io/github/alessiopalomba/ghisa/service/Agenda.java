@@ -7,6 +7,7 @@ import io.github.alessiopalomba.ghisa.model.dto.SessionChoiceDto;
 import io.github.alessiopalomba.ghisa.model.dto.SessionDto;
 import io.github.alessiopalomba.ghisa.model.dto.SessionVersionDto;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -117,8 +118,16 @@ public final class Agenda {
             offer = Boolean.TRUE.equals(recover) ? choice.recoverOn() : freeDay(item.date);
             offer = offer == null || offer.isBefore(today) ? null : offer;
         }
+        LocalDate movedFrom = item.recovery
+                ? null
+                : done.choices().stream()
+                        .filter(c ->
+                                item.date.equals(c.movedTo()) && c.sessionId().equals(item.session.id()))
+                        .map(SessionChoiceDto::date)
+                        .findFirst()
+                        .orElse(null);
         return new AgendaItemDto(
-                item.date, item.session, null, item.status, item.movedTo, item.recovery, offer, recover);
+                item.date, item.session, null, item.status, item.movedTo, item.recovery, offer, recover, movedFrom);
     }
 
     /** The first day without strength or rest planned, from today on, before the next strength day. */
@@ -144,10 +153,42 @@ public final class Agenda {
                 .toList();
     }
 
+    /** The sessions of the day: those of the program, less the ones moved away, plus the ones moved here. */
     private List<SessionDto> planned(LocalDate date) {
+        List<SessionDto> planned = new ArrayList<>(regular(date).stream()
+                .filter(s -> {
+                    SessionChoiceDto choice = choice(date, s);
+                    return choice == null || choice.movedTo() == null;
+                })
+                .toList());
+        for (SessionChoiceDto move : done.choices()) {
+            if (date.equals(move.movedTo())) {
+                regular(move.date()).stream()
+                        .filter(s -> s.id().equals(move.sessionId()))
+                        .forEach(s -> planned.add(at(s, move.movedTime())));
+            }
+        }
+        planned.sort(Comparator.comparing(SessionDto::time).thenComparing(SessionDto::id));
+        return planned;
+    }
+
+    private List<SessionDto> regular(LocalDate date) {
         return active(date).stream()
                 .filter(s -> isOn(s, date.getDayOfWeek().getValue()))
                 .toList();
+    }
+
+    private static SessionDto at(SessionDto s, LocalTime time) {
+        return new SessionDto(
+                s.id(),
+                s.weekday(),
+                time,
+                s.kind(),
+                s.routineId(),
+                s.runKind(),
+                s.durationSeconds(),
+                s.distanceMeters(),
+                s.notes());
     }
 
     private void day(LocalDate date) {

@@ -5,16 +5,36 @@ import { CoachWaiting, useCoach } from '../components/CoachWaiting'
 import { CoachIcon } from '../components/icons'
 import { Chips, Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
+import { SPREAD } from '../lib/interview'
+import { useDraft } from '../lib/nutrition'
 import { ownExercises, toOwnBody } from '../lib/ownRoutine'
 import { exerciseErrors } from '../lib/routineEdit'
-import type { ExerciseTemplate, Plan, ProgramProposal, RoutineEdit } from '../lib/types'
+import type { ExerciseTemplate, Plan, ProgramProposal, RoutineEdit, Session } from '../lib/types'
 import { confirmLeave } from '../lib/unsaved'
-import { useApi } from '../lib/useApi'
+import { NOT_FOUND, useApi } from '../lib/useApi'
+import { hhmm, WEEKDAYS, zoned } from '../lib/week'
+import type { Profile } from './ProfilePage'
 import { RoutineEditor } from './RoutineEditor'
 
 const DAY_OPTIONS = [1, 2, 3, 4, 5, 6]
 
-/** Ask Claude for a program (one routine per training day), edit each day, name it, and save the whole program in Ghisa, in one folder. */
+/** The proposal under review: kept on the phone until confirmed or replaced. */
+interface Review {
+  data: ProgramProposal
+  routineIds: string[]
+  folderTitle: string
+  drafts: Record<number, RoutineEdit>
+  /** What the user chose about the calendar; missing = the suggested value. */
+  calendar?: boolean
+  weekdays?: number[]
+  time?: string
+  weeks?: string
+}
+
+/**
+ * Ask Claude for a program (one routine per training day), edit each day, then confirm once: routines, phase and
+ * calendar are saved together, or nothing is (ADR 0039).
+ */
 export function ProgramPage() {
   const templates = useApi<ExerciseTemplate[]>('/api/exercise-templates')
   const [params] = useSearchParams()
@@ -30,7 +50,6 @@ export function ProgramPage() {
   const [days, setDays] = useState(3)
   const [goal, setGoal] = useState('')
   const [request, setRequest] = useState(brief)
-  const [linkError, setLinkError] = useState<string | null>(null)
   const planData = plan.status === 'ok' ? plan.data : null
   useEffect(() => {
     if (planData && (adapting || params.get('plan') === planData.id)) {
@@ -38,19 +57,32 @@ export function ProgramPage() {
       setGoal(planData.goal ?? '')
     }
   }, [planData, params, adapting])
+  const profile = useApi<Profile>('/api/profile')
+  const schedule = useApi<{ sessions: Session[] }>('/api/week/schedule')
+  const me = profile.status === 'ok' && !Array.isArray(profile.data) ? profile.data : undefined
+  useEffect(() => {
+    if (me?.daysPerWeek && me.daysPerWeek <= 6 && !params.get('plan') && !adapting) setDays(me.daysPerWeek)
+  }, [me?.daysPerWeek, params, adapting])
   const coach = useCoach()
   const form = useRef<HTMLFormElement>(null)
-  const [program, setProgram] = useState<{ id: number; data: ProgramProposal; routineIds: string[] } | null>(null)
-  const [created, setCreated] = useState<Record<number, RoutineEdit>>({})
+  const [review, keep, forget] = useDraft<Review | null>(`program.${params.get('phase') ?? 'new'}`, null)
+  const program = review?.data
+  // The latest review, for the editors that report after a render.
+  const latest = useRef(review)
+  latest.current = review
+  const change = (patch: Partial<Review>) => {
+    if (!latest.current) return
+    latest.current = { ...latest.current, ...patch }
+    keep(latest.current)
+  }
   const [shown, setShown] = useState(0)
-  const [folderTitle, setFolderTitle] = useState('')
-  const [drafts, setDrafts] = useState<Record<number, RoutineEdit>>({})
-  const [dayErrors, setDayErrors] = useState<Record<number, string>>({})
-  const [creating, setCreating] = useState(false)
-  const [createError, setCreateError] = useState<string | null>(null)
+  /** What was just saved. */
+  const [saved, setSaved] = useState<{ title: string; count: number; calendar: boolean } | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   // A new answer replaces the one on screen and what was changed in it.
-  const mayReplace = () => !program || pending.length === 0 || confirmLeave()
+  const mayReplace = () => !review || confirmLeave()
 
   const ask = (event: React.FormEvent) => {
     event.preventDefault()
@@ -58,92 +90,117 @@ export function ProgramPage() {
     const body = { daysPerWeek: days, goal, request }
     coach.ask(() =>
       sendJson<ProgramProposal>('POST', '/api/program-proposals', body).then((data) => {
-        // Each routine gets its id now: a retry replaces, never doubles.
-        setProgram({ id: (program?.id ?? 0) + 1, data, routineIds: data.days.map(() => crypto.randomUUID()) })
-        setCreated({})
         setShown(0)
-        setDrafts({})
-        setDayErrors({})
-        setCreateError(null)
-        setFolderTitle((phase ? phase.name : data.title).slice(0, 100))
+        setError(null)
+        setSaved(null)
+        keep({
+          data,
+          // Each routine gets its id now: a retry replaces, never doubles.
+          routineIds: data.days.map(() => crypto.randomUUID()),
+          folderTitle: (phase ? phase.name : data.title).slice(0, 100),
+          drafts: {},
+        })
       }),
     )
   }
 
-  const dayOptions = (program?.data.days ?? []).map((day, i) => ({
+  const dayOptions = (program?.days ?? []).map((day, i) => ({
     value: String(i),
-    label: `${created[i] ? '✓ ' : ''}Giorno ${i + 1} · ${day.name}`,
+    label: `Giorno ${i + 1} · ${day.name}`,
   }))
-  const done = Object.keys(created).length
-  const titleOf = (i: number, name: string) => `Giorno ${i + 1} – ${name}`
-  const pending = (program?.data.days ?? []).map((_, i) => i).filter((i) => !created[i])
-
-  const invalid = pending.some((i) => drafts[i]?.exercises.some((e) => exerciseErrors(e).length > 0))
-
-  // Linking the same routine twice changes nothing: a retry simply sends the saved ones again.
-  const link = async (ids: string[]) => {
-    if (!phase || !planData) return
-    setLinkError(null)
-    for (const routineId of ids) {
-      await sendJson('POST', `/api/plans/${planData.id}/phases/${phase.id}/routines`, { routineId }).catch(() =>
-        setLinkError('La scheda è salvata, ma non sono riuscito a collegarla alla fase del piano.'),
-      )
-    }
-  }
-
+  const count = program?.days.length ?? 0
+  const invalid = Object.values(review?.drafts ?? {}).some((d) => d.exercises.some((e) => exerciseErrors(e).length > 0))
   const original = (i: number): RoutineEdit => ({
-    id: program!.routineIds[i],
-    title: titleOf(i, program!.data.days[i].name),
+    id: review!.routineIds[i],
+    title: `Giorno ${i + 1} – ${program!.days[i].name}`,
     updatedAt: '',
-    exercises: ownExercises(program!.data.days[i].exercises),
+    exercises: ownExercises(program!.days[i].exercises),
   })
 
-  // One after the other: a day that fails can be sent again with the others already saved.
-  const createAll = async () => {
-    if (!program) return
-    setCreating(true)
-    setCreateError(null)
-    const errors: Record<number, string> = {}
-    const ids = Object.values(created).map((r) => r.id)
-    for (const i of pending) {
-      try {
-        const body = { ...toOwnBody(drafts[i] ?? original(i)), folder: folderTitle.trim() }
-        const routine = await sendJson<RoutineEdit>('PUT', `/api/own-routines/${program.routineIds[i]}`, body)
-        setCreated((c) => ({ ...c, [i]: routine }))
-        ids.push(routine.id)
-      } catch (e) {
-        errors[i] = e instanceof Error ? e.message : 'Errore sconosciuto'
-      }
-    }
-    await link(ids)
-    setDayErrors(errors)
-    if (Object.keys(errors).length > 0) setCreateError('Non tutte le schede sono salvate: controlla e riprova.')
-    setCreating(false)
+  // The phase the routines go into: the one asked for, else the one being followed. Without a plan, one is made.
+  const target = phase ?? planData?.phases?.find((p) => p.state !== 'ENDED')
+  const noPlan = plan.status === 'error' && plan.message === NOT_FOUND
+  const weekdays = review?.weekdays ?? me?.trainingWeekdays ?? SPREAD[count] ?? []
+  const time = review?.time ?? (me?.trainingTime ? hhmm(me.trainingTime) : '18:00')
+  const weeks = review?.weeks ?? '6'
+  const calendar = review?.calendar ?? true
+  const planned = (
+    schedule.status === 'ok' && Array.isArray(schedule.data?.sessions) ? schedule.data.sessions : []
+  ).filter((s) => s.kind === 'ROUTINE').length
+  const fewDays = calendar && weekdays.length < count
+  const badWeeks = noPlan && !(Number.isInteger(Number(weeks)) && Number(weeks) >= 1 && Number(weeks) <= 12)
+  const blocked =
+    !review ||
+    review.folderTitle.trim() === '' ||
+    invalid ||
+    fewDays ||
+    (calendar && !time) ||
+    badWeeks ||
+    !(target || noPlan)
+
+  const confirm = () => {
+    const folder = review!.folderTitle.trim()
+    const name = folder.slice(0, 80)
+    setSaving(true)
+    setError(null)
+    sendJson('POST', zoned('/api/plan-start'), {
+      plan: noPlan
+        ? {
+            name,
+            goal,
+            daysPerWeek: Math.min(6, calendar ? weekdays.length : count),
+            phases: [{ kind: 'ACCUMULATION', name, weeks: Number(weeks) }],
+          }
+        : null,
+      phaseId: target?.id ?? null,
+      routines: program!.days.map((_, i) => ({
+        ...toOwnBody(review!.drafts[i] ?? original(i)),
+        id: review!.routineIds[i],
+        folder,
+      })),
+      weekdays: calendar ? [...weekdays].sort() : [],
+      time: calendar ? time : null,
+    })
+      .then(() => {
+        setSaved({ title: folder, count, calendar })
+        latest.current = null
+        forget()
+      })
+      .catch((e: unknown) =>
+        setError(e instanceof Error ? `Non ho salvato niente. ${e.message}` : 'Errore sconosciuto'),
+      )
+      .finally(() => setSaving(false))
   }
 
   return (
     <>
       <PageTitle
         title="Nuovo programma con Claude"
-        subtitle="Un allenamento per ogni giorno: li rivedi, dai un nome al programma e li salvi insieme, in una cartella"
+        subtitle="Un allenamento per ogni giorno: li rivedi e con una sola conferma vanno in schede, piano e calendario"
       />
-      {phase && (
+      {target && (
         <p className="state" role="status">
-          Schede per la fase «{phase.name}» del piano «{planData?.name}»: le schede che salvi vengono collegate alla
+          Schede per la fase «{target.name}» del piano «{planData?.name}»: le schede che salvi vengono collegate alla
           fase.
         </p>
       )}
-      {linkError && (
-        <p className="state state-error" role="alert">
-          {linkError}{' '}
-          <button
-            className="btn btn-ghost"
-            type="button"
-            onClick={() => void link(Object.values(created).map((r) => r.id))}
-          >
-            Riprova il collegamento
-          </button>
-        </p>
+      {saved && (
+        <div className="state state-ok" role="status">
+          <p>
+            <Check size={16} aria-hidden="true" /> Programma «{saved.title}» salvato: {saved.count} schede nella stessa
+            cartella{saved.calendar ? ' e in calendario' : ''}.
+          </p>
+          <div className="form-actions">
+            {saved.calendar && (
+              <Link className="btn" to="/piano/settimana">
+                Vai al calendario
+              </Link>
+            )}
+            <Link className="btn btn-ghost" to="/schede">
+              Vai alle schede
+            </Link>
+          </div>
+        </div>
       )}
       <Panel title="Il tuo allenamento">
         <form className="form" ref={form} onSubmit={ask}>
@@ -179,7 +236,7 @@ export function ProgramPage() {
           <div className="form-actions">
             <button className="btn" type="submit" disabled={coach.busy}>
               <CoachIcon size={16} aria-hidden="true" />
-              {program ? 'Chiedi un altro programma' : 'Chiedi a Claude'}
+              {review ? 'Chiedi un altro programma' : 'Chiedi a Claude'}
             </button>
             <Link className="btn btn-ghost" to="/schede">
               Torna alle schede
@@ -193,108 +250,125 @@ export function ProgramPage() {
         // What the form says now, not what was sent before.
         onRetry={() => form.current?.requestSubmit()}
       />
-      {program && (
+      {review && program && (
         <>
-          <Panel title={program.data.title}>
-            <p>{program.data.rationale}</p>
+          <Panel title={program.title}>
+            <p>{program.rationale}</p>
             <p className="mute fineprint">
               È una bozza di un assistente, non un consiglio medico: controllala, soprattutto se hai un infortunio.
-              Nulla è salvato finché non premi «Salva» in fondo.
+              Nulla è salvato finché non confermi in fondo.
             </p>
             <label className="field">
               Nome del programma (diventa la cartella)
               <input
                 className="input"
                 maxLength={100}
-                value={folderTitle}
-                disabled={done > 0}
-                onChange={(e) => setFolderTitle(e.target.value)}
+                value={review.folderTitle}
+                onChange={(e) => change({ folderTitle: e.target.value })}
               />
             </label>
-            {program.data.days.length !== days && (
+            {count !== days && (
               <p className="state" role="status">
-                Claude ha proposto {program.data.days.length} giorni invece di {days}: puoi comunque creare solo quelli
-                che ti servono.
+                Claude ha proposto {count} giorni invece di {days}.
               </p>
             )}
             <Chips label="Giorno" options={dayOptions} value={String(shown)} onChange={(v) => setShown(Number(v))} />
           </Panel>
           <Loaded state={templates}>
             {(list) =>
-              program.data.days.map((day, i) => (
-                <div key={`${program.id}-${i}`} className="stack" hidden={shown !== i}>
-                  {created[i] ? (
-                    <p className="state state-ok" role="status">
-                      <Check size={16} aria-hidden="true" /> «{created[i].title}» salvata in Ghisa.{' '}
-                      <Link className="link" to="/schede">
-                        Vai alle schede
-                      </Link>
+              program.days.map((day, i) => (
+                <div key={review.routineIds[i]} className="stack" hidden={shown !== i}>
+                  {day.unmatched.length > 0 && (
+                    <p className="state" role="status">
+                      Esercizi nominati da Claude che non trovo e ho lasciato fuori: {day.unmatched.join(', ')}.
                     </p>
-                  ) : (
-                    <>
-                      {day.unmatched.length > 0 && (
-                        <p className="state" role="status">
-                          Esercizi nominati da Claude che non trovo e ho lasciato fuori: {day.unmatched.join(', ')}.
-                        </p>
-                      )}
-                      {dayErrors[i] && (
-                        <p className="state state-error" role="alert">
-                          Giorno {i + 1}: {dayErrors[i]}
-                        </p>
-                      )}
-                      <RoutineEditor
-                        mode="create"
-                        templates={list}
-                        hideActions
-                        onSaved={() => undefined}
-                        onChange={(draft) => setDrafts((c) => ({ ...c, [i]: draft }))}
-                        original={original(i)}
-                      />
-                    </>
                   )}
+                  <RoutineEditor
+                    mode="create"
+                    templates={list}
+                    hideActions
+                    onSaved={() => undefined}
+                    onChange={(draft) => change({ drafts: { ...latest.current?.drafts, [i]: draft } })}
+                    original={review.drafts[i] ?? original(i)}
+                  />
                 </div>
               ))
             }
           </Loaded>
-          {pending.length > 0 ? (
-            <Panel title="Salva il programma">
-              <p>
-                Nella cartella «{folderTitle.trim() || '…'}» salvo{' '}
-                {pending.length === program.data.days.length ? `le ${pending.length}` : `le altre ${pending.length}`}{' '}
-                schede, una per giorno.{done > 0 && ` Già salvate: ${done} su ${program.data.days.length}.`}
-              </p>
-              {createError && (
+          <Panel title="Calendario e conferma">
+            <div className="form">
+              {noPlan && (
+                <label className="field">
+                  Quante settimane dura questa fase (da 1 a 12)
+                  <input
+                    className="input input-small"
+                    inputMode="numeric"
+                    value={weeks}
+                    onChange={(e) => change({ weeks: e.target.value })}
+                  />
+                </label>
+              )}
+              <label className="check">
+                <input type="checkbox" checked={calendar} onChange={(e) => change({ calendar: e.target.checked })} />
+                Metti le schede in calendario
+              </label>
+              {calendar && (
+                <>
+                  <div className="field">
+                    In quali giorni (almeno {count})
+                    <div className="chips" role="group" aria-label="Giorni in calendario">
+                      {WEEKDAYS.map((name, i) => (
+                        <button
+                          key={name}
+                          type="button"
+                          className="chip"
+                          aria-label={name}
+                          aria-pressed={weekdays.includes(i + 1)}
+                          onClick={() =>
+                            change({
+                              weekdays: weekdays.includes(i + 1)
+                                ? weekdays.filter((d) => d !== i + 1)
+                                : [...weekdays, i + 1],
+                            })
+                          }
+                        >
+                          {name.slice(0, 3)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <label className="field">
+                    Orario di inizio
+                    <input
+                      className="input"
+                      type="time"
+                      value={time}
+                      onChange={(e) => change({ time: e.target.value })}
+                    />
+                  </label>
+                  {planned > 0 && (
+                    <p className="state" role="status">
+                      Le schede prendono il posto delle sedute di forza ora in calendario ({planned}). Corse e mattina
+                      restano.
+                    </p>
+                  )}
+                </>
+              )}
+              <p className="mute">Le settimane della fase contano dal primo allenamento fatto.</p>
+              {fewDays && <p className="state state-error">Scegli almeno {count} giorni.</p>}
+              {invalid && <p className="state state-error">Correggi i valori segnalati nei giorni prima di salvare.</p>}
+              {error && (
                 <p className="state state-error" role="alert">
-                  {createError}
+                  {error}
                 </p>
               )}
               <div className="form-actions">
-                {invalid && (
-                  <p className="state state-error">Correggi i valori segnalati nei giorni prima di salvare.</p>
-                )}
-                <button
-                  className="btn"
-                  type="button"
-                  disabled={creating || invalid || folderTitle.trim() === ''}
-                  onClick={createAll}
-                >
-                  {creating
-                    ? 'Sto salvando…'
-                    : done > 0
-                      ? `Riprova le ${pending.length} mancanti`
-                      : `Salva ${pending.length} schede in Ghisa`}
+                <button className="btn" type="button" disabled={saving || blocked} onClick={confirm}>
+                  {saving ? 'Sto salvando…' : `Conferma e salva ${count} schede`}
                 </button>
               </div>
-            </Panel>
-          ) : (
-            <p className="state state-ok" role="status">
-              <Check size={16} aria-hidden="true" /> Programma «{folderTitle.trim()}» salvato: {done} schede nella
-              stessa cartella.{' '}
-              <Link className="link" to="/schede">
-                Vai alle schede
-              </Link>
-            </p>
-          )}
+            </div>
+          </Panel>
         </>
       )}
     </>

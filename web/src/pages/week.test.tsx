@@ -35,6 +35,7 @@ const item = (over: Partial<AgendaItem>): AgendaItem => ({
   recovery: false,
   recoverOn: null,
   recover: null,
+  movedFrom: null,
   ...over,
 })
 const morning = session({ id: 's-2', kind: 'MORNING', routineId: null, time: '07:00:00' })

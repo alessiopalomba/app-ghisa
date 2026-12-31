@@ -590,9 +590,20 @@ class ChatContextServiceTests {
                                         TODAY,
                                         false,
                                         null,
+                                        null,
                                         null),
                                 new AgendaItemDto(
-                                        TODAY, strength, "Spinta", AgendaStatus.PENDING, null, false, null, null))));
+                                        TODAY, strength, "Spinta", AgendaStatus.PENDING, null, false, null, null, null),
+                                new AgendaItemDto(
+                                        TODAY.plusDays(1),
+                                        run,
+                                        null,
+                                        AgendaStatus.PENDING,
+                                        null,
+                                        false,
+                                        null,
+                                        null,
+                                        TODAY))));
         CoachDataDto data = data(List.of());
 
         String text = service.context(new CoachDataDto(
@@ -616,6 +627,7 @@ class ChatContextServiceTests {
                 .contains("- ogni giorno 07:30 corsa lungo 60 min")
                 .contains("Saltate negli ultimi 14 giorni: 2026-12-21 forza Spinta (spostata al 2026-12-23)")
                 .contains("Forza nei prossimi giorni (dopo gli slittamenti): 2026-12-23 forza Spinta")
+                .contains("Spostate a mano: corsa lungo 60 min dal 2026-12-23 al 2026-12-24 alle 07:30")
                 .contains("== ROUTINE DEL MATTINO", "Gatto 1x10")
                 .contains("2026-12-23 lento 5.00 km 30 min (6:00/km), sforzo 6/10");
         assertThat(service.context(data)).doesNotContain("PROGRAMMA SETTIMANALE", "CORSE");

@@ -12,9 +12,12 @@ import io.github.alessiopalomba.ghisa.repository.PlannedSessionRepository;
 import io.github.alessiopalomba.ghisa.repository.SessionChoiceRepository;
 import io.github.alessiopalomba.ghisa.security.CurrentUser;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -26,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ScheduleService {
 
     private static final int RECOVERY_DAYS = 7;
+    private static final int MOVE_DAYS = 7;
 
     private static final Comparator<SessionDto> IN_WEEK_ORDER = Comparator.<SessionDto>comparingInt(
                     s -> s.weekday() == null ? 0 : s.weekday())
@@ -134,6 +138,59 @@ public class ScheduleService {
                 on == null || on.isAfter(date) && !on.isAfter(date.plusDays(RECOVERY_DAYS)),
                 "Giorno di recupero: entro una settimana da quello saltato");
         choice(date, sessionId, today).recoverOn(on);
+    }
+
+    /**
+     * Moves the occurrence that the program has on {@code date}, and only that one, to another day or time (ADR
+     * 0039). Back to its own day and time, the move is forgotten.
+     */
+    @Transactional
+    public void move(LocalDate date, UUID sessionId, LocalDate on, LocalTime time, LocalDate today) {
+        WorkoutValidator.require(
+                on != null
+                        && time != null
+                        && date != null
+                        && !on.isBefore(today)
+                        && Math.abs(ChronoUnit.DAYS.between(date, on)) <= MOVE_DAYS,
+                "Sposta da oggi in poi, di una settimana al massimo");
+        // A past day only if its occurrence was moved ahead and is still to come.
+        WorkoutValidator.require(
+                !date.isBefore(today)
+                        || choices().stream()
+                                .anyMatch(c -> c.sessionId().equals(sessionId)
+                                        && c.date().equals(date)
+                                        && c.movedTo() != null
+                                        && !c.movedTo().isBefore(today)),
+                "Quel giorno è passato");
+        SessionChoice choice = choice(date, sessionId, today);
+        SessionDto planned = plannedOn(date, sessionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Session " + sessionId + " is not on " + date));
+        WorkoutValidator.require(on.equals(date) || !occurs(on, sessionId, date), "Quel giorno c'è già");
+        boolean back = on.equals(date) && time.equals(planned.time());
+        choice.moveTo(back ? null : on, back ? null : time);
+    }
+
+    /** Whether the session is already on {@code day}, its occurrence of {@code moving} aside. */
+    private boolean occurs(LocalDate day, UUID sessionId, LocalDate moving) {
+        List<SessionChoiceDto> moves = choices().stream()
+                .filter(c -> c.sessionId().equals(sessionId) && c.movedTo() != null)
+                .toList();
+        boolean movedHere = moves.stream()
+                .anyMatch(c -> day.equals(c.movedTo()) && !c.date().equals(moving));
+        boolean movedAway = moves.stream().anyMatch(c -> c.date().equals(day) && !day.equals(c.movedTo()));
+        return movedHere || !movedAway && plannedOn(day, sessionId).isPresent();
+    }
+
+    /** The session as the program has it on that day, before any move. */
+    private Optional<SessionDto> plannedOn(LocalDate date, UUID sessionId) {
+        return sessions.findByIdUserId(currentUser.id()).stream()
+                .filter(s -> s.id().id().equals(sessionId)
+                        && !s.id().validFrom().isAfter(date)
+                        && (s.validUntil() == null || date.isBefore(s.validUntil())))
+                .map(PlannedSession::toDto)
+                .filter(s -> s.weekday() == null
+                        || s.weekday() == date.getDayOfWeek().getValue())
+                .findFirst();
     }
 
     private SessionChoice choice(LocalDate date, UUID sessionId, LocalDate today) {

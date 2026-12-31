@@ -126,7 +126,8 @@ public class WeekData {
                         i.movedTo(),
                         i.recovery(),
                         i.recoverOn(),
-                        i.recover()))
+                        i.recover(),
+                        i.movedFrom()))
                 .toList();
         return new AgendaDto(today, items);
     }

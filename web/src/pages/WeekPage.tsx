@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ImportCard } from '../components/ImportCard'
 import { MorningIcon, RunIcon } from '../components/icons'
+import { MoveSessions } from '../components/MoveSessions'
 import { SaveBar, SaveStatus } from '../components/Save'
 import { useAgenda } from '../components/TodayPlan'
 import { Loaded, PageTitle, Panel } from '../components/ui'
@@ -548,6 +549,7 @@ export function WeekPage() {
           )
         }
       </Loaded>
+      {!draft && stored != null && <MoveSessions program={stored} />}
       <div className="panel-actions setup-hide">
         <Link className="btn btn-ghost" to="/mattino">
           <MorningIcon size={16} aria-hidden="true" />

@@ -190,7 +190,7 @@ class AgendaTests {
     void aRoutineDoneInAdvanceCancelsItsRecoveryAndNoneIsBornForTheNext() {
         workouts.put(day(2), List.of("A"));
         workouts.put(day(3), List.of("B"));
-        choices.add(new SessionChoiceDto(new UUID(0, 3), day(4), true, true, day(5)));
+        choices.add(new SessionChoiceDto(new UUID(0, 3), day(4), true, true, day(5), null, null));
 
         List<AgendaItemDto> days = agenda(day(3), day(6));
 
@@ -257,6 +257,18 @@ class AgendaTests {
         assertThat(line(days)).containsExactly("13 A PENDING", "17 A PENDING", "20 B PENDING");
     }
 
+    @Test
+    void oneMovedSessionLeavesItsDayAndKeepsTheRotation() {
+        choices.add(new SessionChoiceDto(new UUID(0, 3), day(4), false, null, null, day(5), LocalTime.of(7, 0)));
+
+        List<AgendaItemDto> days = agenda(day(2), day(9));
+
+        assertThat(line(days)).containsExactly("2 A PENDING", "5 B PENDING", "6 C PENDING", "9 A PENDING");
+        assertThat(days.get(1).movedFrom()).isEqualTo(day(4));
+        assertThat(days.get(1).session().time()).isEqualTo(LocalTime.of(7, 0));
+        assertThat(days.get(2).movedFrom()).isNull();
+    }
+
     private static LocalDate day(int ofNovember) {
         return LocalDate.of(2026, 11, ofNovember);
     }
@@ -286,7 +298,7 @@ class AgendaTests {
     }
 
     private static SessionChoiceDto choice(LocalDate date, boolean skipped, Boolean recover, LocalDate on) {
-        return new SessionChoiceDto(new UUID(0, 1), date, skipped, recover, on);
+        return new SessionChoiceDto(new UUID(0, 1), date, skipped, recover, on, null, null);
     }
 
     private Agenda.Done done() {

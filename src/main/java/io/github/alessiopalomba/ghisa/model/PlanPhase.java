@@ -49,6 +49,10 @@ public class PlanPhase {
     @Column(name = "closed_on")
     private LocalDate closedOn;
 
+    /** The weeks start with the first workout, not on the computed day (ADR 0039). */
+    @Column(name = "from_first_workout", nullable = false)
+    private boolean fromFirstWorkout;
+
     /** Comma-separated Hevy routine ids; see the migration. */
     @Column(name = "routine_ids", nullable = false)
     private String routineIds = "";
@@ -72,6 +76,14 @@ public class PlanPhase {
     /** The user confirmed passing on: the phase ends that day and the next one starts the day after. */
     public void close(LocalDate day) {
         this.closedOn = day;
+    }
+
+    public void countFromFirstWorkout() {
+        this.fromFirstWorkout = true;
+    }
+
+    public boolean fromFirstWorkout() {
+        return fromFirstWorkout;
     }
 
     public LocalDate closedOn() {
