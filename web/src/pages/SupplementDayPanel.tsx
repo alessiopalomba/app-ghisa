@@ -1,6 +1,7 @@
-import { Circle, CircleCheck, Pill } from 'lucide-react'
+import { Circle, CircleCheck } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { SupplementIcon } from '../components/icons'
 import { SaveStatus } from '../components/Save'
 import { Loaded, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
@@ -77,7 +78,7 @@ export function SupplementDayPanel({
         <p className="mute fineprint">Le spunte si salvano da sole.</p>
         <SaveStatus saving={busy} saved={done} error={error} />
         <Link className="btn btn-ghost" to="/cibo/integratori">
-          <Pill size={16} aria-hidden="true" />
+          <SupplementIcon size={16} aria-hidden="true" />
           Gestisci integratori
         </Link>
       </div>

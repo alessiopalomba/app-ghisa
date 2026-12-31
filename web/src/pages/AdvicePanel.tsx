@@ -1,6 +1,7 @@
-import { Sparkles, TriangleAlert } from 'lucide-react'
+import { TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { CoachWaiting, useCoach } from '../components/CoachWaiting'
+import { CoachIcon } from '../components/icons'
 import { sendJson } from '../lib/api'
 import { formatDate } from '../lib/format'
 import { CAN_RESUME } from '../lib/labels'
@@ -61,7 +62,7 @@ export function AdvicePanel({ injury, onSaved }: { injury: Injury; onSaved: () =
     <div className="advice">
       {!advice && (
         <button className="btn btn-ghost" type="button" disabled={coach.busy} onClick={ask}>
-          <Sparkles size={16} aria-hidden="true" />
+          <CoachIcon size={16} aria-hidden="true" />
           Chiedi a Claude: stima e come riprendere
         </button>
       )}

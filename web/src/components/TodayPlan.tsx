@@ -1,4 +1,4 @@
-import { CalendarDays, Check, Play } from 'lucide-react'
+import { Check, Play } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { sendJson } from '../lib/api'
@@ -8,6 +8,7 @@ import { useApi } from '../lib/useApi'
 import { AGENDA, amounts, dayName, hhmm, sessionName, withQueued, zoned } from '../lib/week'
 import { type Pending, queuePut, readOutbox, saveOutbox, useOutbox } from '../lib/workoutStore'
 import { useMe } from './AuthGate'
+import { WeekIcon } from './icons'
 import { useUnderWay } from './ResumeCard'
 import { SaveStatus } from './Save'
 import { Suggestion } from './TodayCard'
@@ -305,7 +306,7 @@ export function TodayPlan() {
           {!planned && <Suggestion primary={!underWay && !question && !first} />}
           {items?.length === 0 && (
             <Link className="btn btn-ghost" to="/piano/settimana">
-              <CalendarDays size={16} aria-hidden="true" />
+              <WeekIcon size={16} aria-hidden="true" />
               Imposta la settimana
             </Link>
           )}

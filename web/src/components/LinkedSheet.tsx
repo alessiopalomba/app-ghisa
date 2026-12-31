@@ -1,8 +1,8 @@
-import { Sparkles } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { applyChange, dismiss, dismissAll, type Pending, usePending } from '../lib/linked'
 import { useIsAdmin } from './AuthGate'
+import { CoachIcon } from './icons'
 
 const PAGES: Record<string, string> = { ROUTINE: '/schede/nuova', PROGRAM: '/schede/programma', PLAN: '/piano' }
 
@@ -51,7 +51,7 @@ function Entry({ entry, onBusy, busy }: { entry: Pending; busy: boolean; onBusy:
           )}
           {coach && (
             <button className="btn linked-coach" type="button" disabled={busy} onClick={ask}>
-              <Sparkles size={16} aria-hidden="true" />
+              <CoachIcon size={16} aria-hidden="true" />
               Chiedi al coach di adeguare
             </button>
           )}

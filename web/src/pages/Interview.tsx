@@ -482,7 +482,11 @@ function Screens({
         <h1 ref={title} tabIndex={-1}>
           {topic?.question ?? (at === 0 ? 'Ciao, sono il tuo coach' : 'Ho capito bene?')}
         </h1>
-        <p>{topic?.why ?? (at === 0 ? 'Prima di partire vorrei conoscerti.' : 'Controlla, correggi e conferma.')}</p>
+        <p>
+          {(!admin && topic?.id === 'allergies'
+            ? 'Per ora le conservo soltanto: Ghisa non controlla le allergie.'
+            : topic?.why) ?? (at === 0 ? 'Prima di partire vorrei conoscerti.' : 'Controlla, correggi e conferma.')}
+        </p>
         {DISCLAIMED.includes(topic?.id) && (
           <p className="mute fineprint">Non sono un medico né un professionista della salute.</p>
         )}
@@ -492,7 +496,7 @@ function Screens({
         <>
           <p>
             Ti chiedo obiettivo, giorni e durata degli allenamenti, fastidi, allergie, cucina, spesa e gusti. Mi servono
-            per adattare quello che ti propongo. Puoi saltare ogni domanda.
+            {admin ? 'per adattare quello che ti propongo' : 'per tenerli nel tuo profilo'}. Puoi saltare ogni domanda.
           </p>
           <p>
             Non salvo niente finché non tocchi «Conferma» alla fine: fino ad allora le risposte restano su questo

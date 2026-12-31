@@ -1,6 +1,7 @@
-import { Sparkles, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { CoachWaiting, useCoach } from '../components/CoachWaiting'
+import { CoachIcon } from '../components/icons'
 import { reveal, SaveBar } from '../components/Save'
 import { Chips, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
@@ -129,7 +130,7 @@ export function NewPlan({
           </label>
           <div className="form-actions">
             <button className="btn" type="submit" disabled={coach.busy}>
-              <Sparkles size={16} aria-hidden="true" />
+              <CoachIcon size={16} aria-hidden="true" />
               {proposal ? 'Chiedi un altro piano' : 'Chiedi a Claude'}
             </button>
             {onCancel && !proposal && (

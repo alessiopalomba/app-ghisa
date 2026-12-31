@@ -1,4 +1,4 @@
-import { ChevronDown, HeartPulse, Trash2 } from 'lucide-react'
+import { ChevronDown, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LogoutButton, useIsAdmin } from '../components/AuthGate'
@@ -6,6 +6,7 @@ import { ConfirmAction } from '../components/ConfirmAction'
 import { DayTimes } from '../components/DayTimes'
 import { DeleteAccount } from '../components/DeleteAccount'
 import { HevyActions } from '../components/HevyActions'
+import { InjuryIcon } from '../components/icons'
 import { ResetData } from '../components/ResetData'
 import { ReadView, reveal, SaveBar, SaveStatus, StaleDraft } from '../components/Save'
 import { SetupCard } from '../components/Setup'
@@ -366,7 +367,7 @@ export function ProfilePage() {
       {admin && <CoachNotes />}
       <Panel title="Infortuni">
         <Link className="btn btn-ghost" to="/infortuni">
-          <HeartPulse size={16} aria-hidden="true" />
+          <InjuryIcon size={16} aria-hidden="true" />
           Apri gli infortuni
         </Link>
       </Panel>

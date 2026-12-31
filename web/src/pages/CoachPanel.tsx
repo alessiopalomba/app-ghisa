@@ -1,7 +1,7 @@
-import { Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CoachWaiting, useCoach } from '../components/CoachWaiting'
+import { CoachIcon } from '../components/icons'
 import { Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import type { ChatReply } from '../lib/types'
@@ -26,7 +26,7 @@ export function CoachPanel() {
       <Panel title="Il consiglio di Claude">
         {reply == null && (
           <button className="btn btn-ghost" type="button" disabled={coach.busy} onClick={ask}>
-            <Sparkles size={16} aria-hidden="true" />
+            <CoachIcon size={16} aria-hidden="true" />
             Cosa devo migliorare questa settimana?
           </button>
         )}
