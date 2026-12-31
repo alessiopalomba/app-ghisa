@@ -1,6 +1,7 @@
 import { Check, Sparkles } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { CoachWaiting, useCoach } from '../components/CoachWaiting'
 import { Chips, Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { ownExercises, toOwnBody } from '../lib/ownRoutine'
@@ -36,8 +37,8 @@ export function ProgramPage() {
       setGoal(planData.goal ?? '')
     }
   }, [planData, params, adapting])
-  const [asking, setAsking] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const coach = useCoach()
+  const form = useRef<HTMLFormElement>(null)
   const [program, setProgram] = useState<{ id: number; data: ProgramProposal; routineIds: string[] } | null>(null)
   const [created, setCreated] = useState<Record<number, RoutineEdit>>({})
   const [shown, setShown] = useState(0)
@@ -47,14 +48,15 @@ export function ProgramPage() {
   const [creating, setCreating] = useState(false)
   const [createError, setCreateError] = useState<string | null>(null)
 
+  // A new answer replaces the one on screen and what was changed in it.
+  const mayReplace = () => !program || pending.length === 0 || confirmLeave()
+
   const ask = (event: React.FormEvent) => {
     event.preventDefault()
-    // A new answer replaces the one on screen and what was changed in it.
-    if (program && pending.length > 0 && !confirmLeave()) return
-    setAsking(true)
-    setError(null)
-    sendJson<ProgramProposal>('POST', '/api/program-proposals', { daysPerWeek: days, goal, request })
-      .then((data) => {
+    if (!mayReplace()) return
+    const body = { daysPerWeek: days, goal, request }
+    coach.ask(() =>
+      sendJson<ProgramProposal>('POST', '/api/program-proposals', body).then((data) => {
         // Each routine gets its id now: a retry replaces, never doubles.
         setProgram({ id: (program?.id ?? 0) + 1, data, routineIds: data.days.map(() => crypto.randomUUID()) })
         setCreated({})
@@ -63,9 +65,8 @@ export function ProgramPage() {
         setDayErrors({})
         setCreateError(null)
         setFolderTitle((phase ? phase.name : data.title).slice(0, 100))
-      })
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Errore sconosciuto'))
-      .finally(() => setAsking(false))
+      }),
+    )
   }
 
   const dayOptions = (program?.data.days ?? []).map((day, i) => ({
@@ -144,7 +145,7 @@ export function ProgramPage() {
         </p>
       )}
       <Panel title="Il tuo allenamento">
-        <form className="form" onSubmit={ask}>
+        <form className="form" ref={form} onSubmit={ask}>
           <div className="field">
             Quanti giorni a settimana ti alleni?
             <Chips
@@ -174,15 +175,10 @@ export function ProgramPage() {
               onChange={(e) => setRequest(e.target.value)}
             />
           </label>
-          {error && (
-            <p className="state state-error" role="alert">
-              {error}
-            </p>
-          )}
           <div className="form-actions">
-            <button className="btn" type="submit" disabled={asking}>
+            <button className="btn" type="submit" disabled={coach.busy}>
               <Sparkles size={16} aria-hidden="true" />
-              {asking ? 'Claude sta pensando…' : program ? 'Chiedi un altro programma' : 'Chiedi a Claude'}
+              {program ? 'Chiedi un altro programma' : 'Chiedi a Claude'}
             </button>
             <Link className="btn btn-ghost" to="/schede">
               Torna alle schede
@@ -190,6 +186,12 @@ export function ProgramPage() {
           </div>
         </form>
       </Panel>
+      <CoachWaiting
+        coach={coach}
+        doing="Claude sta preparando il programma…"
+        // What the form says now, not what was sent before.
+        onRetry={() => form.current?.requestSubmit()}
+      />
       {program && (
         <>
           <Panel title={program.data.title}>

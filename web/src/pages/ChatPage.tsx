@@ -1,5 +1,6 @@
 import { Send, SquarePen } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { CoachWaiting, useCoach } from '../components/CoachWaiting'
 import { NoteOffer } from '../components/NoteOffer'
 import { PageTitle } from '../components/ui'
 import { sendJson } from '../lib/api'
@@ -24,8 +25,8 @@ export function ChatPage() {
   const [history, setHistory] = useState<ChatMessage[]>(loadChat)
   // The half-written question survives leaving the page.
   const [text, setText] = useDraft('chat', '')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const coach = useCoach()
+  const { busy } = coach
   const [note, setNote] = useState<string | null>(null)
   const end = useRef<HTMLDivElement>(null)
 
@@ -36,22 +37,19 @@ export function ChatPage() {
     setHistory(next)
     saveChat(next)
     setText('')
-    setBusy(true)
-    setError(null)
     setNote(null)
-    sendJson<ChatReply>('POST', '/api/chat', { messages: messagesToSend(next), conversationId: loadChatId() })
-      .then((r) => {
-        // Saved here, not only in the state: the answer must not be lost if the user went to another page meanwhile.
-        const full: ChatMessage[] = [...next, { role: 'assistant', content: r.reply }]
-        saveChat(full, r.conversationId ?? null)
-        setHistory(full)
-        setNote(r.proposedNote ?? null)
-      })
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Errore sconosciuto'))
-      .finally(() => {
-        setBusy(false)
-        end.current?.scrollIntoView?.({ behavior: 'smooth' })
-      })
+    const conversationId = loadChatId()
+    coach.ask(() =>
+      sendJson<ChatReply>('POST', '/api/chat', { messages: messagesToSend(next), conversationId })
+        .then((r) => {
+          // Saved here, not only in the state: the answer must not be lost if the user went to another page meanwhile.
+          const full: ChatMessage[] = [...next, { role: 'assistant', content: r.reply }]
+          saveChat(full, r.conversationId ?? null)
+          setHistory(full)
+          setNote(r.proposedNote ?? null)
+        })
+        .then(() => end.current?.scrollIntoView?.({ behavior: 'smooth' })),
+    )
   }
 
   return (
@@ -70,14 +68,15 @@ export function ChatPage() {
           ))}
         </div>
       )}
-      {history.length > 0 && !busy && (
+      {history.length > 0 && (
         <button
           className="btn btn-ghost"
           type="button"
+          disabled={busy}
           onClick={() => {
             setHistory([])
             saveChat([])
-            setError(null)
+            coach.reset()
             setNote(null)
           }}
         >
@@ -85,23 +84,23 @@ export function ChatPage() {
           Nuova conversazione
         </button>
       )}
-      {!busy && (
-        <SavedChats
-          onOpen={(id, messages) => {
-            setHistory(messages)
-            saveChat(messages, id)
-            setError(null)
+      <SavedChats
+        disabled={busy}
+        onOpen={(id, messages) => {
+          setHistory(messages)
+          saveChat(messages, id)
+          coach.reset()
+          setNote(null)
+        }}
+        onDeleted={(id) => {
+          if (id === null || id === loadChatId()) {
+            setHistory([])
+            saveChat([])
+            coach.reset()
             setNote(null)
-          }}
-          onDeleted={(id) => {
-            if (id === null || id === loadChatId()) {
-              setHistory([])
-              saveChat([])
-              setNote(null)
-            }
-          }}
-        />
-      )}
+          }
+        }}
+      />
       <ol className="chat" aria-live="polite">
         {history.map((m, i) => (
           <li key={i} className={`bubble bubble-${m.role}`}>
@@ -109,51 +108,53 @@ export function ChatPage() {
             <p>{m.content}</p>
           </li>
         ))}
-        {busy && (
-          <li className="bubble bubble-assistant" role="status">
-            <p>Claude sta pensando… (10-60 secondi)</p>
-          </li>
-        )}
       </ol>
       {!busy && history.length > 0 && loadChatId() != null && (
         <p className="mute fineprint">La conversazione si salva da sola.</p>
       )}
       {note && <NoteOffer key={note} note={note} onClose={() => setNote(null)} />}
-      {error && (
-        <p className="state state-error" role="alert">
-          {error}
-        </p>
+      {/* The failure follows the question, in the page; the wait sits on the input, always in sight. */}
+      {coach.error && (
+        <CoachWaiting
+          coach={coach}
+          doing="Claude sta scrivendo la risposta…"
+          // The very bottom of the page: anywhere above it, the input is on top of the failure.
+          reveal={() => document.documentElement.scrollTo?.({ top: document.documentElement.scrollHeight })}
+        />
       )}
-      <form
-        className="chat-form"
-        onSubmit={(e) => {
-          e.preventDefault()
-          send(text)
-        }}
-      >
-        <div className="field chat-field">
-          <label htmlFor="chat-text">Il tuo messaggio</label>
-          <textarea
-            id="chat-text"
-            className="input"
-            rows={2}
-            maxLength={4000}
-            value={text}
-            placeholder="Scrivi a Claude…"
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault()
-                send(text)
-              }
-            }}
-          />
-        </div>
-        <button className="btn" type="submit" disabled={busy || !text.trim()}>
-          <Send size={16} aria-hidden="true" />
-          Invia
-        </button>
-      </form>
+      <div className="chat-dock">
+        {busy && <CoachWaiting coach={coach} doing="Claude sta scrivendo la risposta…" />}
+        <form
+          className="chat-form"
+          onSubmit={(e) => {
+            e.preventDefault()
+            send(text)
+          }}
+        >
+          <div className="field chat-field">
+            <label htmlFor="chat-text">Il tuo messaggio</label>
+            <textarea
+              id="chat-text"
+              className="input"
+              rows={2}
+              maxLength={4000}
+              value={text}
+              placeholder="Scrivi a Claude…"
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault()
+                  send(text)
+                }
+              }}
+            />
+          </div>
+          <button className="btn" type="submit" disabled={busy || !text.trim()}>
+            <Send size={16} aria-hidden="true" />
+            Invia
+          </button>
+        </form>
+      </div>
       <div ref={end} />
     </>
   )

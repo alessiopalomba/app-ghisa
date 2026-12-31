@@ -46,6 +46,7 @@ export type RoutineArchiveResult = Schemas['RoutineArchiveResultDto']
 export type RoutineArchiveEntry = Schemas['RoutineArchiveDto']
 export type ArchivedRoutine = Schemas['ArchivedRoutineDto']
 export type PendingImport = Schemas['PendingImportDto']
+export type SyncStatus = Schemas['SyncStatusDto']
 /** `folder` is only for own routines. */
 export type RoutineEdit = Schemas['RoutineEditDto'] & { folder?: string | null }
 
