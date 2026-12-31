@@ -19,8 +19,8 @@ export function SummaryPage() {
       <ResumeCard />
       <SetupRow />
       {admin && <PhaseDueBanner />}
-      <ImportCard />
       <TodayPlan />
+      <ImportCard />
       <FoodRow />
       <WeekStrip />
       <TopSignal />

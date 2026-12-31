@@ -113,7 +113,16 @@ function RoutinePanel({ routine, next, children }: { routine: RoutinePlan; next:
 }
 
 /** A routine of Ghisa (ADR 0029): start, edit, archive, delete. */
-function OwnPanel({ routine, next }: { routine: RoutinePlan; next: boolean }) {
+function OwnPanel({
+  routine,
+  next,
+  onDone,
+}: {
+  routine: RoutinePlan
+  next: boolean
+  /** The panel leaves with what was done: the page says it. */
+  onDone: (message: string) => void
+}) {
   const schedule = useApi<{ sessions: Session[] }>('/api/week/schedule')
   const planned = schedule.status === 'ok' && schedule.data?.sessions?.some((s) => s.routineId === routine.id)
   const title = routine.title ?? 'Senza nome'
@@ -132,6 +141,7 @@ function OwnPanel({ routine, next }: { routine: RoutinePlan; next: boolean }) {
           planned ? ' È nel programma settimanale: finché è in archivio esce dalla rotazione.' : ''
         }`}
         confirm="Sì, archivia"
+        onDone={() => onDone(`«${title}» è in archivio.`)}
       />
       <ConfirmAction
         method="DELETE"
@@ -139,10 +149,14 @@ function OwnPanel({ routine, next }: { routine: RoutinePlan; next: boolean }) {
         icon={Trash2}
         label="Elimina scheda"
         question={`Elimino «${title}» da Ghisa. Non si può recuperare.${
-          planned ? ' È nel programma settimanale: esce dalla rotazione e le altre schede scalano.' : ''
+          planned ? ' È nel programma settimanale: la sua sessione viene tolta dal programma.' : ''
         }`}
         confirm="Sì, eliminala"
-        onDone={() => followChange({ kind: 'ROUTINE_DELETED', routineId: routine.id })}
+        onDone={() => {
+          onDone(`«${title}» eliminata.`)
+          // The server has taken its sessions off the program: what follows is what follows from a changed program.
+          if (planned) followChange({ kind: 'SCHEDULE', sessions: schedule.data.sessions })
+        }}
       />
     </RoutinePanel>
   )
@@ -161,7 +175,7 @@ function useSettled<T>(state: ApiState<T>): ApiState<T> {
 export function RoutinesPage() {
   const admin = useIsAdmin()
   const saved = (useLocation().state as { saved?: string } | null)?.saved
-  const [archived, setArchived] = useState<string>()
+  const [message, setMessage] = useState<string>()
   const planState = useSettled(useApi<Plan>('/api/plans/active'))
   const ownState = useSettled(useApi<OwnRoutine[]>('/api/own-routines'))
   const pendingState = useSettled(useApi<PendingImport>('/api/own-routines/pending'))
@@ -198,8 +212,13 @@ export function RoutinesPage() {
   const inFolder = (title: string) => own.filter((r) => r.folder === title).length
   return (
     <>
-      <PageTitle title="Schede" subtitle="Le tue schede di Ghisa" />
-      <SaveStatus saved={archived ?? saved} />
+      <PageTitle
+        title="Schede"
+        subtitle={
+          open && plan.status === 'ok' ? `Fase «${open.name}» del piano «${plan.data.name}»` : 'Le tue schede di Ghisa'
+        }
+      />
+      <SaveStatus saved={message ?? saved} />
       <ResumeCard />
       <div className="form-actions">
         <ImportRoutines pending={pending} />
@@ -230,12 +249,6 @@ export function RoutinesPage() {
           </Link>
         </Menu>
       </div>
-      {open && (
-        <p className="mute">
-          Piano «{plan.status === 'ok' ? plan.data.name : ''}»: ti mostro le schede della fase «{open.name}».{' '}
-          {admin && ' Le altre fasi sono in Piano a fasi.'}
-        </p>
-      )}
       {waiting ? (
         <Loaded state={{ status: 'loading' }}>{() => null}</Loaded>
       ) : (
@@ -258,7 +271,10 @@ export function RoutinesPage() {
                 <Folder size={20} aria-hidden="true" />
                 Ancora da portare in Ghisa
               </h2>
-              {hevyShown.map((routine) => (
+              <p className="mute">
+                Le usano il piano o il programma. Si avviano come sempre; per modificarle vanno prima portate in Ghisa.
+              </p>
+              {nextFirst(hevyShown).map((routine) => (
                 <RoutinePanel key={routine.id} routine={routine} next={isNext(routine)}>
                   {null}
                 </RoutinePanel>
@@ -280,11 +296,11 @@ export function RoutinesPage() {
                   body={{ folder: group.title }}
                   count={inFolder(group.title)}
                   label="Archivia la cartella"
-                  onDone={(titles) => setArchived(`In archivio: ${titles.join(', ')}.`)}
+                  onDone={(titles) => setMessage(`In archivio: ${titles.join(', ')}.`)}
                 />
               )}
               {nextFirst(group.routines).map((routine) => (
-                <OwnPanel key={routine.id} routine={routine} next={isNext(routine)} />
+                <OwnPanel key={routine.id} routine={routine} next={isNext(routine)} onDone={setMessage} />
               ))}
             </section>
           ))}

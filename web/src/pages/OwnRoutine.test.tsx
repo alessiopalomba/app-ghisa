@@ -81,7 +81,7 @@ describe('own routines', () => {
     online()
     open('/profilo')
     await userEvent.click(await screen.findByRole('button', { name: 'Porta le schede in Ghisa' }))
-    expect(await screen.findByText('Schede portate in Ghisa: 2.')).toBeInTheDocument()
+    expect(await screen.findByText('Fatto: 2 schede ora sono in Ghisa.')).toBeInTheDocument()
   })
 
   it('creates a routine with a client id and keeps what was typed when saving fails', async () => {
@@ -317,7 +317,7 @@ describe('own routines, defects found by the tester', () => {
     open('/profilo')
     await userEvent.click(await screen.findByRole('button', { name: 'Porta le schede in Ghisa' }))
     expect(
-      await screen.findByText('Schede portate in Ghisa: 1. Non copiate perché non leggibili: 2.'),
+      await screen.findByText('Fatto: 1 scheda ora è in Ghisa. Non copiate perché non leggibili: 2.'),
     ).toBeInTheDocument()
   })
 })

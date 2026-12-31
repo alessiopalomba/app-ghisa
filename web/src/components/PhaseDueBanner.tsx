@@ -31,10 +31,7 @@ export function PhaseDueBanner() {
   const next = plan.data.phases.find((p) => p.position === due.position + 1)
   return (
     <Panel title={`La fase «${due.name}» è finita secondo le date`}>
-      <p>
-        {next ? `Passi a «${next.name}»?` : "È l'ultima fase: concludi il piano?"} Le schede di questa fase vanno in
-        archivio e vedrai solo quelle che segui.
-      </p>
+      <p>{next ? `Passi a «${next.name}»?` : "È l'ultima fase: concludi il piano?"}</p>
       <ArchiveAction
         advance
         path={`/api/plans/${plan.data.id}/advance`}

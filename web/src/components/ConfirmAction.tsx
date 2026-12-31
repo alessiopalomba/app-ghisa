@@ -63,7 +63,7 @@ export function ConfirmAction({ method, path, action, label, icon: Icon, questio
       )}
       {step === 'confirm' && (
         <div className="form-actions">
-          <button className="btn btn-danger" type="button" onClick={run}>
+          <button className={method === 'POST' ? 'btn' : 'btn btn-danger'} type="button" onClick={run}>
             {confirm}
           </button>
           <button className="btn btn-ghost" type="button" onClick={() => setStep('idle')}>

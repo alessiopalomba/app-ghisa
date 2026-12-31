@@ -1,7 +1,9 @@
-import { ArchiveRestore, Folder, Trash2 } from 'lucide-react'
+import { ArchiveRestore, ChevronDown, Folder, Trash2 } from 'lucide-react'
+import { type ReactNode, useState } from 'react'
 import { ConfirmAction } from '../components/ConfirmAction'
 import { ExerciseName } from '../components/ExerciseName'
-import { Empty, Loaded, PageTitle, Panel } from '../components/ui'
+import { SaveStatus } from '../components/Save'
+import { Empty, Loaded, PageTitle } from '../components/ui'
 import { formatDate, formatRest } from '../lib/format'
 import type { ArchivedRoutine, RoutineArchiveEntry, RoutineEditExercise } from '../lib/types'
 import { useApi } from '../lib/useApi'
@@ -15,7 +17,7 @@ interface Row {
 
 function ExerciseTable({ exercises }: { exercises: Row[] | RoutineEditExercise[] }) {
   return (
-    <table className="table">
+    <table className="table table-compact">
       <thead>
         <tr>
           <th>#</th>
@@ -40,15 +42,27 @@ function ExerciseTable({ exercises }: { exercises: Row[] | RoutineEditExercise[]
   )
 }
 
+/** A closed card: many routines fit a screen, and what can be done with one is at its top. */
+function Card({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <details className="panel routine routine-closed">
+      <summary>
+        <h2>{title}</h2>
+        <ChevronDown className="chevron" size={20} aria-hidden="true" />
+      </summary>
+      {children}
+    </details>
+  )
+}
+
 /** The routines put away, which come back with one tap. */
-function Archived({ list }: { list: ArchivedRoutine[] }) {
+function Archived({ list, onDone }: { list: ArchivedRoutine[]; onDone: (message: string) => void }) {
   return list.map(({ archivedAt, routine }) => (
-    <Panel key={routine.id} title={routine.title}>
+    <Card key={routine.id} title={routine.title}>
       <p className="mute">
         Archiviata il {formatDate(archivedAt)}
         {routine.folder && ` · cartella «${routine.folder}»`}
       </p>
-      <ExerciseTable exercises={routine.exercises} />
       <ConfirmAction
         method="POST"
         path={`/api/own-routines/${routine.id}/restore`}
@@ -56,8 +70,10 @@ function Archived({ list }: { list: ArchivedRoutine[] }) {
         label="Rimetti tra le schede"
         question={`«${routine.title}» torna tra le schede.`}
         confirm="Sì, rimettila"
+        onDone={() => onDone(`«${routine.title}» è di nuovo tra le schede.`)}
       />
-    </Panel>
+      <ExerciseTable exercises={routine.exercises} />
+    </Card>
   ))
 }
 
@@ -76,9 +92,8 @@ function OldCopies({ list }: { list: RoutineArchiveEntry[] }) {
         <span className="mute">{entries.length === 1 ? '1 copia' : `${entries.length} copie`}</span>
       </h2>
       {entries.map((entry) => (
-        <Panel key={entry.id} title={entry.title}>
+        <Card key={entry.id} title={entry.title}>
           <p className="mute">Copia del {formatDate(entry.archivedAt)}</p>
-          <ExerciseTable exercises={entry.exercises} />
           <ConfirmAction
             method="DELETE"
             path={`/api/routine-archive/${entry.id}`}
@@ -89,7 +104,8 @@ function OldCopies({ list }: { list: RoutineArchiveEntry[] }) {
             }`}
             confirm="Sì, elimina per sempre"
           />
-        </Panel>
+          <ExerciseTable exercises={entry.exercises} />
+        </Card>
       ))}
     </section>
   ))
@@ -98,9 +114,11 @@ function OldCopies({ list }: { list: RoutineArchiveEntry[] }) {
 export function ArchivePage() {
   const archived = useApi<ArchivedRoutine[]>('/api/own-routines/archived')
   const copies = useApi<RoutineArchiveEntry[]>('/api/routine-archive')
+  const [message, setMessage] = useState<string>()
   return (
     <>
       <PageTitle title="Archivio" subtitle="Le schede messe da parte: niente va perso" />
+      <SaveStatus saved={message} />
       <Loaded state={archived}>
         {(list) => (
           <Loaded state={copies}>
@@ -111,7 +129,7 @@ export function ArchivePage() {
                 </Empty>
               ) : (
                 <div className="stack">
-                  <Archived list={list} />
+                  <Archived list={list} onDone={setMessage} />
                   <OldCopies list={old} />
                 </div>
               )

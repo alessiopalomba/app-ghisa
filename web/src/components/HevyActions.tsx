@@ -2,6 +2,8 @@ import { Download, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { sendJson } from '../lib/api'
 import { keepOffline } from '../lib/keepOffline'
+import type { PendingImport } from '../lib/types'
+import { useApi } from '../lib/useApi'
 
 type Message = { text: string; error: boolean } | null
 
@@ -20,7 +22,7 @@ function Outcome({ message }: { message: Message }) {
  * Brings the routines still only on Hevy into Ghisa: reads Hevy, then copies. If Hevy does not answer, what was read
  * before is copied. With {@code pending} at 0 there is nothing to offer, but the result of a run stays on screen.
  */
-export function ImportRoutines({ pending }: { pending?: number }) {
+export function ImportRoutines({ pending, label, why }: { pending?: number; label?: string; why?: string }) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<Message>(null)
   const run = async () => {
@@ -38,10 +40,12 @@ export function ImportRoutines({ pending }: { pending?: number }) {
       } = await sendJson<{ imported: number; skipped?: number; cut?: string[] }>('POST', '/api/own-routines/import', {})
       // The phone's copies of today and of the program still point to the Hevy routines.
       void keepOffline()
-      const done =
-        imported > 0 ? `Schede portate in Ghisa: ${imported}.` : skipped > 0 ? '' : 'Niente di nuovo da portare.'
+      const copied = imported === 1 ? '1 scheda ora è' : `${imported} schede ora sono`
+      const done = imported > 0 ? `Fatto: ${copied} in Ghisa.` : skipped > 0 ? '' : 'Niente di nuovo da portare.'
       const left = skipped > 0 ? `Non copiate perché non leggibili: ${skipped}.` : ''
-      const old = read ? '' : 'Hevy non ha risposto: ho usato le schede già lette.'
+      const old = read
+        ? ''
+        : 'Hevy in questo momento non risponde: ho usato le schede come le avevo lette l’ultima volta.'
       const partly = cut.length > 0 ? `Copiate solo in parte, oltre i limiti di Ghisa: ${cut.join(', ')}.` : ''
       setMessage({ text: [done, left, partly, old].filter(Boolean).join(' '), error: false })
     } catch (e) {
@@ -53,10 +57,11 @@ export function ImportRoutines({ pending }: { pending?: number }) {
   if (pending === 0 && !message && !busy) return null
   return (
     <>
+      {pending !== 0 && why && <p className="mute">{why}</p>}
       {pending !== 0 && (
-        <button className={pending ? 'btn' : 'btn btn-ghost'} type="button" disabled={busy} onClick={run}>
+        <button className={pending && !why ? 'btn' : 'btn btn-ghost'} type="button" disabled={busy} onClick={run}>
           <Download size={16} aria-hidden="true" />
-          {busy ? 'Porto le schede…' : 'Porta le schede in Ghisa'}
+          {busy ? 'Porto le schede…' : (label ?? 'Porta le schede in Ghisa')}
         </button>
       )}
       <Outcome message={message} />
@@ -88,10 +93,13 @@ function SyncNow() {
 }
 
 export function HevyActions() {
+  const pending = useApi<PendingImport>('/api/own-routines/pending')
+  // With nothing known to copy, the button says what it does then: look on Hevy.
+  const none = pending.status === 'ok' && pending.data?.count === 0
   return (
     <div className="form-actions">
       <SyncNow />
-      <ImportRoutines />
+      <ImportRoutines label={none ? 'Cerca schede nuove su Hevy' : undefined} />
     </div>
   )
 }

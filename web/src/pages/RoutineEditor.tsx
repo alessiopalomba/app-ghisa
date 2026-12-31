@@ -150,32 +150,34 @@ export function RoutineEditor({
   return (
     <div className="stack">
       <Panel title="Nome">
-        <label className="field">
-          Nome della scheda
-          <input
-            className="input"
-            value={draft.title ?? ''}
-            maxLength={120}
-            onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-          />
-        </label>
-        {own && (
+        <div className="stack">
           <label className="field">
-            Cartella (facoltativa)
+            Nome della scheda
             <input
               className="input"
-              list="folders"
-              value={draft.folder ?? ''}
-              maxLength={100}
-              onChange={(e) => setDraft({ ...draft, folder: e.target.value })}
+              value={draft.title ?? ''}
+              maxLength={120}
+              onChange={(e) => setDraft({ ...draft, title: e.target.value })}
             />
-            <datalist id="folders">
-              {folders.map((f) => (
-                <option key={f} value={f} />
-              ))}
-            </datalist>
           </label>
-        )}
+          {own && (
+            <label className="field">
+              Cartella (facoltativa)
+              <input
+                className="input"
+                list="folders"
+                value={draft.folder ?? ''}
+                maxLength={100}
+                onChange={(e) => setDraft({ ...draft, folder: e.target.value })}
+              />
+              <datalist id="folders">
+                {folders.map((f) => (
+                  <option key={f} value={f} />
+                ))}
+              </datalist>
+            </label>
+          )}
+        </div>
       </Panel>
       {draft.exercises.map((exercise, i) => (
         <Panel key={`${exercise.templateId}-${i}`}>

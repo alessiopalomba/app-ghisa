@@ -8,7 +8,10 @@ export function ImportCard() {
   const count = state.status === 'ok' ? (state.data?.referenced?.length ?? 0) : 0
   return (
     <div className="form-actions">
-      <ImportRoutines pending={count} />
+      <ImportRoutines
+        pending={count}
+        why="Il piano o il programma usano ancora schede che stanno solo su Hevy. Portarle in Ghisa le copia qui: su Hevy non cambia niente."
+      />
     </div>
   )
 }

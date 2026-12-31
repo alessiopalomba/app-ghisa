@@ -58,7 +58,7 @@ const plan = {
 let withPlan = false
 
 /** {@code pending}: Hevy routines not copied yet; the import brings them in. */
-function backend(options: { pending?: number; sync?: number; own?: unknown[] } = {}) {
+function backend(options: { pending?: number; sync?: number; own?: unknown[]; sessions?: unknown[] } = {}) {
   withPlan = false
   let pending = options.pending ?? 0
   const calls: { method: string; url: string; body?: string }[] = []
@@ -69,6 +69,7 @@ function backend(options: { pending?: number; sync?: number; own?: unknown[] } =
       calls.push({ method, url, body: init?.body as string | undefined })
       const reply = (status: number, answer: unknown) =>
         Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(answer) } as Response)
+      if (url === '/api/week/schedule') return reply(200, { sessions: options.sessions ?? [] })
       if (url === '/api/plans/active') return reply(withPlan ? 200 : 404, withPlan ? plan : { message: 'No' })
       if (url === '/api/sync') return reply(options.sync ?? 200, { message: 'Ok' })
       if (url === '/api/own-routines/import') {
@@ -141,6 +142,25 @@ describe('routines page', () => {
     await user.click(screen.getByRole('button', { name: 'Sì, archivia' }))
 
     await vi.waitFor(() => expect(calls.some((c) => c.url === '/api/own-routines/o-3/archive')).toBe(true))
+    expect(await screen.findByText('«Libera» è in archivio.')).toBeInTheDocument()
+  })
+
+  it('takes the sessions of a deleted routine as a changed program, to propose what follows', async () => {
+    const sessions = [{ id: 's-1', routineId: 'o-3' }]
+    const calls = backend({ own: [routine('o-3', 'Libera', null)], sessions })
+    const user = userEvent.setup()
+    show()
+
+    await user.click(await screen.findByRole('button', { name: 'Elimina scheda' }))
+    expect(await screen.findByText(/la sua sessione viene tolta dal programma/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Sì, eliminala' }))
+
+    expect(await screen.findByText('«Libera» eliminata.')).toBeInTheDocument()
+    await vi.waitFor(() => expect(calls.some((c) => c.url === '/api/linked-changes')).toBe(true))
+    expect(JSON.parse(calls.find((c) => c.url === '/api/linked-changes')?.body ?? '')).toEqual({
+      kind: 'SCHEDULE',
+      sessions,
+    })
   })
 
   it('with a plan shows only the routines of the phase followed and those in no phase', async () => {
@@ -151,7 +171,7 @@ describe('routines page', () => {
     expect(await screen.findByRole('heading', { name: 'Gambe A' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Libera' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Spinta' })).not.toBeInTheDocument()
-    expect(screen.getByText(/ti mostro le schede della fase «Volume»/)).toBeInTheDocument()
+    expect(screen.getByText(/^Fase «Volume» del piano/)).toBeInTheDocument()
   })
 
   it('brings the Hevy routines into Ghisa with one button, reading Hevy first, and says the result', async () => {
@@ -165,7 +185,7 @@ describe('routines page', () => {
     expect(screen.queryByRole('button', { name: 'Archivia scheda' })).not.toBeInTheDocument()
     await user.click(await screen.findByRole('button', { name: 'Porta le schede in Ghisa' }))
 
-    expect(await screen.findByText('Schede portate in Ghisa: 2.')).toBeInTheDocument()
+    expect(await screen.findByText('Fatto: 2 schede ora sono in Ghisa.')).toBeInTheDocument()
     expect(calls.filter((c) => c.method === 'POST').map((c) => c.url)).toEqual([
       '/api/sync',
       '/api/own-routines/import',
@@ -185,7 +205,9 @@ describe('routines page', () => {
     await user.click(await screen.findByRole('button', { name: 'Porta le schede in Ghisa' }))
 
     expect(
-      await screen.findByText('Schede portate in Ghisa: 1. Hevy non ha risposto: ho usato le schede già lette.'),
+      await screen.findByText(
+        'Fatto: 1 scheda ora è in Ghisa. Hevy in questo momento non risponde: ho usato le schede come le avevo lette l’ultima volta.',
+      ),
     ).toBeInTheDocument()
   })
 })
