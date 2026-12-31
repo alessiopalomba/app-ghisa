@@ -9,7 +9,7 @@ import { SaveStatus } from '../components/Save'
 import { Empty, Loaded, Menu, PageTitle, Panel } from '../components/ui'
 import { downloadPlanIcs } from '../lib/ics'
 import { pendingRoutines } from '../lib/pending'
-import { advanceMessage, archivedByAdvance, routinesOfPhase } from '../lib/phaseRoutines'
+import { advanceMessage, archivedByAdvance, onlyOnHevy, onlyOnHevyMessage, routinesOfPhase } from '../lib/phaseRoutines'
 import { formatDay, KIND_LABEL, phaseBrief, STATE_LABEL, weeksText } from '../lib/plan'
 import type { ArchivedRoutine, OwnRoutine, PendingImport, Plan, PlanPhase } from '../lib/types'
 import { NOT_FOUND, useApi } from '../lib/useApi'
@@ -20,6 +20,7 @@ function PhaseCard({
   phase,
   own,
   others,
+  unimported,
   onAdvanced,
 }: {
   plan: Plan
@@ -27,6 +28,8 @@ function PhaseCard({
   own: OwnRoutine[]
   /** Ids of routines that exist but are not in `own`: archived, or still only on Hevy. */
   others: string[]
+  /** Stored Hevy routines not in Ghisa yet; undefined while not known. */
+  unimported: { id: string }[] | undefined
   onAdvanced: (titles: string[]) => void
 }) {
   const admin = useIsAdmin()
@@ -34,6 +37,8 @@ function PhaseCard({
   const made = routinesOfPhase(phase, own, others).length
   const brief = phaseBrief(phase.name, phase.kind, phase.weeks, phase.notes)
   const to = `/schede/programma?plan=${plan.id}&phase=${phase.id}`
+  const waiting = onlyOnHevy(phase, unimported ?? [])
+  const passable = admin && (phase.state === 'CURRENT' || phase.state === 'DUE') && unimported !== undefined
   return (
     <li className={`phase-card phase-${phase.state.toLowerCase()}`}>
       <div className="phase-head">
@@ -62,7 +67,8 @@ function PhaseCard({
           {made === 0 ? 'Crea le schede di questa fase' : 'Aggiungi altre schede'}
         </Link>
       )}
-      {admin && (phase.state === 'CURRENT' || phase.state === 'DUE') && (
+      {passable && waiting > 0 && <p className="mute">{onlyOnHevyMessage(waiting, 'qui sopra')}</p>}
+      {passable && waiting === 0 && (
         <ArchiveAction
           advance
           path={`/api/plans/${plan.id}/advance`}
@@ -130,6 +136,7 @@ export function PlanPage() {
                       phase={phase}
                       own={mine}
                       others={others}
+                      unimported={pending.status === 'loading' ? undefined : pendingRoutines(pending).all}
                       onAdvanced={(titles) => {
                         setAdvanced(advanceMessage(titles))
                         setReload((n) => n + 1)

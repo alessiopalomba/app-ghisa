@@ -195,12 +195,54 @@ class RoutineArchiveControllerTests {
 
     @Test
     void passingOnFromTheLastPhaseEndsThePlan() throws Exception {
+        importNow();
         read(send("POST", "/api/plans/" + planId + "/advance", null), 200);
         jdbc.sql("UPDATE plan_phase SET closed_on = closed_on - 1").update();
 
         read(send("POST", "/api/plans/" + planId + "/advance", null), 200);
 
         assertThat(send("GET", "/api/plans/active", null).statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void aPhaseWithRoutinesStillOnlyOnHevyIsNeitherPassedNorArchived() throws Exception {
+        for (String path : new String[] {
+            "/api/plans/" + planId + "/advance", "/api/plans/" + planId + "/phases/" + phaseId + "/archive"
+        }) {
+            HttpResponse<String> refused = send("POST", path, null);
+            assertThat(refused.statusCode()).as(path).isEqualTo(409);
+            assertThat(refused.body()).contains("Porta le schede in Ghisa");
+        }
+        assertThat(read(send("GET", "/api/plans/active", null), 200)
+                        .path("phases")
+                        .get(0)
+                        .path("state")
+                        .asString())
+                .isEqualTo("CURRENT");
+
+        importNow();
+
+        read(send("POST", "/api/plans/" + planId + "/advance", null), 200);
+    }
+
+    @Test
+    void archivingAPhaseWithoutRoutinesLeavesARoutineMadeInGhisaAlone() throws Exception {
+        read(
+                send(
+                        "PUT",
+                        "/api/own-routines/" + java.util.UUID.randomUUID(),
+                        "{\"title\": \"Mia\", \"exercises\": []}"),
+                200);
+        String empty = read(send("GET", "/api/plans/active", null), 200)
+                .path("phases")
+                .get(1)
+                .path("id")
+                .asString();
+
+        JsonNode result = read(send("POST", "/api/plans/" + planId + "/phases/" + empty + "/archive", null), 200);
+
+        assertThat(result.path("titles")).isEmpty();
+        assertThat(read(send("GET", "/api/own-routines", null), 200)).hasSize(1);
     }
 
     @Test

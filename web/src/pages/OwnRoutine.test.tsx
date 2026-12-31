@@ -11,7 +11,7 @@ import type { OwnRoutine, WorkoutSummary } from '../lib/types'
 import { clearApiCache } from '../lib/useApi'
 import { readActive } from '../lib/workoutStore'
 
-const set = { type: 'normal', weightKg: 40, reps: 8, durationSeconds: null, distanceMeters: null }
+const set = { type: 'normal', weightKg: 40, reps: 8, repsMax: null, durationSeconds: null, distanceMeters: null }
 const mine: OwnRoutine = {
   id: 'own-1',
   title: 'Spinta mia',

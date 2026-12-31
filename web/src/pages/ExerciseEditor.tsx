@@ -52,12 +52,21 @@ export function ExerciseEditor({
       templateId: next.id,
       title: next.title,
       notes: [],
-      sets: exercise.sets.map((s) => ({ ...emptySet(s.type), reps: usesReps ? s.reps : null })),
+      sets: exercise.sets.map((s) => ({
+        ...emptySet(s.type),
+        reps: usesReps ? s.reps : null,
+        repRangeEnd: usesReps ? s.repRangeEnd : null,
+      })),
     })
   }
   const name = exercise.title ?? exercise.templateId
   const fields = fieldsFor(template?.type)
-  const columns = [fields.weight && 'Kg', fields.reps && 'Rip.', fields.duration && 'Sec.', fields.distance && 'Metri']
+  const columns = [
+    fields.weight && 'Kg',
+    fields.reps && 'Rip.',
+    fields.duration && 'Sec.',
+    fields.distance && 'Metri',
+  ]
   // A value to correct keeps its exercise open.
   // Opened for good: it must not fold while the field is emptied to write it again.
   const errors = exerciseErrors(exercise)

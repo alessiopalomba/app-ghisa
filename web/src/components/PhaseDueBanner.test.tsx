@@ -48,6 +48,30 @@ beforeEach(() => localStorage.clear())
 afterEach(() => vi.unstubAllGlobals())
 
 describe('phase due banner', () => {
+  it('asks to import first when the phase has routines still only on Hevy', async () => {
+    const pending = { count: 1, routines: [{ id: 'r-1', title: 'Di Hevy', exercises: [] }], referenced: ['r-1'] }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        Promise.resolve(
+          new Response(
+            JSON.stringify(
+              url === '/api/plans/active' ? plan([phase({})]) : url === '/api/own-routines' ? [] : pending,
+            ),
+          ),
+        ),
+      ),
+    )
+    render(
+      <MemoryRouter>
+        <PhaseDueBanner />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByText(/Prima di passare oltre porta in Ghisa/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Concludi il piano' })).not.toBeInTheDocument()
+  })
+
   it('asks to pass on when a phase is over by its dates, and "Non ancora" silences it for today', async () => {
     backend(plan([phase({}), phase({ id: 'f-2', position: 1, name: 'Scarico', state: 'UPCOMING', routineIds: [] })]))
     const user = userEvent.setup()

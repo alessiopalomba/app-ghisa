@@ -7,6 +7,13 @@ export function routinesOfPhase(phase: PlanPhase, own: OwnRoutine[], others: str
   return [...new Set(found)].filter((id) => known.has(id))
 }
 
+/** How many routines of the phase are still only on Hevy: until imported, the phase cannot be passed or archived. */
+export const onlyOnHevy = (phase: PlanPhase, pending: { id: string }[]): number =>
+  pending.filter((r) => phase.routineIds.includes(r.id)).length
+
+export const onlyOnHevyMessage = (count: number, where: string): string =>
+  `Prima di passare oltre porta in Ghisa ${count === 1 ? 'la scheda di questa fase che sta' : `le ${count} schede di questa fase che stanno`} solo su Hevy: «Porta le schede in Ghisa», ${where}.`
+
 /** What passing on from the phase archives: its routines in use that no other phase still ahead also has. */
 export function archivedByAdvance(plan: Plan, phase: PlanPhase, own: OwnRoutine[]): number {
   const later = new Set(

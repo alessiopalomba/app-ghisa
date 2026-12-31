@@ -256,9 +256,7 @@
                                 <param>io.github.alessiopalomba.ghisa.controller.CoachNoteControllerTests</param>
                                 <param>io.github.alessiopalomba.ghisa.controller.CommandRunnerTests</param>
                                 <param>io.github.alessiopalomba.ghisa.controller.ClaudeCodeApiControllerTests</param>
-                                <param>io.github.alessiopalomba.ghisa.controller.HevyRoutineWriteContractTests</param>
                                 <param>io.github.alessiopalomba.ghisa.controller.RoutineControllerTests</param>
-                                <param>io.github.alessiopalomba.ghisa.controller.RoutineWriteDisabledTests</param>
                                 <param>io.github.alessiopalomba.ghisa.controller.RoutineArchiveControllerTests</param>
                                 <param>io.github.alessiopalomba.ghisa.controller.SyncControllerTests</param>
                                 <param>io.github.alessiopalomba.ghisa.security.*Tests</param>

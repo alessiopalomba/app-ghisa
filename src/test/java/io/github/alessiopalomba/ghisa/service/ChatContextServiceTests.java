@@ -30,6 +30,9 @@ import io.github.alessiopalomba.ghisa.model.dto.NutritionGoalDto;
 import io.github.alessiopalomba.ghisa.model.dto.NutritionGoalViewDto;
 import io.github.alessiopalomba.ghisa.model.dto.NutritionSummaryDto;
 import io.github.alessiopalomba.ghisa.model.dto.NutritionTargetsDto;
+import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineDto;
+import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineExerciseDto;
+import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineSetDto;
 import io.github.alessiopalomba.ghisa.model.dto.RunDto;
 import io.github.alessiopalomba.ghisa.model.dto.SessionDto;
 import io.github.alessiopalomba.ghisa.model.dto.SupplementSummaryDto;
@@ -424,6 +427,22 @@ class ChatContextServiceTests {
                 .doesNotContain("40.0 kg");
         assertThat(text.indexOf("== INFORTUNI")).isLessThan(text.indexOf("== PIANO ANNUALE"));
         assertThat(text.indexOf("== PIANO ANNUALE")).isLessThan(text.indexOf("== ULTIMI ALLENAMENTI"));
+    }
+
+    @Test
+    void theRepRangeOfAnOwnRoutineReachesClaude() {
+        var own = List.of(new OwnRoutineDto(
+                UUID.randomUUID(),
+                "Spinta",
+                null,
+                null,
+                null,
+                List.of(new OwnRoutineExerciseDto(
+                        "t1", "Panca", 90, null, List.of(new OwnRoutineSetDto("normal", 80.0, 8, 12, null, null)))),
+                null));
+
+        assertThat(ContextSections.routines(OwnRoutineViews.details(own), OwnRoutineViews.loads(own)))
+                .contains("Panca 1 serie [8-12 @ 80.0 kg]");
     }
 
     @Test

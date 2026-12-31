@@ -14,6 +14,8 @@ export interface LiveSet extends Values {
   rpe?: number | null
   completedAt: string | null
   previous: Values | null
+  /** The planned rep range, "8-12"; absent with a single number. */
+  target?: string
   typed?: Partial<Record<keyof Values, string>>
 }
 export interface LiveExercise {
@@ -73,6 +75,10 @@ export function readValue(key: keyof Values, text: string): { value: number | nu
   }
 }
 
+/** "8-12" for a range, "8" for a single number. */
+export const repsText = (min: number, max: number | null | undefined) =>
+  max != null && max > min ? `${min}-${max}` : String(min)
+
 export const isInvalid = (set: LiveSet) => Object.values(set.typed ?? {}).some((text) => text != null)
 
 export const values = (from: Partial<Values>): Values => ({
@@ -122,7 +128,15 @@ function fill(
       const fallback = values({ ...set, reps: set.reps ?? set.repRangeStart })
       const filled = values({})
       for (const k of KEYS) if (shown[k]) filled[k] = bounded(k, previous?.[k] ?? fallback[k])
-      return { type: set.type, completedAt: null, previous, ...filled }
+      const min = fallback.reps
+      const range = shown.reps && min != null && set.repRangeEnd != null && set.repRangeEnd > min
+      return {
+        type: set.type,
+        completedAt: null,
+        previous,
+        ...(range && { target: repsText(min, set.repRangeEnd) }),
+        ...filled,
+      }
     }),
   }
 }
@@ -201,7 +215,7 @@ export function removeExercise(workout: LiveWorkout, index: number): LiveWorkout
 export function addLiveSet(workout: LiveWorkout, index: number): LiveWorkout {
   const exercise = workout.exercises[index]
   const last = exercise.sets[exercise.sets.length - 1]
-  const set: LiveSet = { ...values(last), type: last.type, completedAt: null, previous: null }
+  const set: LiveSet = { ...values(last), type: last.type, target: last.target, completedAt: null, previous: null }
   return editExercises(workout, replaceAt(workout.exercises, index, { ...exercise, sets: [...exercise.sets, set] }))
 }
 

@@ -46,7 +46,10 @@ export function ImportRoutines({ pending, label, why }: { pending?: number; labe
       const old = read
         ? ''
         : 'Hevy in questo momento non risponde: ho usato le schede come le avevo lette l’ultima volta.'
-      const partly = cut.length > 0 ? `Copiate solo in parte, oltre i limiti di Ghisa: ${cut.join(', ')}.` : ''
+      const partly =
+        cut.length > 0
+          ? `Copiate solo in parte (Ghisa non tiene superserie, misure personalizzate e quello che supera i suoi limiti): ${cut.join(', ')}.`
+          : ''
       setMessage({ text: [done, left, partly, old].filter(Boolean).join(' '), error: false })
     } catch (e) {
       setMessage(messageOf(e))

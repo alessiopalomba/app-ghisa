@@ -80,7 +80,14 @@ public class OwnRoutine {
             for (int j = 0; j < exercise.sets().size(); j++) {
                 OwnRoutineSetDto set = exercise.sets().get(j);
                 sets.add(new OwnRoutineSet(
-                        i, j, set.type(), set.weightKg(), set.reps(), set.durationSeconds(), set.distanceMeters()));
+                        i,
+                        j,
+                        set.type(),
+                        set.weightKg(),
+                        set.reps(),
+                        set.repsMax(),
+                        set.durationSeconds(),
+                        set.distanceMeters()));
             }
         }
     }

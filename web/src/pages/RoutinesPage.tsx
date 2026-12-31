@@ -65,7 +65,12 @@ function RoutineTable({ exercises }: { exercises: RoutineExercise[] }) {
                 '–'
               )}
             </td>
-            <td className="num">{exercise.plannedSets}</td>
+            <td className="num">
+              {exercise.plannedSets}
+              {'repRanges' in exercise && typeof exercise.repRanges === 'string' && (
+                <small className="mute rep-target">{exercise.repRanges} rip.</small>
+              )}
+            </td>
             <td className="num">{exercise.restSeconds == null ? '–' : formatRest(exercise.restSeconds)}</td>
             <td className="mute">{exercise.notes ?? ''}</td>
           </tr>

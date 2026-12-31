@@ -83,7 +83,9 @@ public class OwnRoutineService {
      */
     @Transactional
     public List<String> archive(Collection<String> references) {
-        return archiveWhere(r -> references.contains(r.ownId().toString()) || references.contains(r.sourceHevyId()));
+        // An immutable list throws on contains(null): a routine made here has no Hevy id.
+        return archiveWhere(r -> references.contains(r.ownId().toString())
+                || r.sourceHevyId() != null && references.contains(r.sourceHevyId()));
     }
 
     /** Every routine in use of one folder, the name exactly as written: the routines page groups them so. */

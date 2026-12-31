@@ -2,6 +2,7 @@ package io.github.alessiopalomba.ghisa.service;
 
 import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineDto;
 import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineExerciseDto;
+import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineSetDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineDetailsDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineEditDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineEditExerciseDto;
@@ -74,9 +75,19 @@ public final class OwnRoutineViews {
                 null,
                 e.restSeconds(),
                 List.of(),
-                e.sets().stream()
-                        .map(s -> new RoutineEditSetDto(
-                                s.type(), s.weightKg(), s.reps(), null, null, null, s.durationSeconds(), null))
-                        .toList());
+                e.sets().stream().map(OwnRoutineViews::edit).toList());
+    }
+
+    private static RoutineEditSetDto edit(OwnRoutineSetDto s) {
+        boolean range = s.repsMax() != null;
+        return new RoutineEditSetDto(
+                s.type(),
+                s.weightKg(),
+                range ? null : s.reps(),
+                range ? s.reps() : null,
+                s.repsMax(),
+                null,
+                s.durationSeconds(),
+                null);
     }
 }

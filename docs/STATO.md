@@ -1,6 +1,6 @@
 # Stato del progetto app-ghisa
 
-Ultimo aggiornamento: 2026-12-31 (#177, PR B sul ramo `claude/177-no-hevy-writes`, non unita).
+Ultimo aggiornamento: 2026-12-31 (#177, intervalli di ripetizioni sul ramo `claude/177-rep-ranges`, non unito).
 Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo stato attuale e fatti verificati; le ipotesi sono marcate. La storia è in `stato-storico.md`.
 
 ## Fatto (su `main`)
@@ -33,7 +33,8 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - **Altro:** rilascio con tag `v*` non provato; linee guida basate solo su Ousterhout e Fowler (parziali); ADR 0001 e 0002 del workspace assenti; `mvnw` assente; repository `spring-commons` non creato (mancano account e chiave per Maven Central); copertura del catalogo `free-exercise-db`.
 
 ## In corso
-- **2026-12-31, lasciare Hevy (issue #177, ADR 0036):** PR A (#178, V21) **unita**: l’importazione sposta piano e programma sulle schede di Ghisa, archivio senza Hevy, proposte di Claude salvate in Ghisa. PR B (aperta, non unita né installata): tolte tutte le scritture su Hevy e l’interruttore `ghisa.write.enabled`; da Hevy si legge soltanto, `hevy_write_audit` resta. La regola sulle scritture in `CLAUDE.md` («Data rules») è superata e va aggiornata. Non provata su iPhone vero né con Claude e Hevy veri.
+- **2026-12-31, lasciare Hevy (issue #177, ADR 0036):** PR A (#178, V21) **unita**: l’importazione sposta piano e programma sulle schede di Ghisa, archivio senza Hevy, proposte di Claude salvate in Ghisa. PR B (#179, **unita**, non installata): tolte tutte le scritture su Hevy e l’interruttore `ghisa.write.enabled`; da Hevy si legge soltanto, `hevy_write_audit` resta. La regola sulle scritture in `CLAUDE.md` («Data rules») è superata e va aggiornata. Non provata su iPhone vero né con Claude e Hevy veri.
+- **2026-12-31, prima di importare le schede vere** (ramo `claude/177-rep-ranges`, non unito): gli intervalli di ripetizioni restano (V22 `reps_max`), una fase con schede solo su Hevy non si chiude né si archivia, corretto il 500 sull’archivio di una fase senza schede, tolti da PIT due test cancellati (PIT non lanciato). Non provato su iPhone vero né con Claude e Hevy veri.
 - **2026-12-30, programma settimanale (issue #167, ADR 0033, V19)**, PR #169 **unita e installata** (V18 → V19, copia del database fatta, health UP): pagina `/piano/settimana`, routine del mattino, corsa a mano, recupero delle schede saltate, calendario e contesto del coach. Non provato su iPhone.
 - **Issue #167, fetta 1 (con #164)**, PR #168 unita e installata il 2026-12-30: «Modifica» sui dati salvati, stati di salvataggio, avviso sui moduli non salvati, bozze sul telefono. Non provato su iPhone vero.
 - **Issue #167, navigazione**, PR #170 **unita e installata** il 2026-12-30 (copia del database fatta, health UP): cinque voci uguali per tutti, nuovo «Oggi», «Chiedi» nell'intestazione (solo admin). Non provata su iPhone vero.

@@ -50,6 +50,10 @@ final class OwnRoutineValidator {
         require(isWithin(set.weightKg(), 0, WorkoutValidator.MAX_WEIGHT_KG), "Peso: da 0 a 1000 kg");
         require(isWithin(set.reps(), 0, WorkoutValidator.MAX_REPS), "Ripetizioni: da 0 a 1000");
         require(
+                set.repsMax() == null
+                        || set.reps() != null && isWithin(set.repsMax(), set.reps(), WorkoutValidator.MAX_REPS),
+                "Ripetizioni massime: da quelle minime a 1000");
+        require(
                 isWithin(set.durationSeconds(), 0, WorkoutValidator.MAX_DURATION_SECONDS),
                 "Durata: da 0 a 86400 secondi");
         require(

@@ -93,7 +93,10 @@ export function SetLine({
           </span>
           <ChevronDown size={16} aria-hidden="true" />
           {!onRemove && (
-            <span className="mute">{set.previous ? `prima ${previousText(set.previous)}` : 'nessun precedente'}</span>
+            <span className="mute">
+              {set.target && `obiettivo ${set.target} rip. · `}
+              {set.previous ? `prima ${previousText(set.previous)}` : 'nessun precedente'}
+            </span>
           )}
         </summary>
         <div className="live-extra">

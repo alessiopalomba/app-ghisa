@@ -265,6 +265,33 @@ describe('plan page', () => {
     expect(calls.filter((c) => c.url === '/api/plans/active').length).toBeGreaterThan(1)
   })
 
+  it('does not offer to pass on while the phase has routines still only on Hevy, and says why', async () => {
+    backend(duePlan)
+    const fetched = vi.mocked(fetch).getMockImplementation()!
+    const id = duePlan.phases[0].routineIds[0]
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) =>
+        url === '/api/own-routines/pending'
+          ? Promise.resolve(
+              new Response(
+                JSON.stringify({ count: 1, routines: [{ id, title: 'Di Hevy', exercises: [] }], referenced: [id] }),
+              ),
+            )
+          : fetched(url, init),
+      ),
+    )
+    render(
+      <MemoryRouter>
+        <PlanPage />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByText(/Prima di passare oltre porta in Ghisa/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Passa alla fase successiva' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Porta le schede in Ghisa' })).toBeInTheDocument()
+  })
+
   it('lets the user cancel, and offers passing on only on the phase being followed', async () => {
     const calls = backend(duePlan)
     const user = userEvent.setup()
