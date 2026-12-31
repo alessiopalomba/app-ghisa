@@ -21,13 +21,16 @@ const set = {
 }
 const answers: Record<string, unknown> = {
   '/api/me': { login: true, email: 'a@example.com', name: 'A', role: 'USER' },
-  '/api/routines': [{ id: 'r-1', title: 'Spinta', folderId: null, exercises: [] }],
-  '/api/routines/r-1': {
-    id: 'r-1',
-    title: 'Spinta',
-    updatedAt: '',
-    exercises: [{ templateId: 'T1', title: 'Bench Press', supersetId: null, restSeconds: 90, notes: [], sets: [set] }],
-  },
+  '/api/own-routines': [
+    {
+      id: 'r-1',
+      title: 'Spinta',
+      folder: null,
+      sourceHevyId: null,
+      updatedAt: '',
+      exercises: [{ templateId: 'T1', title: 'Bench Press', restSeconds: 90, notes: null, sets: [set] }],
+    },
+  ],
   '/api/exercise-templates': [{ id: 'T1', title: 'Bench Press', type: 'weight_reps' }],
   '/api/last-sets': [],
 }

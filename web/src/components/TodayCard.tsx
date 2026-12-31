@@ -1,10 +1,9 @@
 import { Play } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { withOwn } from '../lib/ownRoutine'
+import { asPlans } from '../lib/ownRoutine'
 import { phaseBrief } from '../lib/plan'
-import { activeRoutines } from '../lib/routineFolders'
 import { followedPhase, leastRecent, nextOfPhase } from '../lib/today'
-import type { OwnRoutine, Plan, RoutineArchiveEntry, RoutineFolder, RoutinePlan, WorkoutSummary } from '../lib/types'
+import type { OwnRoutine, PendingImport, Plan, RoutinePlan, WorkoutSummary } from '../lib/types'
 import { useApi } from '../lib/useApi'
 import { useIsAdmin } from './AuthGate'
 
@@ -35,20 +34,24 @@ const list = <T,>(state: { status: string; data?: T[] }): T[] =>
 
 /** Without a plan to follow: the routine done longest ago, ready to start. */
 function QuickStart({ primary }: { primary: boolean }) {
-  const routines = useApi<RoutinePlan[]>('/api/routines')
-  const folders = useApi<RoutineFolder[]>('/api/routine-folders')
-  const archive = useApi<RoutineArchiveEntry[]>('/api/routine-archive')
   const workouts = useApi<WorkoutSummary[]>('/api/workouts')
   const own = useApi<OwnRoutine[]>('/api/own-routines')
-  // Wait for all five, or the suggestion would change under the finger.
-  if ([routines, folders, archive, workouts, own].some((s) => s.status === 'loading')) return null
-  const next = leastRecent(
-    withOwn(activeRoutines(list(routines), list(folders), list(archive)), list(own)),
-    list(workouts),
-  )
+  const pending = useApi<PendingImport>('/api/own-routines/pending')
+  // Wait for all, or the suggestion would change under the finger.
+  if ([workouts, own, pending].some((s) => s.status === 'loading')) return null
+  const next = leastRecent(asPlans(list(own)).plans, list(workouts))
   if (next) return <Start routine={next} primary={primary} />
   // No routine yet: the way in. Not when the list just could not be read.
   if (own.status !== 'ok') return null
+  if (pending.status === 'ok' && pending.data.count > 0)
+    return (
+      <>
+        <p>Le tue schede non sono ancora in Ghisa.</p>
+        <Link className={primary ? 'btn' : 'btn btn-ghost'} to="/schede">
+          Porta le schede in Ghisa
+        </Link>
+      </>
+    )
   return (
     <>
       <p>Non hai ancora schede: creane una e da qui la avvii con un tocco.</p>
@@ -62,7 +65,6 @@ function QuickStart({ primary }: { primary: boolean }) {
 /** What to train when the weekly program does not say: the followed phase's next routine, else the one done longest ago. */
 export function Suggestion({ primary }: { primary: boolean }) {
   const plan = useApi<Plan>('/api/plans/active')
-  const routines = useApi<RoutinePlan[]>('/api/routines')
   const workouts = useApi<WorkoutSummary[]>('/api/workouts')
   const own = useApi<OwnRoutine[]>('/api/own-routines')
   const admin = useIsAdmin()
@@ -87,23 +89,14 @@ export function Suggestion({ primary }: { primary: boolean }) {
   }
   // Wait for the own routines, or "Inizia" would change under the finger.
   if (own.status === 'loading') return null
-  const next = nextOfPhase(phase, list(routines), list(own), list(workouts))
+  const next = nextOfPhase(phase, list(own), list(workouts))
   if (next) return <Start routine={next} primary={primary} />
   return (
     <p className="mute">
-      Le schede della fase non sono ancora tra quelle sincronizzate:{' '}
+      Le schede della fase non sono tra quelle in uso:{' '}
       <Link className="link" to="/schede">
         apri Schede
       </Link>
-      {admin && (
-        <>
-          {' '}
-          o sincronizza da{' '}
-          <Link className="link" to="/profilo">
-            Profilo
-          </Link>
-        </>
-      )}
       .
     </p>
   )

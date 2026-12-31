@@ -6,16 +6,7 @@ import { sendJson } from '../lib/api'
 import { useDraft } from '../lib/nutrition'
 import { toOwnBody } from '../lib/ownRoutine'
 import { describeChanges } from '../lib/routineDiff'
-import {
-  exerciseErrors,
-  move,
-  newExercise,
-  normalize,
-  removeAt,
-  replaceAt,
-  toCreateRequest,
-  toRequest,
-} from '../lib/routineEdit'
+import { exerciseErrors, move, newExercise, normalize, removeAt, replaceAt, toRequest } from '../lib/routineEdit'
 import type { ExerciseTemplate, RoutineEdit } from '../lib/types'
 import { useUnsaved } from '../lib/unsaved'
 import { HttpError } from '../lib/useApi'
@@ -25,9 +16,9 @@ import { ExerciseEditor } from './ExerciseEditor'
 type Step = 'edit' | 'review'
 
 /**
- * The routine editor: edit, review what changes, save. In "update" mode it saves over a routine Hevy has; in "create"
- * mode {@code original} is the empty starting point (or a draft from Claude's proposal) and saving makes a new routine.
- * In "own" mode it is a routine of Ghisa: saved straight away (new or not, the id is ours), Hevy is not involved.
+ * The routine editor. In "own" mode it is a routine of Ghisa: saved straight away (new or not, the id is ours). In
+ * "create" mode {@code original} is a draft from Claude's proposal, with its new id, saved the same way. In "update"
+ * mode it saves over a routine Hevy has, after a review; no page offers it any more.
  */
 export function RoutineEditor({
   original,
@@ -53,6 +44,8 @@ export function RoutineEditor({
 }) {
   const creating = mode === 'create'
   const own = mode === 'own'
+  // Saved in Ghisa.
+  const local = mode !== 'update'
   // Changes to an existing routine, or a new one of Ghisa, stay on the phone until saved or cancelled. A draft keeps the
   // version it started from, so the backend refuses it if the routine changed since. A proposal is not kept.
   // As it was at the start: a page may build `original` anew at every render, and the draft must not change with it.
@@ -100,14 +93,12 @@ export function RoutineEditor({
   const save = () => {
     setSaving(true)
     setError(null)
-    const request = own
+    const request = local
       ? sendJson<RoutineEdit>('PUT', `/api/own-routines/${draft.id}`, {
           ...toOwnBody(draft),
           expectedUpdatedAt: draft.updatedAt || undefined,
         })
-      : creating
-        ? sendJson<RoutineEdit>('POST', '/api/routines', toCreateRequest(draft))
-        : sendJson<RoutineEdit>('PUT', `/api/routines/${original.id}`, toRequest(draft))
+      : sendJson<RoutineEdit>('PUT', `/api/routines/${original.id}`, toRequest(draft))
     request
       .then((routine) => {
         dropDraft(draft)
@@ -136,13 +127,12 @@ export function RoutineEditor({
             </ul>
           )}
           <p className="mute fineprint">
-            {creating
-              ? "Creando, la scheda compare anche nell'app Hevy, nella cartella predefinita. Se la crei per sbaglio la cancelli da lì: Ghisa non cancella mai nulla su Hevy."
-              : "Salvando, la scheda cambia anche nell'app Hevy. Prima di scrivere controllo che su Hevy non sia cambiato nulla e tengo copia della versione precedente."}
+            Salvando, la scheda cambia anche nell'app Hevy. Prima di scrivere controllo che su Hevy non sia cambiato
+            nulla e tengo copia della versione precedente.
           </p>
           <SaveBar saving={saving} error={error} dirty={changes.length > 0 && 'Non ancora salvata su Hevy'}>
             <button className="btn" type="button" disabled={saving || invalid || changes.length === 0} onClick={save}>
-              {creating ? 'Crea su Hevy' : 'Salva su Hevy'}
+              Salva su Hevy
             </button>
             <button className="btn btn-ghost" type="button" disabled={saving} onClick={() => setStep('edit')}>
               Torna alle modifiche
@@ -197,7 +187,7 @@ export function RoutineEditor({
             onToggle={() => setOpen(replaceAt(open, i, !open[i]))}
             first={i === 0}
             last={i === draft.exercises.length - 1}
-            replaceWith={own ? templates : undefined}
+            replaceWith={local ? templates : undefined}
             onChange={(next) => setDraft({ ...draft, exercises: replaceAt(draft.exercises, i, next) })}
             onMove={(by) => {
               setOpen(move(open, i, i + by))
@@ -211,7 +201,7 @@ export function RoutineEditor({
         </Panel>
       ))}
       <Panel title="Aggiungi">
-        {own && draft.exercises.length >= 50 ? (
+        {local && draft.exercises.length >= 50 ? (
           <p className="mute">Una scheda ha al massimo 50 esercizi: togline uno per aggiungerne un altro.</p>
         ) : (
           <AddExercise
@@ -239,11 +229,11 @@ export function RoutineEditor({
       ) : (
         <SaveBar
           saving={saving}
-          error={own ? error : null}
+          error={local ? error : null}
           dirty={(creating || dirty) && 'Modifiche non salvate'}
           idle={unchanged && 'Nessuna modifica'}
         >
-          {own ? (
+          {local ? (
             <button
               className="btn"
               type="button"

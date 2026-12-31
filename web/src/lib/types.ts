@@ -40,13 +40,12 @@ export type InjuryAdvice = Omit<Schemas['InjuryAdviceDto'], 'canResume'> & { can
 export type ExerciseTemplate = Schemas['ExerciseTemplateDto']
 export type RoutineEditSet = Schemas['RoutineEditSetDto']
 export type RoutineEditExercise = Schemas['RoutineEditExerciseDto']
-export type RoutineProgramItem = Schemas['RoutineProgramItemDto']
-export type RoutineProgram = Schemas['RoutineProgramDto']
-/** One routine of an archived phase: its copy is always kept; `movedOnHevy` says whether Hevy has it in the Archivio folder. */
-export type RoutineArchiveItem = Schemas['RoutineArchiveItemDto']
+/** What archiving did: the titles of the routines now in the archive. */
 export type RoutineArchiveResult = Schemas['RoutineArchiveResultDto']
-/** A copy kept in Ghisa when a phase was archived. */
+/** A copy of a Hevy routine kept before routines could be archived in Ghisa: read only. */
 export type RoutineArchiveEntry = Schemas['RoutineArchiveDto']
+export type ArchivedRoutine = Schemas['ArchivedRoutineDto']
+export type PendingImport = Schemas['PendingImportDto']
 /** `folder` is only for own routines. */
 export type RoutineEdit = Schemas['RoutineEditDto'] & { folder?: string | null }
 
@@ -70,8 +69,6 @@ export type PhaseState = PlanPhase['state']
 export type PhaseInput = Schemas['PhaseInputDto']
 export type PlanPhase = Schemas['PlanPhaseDto']
 export type Plan = Schemas['PlanDto']
-/** What passing on from a phase did: `advanced` is true only when the phase was closed. */
-export type PlanAdvance = Schemas['PlanAdvanceDto']
 export type PlanProposal = Schemas['PlanProposalDto']
 export type Session = Schemas['SessionDto']
 export type SessionKind = Session['kind']

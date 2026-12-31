@@ -96,7 +96,7 @@ describe('an ordinary user', () => {
     backend(person('USER'))
     app('/schede')
     expect(await screen.findByRole('link', { name: 'Nuova scheda' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Sincronizza|Importa da Hevy/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Sincronizza|Porta le schede/ })).toBeNull()
     expect(screen.queryByRole('link', { name: /Claude|Una sola scheda/ })).toBeNull()
   })
 
@@ -107,7 +107,7 @@ describe('an ordinary user', () => {
     cleanup()
     app('/profilo')
     expect(await screen.findByRole('button', { name: 'Sincronizza ora' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Importa da Hevy' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Porta le schede in Ghisa' })).toBeInTheDocument()
   })
 })
 

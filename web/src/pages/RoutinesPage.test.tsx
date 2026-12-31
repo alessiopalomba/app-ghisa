@@ -2,20 +2,21 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { clearApiCache } from '../lib/useApi'
 import { RoutinesPage } from './RoutinesPage'
 
-const routine = (id: string, title: string, folderId: number | null) => ({ id, title, folderId, exercises: [] })
+const routine = (id: string, title: string, folder: string | null) => ({
+  id,
+  title,
+  folder,
+  sourceHevyId: null,
+  updatedAt: '2026-12-29T10:00:00Z',
+  exercises: [],
+})
 const routines = [
-  routine('r-1', 'Gambe A', 7),
-  routine('r-2', 'Spinta', 7),
-  routine('r-3', 'Vecchia', 42),
-  routine('r-4', 'Libera', null),
-  routine('r-5', 'Nascosta', null),
-  routine('r-6', 'Persa', 42),
-]
-const folders = [
-  { id: 7, title: 'Rientro', index: 0 },
-  { id: 42, title: 'Archivio', index: 1 },
+  routine('o-1', 'Gambe A', 'Rientro'),
+  routine('o-2', 'Spinta', 'Rientro'),
+  routine('o-3', 'Libera', null),
 ]
 const plan = {
   id: 'p-1',
@@ -37,7 +38,7 @@ const plan = {
       endsOn: '2026-12-28',
       state: 'CURRENT',
       daysLeft: 4,
-      routineIds: ['r-1'],
+      routineIds: ['o-1'],
     },
     {
       id: 'f-2',
@@ -50,148 +51,130 @@ const plan = {
       endsOn: '2027-01-04',
       state: 'UPCOMING',
       daysLeft: 11,
-      routineIds: ['r-2'],
+      routineIds: ['o-2'],
     },
   ],
 }
 let withPlan = false
-const archived = [
-  {
-    id: 'a-1',
-    routineId: 'r-3',
-    title: 'Vecchia',
-    folderTitle: 'Vecchio',
-    archivedAt: '2026-12-24T10:00:00Z',
-    movedOnHevy: true,
-    hiddenInGhisa: false,
-    exercises: [],
-  },
-  {
-    id: 'a-2',
-    routineId: 'r-5',
-    title: 'Nascosta',
-    folderTitle: null,
-    archivedAt: '2026-12-24T10:00:00Z',
-    movedOnHevy: false,
-    hiddenInGhisa: true,
-    exercises: [],
-  },
-]
 
-function backend() {
+/** {@code pending}: Hevy routines not copied yet; the import brings them in. */
+function backend(options: { pending?: number; sync?: number; own?: unknown[] } = {}) {
   withPlan = false
-  const calls: { method: string; url: string }[] = []
+  let pending = options.pending ?? 0
+  const calls: { method: string; url: string; body?: string }[] = []
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string, init?: RequestInit) => {
-      calls.push({ method: init?.method ?? 'GET', url })
-      if (url === '/api/plans/active')
-        return Promise.resolve({
-          ok: withPlan,
-          status: withPlan ? 200 : 404,
-          json: () => Promise.resolve(withPlan ? plan : { message: 'No' }),
-        } as Response)
-      const answer =
-        url === '/api/routines'
-          ? routines
-          : url === '/api/routine-folders'
-            ? folders
-            : url === '/api/routine-archive'
-              ? archived
-              : {
-                  folderId: 42,
-                  routines: [
-                    { routineId: 'r-1', title: 'Gambe A', movedOnHevy: true, message: null },
-                    { routineId: 'r-2', title: 'Spinta', movedOnHevy: true, message: null },
-                  ],
-                }
-      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(answer) } as Response)
+      const method = init?.method ?? 'GET'
+      calls.push({ method, url, body: init?.body as string | undefined })
+      const reply = (status: number, answer: unknown) =>
+        Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(answer) } as Response)
+      if (url === '/api/plans/active') return reply(withPlan ? 200 : 404, withPlan ? plan : { message: 'No' })
+      if (url === '/api/sync') return reply(options.sync ?? 200, { message: 'Ok' })
+      if (url === '/api/own-routines/import') {
+        const imported = pending
+        pending = 0
+        return reply(200, { imported, skipped: 0 })
+      }
+      if (url === '/api/own-routines/pending') return reply(200, { count: pending })
+      if (url === '/api/own-routines') return reply(200, options.own ?? routines)
+      if (url === '/api/own-routines/folder-archive') return reply(200, { titles: ['Gambe A', 'Spinta'] })
+      return method === 'GET' ? reply(200, []) : Promise.resolve(new Response(null, { status: 204 }))
     }),
   )
   return calls
 }
 
-afterEach(() => vi.unstubAllGlobals())
+const show = () =>
+  render(
+    <MemoryRouter>
+      <RoutinesPage />
+    </MemoryRouter>,
+  )
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  clearApiCache()
+})
 
 describe('routines page', () => {
-  it('hides the routines Hevy has moved to Archivio, and offers to archive a real folder only', async () => {
+  it('shows the own routines by folder and offers to archive a real folder only', async () => {
     backend()
-    render(
-      <MemoryRouter>
-        <RoutinesPage />
-      </MemoryRouter>,
-    )
+    show()
 
     expect(await screen.findByRole('heading', { name: 'Gambe A' })).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Vecchia' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual([
+      'Rientro',
+      'Senza cartella',
+    ])
     expect(screen.getAllByRole('button', { name: 'Archivia la cartella' })).toHaveLength(1)
     expect(screen.getByRole('link', { name: 'Archivio' })).toHaveAttribute('href', '/schede/archivio')
+    expect(screen.queryByRole('button', { name: 'Porta le schede in Ghisa' })).not.toBeInTheDocument()
   })
 
   it('archives the whole folder after the user confirms', async () => {
     const calls = backend()
     const user = userEvent.setup()
-    render(
-      <MemoryRouter>
-        <RoutinesPage />
-      </MemoryRouter>,
-    )
+    show()
 
     await user.click(await screen.findByRole('button', { name: 'Archivia la cartella' }))
-    expect(screen.getByText(/Salvo la copia di 2 schede/)).toBeInTheDocument()
-    expect(calls.some((c) => c.url.endsWith('/archive'))).toBe(false)
+    expect(screen.getByText(/Metto in archivio 2 schede/)).toBeInTheDocument()
+    expect(calls.some((c) => c.url.endsWith('archive') && c.method === 'POST')).toBe(false)
     await user.click(screen.getByRole('button', { name: 'Sì, archivia' }))
 
-    expect(await screen.findByText('✓ Gambe A: copia salvata e spostata su Hevy')).toBeInTheDocument()
-    expect(calls.filter((c) => c.url === '/api/routine-folders/7/archive' && c.method === 'POST')).toHaveLength(1)
+    expect(await screen.findByText('In archivio: Gambe A, Spinta.')).toBeInTheDocument()
+    expect(calls.find((c) => c.url === '/api/own-routines/folder-archive')?.body).toBe('{"folder":"Rientro"}')
+  })
+
+  it('archives one routine only after the user confirms', async () => {
+    const calls = backend({ own: [routine('o-3', 'Libera', null)] })
+    const user = userEvent.setup()
+    show()
+
+    await user.click(await screen.findByRole('button', { name: 'Archivia scheda' }))
+    expect(calls.some((c) => c.method === 'POST')).toBe(false)
+    await user.click(screen.getByRole('button', { name: 'Sì, archivia' }))
+
+    await vi.waitFor(() => expect(calls.some((c) => c.url === '/api/own-routines/o-3/archive')).toBe(true))
   })
 
   it('with a plan shows only the routines of the phase followed and those in no phase', async () => {
     backend()
     withPlan = true
-    render(
-      <MemoryRouter>
-        <RoutinesPage />
-      </MemoryRouter>,
-    )
+    show()
 
     expect(await screen.findByRole('heading', { name: 'Gambe A' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Libera' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Spinta' })).not.toBeInTheDocument()
     expect(screen.getByText(/ti mostro le schede della fase «Volume»/)).toBeInTheDocument()
   })
-})
 
-describe('routines page: hide', () => {
-  it('does not list a routine hidden in Ghisa nor one left in the Archivio folder of Hevy', async () => {
-    backend()
-    render(
-      <MemoryRouter>
-        <RoutinesPage />
-      </MemoryRouter>,
+  it('brings the Hevy routines into Ghisa with one button, reading Hevy first, and says the result', async () => {
+    const calls = backend({ pending: 2, own: [] })
+    const user = userEvent.setup()
+    show()
+
+    await user.click(await screen.findByRole('button', { name: 'Porta le schede in Ghisa' }))
+
+    expect(await screen.findByText('Schede portate in Ghisa: 2.')).toBeInTheDocument()
+    expect(calls.filter((c) => c.method === 'POST').map((c) => c.url)).toEqual([
+      '/api/sync',
+      '/api/own-routines/import',
+    ])
+    await vi.waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Porta le schede in Ghisa' })).not.toBeInTheDocument(),
     )
-
-    expect(await screen.findByRole('heading', { name: 'Gambe A' })).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Nascosta' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Persa' })).not.toBeInTheDocument()
   })
 
-  it('hides a routine only after the user confirms, and says Hevy is not touched', async () => {
-    const calls = backend()
+  it('still copies what was read before when Hevy does not answer', async () => {
+    backend({ pending: 1, sync: 502, own: [] })
     const user = userEvent.setup()
-    render(
-      <MemoryRouter>
-        <RoutinesPage />
-      </MemoryRouter>,
-    )
+    show()
 
-    await user.click((await screen.findAllByRole('button', { name: 'Nascondi scheda' }))[0])
-    expect(screen.getByText(/Su Hevy la scheda resta dov'è/)).toBeInTheDocument()
-    expect(calls.some((c) => c.url.endsWith('/hide'))).toBe(false)
-    await user.click(screen.getByRole('button', { name: 'Sì, nascondila' }))
+    await user.click(await screen.findByRole('button', { name: 'Porta le schede in Ghisa' }))
 
-    await vi.waitFor(() =>
-      expect(calls.filter((c) => c.method === 'POST' && c.url === '/api/routines/r-1/hide')).toHaveLength(1),
-    )
+    expect(
+      await screen.findByText('Schede portate in Ghisa: 1. Hevy non ha risposto: ho usato le schede già lette.'),
+    ).toBeInTheDocument()
   })
 })

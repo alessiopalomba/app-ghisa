@@ -15,29 +15,46 @@ function Outcome({ message }: { message: Message }) {
   )
 }
 
-/** The copy of the routines still only on Hevy. */
-function ImportRoutines() {
+/**
+ * Brings the routines still only on Hevy into Ghisa: reads Hevy, then copies. If Hevy does not answer, what was read
+ * before is copied. With {@code pending} at 0 there is nothing to offer, but the result of a run stays on screen.
+ */
+export function ImportRoutines({ pending }: { pending?: number }) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<Message>(null)
-  const run = () => {
+  const run = async () => {
     setBusy(true)
     setMessage(null)
-    sendJson<{ imported: number; skipped?: number }>('POST', '/api/own-routines/import', {})
-      .then(({ imported, skipped = 0 }) => {
-        const done =
-          imported > 0 ? `Schede importate: ${imported}.` : skipped > 0 ? '' : 'Niente di nuovo da importare.'
-        const left = skipped > 0 ? `Non importate perché non leggibili: ${skipped}.` : ''
-        setMessage({ text: [done, left].filter(Boolean).join(' '), error: false })
-      })
-      .catch((e: unknown) => setMessage(messageOf(e)))
-      .finally(() => setBusy(false))
+    let read = true
+    await sendJson('POST', '/api/sync', {}).catch(() => {
+      read = false
+    })
+    try {
+      const { imported, skipped = 0 } = await sendJson<{ imported: number; skipped?: number }>(
+        'POST',
+        '/api/own-routines/import',
+        {},
+      )
+      const done =
+        imported > 0 ? `Schede portate in Ghisa: ${imported}.` : skipped > 0 ? '' : 'Niente di nuovo da portare.'
+      const left = skipped > 0 ? `Non copiate perché non leggibili: ${skipped}.` : ''
+      const old = read ? '' : 'Hevy non ha risposto: ho usato le schede già lette.'
+      setMessage({ text: [done, left, old].filter(Boolean).join(' '), error: false })
+    } catch (e) {
+      setMessage(messageOf(e))
+    } finally {
+      setBusy(false)
+    }
   }
+  if (pending === 0 && !message && !busy) return null
   return (
     <>
-      <button className="btn btn-ghost" type="button" disabled={busy} onClick={run}>
-        <Download size={16} aria-hidden="true" />
-        {busy ? 'Importo…' : 'Importa da Hevy'}
-      </button>
+      {pending !== 0 && (
+        <button className={pending ? 'btn' : 'btn btn-ghost'} type="button" disabled={busy} onClick={run}>
+          <Download size={16} aria-hidden="true" />
+          {busy ? 'Porto le schede…' : 'Porta le schede in Ghisa'}
+        </button>
+      )}
       <Outcome message={message} />
     </>
   )

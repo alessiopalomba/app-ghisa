@@ -1,7 +1,9 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { RoutineArchiveEntry } from '../lib/types'
+import type { ArchivedRoutine, RoutineArchiveEntry } from '../lib/types'
+import { clearApiCache } from '../lib/useApi'
 import { ArchivePage } from './ArchivePage'
 
 const entry = (over: Partial<RoutineArchiveEntry>): RoutineArchiveEntry => ({
@@ -36,69 +38,75 @@ const entry = (over: Partial<RoutineArchiveEntry>): RoutineArchiveEntry => ({
   ...over,
 })
 
-function backend(list: RoutineArchiveEntry[]) {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(list) } as Response)),
-  )
+const mine: ArchivedRoutine = {
+  archivedAt: '2026-12-30T10:00:00Z',
+  routine: {
+    id: 'o-1',
+    title: 'Tirata',
+    folder: 'Forza',
+    sourceHevyId: null,
+    updatedAt: '2026-12-29T10:00:00Z',
+    exercises: [],
+  },
 }
 
-afterEach(() => vi.unstubAllGlobals())
+function backend(copies: RoutineArchiveEntry[], archived: ArchivedRoutine[] = []) {
+  const calls: { method: string; url: string }[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string, init?: RequestInit) => {
+      const method = init?.method ?? 'GET'
+      calls.push({ method, url })
+      if (method !== 'GET') return Promise.resolve(new Response(null, { status: 204 }))
+      return Promise.resolve(new Response(JSON.stringify(url === '/api/own-routines/archived' ? archived : copies)))
+    }),
+  )
+  return calls
+}
+
+const show = () =>
+  render(
+    <MemoryRouter>
+      <ArchivePage />
+    </MemoryRouter>,
+  )
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  clearApiCache()
+})
 
 describe('archive page', () => {
-  it('shows each kept copy with its exercises and whether Hevy has it too', async () => {
-    backend([entry({}), entry({ id: 'a-2', routineId: 'r-2', title: 'Spinta', movedOnHevy: false })])
-    render(
-      <MemoryRouter>
-        <ArchivePage />
-      </MemoryRouter>,
-    )
+  it('puts an archived routine back after a yes', async () => {
+    const calls = backend([], [mine])
+    const user = userEvent.setup()
+    show()
 
-    expect(await screen.findByRole('heading', { name: 'Gambe A' })).toBeInTheDocument()
-    expect(screen.getByText('Anche su Hevy, in «Archivio»', { exact: false })).toBeInTheDocument()
-    expect(screen.getByText('Solo la copia in Ghisa', { exact: false })).toBeInTheDocument()
-    expect(screen.getAllByText('Squat (Barbell)', { exact: false }).length).toBeGreaterThan(0)
-    expect(screen.getAllByText('2:00').length).toBeGreaterThan(0)
+    expect(await screen.findByRole('heading', { name: 'Tirata' })).toBeInTheDocument()
+    expect(screen.getByText(/cartella «Forza»/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Rimetti tra le schede' }))
+    expect(calls.some((c) => c.method === 'POST')).toBe(false)
+    await user.click(screen.getByRole('button', { name: 'Sì, rimettila' }))
+
+    await vi.waitFor(() => expect(calls.some((c) => c.url === '/api/own-routines/o-1/restore')).toBe(true))
   })
 
-  it('groups the copies by the Hevy folder they came from', async () => {
+  it('keeps the old copies readable, grouped by the folder they came from, without naming Hevy', async () => {
     backend([entry({}), entry({ id: 'a-2', routineId: 'r-2', title: 'Spinta', folderTitle: null })])
-    render(
-      <MemoryRouter>
-        <ArchivePage />
-      </MemoryRouter>,
-    )
+    show()
 
     expect(await screen.findByRole('heading', { name: /Rientro/ })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /Senza cartella/ })).toBeInTheDocument()
+    expect(screen.getAllByText('Squat (Barbell)', { exact: false }).length).toBeGreaterThan(0)
+    expect(screen.getAllByText('2:00').length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('button', { name: 'Elimina la copia' })).toHaveLength(2)
+    expect(document.body.textContent).not.toContain('Hevy')
   })
 
-  it('says how to archive when there is nothing yet', async () => {
+  it('says what ends up there when there is nothing yet', async () => {
     backend([])
-    render(
-      <MemoryRouter>
-        <ArchivePage />
-      </MemoryRouter>,
-    )
+    show()
 
-    expect(await screen.findByText(/Si archivia dalla pagina Piano/)).toBeInTheDocument()
-  })
-})
-
-describe('archive page: delete and show again', () => {
-  it('offers to delete a copy for good, and to show a hidden routine again', async () => {
-    backend([
-      entry({}),
-      entry({ id: 'a-2', routineId: 'r-2', title: 'Spinta', movedOnHevy: false, hiddenInGhisa: true }),
-    ])
-    render(
-      <MemoryRouter>
-        <ArchivePage />
-      </MemoryRouter>,
-    )
-
-    expect(await screen.findByText('Nascosta in Ghisa', { exact: false })).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: 'Elimina la copia' })).toHaveLength(1)
-    expect(screen.getByRole('button', { name: 'Mostra di nuovo tra le schede' })).toBeInTheDocument()
+    expect(await screen.findByText(/Nessuna scheda in archivio/)).toBeInTheDocument()
   })
 })

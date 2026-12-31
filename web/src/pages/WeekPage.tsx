@@ -8,7 +8,7 @@ import { sendJson } from '../lib/api'
 import { weekDays } from '../lib/calendar'
 import { followChange } from '../lib/linked'
 import { parseNumber, useDraft } from '../lib/nutrition'
-import type { OwnRoutine, RoutinePlan, RunKind, Session, SessionKind } from '../lib/types'
+import type { OwnRoutine, RunKind, Session, SessionKind } from '../lib/types'
 import { useUnsaved } from '../lib/unsaved'
 import { useApi } from '../lib/useApi'
 import { amounts, dayName, hhmm, KINDS, RUN_KINDS, sessionName, WEEKDAYS, zoned } from '../lib/week'
@@ -79,19 +79,13 @@ interface Choice {
   title: string
 }
 
-/** The routines that can be planned; a Hevy one already copied stands as its copy. */
+/** The routines that can be planned; a reference to the Hevy routine one was copied from means the copy. */
 function useRoutineChoices() {
   const own = useApi<OwnRoutine[]>('/api/own-routines')
-  const hevy = useApi<RoutinePlan[]>('/api/routines')
   const mine = own.status === 'ok' && Array.isArray(own.data) ? own.data : []
-  const theirs = hevy.status === 'ok' && Array.isArray(hevy.data) ? hevy.data : []
   const copies = new Map(mine.flatMap((r) => (r.sourceHevyId ? [[r.sourceHevyId, r.id]] : [])))
-  const choices: Choice[] = [
-    ...mine.map((r) => ({ id: r.id, title: r.title })),
-    ...theirs.filter((r) => !copies.has(r.id)).map((r) => ({ id: r.id, title: r.title ?? 'Senza nome' })),
-  ]
-  const ready = own.status !== 'loading' && hevy.status !== 'loading'
-  return { choices, canonical: (id: string) => copies.get(id) ?? id, ready }
+  const choices: Choice[] = mine.map((r) => ({ id: r.id, title: r.title }))
+  return { choices, canonical: (id: string) => copies.get(id) ?? id, ready: own.status !== 'loading' }
 }
 
 function SessionFields({

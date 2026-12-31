@@ -1,4 +1,4 @@
-import { withOwn } from './ownRoutine'
+import { asPlans } from './ownRoutine'
 import type { OwnRoutine, Plan, PlanPhase, RoutinePlan, WorkoutSummary } from './types'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -44,15 +44,10 @@ export function nextRoutine(phase: PlanPhase, routines: RoutinePlan[], workouts:
   return leastRecent(candidates, workouts)
 }
 
-/** The phase's next routine, done with Ghisa's own copy where there is one (the phase links the Hevy original). */
-export function nextOfPhase(
-  phase: PlanPhase,
-  routines: RoutinePlan[],
-  own: OwnRoutine[],
-  workouts: WorkoutSummary[],
-): RoutinePlan | null {
+/** The phase's next own routine; a reference to the Hevy routine it was copied from means the copy. */
+export function nextOfPhase(phase: PlanPhase, own: OwnRoutine[], workouts: WorkoutSummary[]): RoutinePlan | null {
   const routineIds = phase.routineIds.map((id) => own.find((r) => r.sourceHevyId === id)?.id ?? id)
-  return nextRoutine({ ...phase, routineIds }, withOwn(routines, own), workouts)
+  return nextRoutine({ ...phase, routineIds }, asPlans(own).plans, workouts)
 }
 
 /** The routine done longest ago, or never. */

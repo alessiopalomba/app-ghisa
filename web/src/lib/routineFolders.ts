@@ -1,4 +1,4 @@
-import type { RoutineArchiveEntry, RoutineFolder, RoutinePlan } from './types'
+import type { RoutineFolder, RoutinePlan } from './types'
 
 export interface RoutineGroup {
   key: string
@@ -7,8 +7,8 @@ export interface RoutineGroup {
 }
 
 /**
- * The routines grouped as Hevy shows them: one group per folder, in Hevy's order, then the routines with no folder.
- * A folder we do not know yet (created on Hevy since the last sync) still gets its own group, after the known ones.
+ * The routines grouped by folder, in the folders' order, then the routines with no folder. A folder not in the list
+ * still gets its own group, after the known ones.
  */
 export function groupByFolder(routines: RoutinePlan[], folders: RoutineFolder[]): RoutineGroup[] {
   const known = folders.filter((f) => typeof f.id === 'number')
@@ -27,31 +27,17 @@ export function groupByFolder(routines: RoutinePlan[], folders: RoutineFolder[])
     const key = String(routine.folderId)
     let group = byKey.get(key)
     if (!group) {
-      group = { key, title: "Un'altra cartella di Hevy", routines: [] }
+      group = { key, title: 'Un’altra cartella', routines: [] }
       byKey.set(key, group)
       groups.push(group)
     }
     group.routines.push(routine)
   }
-  // shortcut: Hevy's API gives no order inside a folder (newest first), so by name, numbers as numbers; upgrade if Hevy exposes the index
+  // By name inside a folder, numbers as numbers.
   const byName = (a: RoutinePlan, b: RoutinePlan) =>
     (a.title ?? '').localeCompare(b.title ?? '', 'it', { numeric: true })
   const shown = groups
     .filter((g) => g.routines.length > 0)
     .map((g) => ({ ...g, routines: [...g.routines].sort(byName) }))
   return loose.length > 0 ? [...shown, { key: 'none', title: 'Senza cartella', routines: loose.sort(byName) }] : shown
-}
-
-/**
- * The routines still in use: not the archived or hidden ones, nor those in Hevy's Archivio folder (which stay out even if
- * their copy in Ghisa was deleted).
- */
-export function activeRoutines(
-  routines: RoutinePlan[],
-  folders: RoutineFolder[],
-  archive: RoutineArchiveEntry[],
-): RoutinePlan[] {
-  const archived = new Set(archive.filter((a) => a.movedOnHevy || a.hiddenInGhisa).map((a) => a.routineId))
-  const archiveFolders = new Set(folders.filter((f) => f.title?.toLowerCase() === 'archivio').map((f) => f.id))
-  return routines.filter((r) => !archived.has(r.id) && !(r.folderId != null && archiveFolders.has(r.folderId)))
 }

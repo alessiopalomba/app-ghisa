@@ -129,7 +129,7 @@ export function PlanPage() {
                     icon={Trash2}
                     label="Elimina il piano"
                     onDone={() => setReload((n) => n + 1)}
-                    question={`Elimino il piano «${current.name}» e le sue fasi da Ghisa. Le schede su Hevy e le copie dell'archivio restano.`}
+                    question={`Elimino il piano «${current.name}» e le sue fasi da Ghisa. Le schede e l'archivio restano.`}
                     confirm="Sì, elimina il piano"
                   />
                 </Menu>
@@ -137,8 +137,8 @@ export function PlanPage() {
               {creating && (
                 <>
                   <p className="state" role="status">
-                    Se crei un piano nuovo, questo finisce nello storico e il nuovo prende il suo posto. Le schede su
-                    Hevy non cambiano.
+                    Se crei un piano nuovo, questo finisce nello storico e il nuovo prende il suo posto. Le schede non
+                    cambiano.
                   </p>
                   <NewPlan
                     onCreated={created}

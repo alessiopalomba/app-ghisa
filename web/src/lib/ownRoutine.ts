@@ -72,8 +72,10 @@ export function asPlans(own: OwnRoutine[]): { plans: RoutinePlan[]; folders: Rou
   }
 }
 
-/** The Hevy routines not imported yet, then the own ones. */
-export function withOwn(hevy: RoutinePlan[], own: OwnRoutine[]): RoutinePlan[] {
-  const imported = new Set(own.map((r) => r.sourceHevyId))
-  return [...hevy.filter((r) => !imported.has(r.id)), ...asPlans(own).plans]
+/** The exercises of a proposal, ready to be saved: Ghisa keeps one number of reps, the lower end of a range. */
+export function ownExercises(exercises: RoutineEdit['exercises']): RoutineEdit['exercises'] {
+  return exercises.map((e) => ({
+    ...e,
+    sets: e.sets.map((s) => ({ ...s, reps: s.reps ?? s.repRangeStart, repRangeStart: null, repRangeEnd: null })),
+  }))
 }

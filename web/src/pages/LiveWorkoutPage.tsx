@@ -429,11 +429,13 @@ function Start({ routineId }: { routineId: string }) {
   const fail = (message: string, title = 'Allenamento non avviato') => setError({ title, message })
   useEffect(() => {
     let cancelled = false
-    // An own routine wins; anything else is a Hevy one (also when the list of own routines cannot be read).
+    // An own routine wins, also when asked by the id of the Hevy one it was copied from.
     const routine = load<OwnRoutine[]>('/api/own-routines')
       .catch(() => [])
       .then((own) => {
-        const mine = Array.isArray(own) ? own.find((r) => r.id === routineId) : undefined
+        const mine = Array.isArray(own)
+          ? (own.find((r) => r.id === routineId) ?? own.find((r) => r.sourceHevyId === routineId))
+          : undefined
         return mine ? toEdit(mine) : load<RoutineEdit>(`/api/routines/${encodeURIComponent(routineId)}`)
       })
     Promise.all([routine, load<ExerciseTemplate[]>('/api/exercise-templates'), load<LastSets[]>('/api/last-sets')])
