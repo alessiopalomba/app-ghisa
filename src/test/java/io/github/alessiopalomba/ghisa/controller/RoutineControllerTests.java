@@ -148,7 +148,8 @@ class RoutineControllerTests {
         HttpResponse<String> response = send("POST", "/api/sync", "{}", "application/json");
 
         assertThat(response.statusCode()).isEqualTo(503);
-        assertThat(JSON.readTree(response.body()).path("message").asString()).contains("HEVY_API_KEY");
+        assertThat(JSON.readTree(response.body()).path("message").asString())
+                .isEqualTo("Manca la chiave di Hevy: non posso importare.");
     }
 
     private HttpResponse<String> send(String method, String path, String body, String contentType) throws Exception {

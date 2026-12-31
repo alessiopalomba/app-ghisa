@@ -641,8 +641,9 @@ svg {
   font-weight: 500;
 }
 
-/* Waiting for Claude, or its failure: in the place of the answer, held between the bars. Waiting and failure are the same
-   height, so that nothing moves under a second tap. The ring turns only where motion is welcome. */
+/* Waiting for Claude, or its failure: in the place of the answer. The wait is held between the bars; the failure stays in
+   the flow, where it covers nothing. In px, not rem: with large text the box must not take over the screen. The ring
+   turns only where motion is welcome. */
 .coach-box {
   position: sticky;
   top: calc(var(--bar, 56px) + env(safe-area-inset-top) + 8px);
@@ -651,8 +652,8 @@ svg {
   display: flex;
   align-items: center;
   gap: 16px;
-  min-height: 10rem;
-  padding: 16px 20px;
+  min-height: 96px;
+  padding: 12px 20px;
   background: var(--card);
   border: 1px solid var(--soft);
   border-radius: 20px;
@@ -662,6 +663,11 @@ svg {
   margin: 0;
 }
 .coach-failed {
+  position: static;
+  /* As a flex item it would still be drawn over the input of the chat. */
+  z-index: auto;
+  scroll-margin-top: calc(var(--bar, 56px) + env(safe-area-inset-top) + 8px);
+  scroll-margin-bottom: calc(var(--tabbar, 0px) + env(safe-area-inset-bottom) + 8px);
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;

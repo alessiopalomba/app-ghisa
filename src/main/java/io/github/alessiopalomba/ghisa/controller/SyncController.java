@@ -40,8 +40,7 @@ public class SyncController {
     public ResponseEntity<MessageDto> run() {
         if (!hevyApiProperties.hasKey()) {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                    .body(new MessageDto(
-                            "Manca la chiave di Hevy (HEVY_API_KEY): la sincronizzazione non può partire."));
+                    .body(new MessageDto("Manca la chiave di Hevy: non posso importare."));
         }
         sync.synchronize();
         return ResponseEntity.ok(new MessageDto("Sincronizzazione completata."));

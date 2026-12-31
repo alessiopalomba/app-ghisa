@@ -1,5 +1,5 @@
 import { Check, Sparkles } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { CoachWaiting, useCoach } from '../components/CoachWaiting'
 import { Chips, Loaded, PageTitle, Panel } from '../components/ui'
@@ -38,6 +38,7 @@ export function ProgramPage() {
     }
   }, [planData, params, adapting])
   const coach = useCoach()
+  const form = useRef<HTMLFormElement>(null)
   const [program, setProgram] = useState<{ id: number; data: ProgramProposal; routineIds: string[] } | null>(null)
   const [created, setCreated] = useState<Record<number, RoutineEdit>>({})
   const [shown, setShown] = useState(0)
@@ -144,7 +145,7 @@ export function ProgramPage() {
         </p>
       )}
       <Panel title="Il tuo allenamento">
-        <form className="form" onSubmit={ask}>
+        <form className="form" ref={form} onSubmit={ask}>
           <div className="field">
             Quanti giorni a settimana ti alleni?
             <Chips
@@ -188,7 +189,8 @@ export function ProgramPage() {
       <CoachWaiting
         coach={coach}
         doing="Claude sta preparando il programma…"
-        onRetry={() => mayReplace() && coach.retry()}
+        // What the form says now, not what was sent before.
+        onRetry={() => form.current?.requestSubmit()}
       />
       {program && (
         <>

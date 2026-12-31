@@ -47,7 +47,7 @@ class SyncControllerTests {
             var response = controller(key).run();
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
-            assertThat(response.getBody().message()).contains("HEVY_API_KEY");
+            assertThat(response.getBody().message()).isEqualTo("Manca la chiave di Hevy: non posso importare.");
         }
         verify(sync, never()).synchronize();
     }

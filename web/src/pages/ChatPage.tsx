@@ -48,7 +48,7 @@ export function ChatPage() {
           setHistory(full)
           setNote(r.proposedNote ?? null)
         })
-        .finally(() => end.current?.scrollIntoView?.({ behavior: 'smooth' })),
+        .then(() => end.current?.scrollIntoView?.({ behavior: 'smooth' })),
     )
   }
 
@@ -68,10 +68,11 @@ export function ChatPage() {
           ))}
         </div>
       )}
-      {history.length > 0 && !busy && (
+      {history.length > 0 && (
         <button
           className="btn btn-ghost"
           type="button"
+          disabled={busy}
           onClick={() => {
             setHistory([])
             saveChat([])
@@ -83,24 +84,23 @@ export function ChatPage() {
           Nuova conversazione
         </button>
       )}
-      {!busy && (
-        <SavedChats
-          onOpen={(id, messages) => {
-            setHistory(messages)
-            saveChat(messages, id)
+      <SavedChats
+        disabled={busy}
+        onOpen={(id, messages) => {
+          setHistory(messages)
+          saveChat(messages, id)
+          coach.reset()
+          setNote(null)
+        }}
+        onDeleted={(id) => {
+          if (id === null || id === loadChatId()) {
+            setHistory([])
+            saveChat([])
             coach.reset()
             setNote(null)
-          }}
-          onDeleted={(id) => {
-            if (id === null || id === loadChatId()) {
-              setHistory([])
-              saveChat([])
-              coach.reset()
-              setNote(null)
-            }
-          }}
-        />
-      )}
+          }
+        }}
+      />
       <ol className="chat" aria-live="polite">
         {history.map((m, i) => (
           <li key={i} className={`bubble bubble-${m.role}`}>
@@ -113,8 +113,17 @@ export function ChatPage() {
         <p className="mute fineprint">La conversazione si salva da sola.</p>
       )}
       {note && <NoteOffer key={note} note={note} onClose={() => setNote(null)} />}
+      {/* The failure follows the question, in the page; the wait sits on the input, always in sight. */}
+      {coach.error && (
+        <CoachWaiting
+          coach={coach}
+          doing="Claude sta scrivendo la risposta…"
+          // The very bottom of the page: anywhere above it, the input is on top of the failure.
+          reveal={() => document.documentElement.scrollTo?.({ top: document.documentElement.scrollHeight })}
+        />
+      )}
       <div className="chat-dock">
-        <CoachWaiting coach={coach} doing="Claude sta scrivendo la risposta…" />
+        {busy && <CoachWaiting coach={coach} doing="Claude sta scrivendo la risposta…" />}
         <form
           className="chat-form"
           onSubmit={(e) => {

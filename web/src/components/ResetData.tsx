@@ -123,9 +123,7 @@ export function ResetData() {
             {admin && <li>lo storico importato da Hevy e le copie di sicurezza delle modifiche fatte su Hevy.</li>}
           </ul>
           {admin && (
-            <p>
-              Su Hevy non cambia niente. Qui non torna niente da solo: per riaverlo tocca «Importa da Hevy», in Profilo.
-            </p>
+            <p>Su Hevy non cambia niente. Per riavere lo storico di Hevy tocca «Importa da Hevy», in Profilo.</p>
           )}
           {me && hasUnsent(me.email) && (
             <p className="state state-error">Hai un allenamento non ancora inviato: lo perdi, e non è nel file.</p>

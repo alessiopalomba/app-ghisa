@@ -1,5 +1,5 @@
 import { Sparkles } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { CoachWaiting, useCoach } from '../components/CoachWaiting'
 import { Loaded, PageTitle, Panel } from '../components/ui'
@@ -19,6 +19,7 @@ export function ProposeRoutinePage() {
   const given = (useLocation().state as { request?: string } | null)?.request
   const [request, setRequest] = useState(given ?? DEFAULT_REQUEST)
   const coach = useCoach()
+  const form = useRef<HTMLFormElement>(null)
   const [proposal, setProposal] = useState<{ id: string; data: RoutineProposal } | null>(null)
   const [created, setCreated] = useState<RoutineEdit | null>(null)
 
@@ -43,7 +44,7 @@ export function ProposeRoutinePage() {
         subtitle="Claude propone una bozza, tu la rivedi e decidi se salvarla"
       />
       <Panel title="Cosa ti serve?">
-        <form className="form" onSubmit={ask}>
+        <form className="form" ref={form} onSubmit={ask}>
           <label className="field">
             La tua richiesta
             <textarea
@@ -69,7 +70,8 @@ export function ProposeRoutinePage() {
       <CoachWaiting
         coach={coach}
         doing="Claude sta preparando la scheda…"
-        onRetry={() => mayReplace() && coach.retry()}
+        // What the form says now, not what was sent before.
+        onRetry={() => form.current?.requestSubmit()}
       />
       {created && (
         <p className="state state-ok" role="status">

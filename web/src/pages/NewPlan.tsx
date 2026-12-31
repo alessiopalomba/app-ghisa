@@ -1,5 +1,5 @@
 import { Sparkles, X } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CoachWaiting, useCoach } from '../components/CoachWaiting'
 import { reveal, SaveBar } from '../components/Save'
 import { Chips, Panel } from '../components/ui'
@@ -36,6 +36,11 @@ export function NewPlan({
   const [goal, setGoal] = useState('')
   const [request, setRequest] = useState(given)
   const coach = useCoach()
+  const form = useRef<HTMLFormElement>(null)
+  const opened = !!onCancel
+  useEffect(() => {
+    if (opened) reveal(form.current)
+  }, [opened])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [proposal, setProposal] = useState<PlanProposal | null>(null)
@@ -83,7 +88,7 @@ export function NewPlan({
   return (
     <>
       <Panel title="Un piano nuovo">
-        <form className="form reveal" ref={onCancel ? reveal : undefined} onSubmit={ask}>
+        <form className="form reveal" ref={form} onSubmit={ask}>
           <div className="field">
             Giorni a settimana
             <Chips
@@ -138,7 +143,7 @@ export function NewPlan({
       <CoachWaiting
         coach={coach}
         doing="Claude sta preparando il piano…"
-        onRetry={() => mayReplace() && coach.retry()}
+        onRetry={() => form.current?.requestSubmit()}
       />
       {proposal && (
         <Panel title="La proposta di Claude">
