@@ -142,6 +142,71 @@ class PlanStartControllerTests {
         assertThat(items(today.plusDays(1))).isEmpty();
     }
 
+    @Test
+    void aConfirmWithSomethingMissingIsRefused() throws Exception {
+        String ok = confirm(routine(FIRST, "A"), "[1]");
+        for (String body : new String[] {
+            "{}",
+            "{\"routines\": []}",
+            "{\"routines\": [null]}",
+            "{\"routines\": [{\"title\": \"A\"}]}",
+            "{\"routines\": [" + routine(FIRST, "A") + "]}",
+            confirm((routine(FIRST, "A") + ",").repeat(7) + routine(SECOND, "B"), "[]"),
+            ok.replace("\"18:00\"", "null"),
+            ok.replace("[1]", "[8]"),
+            ok.replace("[1]", "[0]"),
+            ok.replace("[1]", "[null]")
+        }) {
+            assertThat(send(post("/api/plan-start"), body).getStatus()).as(body).isEqualTo(400);
+        }
+        assertThat(count("own_routine")).isZero();
+
+        read(send(post("/api/plan-start"), ok));
+        String gone = ok.replace("\"routines\"", "\"phaseId\": \"" + MORNING + "\", \"routines\"");
+        assertThat(send(post("/api/plan-start"), gone).getStatus()).isEqualTo(400);
+    }
+
+    @Test
+    void aMoveNeverDoublesASessionNorTouchesThePast() throws Exception {
+        read(send(
+                put("/api/week/schedule"),
+                "{\"sessions\": [{\"id\": \"" + MORNING + "\", \"time\": \"07:00\", \"kind\": \"MORNING\"}]}"));
+        LocalDate tomorrow = today.plusDays(1);
+        String days = "/api/week/days/";
+        String move = "/" + MORNING + "/move?zone=Europe/Rome";
+
+        // Every day has it already.
+        assertThat(send(put(days + today + move), to(tomorrow, "07:00")).getStatus())
+                .isEqualTo(400);
+        assertThat(send(put(days + today.minusDays(1) + move), to(today, "07:00"))
+                        .getStatus())
+                .isEqualTo(400);
+        assertThat(send(put(days + today + move), "{\"on\": \"" + today + "\"}").getStatus())
+                .isEqualTo(400);
+        assertThat(send(put(days + today + move), "{\"time\": \"07:00\"}").getStatus())
+                .isEqualTo(400);
+        assertThat(send(put(days + today + "/" + FIRST + "/move"), to(today, "08:00"))
+                        .getStatus())
+                .isEqualTo(404);
+
+        // Tomorrow's own one goes away first, then today's can take its place, and only once.
+        assertThat(send(put(days + tomorrow + move), to(tomorrow.plusDays(1), "07:00"))
+                        .getStatus())
+                .isEqualTo(400);
+        jdbc.sql(
+                        "INSERT INTO session_choice (user_id, session_id, date, skipped, moved_to, moved_time)"
+                                + " SELECT user_id, id, CAST(:from AS date), FALSE, CAST(:to AS date), '07:00' FROM weekly_session")
+                .param("from", tomorrow.toString())
+                .param("to", today.plusDays(8).toString())
+                .update();
+        assertThat(send(put(days + today + move), to(tomorrow, "09:00")).getStatus())
+                .isEqualTo(204);
+        assertThat(items(tomorrow)).hasSize(1);
+        assertThat(send(put(days + today.plusDays(2) + move), to(tomorrow, "09:00"))
+                        .getStatus())
+                .isEqualTo(400);
+    }
+
     private static String to(LocalDate day, String time) {
         return "{\"on\": \"" + day + "\", \"time\": \"" + time + "\"}";
     }
