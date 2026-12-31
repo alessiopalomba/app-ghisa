@@ -48,7 +48,7 @@ export function ArchiveAction({ path, body = {}, count, label, advance = false, 
         <p className="state" role="status">
           {advance && 'Passo oltre: '}
           {count === 0
-            ? 'non ci sono schede da archiviare.'
+            ? 'nessuna scheda va in archivio.'
             : `${advance ? 'metto' : 'Metto'} in archivio ${count === 1 ? '1 scheda' : `${count} schede`}. Non cancello niente: le rimetti dall’Archivio quando vuoi.`}
         </p>
       )}

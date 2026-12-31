@@ -1,6 +1,7 @@
 import { ChevronDown, Footprints, Pencil, Plus, Sunrise, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { ImportCard } from '../components/ImportCard'
 import { SaveBar, SaveStatus } from '../components/Save'
 import { useAgenda } from '../components/TodayPlan'
 import { Loaded, PageTitle, Panel } from '../components/ui'
@@ -8,7 +9,8 @@ import { sendJson } from '../lib/api'
 import { weekDays } from '../lib/calendar'
 import { followChange } from '../lib/linked'
 import { parseNumber, useDraft } from '../lib/nutrition'
-import type { OwnRoutine, RunKind, Session, SessionKind } from '../lib/types'
+import { pendingRoutines } from '../lib/pending'
+import type { OwnRoutine, PendingImport, RunKind, Session, SessionKind } from '../lib/types'
 import { useUnsaved } from '../lib/unsaved'
 import { useApi } from '../lib/useApi'
 import { amounts, dayName, hhmm, KINDS, RUN_KINDS, sessionName, WEEKDAYS, zoned } from '../lib/week'
@@ -84,8 +86,17 @@ function useRoutineChoices() {
   const own = useApi<OwnRoutine[]>('/api/own-routines')
   const mine = own.status === 'ok' && Array.isArray(own.data) ? own.data : []
   const copies = new Map(mine.flatMap((r) => (r.sourceHevyId ? [[r.sourceHevyId, r.id]] : [])))
-  const choices: Choice[] = mine.map((r) => ({ id: r.id, title: r.title }))
-  return { choices, canonical: (id: string) => copies.get(id) ?? id, ready: own.status !== 'loading' }
+  const pending = useApi<PendingImport>('/api/own-routines/pending')
+  // Those not imported yet can still be planned, and a draft left half done keeps naming them.
+  const choices: Choice[] = [
+    ...mine.map((r) => ({ id: r.id, title: r.title })),
+    ...pendingRoutines(pending).all.map((r) => ({ id: r.id, title: r.title ?? 'Senza nome' })),
+  ]
+  return {
+    choices,
+    canonical: (id: string) => copies.get(id) ?? id,
+    ready: own.status !== 'loading' && pending.status !== 'loading',
+  }
 }
 
 function SessionFields({
@@ -365,7 +376,9 @@ export function WeekPage() {
   const schedule = useApi<{ sessions: Session[] }>('/api/week/schedule')
   const { choices, canonical, ready } = useRoutineChoices()
   const [params, setParams] = useSearchParams()
-  const [draft, keep, clear] = useDraft<Draft[] | null>('week', null)
+  const [kept, keep, clear] = useDraft<Draft[] | null>('week', null)
+  // A draft started before an import still names the Hevy routine: it means the copy.
+  const draft = kept?.map((s) => (s.routineId ? { ...s, routineId: canonical(s.routineId) } : s)) ?? null
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<{ text: string; id?: string } | null>(null)
@@ -468,6 +481,7 @@ export function WeekPage() {
   return (
     <div className="week-page">
       <PageTitle title="Settimana" subtitle="Cosa fai in ogni giorno e a che ora" />
+      <ImportCard />
       <SaveStatus saved={saved && 'Programma salvato.'} />
       <ThisWeek />
       {stored != null && (stored.length > 0 || draft) && <p className="mute">Vale per tutte le settimane.</p>}

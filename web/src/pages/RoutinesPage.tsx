@@ -24,6 +24,7 @@ import { Empty, Loaded, Menu, PageTitle, Panel } from '../components/ui'
 import { formatRest } from '../lib/format'
 import { followChange } from '../lib/linked'
 import { asPlans } from '../lib/ownRoutine'
+import { pendingRoutines } from '../lib/pending'
 import { groupByFolder } from '../lib/routineFolders'
 import { leastRecent, nextOfPhase } from '../lib/today'
 import type {
@@ -167,6 +168,7 @@ export function RoutinesPage() {
   const workouts = useApi<WorkoutSummary[]>('/api/workouts')
   const own = ownState.status === 'ok' && Array.isArray(ownState.data) ? ownState.data : []
   const pending = pendingState.status === 'ok' ? (pendingState.data.count ?? 0) : 0
+  const onlyHevy = pendingRoutines(pendingState).used
   // No plan (404), an error or an unreadable answer: every routine shows.
   const plan =
     planState.status === 'ok' && Array.isArray(planState.data.phases) ? planState : { status: 'none' as const }
@@ -180,7 +182,11 @@ export function RoutinesPage() {
   // What «Oggi» would start, at the top of the page: the followed phase's next routine, else the one done longest ago.
   const waiting = [ownState, planState, workouts].some((s) => s.status === 'loading')
   const done = workouts.status === 'ok' && Array.isArray(workouts.data) ? workouts.data : []
-  const next = open && open.routineIds.length > 0 ? nextOfPhase(open, own, done) : leastRecent(mine.plans, done)
+  const hevyShown = onlyHevy.filter((r) => visibleNow(r.id))
+  const next =
+    open && open.routineIds.length > 0
+      ? nextOfPhase(open, own, done, onlyHevy)
+      : leastRecent([...mine.plans, ...hevyShown], done)
   // Its folder comes first, and it first in the folder.
   const isNext = (r: RoutinePlan) => r.id === next?.id
   const nextFirst = (list: RoutinePlan[]) => [...list].sort((a, b) => Number(isNext(b)) - Number(isNext(a)))
@@ -189,7 +195,7 @@ export function RoutinesPage() {
   // With nothing to show, the only invitation is to make the first one.
   const first = !waiting && shown.length === 0 && ownState.status === 'ok' && pending === 0
   // The whole folder is archived, also the routines that wait for their phase.
-  const inFolder = (title: string) => own.filter((r) => r.folder?.toLowerCase() === title.toLowerCase()).length
+  const inFolder = (title: string) => own.filter((r) => r.folder === title).length
   return (
     <>
       <PageTitle title="Schede" subtitle="Le tue schede di Ghisa" />
@@ -245,6 +251,19 @@ export function RoutinesPage() {
                 ? 'Nessuna scheda attiva. Quelle archiviate sono nell’Archivio.'
                 : 'Non hai ancora schede.'}
             </Empty>
+          )}
+          {hevyShown.length > 0 && (
+            <section className="stack folder-group" aria-label="Ancora da portare in Ghisa">
+              <h2 className="folder-title">
+                <Folder size={20} aria-hidden="true" />
+                Ancora da portare in Ghisa
+              </h2>
+              {hevyShown.map((routine) => (
+                <RoutinePanel key={routine.id} routine={routine} next={isNext(routine)}>
+                  {null}
+                </RoutinePanel>
+              ))}
+            </section>
           )}
           {ordered.map((group) => (
             <section key={group.key} className="stack folder-group" aria-label={group.title}>

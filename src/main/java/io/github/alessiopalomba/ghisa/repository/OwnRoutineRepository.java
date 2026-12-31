@@ -18,6 +18,17 @@ public interface OwnRoutineRepository extends JpaRepository<OwnRoutine, OwnRouti
     @Query("update OwnRoutine r set r.archivedAt = :at where r.id = :id")
     void setArchivedAt(OwnRoutineId id, Instant at);
 
+    /** The import never copies that Hevy routine again. */
+    @Modifying
+    @Query(
+            value = "INSERT INTO dismissed_hevy_routine (user_id, hevy_id) VALUES (:userId, :hevyId)"
+                    + " ON CONFLICT DO NOTHING",
+            nativeQuery = true)
+    void dismiss(@Param("userId") UUID userId, @Param("hevyId") String hevyId);
+
+    @Query(value = "SELECT hevy_id FROM dismissed_hevy_routine WHERE user_id = :userId", nativeQuery = true)
+    List<String> dismissed(@Param("userId") UUID userId);
+
     /** Waits for whoever holds the same key; freed at the end of the transaction. Works before the row exists. */
     @Query(
             value = "SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))) AS held",

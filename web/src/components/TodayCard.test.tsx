@@ -136,3 +136,29 @@ describe('today suggestion', () => {
     expect(await screen.findByRole('link', { name: 'Inizia Lower' })).toBeInTheDocument()
   })
 })
+
+describe('routines not imported yet', () => {
+  it('still starts the Hevy routine of the phase', async () => {
+    const pending = {
+      count: 1,
+      routines: [{ id: 'h-1', title: 'Gambe di Hevy', folderId: null, exercises: [] }],
+      referenced: ['h-1'],
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        const answer =
+          url === '/api/plans/active'
+            ? plan([phase({ routineIds: ['h-1'] })])
+            : url === '/api/own-routines/pending'
+              ? pending
+              : []
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(answer) } as Response)
+      }),
+    )
+    clearApiCache()
+    show()
+
+    expect(await screen.findByRole('link', { name: 'Inizia Gambe di Hevy' })).toHaveAttribute('href', '/allenati/h-1')
+  })
+})

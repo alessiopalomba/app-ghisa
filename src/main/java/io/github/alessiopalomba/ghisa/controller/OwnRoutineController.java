@@ -1,18 +1,28 @@
 package io.github.alessiopalomba.ghisa.controller;
 
+import io.github.alessiopalomba.ghisa.config.GhisaProperties;
 import io.github.alessiopalomba.ghisa.exception.InvalidRequestException;
 import io.github.alessiopalomba.ghisa.model.dto.ArchivedRoutineDto;
 import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineDto;
 import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineImportDto;
 import io.github.alessiopalomba.ghisa.model.dto.PendingImportDto;
+import io.github.alessiopalomba.ghisa.model.dto.PhaseState;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineArchiveResultDto;
+import io.github.alessiopalomba.ghisa.model.dto.RoutineDetailsDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineFolderNameDto;
+import io.github.alessiopalomba.ghisa.model.dto.SessionDto;
 import io.github.alessiopalomba.ghisa.service.OwnRoutineService;
+import io.github.alessiopalomba.ghisa.service.PlanService;
+import io.github.alessiopalomba.ghisa.service.ScheduleService;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -43,7 +53,22 @@ public class OwnRoutineController {
     private final OwnRoutineService ownRoutines;
     private final HevyRoutineCandidates candidates;
 
-    public OwnRoutineController(OwnRoutineService ownRoutines, HevyRoutineCandidates candidates) {
+    private final PlanService plans;
+    private final ScheduleService schedule;
+    private final Clock clock;
+    private final ZoneId zone;
+
+    public OwnRoutineController(
+            OwnRoutineService ownRoutines,
+            HevyRoutineCandidates candidates,
+            PlanService plans,
+            ScheduleService schedule,
+            Clock clock,
+            GhisaProperties properties) {
+        this.plans = plans;
+        this.schedule = schedule;
+        this.clock = clock;
+        this.zone = properties.zone();
         this.ownRoutines = ownRoutines;
         this.candidates = candidates;
     }
@@ -73,7 +98,7 @@ public class OwnRoutineController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable UUID id) {
-        ownRoutines.delete(id);
+        ownRoutines.delete(id, LocalDate.now(clock.withZone(zone)));
     }
 
     @GetMapping("/archived")
@@ -99,16 +124,25 @@ public class OwnRoutineController {
         return new RoutineArchiveResultDto(ownRoutines.archiveFolder(request.folder()));
     }
 
-    /** How many stored Hevy routines have no copy yet. */
+    /** The stored Hevy routines with no copy yet. */
     @GetMapping("/pending")
     public PendingImportDto pending() {
-        Set<String> copied = ownRoutines.all().stream()
-                .map(OwnRoutineDto::sourceHevyId)
+        List<RoutineDetailsDto> pending = candidates.pending();
+        Set<String> used = Stream.concat(
+                        plans.active().stream()
+                                .flatMap(p -> p.phases().stream())
+                                .filter(p -> p.state() != PhaseState.ENDED)
+                                .flatMap(p -> p.routineIds().stream()),
+                        schedule.current().stream().map(SessionDto::routineId))
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
-        return new PendingImportDto((int) candidates.find().routines().stream()
-                .filter(r -> !copied.contains(r.id()))
-                .count());
+        return new PendingImportDto(
+                pending.size(),
+                pending,
+                pending.stream()
+                        .map(RoutineDetailsDto::id)
+                        .filter(used::contains)
+                        .toList());
     }
 
     /** The body is ignored but must be JSON ({@code {}}), like every write. */
@@ -116,6 +150,6 @@ public class OwnRoutineController {
     public OwnRoutineImportDto importFromHevy() {
         HevyRoutineCandidates.Found found = candidates.find();
         OwnRoutineImportDto result = ownRoutines.importFromHevy(found.routines(), found.folders());
-        return new OwnRoutineImportDto(result.imported(), result.skipped() + found.unreadable());
+        return new OwnRoutineImportDto(result.imported(), result.skipped() + found.unreadable(), result.cut());
     }
 }

@@ -1,6 +1,7 @@
 import { Download, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { sendJson } from '../lib/api'
+import { keepOffline } from '../lib/keepOffline'
 
 type Message = { text: string; error: boolean } | null
 
@@ -30,16 +31,19 @@ export function ImportRoutines({ pending }: { pending?: number }) {
       read = false
     })
     try {
-      const { imported, skipped = 0 } = await sendJson<{ imported: number; skipped?: number }>(
-        'POST',
-        '/api/own-routines/import',
-        {},
-      )
+      const {
+        imported,
+        skipped = 0,
+        cut = [],
+      } = await sendJson<{ imported: number; skipped?: number; cut?: string[] }>('POST', '/api/own-routines/import', {})
+      // The phone's copies of today and of the program still point to the Hevy routines.
+      void keepOffline()
       const done =
         imported > 0 ? `Schede portate in Ghisa: ${imported}.` : skipped > 0 ? '' : 'Niente di nuovo da portare.'
       const left = skipped > 0 ? `Non copiate perché non leggibili: ${skipped}.` : ''
       const old = read ? '' : 'Hevy non ha risposto: ho usato le schede già lette.'
-      setMessage({ text: [done, left, old].filter(Boolean).join(' '), error: false })
+      const partly = cut.length > 0 ? `Copiate solo in parte, oltre i limiti di Ghisa: ${cut.join(', ')}.` : ''
+      setMessage({ text: [done, left, partly, old].filter(Boolean).join(' '), error: false })
     } catch (e) {
       setMessage(messageOf(e))
     } finally {

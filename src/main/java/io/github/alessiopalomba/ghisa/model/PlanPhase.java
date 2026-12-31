@@ -10,6 +10,7 @@ import jakarta.persistence.Table;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -94,6 +95,11 @@ public class PlanPhase {
                         .map(id -> replacements.getOrDefault(id, id))
                         .distinct()
                         .toList());
+    }
+
+    public void removeRoutines(Collection<String> gone) {
+        this.routineIds = String.join(
+                ",", routineIds().stream().filter(id -> !gone.contains(id)).toList());
     }
 
     public UUID id() {

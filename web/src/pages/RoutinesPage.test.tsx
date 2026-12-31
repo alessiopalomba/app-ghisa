@@ -76,7 +76,12 @@ function backend(options: { pending?: number; sync?: number; own?: unknown[] } =
         pending = 0
         return reply(200, { imported, skipped: 0 })
       }
-      if (url === '/api/own-routines/pending') return reply(200, { count: pending })
+      if (url === '/api/own-routines/pending')
+        return reply(200, {
+          count: pending,
+          routines: pending > 0 ? [{ id: 'h-1', title: 'Di Hevy', folderId: null, exercises: [] }] : [],
+          referenced: pending > 0 ? ['h-1'] : [],
+        })
       if (url === '/api/own-routines') return reply(200, options.own ?? routines)
       if (url === '/api/own-routines/folder-archive') return reply(200, { titles: ['Gambe A', 'Spinta'] })
       return method === 'GET' ? reply(200, []) : Promise.resolve(new Response(null, { status: 204 }))
@@ -154,6 +159,10 @@ describe('routines page', () => {
     const user = userEvent.setup()
     show()
 
+    // Until then the one the plan or the program uses is shown and can be started, without edit actions.
+    expect(await screen.findByRole('heading', { name: 'Di Hevy' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Inizia' })).toHaveAttribute('href', '/allenati/h-1')
+    expect(screen.queryByRole('button', { name: 'Archivia scheda' })).not.toBeInTheDocument()
     await user.click(await screen.findByRole('button', { name: 'Porta le schede in Ghisa' }))
 
     expect(await screen.findByText('Schede portate in Ghisa: 2.')).toBeInTheDocument()
@@ -161,6 +170,8 @@ describe('routines page', () => {
       '/api/sync',
       '/api/own-routines/import',
     ])
+    // The copies kept on the phone follow: today's agenda must not stay the one from before.
+    await vi.waitFor(() => expect(calls.some((c) => c.url.startsWith('/api/week/agenda'))).toBe(true))
     await vi.waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Porta le schede in Ghisa' })).not.toBeInTheDocument(),
     )

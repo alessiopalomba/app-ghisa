@@ -84,6 +84,7 @@ const duePlan: Plan = {
   ],
 }
 const advanceAnswer = { titles: ['Gambe A', 'Spinta'] }
+const own = ['r-1', 'r-2'].map((id) => ({ id, title: id, folder: null, sourceHevyId: null, exercises: [] }))
 
 interface Call {
   method: string
@@ -110,6 +111,7 @@ function backend(first: Plan | null) {
         answer = plan
         active = plan
       } else if (url === '/api/plans/p-1/advance') answer = advanceAnswer
+      else if (url === '/api/own-routines') answer = own
       return Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(answer) } as Response)
     }),
   )
@@ -315,5 +317,22 @@ describe('plan page', () => {
     await user.click(screen.getByRole('button', { name: 'Sì, passa oltre' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Non c’è una fase in corso da chiudere.')
+  })
+
+  it('says that nothing is archived when a later phase uses the same routines', async () => {
+    backend({
+      ...duePlan,
+      phases: [duePlan.phases[0], { ...duePlan.phases[1], routineIds: ['r-1', 'r-2'] }],
+    })
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter>
+        <PlanPage />
+      </MemoryRouter>,
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Passa alla fase successiva' }))
+
+    expect(screen.getByText('Passo oltre: nessuna scheda va in archivio.')).toBeInTheDocument()
   })
 })

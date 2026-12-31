@@ -13,9 +13,12 @@ import io.github.alessiopalomba.ghisa.repository.OwnRoutineRepository;
 import io.github.alessiopalomba.ghisa.security.CurrentUser;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -83,10 +86,10 @@ public class OwnRoutineService {
         return archiveWhere(r -> references.contains(r.ownId().toString()) || references.contains(r.sourceHevyId()));
     }
 
-    /** Every routine in use of one folder, whatever the letter case. */
+    /** Every routine in use of one folder, the name exactly as written: the routines page groups them so. */
     @Transactional
     public List<String> archiveFolder(String folder) {
-        List<String> titles = folder == null ? List.of() : archiveWhere(r -> folder.equalsIgnoreCase(r.folder()));
+        List<String> titles = folder == null ? List.of() : archiveWhere(r -> folder.equals(r.folder()));
         if (titles.isEmpty()) {
             throw new ResourceNotFoundException("La cartella non ha schede da archiviare.");
         }
@@ -144,11 +147,25 @@ public class OwnRoutineService {
         return routines.save(routine).toDto();
     }
 
+    /** Gone for good: the phases and the program lose it, and the import does not copy its Hevy original again. */
     @Transactional
-    public void delete(UUID id) {
+    public void delete(UUID id, LocalDate today) {
         OwnRoutine routine = routines.findById(locked(id))
                 .orElseThrow(() -> new ResourceNotFoundException("No Ghisa routine " + id));
+        UUID user = currentUser.id();
+        Set<String> references = new HashSet<>();
+        references.add(id.toString());
+        if (routine.sourceHevyId() != null) {
+            references.add(routine.sourceHevyId());
+            routines.dismiss(user, routine.sourceHevyId());
+        }
         routines.delete(routine);
+        links.unlink(user, references, today);
+    }
+
+    @Transactional(readOnly = true)
+    public Set<String> dismissed() {
+        return Set.copyOf(routines.dismissed(currentUser.id()));
     }
 
     /**
@@ -165,6 +182,7 @@ public class OwnRoutineService {
                 .collect(Collectors.toSet());
         int imported = 0;
         int skipped = 0;
+        List<String> cut = new ArrayList<>();
         for (RoutineEditDto source :
                 hevy.stream().filter(r -> !known.contains(r.id())).toList()) {
             OwnRoutineDto copy = OwnRoutineImport.copy(source, folders.get(source.id()));
@@ -178,6 +196,9 @@ public class OwnRoutineService {
             routine.replace(copy, now());
             routines.save(routine);
             imported++;
+            if (OwnRoutineImport.cuts(source)) {
+                cut.add(copy.title());
+            }
         }
         links.relink(
                 user,
@@ -185,7 +206,7 @@ public class OwnRoutineService {
                         .filter(r -> r.sourceHevyId() != null)
                         .collect(Collectors.toMap(
                                 OwnRoutine::sourceHevyId, r -> r.ownId().toString())));
-        return new OwnRoutineImportDto(imported, skipped);
+        return new OwnRoutineImportDto(imported, skipped, cut);
     }
 
     /** Milliseconds: Postgres and a JavaScript date both keep them, so the client can send the value back. */

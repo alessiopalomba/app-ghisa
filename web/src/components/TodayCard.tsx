@@ -1,6 +1,7 @@
 import { Play } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { asPlans } from '../lib/ownRoutine'
+import { pendingRoutines } from '../lib/pending'
 import { phaseBrief } from '../lib/plan'
 import { followedPhase, leastRecent, nextOfPhase } from '../lib/today'
 import type { OwnRoutine, PendingImport, Plan, RoutinePlan, WorkoutSummary } from '../lib/types'
@@ -39,11 +40,11 @@ function QuickStart({ primary }: { primary: boolean }) {
   const pending = useApi<PendingImport>('/api/own-routines/pending')
   // Wait for all, or the suggestion would change under the finger.
   if ([workouts, own, pending].some((s) => s.status === 'loading')) return null
-  const next = leastRecent(asPlans(list(own)).plans, list(workouts))
+  const next = leastRecent([...asPlans(list(own)).plans, ...pendingRoutines(pending).used], list(workouts))
   if (next) return <Start routine={next} primary={primary} />
   // No routine yet: the way in. Not when the list just could not be read.
   if (own.status !== 'ok') return null
-  if (pending.status === 'ok' && pending.data.count > 0)
+  if (pendingRoutines(pending).all.length > 0)
     return (
       <>
         <p>Le tue schede non sono ancora in Ghisa.</p>
@@ -67,6 +68,7 @@ export function Suggestion({ primary }: { primary: boolean }) {
   const plan = useApi<Plan>('/api/plans/active')
   const workouts = useApi<WorkoutSummary[]>('/api/workouts')
   const own = useApi<OwnRoutine[]>('/api/own-routines')
+  const pending = useApi<PendingImport>('/api/own-routines/pending')
   const admin = useIsAdmin()
   if (plan.status === 'loading') return null
   // No plan, or no answer and no copy: a workout can still be started from the copy of the routines.
@@ -88,8 +90,8 @@ export function Suggestion({ primary }: { primary: boolean }) {
     )
   }
   // Wait for the own routines, or "Inizia" would change under the finger.
-  if (own.status === 'loading') return null
-  const next = nextOfPhase(phase, list(own), list(workouts))
+  if (own.status === 'loading' || pending.status === 'loading') return null
+  const next = nextOfPhase(phase, list(own), list(workouts), pendingRoutines(pending).used)
   if (next) return <Start routine={next} primary={primary} />
   return (
     <p className="mute">

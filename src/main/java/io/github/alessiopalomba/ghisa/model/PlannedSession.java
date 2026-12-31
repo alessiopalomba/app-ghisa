@@ -77,6 +77,11 @@ public class PlannedSession {
         }
     }
 
+    /** {@code null} for what is not a routine. */
+    public String routineId() {
+        return routineId;
+    }
+
     public SessionDto toDto() {
         return new SessionDto(id.id(), weekday, time, kind, routineId, runKind, durationSeconds, distanceMeters, notes);
     }

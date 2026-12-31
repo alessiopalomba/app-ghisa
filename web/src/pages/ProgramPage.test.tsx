@@ -301,7 +301,7 @@ describe('program page for a phase of the plan', () => {
   })
 
   it('says so when the routines are saved but could not be linked to the phase', async () => {
-    planBackend(500)
+    const calls = planBackend(500)
     const user = userEvent.setup()
     open()
 
@@ -311,5 +311,8 @@ describe('program page for a phase of the plan', () => {
 
     expect(await screen.findByText(/non sono riuscito a collegarla alla fase/)).toBeInTheDocument()
     expect(screen.getByText(/Programma «Volume» salvato/)).toBeInTheDocument()
+    const before = calls.filter((c) => c.url.endsWith('/routines')).length
+    await user.click(screen.getByRole('button', { name: 'Riprova il collegamento' }))
+    await vi.waitFor(() => expect(calls.filter((c) => c.url.endsWith('/routines')).length).toBe(before + 2))
   })
 })

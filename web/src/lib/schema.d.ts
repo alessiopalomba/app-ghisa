@@ -1651,6 +1651,7 @@ export interface components {
             title: string;
         };
         OwnRoutineImportDto: {
+            cut: string[];
             /** Format: int32 */
             imported: number;
             /** Format: int32 */
@@ -1676,6 +1677,8 @@ export interface components {
         PendingImportDto: {
             /** Format: int32 */
             count: number;
+            referenced: string[];
+            routines: components["schemas"]["RoutineDetailsDto"][];
         };
         PhaseInputDto: {
             /** @enum {string} */

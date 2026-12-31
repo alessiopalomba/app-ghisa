@@ -50,7 +50,13 @@ class RoutineArchiveControllerTests {
     void aPlanAndAProgramWithOneHevyRoutine() throws Exception {
         hevy.server().reset();
         for (String table : new String[] {
-            "routine_archive", "own_routine", "weekly_session", "plan_phase", "training_plan", "hevy_resource_raw"
+            "routine_archive",
+            "own_routine",
+            "dismissed_hevy_routine",
+            "weekly_session",
+            "plan_phase",
+            "training_plan",
+            "hevy_resource_raw"
         }) {
             jdbc.sql("DELETE FROM " + table).update();
         }
@@ -153,10 +159,10 @@ class RoutineArchiveControllerTests {
                         "{\"title\": \"Spinta\", \"folder\": \"Forza\", \"exercises\": []}"),
                 200);
 
-        assertThat(read(send("POST", "/api/own-routines/folder-archive", "{\"folder\": \"forza\"}"), 200)
+        assertThat(read(send("POST", "/api/own-routines/folder-archive", "{\"folder\": \"Forza\"}"), 200)
                         .path("titles"))
                 .hasSize(1);
-        assertThat(send("POST", "/api/own-routines/folder-archive", "{\"folder\": \"forza\"}")
+        assertThat(send("POST", "/api/own-routines/folder-archive", "{\"folder\": \"Forza\"}")
                         .statusCode())
                 .as("nothing left in it")
                 .isEqualTo(404);
@@ -209,6 +215,53 @@ class RoutineArchiveControllerTests {
         }) {
             assertThat(send("POST", path, "{}").statusCode()).as(path).isEqualTo(404);
         }
+    }
+
+    @Test
+    void beforeTheImportThePlanAndTheProgramKeepTheirHevyRoutines() throws Exception {
+        JsonNode pending = read(send("GET", "/api/own-routines/pending", null), 200);
+        JsonNode item =
+                read(send("GET", "/api/week/agenda", null), 200).path("items").get(0);
+
+        assertThat(pending.path("referenced")).extracting(JsonNode::asString).containsExactly(RoutineTestData.ID);
+        assertThat(pending.path("routines").get(0).path("title").asString()).isEqualTo("Invented lower day");
+        assertThat(item.path("title").asString()).isEqualTo("Invented lower day");
+        assertThat(item.path("session").path("routineId").asString()).isEqualTo(RoutineTestData.ID);
+    }
+
+    @Test
+    void aDeletedCopyIsNotImportedAgainAndLeavesThePlanAndTheProgram() throws Exception {
+        importNow();
+
+        assertThat(send("DELETE", "/api/own-routines/" + ownId(), null).statusCode())
+                .isEqualTo(204);
+
+        assertThat(read(send("GET", "/api/own-routines/pending", null), 200)
+                        .path("count")
+                        .asInt())
+                .isZero();
+        assertThat(importNow()).isZero();
+        assertThat(phaseRoutines(0)).isEmpty();
+        assertThat(read(send("GET", "/api/week/schedule", null), 200).path("sessions"))
+                .isEmpty();
+    }
+
+    @Test
+    void aFolderThatDiffersOnlyByCaseIsAnotherFolder() throws Exception {
+        for (String folder : new String[] {"Demo", "demo"}) {
+            read(
+                    send(
+                            "PUT",
+                            "/api/own-routines/" + java.util.UUID.randomUUID(),
+                            "{\"title\": \"In " + folder + "\", \"folder\": \"" + folder + "\", \"exercises\": []}"),
+                    200);
+        }
+
+        read(send("POST", "/api/own-routines/folder-archive", "{\"folder\": \"Demo\"}"), 200);
+
+        assertThat(read(send("GET", "/api/own-routines", null), 200))
+                .extracting(r -> r.path("folder").asString())
+                .containsExactly("demo");
     }
 
     private void storeRoutine(String id, String title) {

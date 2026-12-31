@@ -4,25 +4,34 @@ import { Link, useLocation } from 'react-router-dom'
 import { ArchiveAction } from '../components/ArchiveAction'
 import { useIsAdmin } from '../components/AuthGate'
 import { ConfirmAction } from '../components/ConfirmAction'
+import { ImportCard } from '../components/ImportCard'
 import { SaveStatus } from '../components/Save'
 import { Empty, Loaded, Menu, PageTitle, Panel } from '../components/ui'
 import { downloadPlanIcs } from '../lib/ics'
+import { pendingRoutines } from '../lib/pending'
+import { advanceMessage, archivedByAdvance, routinesOfPhase } from '../lib/phaseRoutines'
 import { formatDay, KIND_LABEL, phaseBrief, STATE_LABEL, weeksText } from '../lib/plan'
-import type { Plan, PlanPhase } from '../lib/types'
+import type { ArchivedRoutine, OwnRoutine, PendingImport, Plan, PlanPhase } from '../lib/types'
 import { NOT_FOUND, useApi } from '../lib/useApi'
 import { NewPlan } from './NewPlan'
 
 function PhaseCard({
   plan,
   phase,
+  own,
+  others,
   onAdvanced,
 }: {
   plan: Plan
   phase: PlanPhase
+  own: OwnRoutine[]
+  /** Ids of routines that exist but are not in `own`: archived, or still only on Hevy. */
+  others: string[]
   onAdvanced: (titles: string[]) => void
 }) {
   const admin = useIsAdmin()
   const last = phase.position === plan.phases.length - 1
+  const made = routinesOfPhase(phase, own, others).length
   const brief = phaseBrief(phase.name, phase.kind, phase.weeks, phase.notes)
   const to = `/schede/programma?plan=${plan.id}&phase=${phase.id}`
   return (
@@ -46,20 +55,18 @@ function PhaseCard({
       )}
       {phase.notes && <p>{phase.notes}</p>}
       <p className="mute">
-        {phase.routineIds.length === 0
-          ? 'Nessuna scheda ancora.'
-          : `${phase.routineIds.length} ${phase.routineIds.length === 1 ? 'scheda creata' : 'schede create'}.`}
+        {made === 0 ? 'Nessuna scheda ancora.' : `${made} ${made === 1 ? 'scheda creata' : 'schede create'}.`}
       </p>
       {admin && phase.state !== 'ENDED' && (
         <Link className="btn btn-ghost" to={to} state={{ brief }}>
-          {phase.routineIds.length === 0 ? 'Crea le schede di questa fase' : 'Aggiungi altre schede'}
+          {made === 0 ? 'Crea le schede di questa fase' : 'Aggiungi altre schede'}
         </Link>
       )}
       {admin && (phase.state === 'CURRENT' || phase.state === 'DUE') && (
         <ArchiveAction
           advance
           path={`/api/plans/${plan.id}/advance`}
-          count={phase.routineIds.length}
+          count={archivedByAdvance(plan, phase, own)}
           onDone={onAdvanced}
           label={last ? 'Concludi il piano' : 'Passa alla fase successiva'}
         />
@@ -78,6 +85,14 @@ export function PlanPage() {
   const [done, setDone] = useState(false)
   const [advanced, setAdvanced] = useState<string>()
   const plan = useApi<Plan>('/api/plans/active', reload)
+  const own = useApi<OwnRoutine[]>('/api/own-routines')
+  const archived = useApi<ArchivedRoutine[]>('/api/own-routines/archived')
+  const pending = useApi<PendingImport>('/api/own-routines/pending')
+  const mine = own.status === 'ok' && Array.isArray(own.data) ? own.data : []
+  const others = [
+    ...(archived.status === 'ok' && Array.isArray(archived.data) ? archived.data.map((a) => a.routine.id) : []),
+    ...pendingRoutines(pending).all.map((r) => r.id),
+  ]
   const none = plan.status === 'error' && plan.message === NOT_FOUND
   const created = () => {
     setDone(true)
@@ -101,6 +116,7 @@ export function PlanPage() {
           {(current) => (
             <>
               <SaveStatus saved={advanced ?? (done && 'Piano salvato.')} />
+              <ImportCard />
               <Panel title={current.name}>
                 <p className="mute">
                   {current.daysPerWeek} giorni a settimana · {formatDay(current.startsOn)} – {formatDay(current.endsOn)}
@@ -112,9 +128,10 @@ export function PlanPage() {
                       key={phase.id}
                       plan={current}
                       phase={phase}
+                      own={mine}
+                      others={others}
                       onAdvanced={(titles) => {
-                        const moved = titles.length > 0 ? ` In archivio: ${titles.join(', ')}.` : ''
-                        setAdvanced(`Fase chiusa.${moved}`)
+                        setAdvanced(advanceMessage(titles))
                         setReload((n) => n + 1)
                       }}
                     />

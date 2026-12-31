@@ -1323,6 +1323,12 @@
       },
       "OwnRoutineImportDto" : {
         "properties" : {
+          "cut" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "imported" : {
             "format" : "int32",
             "type" : "integer"
@@ -1332,7 +1338,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "imported", "skipped" ],
+        "required" : [ "cut", "imported", "skipped" ],
         "type" : "object"
       },
       "OwnRoutineSetDto" : {
@@ -1423,9 +1429,21 @@
           "count" : {
             "format" : "int32",
             "type" : "integer"
+          },
+          "referenced" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "routines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RoutineDetailsDto"
+            },
+            "type" : "array"
           }
         },
-        "required" : [ "count" ],
+        "required" : [ "count", "referenced", "routines" ],
         "type" : "object"
       },
       "PhaseInputDto" : {

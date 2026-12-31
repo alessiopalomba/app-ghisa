@@ -120,7 +120,12 @@ class OwnRoutineControllerTests {
                 VALUES (gen_random_uuid(), ?, 'hidden', 'x', CAST('{}' AS jsonb), now(), now())
                 """).param(properties.userId()).update();
 
-        assertThat(importNow()).isEqualTo(1);
+        JsonNode result = read(send(post("/api/own-routines/import")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}")));
+        assertThat(result.path("imported").asInt()).isEqualTo(1);
+        // Over Ghisa's limits (5000 kg): the result names what was copied only in part.
+        assertThat(result.path("cut")).hasSize(1);
         assertThat(importNow()).isZero();
 
         JsonNode routine = read(send(get("/api/own-routines"))).get(0);

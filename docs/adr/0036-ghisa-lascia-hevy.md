@@ -14,7 +14,9 @@ Piano, settimana, proposte di Claude e archivio dipendevano dalle schede di Hevy
 Opzione 1.
 - `POST /api/own-routines/import` copia le schede e, nella stessa transazione e per l'utente corrente, sostituisce l'id di Hevy con quello della copia nelle fasi del piano e nel programma settimanale (tutte le versioni). Ripeterla non cambia nulla; gli id senza copia restano.
 - Gli allenamenti passati non si toccano: in lettura quelli di una scheda Hevy contano per la sua copia.
-- Piano, settimana, «Oggi», calendario, contesto del coach, recupero pianificato dell'esercizio e «Cambia anche questo» leggono solo schede proprie. Una scheda Hevy non ancora importata non è proposta: resta fuori dalla rotazione finché non la si porta in Ghisa.
+- Piano, settimana, «Oggi», calendario, contesto del coach, recupero pianificato dell'esercizio e «Cambia anche questo» leggono solo schede proprie. Finché non sono importate, le schede Hevy usate dal piano o dal programma restano visibili e avviabili come prima, in sola lettura; «Oggi», «Settimana» e «Piano» offrono «Porta le schede in Ghisa».
+- Eliminare una scheda la toglie da fasi e programma (i giorni passati restano); se veniva da Hevy, il suo id è ricordato (`dismissed_hevy_routine`, V21) e l’importazione non la ricrea.
+- Le cartelle sono distinte per nome esatto, maiuscole comprese, sia nell’elenco sia nell’archiviazione. L’esito dell’importazione elenca le schede copiate solo in parte perché oltre i limiti.
 - Archiviare (scheda, cartella, fase, passaggio di fase) scrive `own_routine.archived_at` (V21): nessuna chiamata a Hevy, si può rimettere. Le vecchie copie in `routine_archive` restano leggibili.
 - Il passaggio di fase chiude la fase e archivia le sue schede in una sola transazione; restano quelle che ha anche una fase successiva.
 - Le proposte di Claude confermate si salvano come schede proprie (cartella = nome del programma) e si collegano alla fase. Di un intervallo di ripetizioni resta il minimo, come nell'importazione.

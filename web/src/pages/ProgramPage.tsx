@@ -78,10 +78,12 @@ export function ProgramPage() {
 
   const invalid = pending.some((i) => drafts[i]?.exercises.some((e) => exerciseErrors(e).length > 0))
 
-  const saved = (i: number, routine: RoutineEdit) => {
-    setCreated((c) => ({ ...c, [i]: routine }))
-    if (phase && planData) {
-      sendJson('POST', `/api/plans/${planData.id}/phases/${phase.id}/routines`, { routineId: routine.id }).catch(() =>
+  // Linking the same routine twice changes nothing: a retry simply sends the saved ones again.
+  const link = async (ids: string[]) => {
+    if (!phase || !planData) return
+    setLinkError(null)
+    for (const routineId of ids) {
+      await sendJson('POST', `/api/plans/${planData.id}/phases/${phase.id}/routines`, { routineId }).catch(() =>
         setLinkError('La scheda è salvata, ma non sono riuscito a collegarla alla fase del piano.'),
       )
     }
@@ -100,14 +102,18 @@ export function ProgramPage() {
     setCreating(true)
     setCreateError(null)
     const errors: Record<number, string> = {}
+    const ids = Object.values(created).map((r) => r.id)
     for (const i of pending) {
       try {
         const body = { ...toOwnBody(drafts[i] ?? original(i)), folder: folderTitle.trim() }
-        saved(i, await sendJson<RoutineEdit>('PUT', `/api/own-routines/${program.routineIds[i]}`, body))
+        const routine = await sendJson<RoutineEdit>('PUT', `/api/own-routines/${program.routineIds[i]}`, body)
+        setCreated((c) => ({ ...c, [i]: routine }))
+        ids.push(routine.id)
       } catch (e) {
         errors[i] = e instanceof Error ? e.message : 'Errore sconosciuto'
       }
     }
+    await link(ids)
     setDayErrors(errors)
     if (Object.keys(errors).length > 0) setCreateError('Non tutte le schede sono salvate: controlla e riprova.')
     setCreating(false)
@@ -127,7 +133,14 @@ export function ProgramPage() {
       )}
       {linkError && (
         <p className="state state-error" role="alert">
-          {linkError}
+          {linkError}{' '}
+          <button
+            className="btn btn-ghost"
+            type="button"
+            onClick={() => void link(Object.values(created).map((r) => r.id))}
+          >
+            Riprova il collegamento
+          </button>
         </p>
       )}
       <Panel title="Il tuo allenamento">
