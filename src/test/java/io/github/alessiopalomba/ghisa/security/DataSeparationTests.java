@@ -334,8 +334,6 @@ class DataSeparationTests {
         for (String path : new String[] {
             "/api/sync",
             "/api/chat",
-            "/api/routines",
-            "/api/routine-programs",
             "/api/routine-proposals",
             "/api/program-proposals",
             "/api/plan-proposals",
@@ -351,13 +349,6 @@ class DataSeparationTests {
                             .content("{}"))
                     .andExpect(status().isForbidden());
         }
-        mvc.perform(put("/api/routines/abc")
-                        .header("Host", "localhost")
-                        .with(as(BOB, "USER"))
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{}"))
-                .andExpect(status().isForbidden());
     }
 
     @Test

@@ -38,7 +38,6 @@ final class LinkedRules {
     static final String ACTIVITY = "activity";
     static final String MANUAL = "manual:";
     static final String MORNING = "morning:";
-    static final String GONE = "gone:";
 
     /** A morning session this close after waking is tied to it. */
     private static final Duration AFTER_WAKING = Duration.ofHours(2);
@@ -110,7 +109,6 @@ final class LinkedRules {
             case SCHEDULE -> schedule(change.sessions(), now, items);
             case DAY_TIMES -> wake(change.dayTimes(), now, items);
             case INJURY -> injury(change, now, items);
-            case ROUTINE_DELETED -> deleted(change.routineId(), now, items);
         }
         return items;
     }
@@ -403,23 +401,7 @@ final class LinkedRules {
         }
     }
 
-    private static void deleted(@Nullable String routineId, State now, List<LinkedChangeDto> items) {
-        if (routineId == null || now.routines().stream().anyMatch(r -> r.id().equals(routineId))) {
-            return;
-        }
-        for (SessionDto session : now.sessions()) {
-            if (routineId.equals(session.routineId())) {
-                items.add(apply(
-                        GONE + session.id(),
-                        "Programma, " + day(session.weekday()) + " alle " + session.time(),
-                        "Scheda eliminata",
-                        "Nessuna sessione",
-                        "La scheda non c'è più. Se lasci la sessione, il suo posto lo prendono le altre schede."));
-            }
-        }
-    }
-
-    /** The session an item with {@link #MORNING} or {@link #GONE} is about. */
+    /** The session an item with {@link #MORNING} is about. */
     static UUID session(String itemId) {
         return UUID.fromString(itemId.substring(itemId.indexOf(':') + 1));
     }

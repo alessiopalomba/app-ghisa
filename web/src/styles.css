@@ -695,17 +695,6 @@ svg {
 .input-num {
   width: 88px;
 }
-.range {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.changes {
-  margin: 0 0 16px;
-  padding-left: 20px;
-  display: grid;
-  gap: 8px;
-}
 .add-exercise {
   display: grid;
   gap: 12px;
@@ -1163,9 +1152,6 @@ svg {
   .input-num {
     width: 100%;
     max-width: 132px;
-  }
-  .range {
-    flex-wrap: nowrap;
   }
 
   .tabbar {
@@ -2364,16 +2350,6 @@ details > summary::-webkit-details-marker {
 .set-line .btn.btn-icon {
   width: 44px;
   min-height: 44px;
-}
-.set-range {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-}
-.set-range .input {
-  width: 72px;
 }
 /* Workouts and exercises: the name, then everything else on the line under it. */
 .list-rows li {

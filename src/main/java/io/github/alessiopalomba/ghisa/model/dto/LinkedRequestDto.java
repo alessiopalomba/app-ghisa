@@ -18,5 +18,4 @@ public record LinkedRequestDto(
         @Nullable DayTimesDto dayTimes,
         @Nullable String injuryId,
         @Nullable InjuryStatus injuryStatus,
-        @Nullable List<String> injuryMuscles,
-        @Nullable String routineId) {}
+        @Nullable List<String> injuryMuscles) {}

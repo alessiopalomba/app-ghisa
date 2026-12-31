@@ -15,7 +15,7 @@ import type { ExerciseTemplate, RoutineEditExercise } from '../lib/types'
 import { AddExercise } from './AddExercise'
 import { SetRow } from './SetRow'
 
-/** One exercise of the routine: rest, superset, notes (one per line) and its sets. */
+/** One exercise of the routine: rest, notes (one per line) and its sets. */
 export function ExerciseEditor({
   exercise,
   position,
@@ -39,11 +39,10 @@ export function ExerciseEditor({
   onChange: (exercise: RoutineEditExercise) => void
   onMove: (by: -1 | 1) => void
   onRemove: () => void
-  /** Given for own routines: the exercise can be replaced, and what only Hevy has (superset, rep range) is not shown. */
-  replaceWith?: ExerciseTemplate[]
+  /** What the exercise can be replaced with. */
+  replaceWith: ExerciseTemplate[]
 }) {
   const [replacing, setReplacing] = useState(false)
-  const own = replaceWith != null
   // Same number and type of sets, reps and rest; loads and notes belonged to the other exercise.
   const replace = (next: ExerciseTemplate) => {
     setReplacing(false)
@@ -101,25 +100,21 @@ export function ExerciseEditor({
           >
             <ArrowDown size={16} aria-hidden="true" />
           </button>
-          {own && (
-            <button
-              className="btn btn-ghost btn-icon"
-              type="button"
-              aria-label={`Sostituisci ${name}`}
-              aria-expanded={replacing}
-              onClick={() => setReplacing(!replacing)}
-            >
-              <Repeat size={16} aria-hidden="true" />
-            </button>
-          )}
+          <button
+            className="btn btn-ghost btn-icon"
+            type="button"
+            aria-label={`Sostituisci ${name}`}
+            aria-expanded={replacing}
+            onClick={() => setReplacing(!replacing)}
+          >
+            <Repeat size={16} aria-hidden="true" />
+          </button>
           <button className="btn btn-ghost btn-icon" type="button" aria-label={`Rimuovi ${name}`} onClick={onRemove}>
             <Trash2 size={16} aria-hidden="true" />
           </button>
         </span>
       </div>
-      {replacing && replaceWith && (
-        <AddExercise templates={replaceWith} label="Sostituisci con" action="Scegli" onAdd={replace} />
-      )}
+      {replacing && <AddExercise templates={replaceWith} label="Sostituisci con" action="Scegli" onAdd={replace} />}
       <div className="stack" hidden={!shown}>
         <div className="form-row">
           <label className="field">
@@ -134,20 +129,6 @@ export function ExerciseEditor({
               onChange={(e) => onChange({ ...exercise, restSeconds: parseNumber(e.target.value) })}
             />
           </label>
-          {!own && (
-            <label className="field">
-              Superserie (numero del gruppo)
-              <input
-                className="input"
-                type="number"
-                min={0}
-                max={30}
-                value={exercise.supersetId ?? ''}
-                aria-invalid={limitError('supersetId', exercise.supersetId) != null}
-                onChange={(e) => onChange({ ...exercise, supersetId: parseNumber(e.target.value) })}
-              />
-            </label>
-          )}
         </div>
         <label className="field">
           Note (una per riga)
@@ -155,7 +136,7 @@ export function ExerciseEditor({
             className="input"
             rows={2}
             value={exercise.notes.join('\n')}
-            maxLength={own ? 1000 : undefined}
+            maxLength={1000}
             onChange={(e) => onChange({ ...exercise, notes: e.target.value.split('\n') })}
           />
         </label>
@@ -170,7 +151,6 @@ export function ExerciseEditor({
               index={i}
               set={set}
               exerciseType={template?.type}
-              noRange={own}
               onChange={(next) => onChange({ ...exercise, sets: replaceAt(exercise.sets, i, next) })}
               onRemove={() => onChange({ ...exercise, sets: removeAt(exercise.sets, i) })}
             />

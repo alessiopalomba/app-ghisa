@@ -35,25 +35,10 @@ class HevyResponseMapperTests {
     }
 
     @Test
-    void aCreatedFolderIsKeptWithItsNumericIdBareOrWrapped() {
-        HevyResourceDto wrapped = mapper.routineFolder(
-                PATH,
-                "{\"routine_folder\": {\"id\": 42, \"title\": \"Push\", \"updated_at\": \"2026-10-01T18:10:00Z\"}}");
-        assertThat(wrapped.id()).isEqualTo("42");
-        assertThat(wrapped.updatedAt()).isEqualTo(Instant.parse("2026-10-01T18:10:00Z"));
-        assertThat(wrapped.rawJson()).contains("\"title\":\"Push\"");
-        HevyResourceDto bare = mapper.routineFolder(PATH, "{\"id\": 7, \"title\": \"Pull\"}");
-        assertThat(bare.id()).isEqualTo("7");
-        assertThat(bare.updatedAt()).as("optional").isNull();
-    }
-
-    @Test
-    void aCreatedFolderWithoutANumericIdIsRejected() {
-        assertThatThrownBy(() -> mapper.routineFolder(PATH, "{\"routine_folder\": {\"title\": \"Push\"}}"))
+    void aFolderWithoutANumericIdIsRejected() {
+        assertThatThrownBy(() -> mapper.routineFoldersPage(PATH, "{\"routine_folders\": [{\"id\": \"abc\"}]}"))
                 .isInstanceOf(HevyApiException.class)
                 .hasMessageContaining("numeric id");
-        assertThatThrownBy(() -> mapper.routineFolder(PATH, "{\"id\": \"abc\"}"))
-                .isInstanceOf(HevyApiException.class);
     }
 
     @Test

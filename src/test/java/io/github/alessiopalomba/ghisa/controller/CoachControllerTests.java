@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.alessiopalomba.ghisa.TestcontainersConfiguration;
 import io.github.alessiopalomba.ghisa.model.HevyResourceKind;
 import io.github.alessiopalomba.ghisa.model.dto.HevyResourceDto;
-import io.github.alessiopalomba.ghisa.service.HevyResourceSyncService;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -32,7 +31,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** Chat and injury advice end to end: real HTTP and Postgres, but a fake Claude Code process (invented answers). */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Import({TestcontainersConfiguration.class, CoachControllerTests.FakeClaude.class})
+@Import({HevyRows.class, TestcontainersConfiguration.class, CoachControllerTests.FakeClaude.class})
 class CoachControllerTests {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -70,7 +69,7 @@ class CoachControllerTests {
     private FakeRunner runner;
 
     @Autowired
-    private HevyResourceSyncService resources;
+    private HevyRows resources;
 
     @BeforeEach
     void reset() {

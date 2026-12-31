@@ -45,9 +45,6 @@ ghisa:
   limits:
     # Ceilings with signup open (LimitProperties has the others, per user). The administrator always gets in.
     users: ${GHISA_MAX_USERS:50}
-  write:
-    # Changing Hevy data from the local UI (ADR 0015, 0018). Off unless you turn it on, locally; never in the sync workflow.
-    enabled: ${GHISA_WRITE_ENABLED:false}
 
 # Hevy public API. The key is a secret: only from the environment, never in this file.
 hevy:

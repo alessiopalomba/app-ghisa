@@ -788,19 +788,12 @@
             } ]
           },
           "kind" : {
-            "enum" : [ "PROFILE", "NUTRITION_GOAL", "SCHEDULE", "DAY_TIMES", "INJURY", "ROUTINE_DELETED" ],
+            "enum" : [ "PROFILE", "NUTRITION_GOAL", "SCHEDULE", "DAY_TIMES", "INJURY" ],
             "type" : "string"
           },
           "profile" : {
             "anyOf" : [ {
               "$ref" : "#/components/schemas/AthleteProfileDto"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "routineId" : {
-            "anyOf" : [ {
-              "type" : "string"
             }, {
               "type" : "null"
             } ]
@@ -816,7 +809,7 @@
             } ]
           }
         },
-        "required" : [ "dayTimes", "goal", "injuryId", "injuryMuscles", "injuryStatus", "kind", "profile", "routineId", "sessions" ],
+        "required" : [ "dayTimes", "goal", "injuryId", "injuryMuscles", "injuryStatus", "kind", "profile", "sessions" ],
         "type" : "object"
       },
       "LinkedResultDto" : {
@@ -2036,64 +2029,6 @@
         "required" : [ "averageGapDays", "routineId", "sessions", "title" ],
         "type" : "object"
       },
-      "RoutineProgramDto" : {
-        "properties" : {
-          "folderId" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "folderTitle" : {
-            "type" : "string"
-          },
-          "results" : {
-            "items" : {
-              "$ref" : "#/components/schemas/RoutineProgramItemDto"
-            },
-            "type" : "array"
-          }
-        },
-        "required" : [ "folderId", "folderTitle", "results" ],
-        "type" : "object"
-      },
-      "RoutineProgramItemDto" : {
-        "properties" : {
-          "error" : {
-            "anyOf" : [ {
-              "type" : "string"
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "routine" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/RoutineEditDto"
-            }, {
-              "type" : "null"
-            } ]
-          }
-        },
-        "required" : [ "error", "routine" ],
-        "type" : "object"
-      },
-      "RoutineProgramRequestDto" : {
-        "properties" : {
-          "folderId" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "folderTitle" : {
-            "type" : "string"
-          },
-          "routines" : {
-            "items" : {
-              "$ref" : "#/components/schemas/RoutineUpdateRequestDto"
-            },
-            "type" : "array"
-          }
-        },
-        "required" : [ "folderId", "folderTitle", "routines" ],
-        "type" : "object"
-      },
       "RoutineProposalDto" : {
         "properties" : {
           "costUsd" : {
@@ -2129,25 +2064,6 @@
           }
         },
         "required" : [ "request" ],
-        "type" : "object"
-      },
-      "RoutineUpdateRequestDto" : {
-        "properties" : {
-          "exercises" : {
-            "items" : {
-              "$ref" : "#/components/schemas/RoutineEditExerciseDto"
-            },
-            "type" : "array"
-          },
-          "expectedUpdatedAt" : {
-            "format" : "date-time",
-            "type" : "string"
-          },
-          "title" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "exercises", "expectedUpdatedAt", "title" ],
         "type" : "object"
       },
       "RunDto" : {
@@ -3042,7 +2958,7 @@
     },
     "/api/day-times" : {
       "get" : {
-        "operationId" : "get_3",
+        "operationId" : "get_2",
         "responses" : {
           "200" : {
             "content" : {
@@ -3174,7 +3090,7 @@
         "tags" : [ "injury-controller" ]
       },
       "post" : {
-        "operationId" : "create_2",
+        "operationId" : "create_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -3220,7 +3136,7 @@
         "tags" : [ "injury-controller" ]
       },
       "put" : {
-        "operationId" : "update_1",
+        "operationId" : "update",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -4049,7 +3965,7 @@
     },
     "/api/plans" : {
       "post" : {
-        "operationId" : "create_1",
+        "operationId" : "create",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -4231,7 +4147,7 @@
         "tags" : [ "profile-controller" ]
       },
       "get" : {
-        "operationId" : "get_2",
+        "operationId" : "get_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -4363,34 +4279,6 @@
         "tags" : [ "routine-controller" ]
       }
     },
-    "/api/routine-programs" : {
-      "post" : {
-        "operationId" : "createProgram",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/RoutineProgramRequestDto"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "201" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/RoutineProgramDto"
-                }
-              }
-            },
-            "description" : "Created"
-          }
-        },
-        "tags" : [ "routine-controller" ]
-      }
-    },
     "/api/routine-proposals" : {
       "post" : {
         "operationId" : "propose",
@@ -4438,37 +4326,11 @@
           }
         },
         "tags" : [ "metrics-controller" ]
-      },
-      "post" : {
-        "operationId" : "create",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/RoutineUpdateRequestDto"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "201" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/RoutineEditDto"
-                }
-              }
-            },
-            "description" : "Created"
-          }
-        },
-        "tags" : [ "routine-controller" ]
       }
     },
     "/api/routines/{id}" : {
       "get" : {
-        "operationId" : "get_1",
+        "operationId" : "get_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -4477,40 +4339,6 @@
             "type" : "string"
           }
         } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/RoutineEditDto"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "routine-controller" ]
-      },
-      "put" : {
-        "operationId" : "update",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/RoutineUpdateRequestDto"
-              }
-            }
-          },
-          "required" : true
-        },
         "responses" : {
           "200" : {
             "content" : {

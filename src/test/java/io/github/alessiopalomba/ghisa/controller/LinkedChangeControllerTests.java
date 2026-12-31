@@ -155,25 +155,6 @@ class LinkedChangeControllerTests {
     }
 
     @Test
-    void aDeletedRoutineLeavesTheProgramAndHandsOverTheNextChange() throws Exception {
-        read(
-                sendJson(
-                        put("/api/week/schedule"),
-                        "{\"sessions\": [{\"id\": \"" + SESSION
-                                + "\", \"weekday\": 1, \"time\": \"18:00\", \"kind\": \"ROUTINE\", \"routineId\": \"gone\"}]}"));
-
-        JsonNode answer = apply(
-                "{\"kind\": \"ROUTINE_DELETED\", \"routineId\": \"gone\"}",
-                "gone:" + SESSION,
-                "Scheda eliminata",
-                "Nessuna sessione");
-
-        assertThat(answer.path("followUp").path("kind").asString()).isEqualTo("SCHEDULE");
-        assertThat(answer.path("followUp").path("sessions")).hasSize(1);
-        assertThat(read(send(get("/api/week/schedule"))).path("sessions")).isEmpty();
-    }
-
-    @Test
     void badRequestsAreRefused() throws Exception {
         assertThat(sendJson(post("/api/linked-changes"), "{}").getStatus()).isEqualTo(400);
         assertThat(sendJson(post("/api/linked-changes/apply"), "{}").getStatus())

@@ -3,7 +3,6 @@ package io.github.alessiopalomba.ghisa.service;
 import io.github.alessiopalomba.ghisa.exception.InvalidRequestException;
 import io.github.alessiopalomba.ghisa.exception.ResourceNotFoundException;
 import io.github.alessiopalomba.ghisa.model.LinkedAction;
-import io.github.alessiopalomba.ghisa.model.LinkedKind;
 import io.github.alessiopalomba.ghisa.model.dto.AthleteProfileDto;
 import io.github.alessiopalomba.ghisa.model.dto.BodyMeasurementDto;
 import io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto;
@@ -111,12 +110,6 @@ public class LinkedChangeService {
             UUID session = LinkedRules.session(id);
             LocalTime at = LocalTime.parse(item.to());
             program(s -> s.id().equals(session) ? at(s, at) : s, today);
-        } else {
-            UUID session = LinkedRules.session(id);
-            List<SessionDto> before = schedule.current();
-            program(s -> s.id().equals(session) ? null : s, today);
-            // Fewer days of training may move the goals in turn.
-            return new LinkedRequestDto(LinkedKind.SCHEDULE, null, null, before, null, null, null, null, null);
         }
         return null;
     }

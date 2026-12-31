@@ -58,24 +58,24 @@ class LinkedRulesTests {
     }
 
     private static LinkedRequestDto profileBefore(AthleteProfileDto before) {
-        return new LinkedRequestDto(LinkedKind.PROFILE, before, null, null, null, null, null, null, null);
+        return new LinkedRequestDto(LinkedKind.PROFILE, before, null, null, null, null, null, null);
     }
 
     private static LinkedRequestDto goalBefore(NutritionGoalDto before) {
-        return new LinkedRequestDto(LinkedKind.NUTRITION_GOAL, null, before, null, null, null, null, null, null);
+        return new LinkedRequestDto(LinkedKind.NUTRITION_GOAL, null, before, null, null, null, null, null);
     }
 
     private static LinkedRequestDto programBefore(List<SessionDto> before) {
-        return new LinkedRequestDto(LinkedKind.SCHEDULE, null, null, before, null, null, null, null, null);
+        return new LinkedRequestDto(LinkedKind.SCHEDULE, null, null, before, null, null, null, null);
     }
 
     private static LinkedRequestDto wakeBefore(LocalTime before) {
         return new LinkedRequestDto(
-                LinkedKind.DAY_TIMES, null, null, null, new DayTimesDto(before, List.of()), null, null, null, null);
+                LinkedKind.DAY_TIMES, null, null, null, new DayTimesDto(before, List.of()), null, null, null);
     }
 
     private static LinkedRequestDto injuryBefore(InjuryStatus status, List<String> muscles) {
-        return new LinkedRequestDto(LinkedKind.INJURY, null, null, null, null, "x", status, muscles, null);
+        return new LinkedRequestDto(LinkedKind.INJURY, null, null, null, null, "x", status, muscles);
     }
 
     private static SessionDto session(Integer weekday, String time, SessionKind kind, String routine) {
@@ -275,19 +275,5 @@ class LinkedRulesTests {
                         .getFirst()
                         .request())
                 .contains("è risolto");
-    }
-
-    @Test
-    void aDeletedRoutineIsOfferedToLeaveTheProgram() {
-        SessionDto gone = session(2, "18:00", SessionKind.ROUTINE, "old");
-        sessions = List.of(gone, session(3, "18:00", SessionKind.ROUTINE, "r1"));
-        LinkedRequestDto change =
-                new LinkedRequestDto(LinkedKind.ROUTINE_DELETED, null, null, null, null, null, null, null, "old");
-
-        assertThat(ids(of(change))).containsExactly("gone:" + gone.id());
-
-        // Still there: nothing to say.
-        routines = List.of(routine("old", "Vecchia", "bench"));
-        assertThat(of(change)).isEmpty();
     }
 }

@@ -29,7 +29,6 @@ import { PlanPage } from './pages/PlanPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { ProgramPage } from './pages/ProgramPage'
 import { ProposeRoutinePage } from './pages/ProposeRoutinePage'
-import { RoutineEditorPage } from './pages/RoutineEditorPage'
 import { RoutinesPage } from './pages/RoutinesPage'
 import { RunPage } from './pages/RunPage'
 import { SetupPage } from './pages/SetupPage'
@@ -106,14 +105,6 @@ export function App() {
               element={
                 <AdminOnly title="Nuovo programma con Claude">
                   <ProgramPage />
-                </AdminOnly>
-              }
-            />
-            <Route
-              path="/schede/:id/modifica"
-              element={
-                <AdminOnly title="Modifica scheda">
-                  <RoutineEditorPage />
                 </AdminOnly>
               }
             />

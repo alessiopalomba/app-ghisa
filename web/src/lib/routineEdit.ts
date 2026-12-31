@@ -95,26 +95,11 @@ export function normalize(draft: RoutineEdit): RoutineEdit {
   }
 }
 
-/** A new routine has no version to send: just the name and the exercises. */
-export function toCreateRequest(draft: RoutineEdit) {
-  const { title, exercises } = normalize(draft)
-  return { title, exercises }
-}
-
-/** The body the backend wants: the new version plus the update time we read, so it can tell if Hevy changed meanwhile. */
-export function toRequest(draft: RoutineEdit) {
-  const { title, updatedAt, exercises } = normalize(draft)
-  return { title, expectedUpdatedAt: updatedAt, exercises }
-}
-
 /** The backend's limits of each number of a routine: the maximum, and whether it must be whole. */
 const LIMITS = {
   restSeconds: [3600, true],
-  supersetId: [30, true],
   weightKg: [1000, false],
   reps: [1000, true],
-  repRangeStart: [1000, true],
-  repRangeEnd: [1000, true],
   durationSeconds: [86_400, true],
   distanceMeters: [1_000_000, false],
 } as const
@@ -132,23 +117,14 @@ export function limitError(key: Limited, value: number | null | undefined): stri
 const SET_FIELDS = [
   ['weightKg', 'peso (kg)'],
   ['reps', 'ripetizioni'],
-  ['repRangeStart', 'ripetizioni da'],
-  ['repRangeEnd', 'ripetizioni a'],
   ['durationSeconds', 'durata (s)'],
   ['distanceMeters', 'distanza (m)'],
 ] as const
 
 /** Every number out of limits of an exercise, said with where it is. */
 export function exerciseErrors(exercise: RoutineEditExercise): string[] {
-  const own = (
-    [
-      ['restSeconds', 'Recupero'],
-      ['supersetId', 'Superserie'],
-    ] as const
-  ).flatMap(([key, label]) => {
-    const error = limitError(key, exercise[key])
-    return error ? [`${label}: scrivi ${error}.`] : []
-  })
+  const rest = limitError('restSeconds', exercise.restSeconds)
+  const own = rest ? [`Recupero: scrivi ${rest}.`] : []
   const sets = exercise.sets.flatMap((set, i) =>
     SET_FIELDS.flatMap(([key, label]) => {
       const error = limitError(key, set[key])
