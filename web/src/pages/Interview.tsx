@@ -38,6 +38,7 @@ import { HttpError, useApi } from '../lib/useApi'
 import { WEEKDAYS } from '../lib/week'
 import { todayIso } from './InjuryForm'
 import type { Profile } from './ProfilePage'
+import { StepAdvice } from './StepAdvice'
 
 const DOUBLE_TAP_MS = 400
 
@@ -446,6 +447,13 @@ function Screens({
     if (review) navigate(-1)
     else push(at + 1)
   }
+  const change: Change = (patch) => setDraft({ ...draft, answers: { ...draft.answers, ...patch } })
+  // What the coach reads: this screen first, so that a cut never takes it, then the ones answered so far.
+  const onScreen = () =>
+    [...TOPICS.filter((t) => t === topic), ...TOPICS.filter((t) => t !== topic)]
+      .filter((t) => (t === topic ? t.id !== 'ache' || answers.ache.has : draft.done[t.id] === 'yes'))
+      .map((t) => `${t.short}: ${describe(t.id, answers, open)}`)
+      .join('\n')
   const long = (t: (typeof TOPICS)[number]) => draft.done[t.id] === 'yes' && tooLong(t, answers)
   const confirm = () => {
     setSaving(true)
@@ -495,18 +503,22 @@ function Screens({
       {at === 0 && (
         <>
           <p>
-            Ti chiedo obiettivo, giorni e durata degli allenamenti, fastidi, allergie, cucina, spesa e gusti. Mi servono
+            Ti chiedo obiettivo, giorni e durata degli allenamenti, fastidi, allergie, cucina, spesa e gusti. Mi servono{' '}
             {admin ? 'per adattare quello che ti propongo' : 'per tenerli nel tuo profilo'}. Puoi saltare ogni domanda.
           </p>
           <p>
             Non salvo niente finché non tocchi «Conferma» alla fine: fino ad allora le risposte restano su questo
-            telefono. {admin ? 'Dopo, le invio a Claude insieme alle tue domande.' : 'Dopo, restano in Ghisa.'}
+            telefono
+            {admin
+              ? ', a meno che tu non tocchi «Chiedi al coach»: allora quelle date fin lì vanno subito a Claude, con quello che il coach ha già di te: profilo, note, infortuni, piano, settimana e orari. Dopo «Conferma» le invio insieme alle tue domande.'
+              : '. Dopo, restano in Ghisa.'}
           </p>
         </>
       )}
       {topic && (
         <div className="stack" key={topic.id}>
-          {SCREENS[topic.id](answers, (patch) => setDraft({ ...draft, answers: { ...draft.answers, ...patch } }), open)}
+          {SCREENS[topic.id](answers, change, open)}
+          <StepAdvice topic={topic.id} onScreen={onScreen} answers={answers} onApply={change} />
         </div>
       )}
       {at === summary && (

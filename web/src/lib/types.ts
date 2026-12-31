@@ -37,6 +37,10 @@ export type CoachNote = Schemas['CoachNoteDto']
 export type CanResume = 'NOT_YET' | 'CAREFULLY' | 'YES'
 export type InjuryAdvice = Omit<Schemas['InjuryAdviceDto'], 'canResume'> & { canResume: CanResume }
 
+export type Principle = Schemas['PrincipleDto']
+export type StepAdvice = Schemas['StepAdviceDto']
+export type StepSuggestion = Schemas['StepSuggestionDto']
+
 export type ExerciseTemplate = Schemas['ExerciseTemplateDto']
 export type RoutineEditSet = Schemas['RoutineEditSetDto']
 export type RoutineEditExercise = Schemas['RoutineEditExerciseDto']

@@ -165,5 +165,7 @@ class InterviewTests {
         assertThat(send("/api/interview", "{" + PROFILE + "}")).isEqualTo(204);
 
         assertThat(send("/api/chat", "{\"messages\": []}")).isEqualTo(403);
+        assertThat(send("/api/interview/advice", "{\"step\": \"GOAL\", \"answers\": \"x\"}"))
+                .isEqualTo(403);
     }
 }

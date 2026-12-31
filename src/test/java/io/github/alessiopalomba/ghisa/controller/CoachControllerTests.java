@@ -14,6 +14,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.BeforeEach;
@@ -193,6 +194,64 @@ class CoachControllerTests {
             assertThat(runner.stdins.getLast()).doesNotContain("Copia di Ghisa");
         } finally {
             jdbc.sql("DELETE FROM own_routine").update();
+        }
+    }
+
+    @Test
+    void asksAboutOneInterviewScreenWithoutSavingAnything() throws Exception {
+        runner.answer = JSON.writeValueAsString(Map.of(
+                "result",
+                "{\"answer\": \"Tre giorni vanno bene.\", \"suggestion\": {\"weekdays\": [5, 1, 3, 9], \"minutes\": 45}}",
+                "total_cost_usd",
+                0.01));
+
+        HttpResponse<String> response = send(
+                "POST",
+                "/api/interview/advice",
+                "{\"step\": \"DAYS\", \"answers\": \"Giorni: Lun, Mar\"}",
+                "application/json");
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        JsonNode body = JSON.readTree(response.body());
+        assertThat(body.path("answer").asString()).isEqualTo("Tre giorni vanno bene.");
+        assertThat(body.path("suggestion").path("weekdays").toString()).isEqualTo("[1,3,5]");
+        assertThat(body.path("suggestion").path("minutes").isNull()).isTrue();
+        assertThat(runner.stdins.getLast())
+                .contains("Giorni: Lun, Mar", "PRINCIPI VERIFICATI", "almeno 2 giorni a settimana")
+                .doesNotContain("ULTIMI ALLENAMENTI", "SCHEDE (", "dolore a un’articolazione");
+        for (String table : new String[] {"conversation", "athlete_profile", "injury"}) {
+            assertThat(jdbc.sql("SELECT count(*) FROM " + table)
+                            .query(Long.class)
+                            .single())
+                    .isZero();
+        }
+    }
+
+    @Test
+    void refusesABadInterviewQuestionWithoutCallingClaude() throws Exception {
+        int before = runner.stdins.size();
+        for (String body : new String[] {
+            "{}",
+            "{\"step\": \"NOPE\", \"answers\": \"x\"}",
+            "{\"step\": \"GOAL\"}",
+            "{\"step\": \"GOAL\", \"answers\": \"" + "x".repeat(4001) + "\"}"
+        }) {
+            assertThat(send("POST", "/api/interview/advice", body, "application/json")
+                            .statusCode())
+                    .isEqualTo(400);
+        }
+        assertThat(runner.stdins).hasSize(before);
+    }
+
+    @Test
+    void theFixedAdviceAlwaysCarriesItsSource() throws Exception {
+        JsonNode principles = JSON.readTree(
+                send("GET", "/api/coach/knowledge", "", "application/json").body());
+
+        assertThat(principles.size()).isPositive();
+        for (JsonNode principle : principles) {
+            assertThat(principle.path("source").asString()).isNotBlank();
+            assertThat(principle.path("url").asString()).startsWith("https://");
         }
     }
 

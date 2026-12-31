@@ -14,10 +14,13 @@ import io.github.alessiopalomba.ghisa.model.dto.InjuryDto;
 import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineDto;
 import io.github.alessiopalomba.ghisa.model.dto.PlanProposalDto;
 import io.github.alessiopalomba.ghisa.model.dto.PlanProposalRequestDto;
+import io.github.alessiopalomba.ghisa.model.dto.PrincipleDto;
 import io.github.alessiopalomba.ghisa.model.dto.ProgramProposalDto;
 import io.github.alessiopalomba.ghisa.model.dto.ProgramProposalRequestDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineProposalDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineProposalRequestDto;
+import io.github.alessiopalomba.ghisa.model.dto.StepAdviceDto;
+import io.github.alessiopalomba.ghisa.model.dto.StepAdviceRequestDto;
 import io.github.alessiopalomba.ghisa.service.ChatContextService;
 import io.github.alessiopalomba.ghisa.service.CoachNoteService;
 import io.github.alessiopalomba.ghisa.service.CoachPromptService;
@@ -26,6 +29,7 @@ import io.github.alessiopalomba.ghisa.service.DayTimeService;
 import io.github.alessiopalomba.ghisa.service.FoodDiaryService;
 import io.github.alessiopalomba.ghisa.service.InjuryAdviceParser;
 import io.github.alessiopalomba.ghisa.service.InjuryService;
+import io.github.alessiopalomba.ghisa.service.KnowledgeService;
 import io.github.alessiopalomba.ghisa.service.NoteProposal;
 import io.github.alessiopalomba.ghisa.service.NutritionGoalService;
 import io.github.alessiopalomba.ghisa.service.OwnRoutineService;
@@ -35,6 +39,7 @@ import io.github.alessiopalomba.ghisa.service.PlanService;
 import io.github.alessiopalomba.ghisa.service.ProfileService;
 import io.github.alessiopalomba.ghisa.service.ProgramProposalParser;
 import io.github.alessiopalomba.ghisa.service.RoutineProposalParser;
+import io.github.alessiopalomba.ghisa.service.StepAdviceParser;
 import io.github.alessiopalomba.ghisa.service.StoredDataService;
 import io.github.alessiopalomba.ghisa.service.SupplementIntakeService;
 import java.time.Clock;
@@ -46,6 +51,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -63,6 +69,7 @@ public class CoachController {
     private final ExerciseCatalog catalog;
     private final WeekData week;
     private final DayTimeService dayTimes;
+    private final KnowledgeService knowledge;
     private final StoredDataService storedData;
     private final HevyStoredDataReader reader;
     private final AllWorkouts allWorkouts;
@@ -103,7 +110,9 @@ public class CoachController {
             SupplementIntakeService supplementIntakes,
             ExerciseCatalog catalog,
             WeekData week,
-            DayTimeService dayTimes) {
+            DayTimeService dayTimes,
+            KnowledgeService knowledge) {
+        this.knowledge = knowledge;
         this.dayTimes = dayTimes;
         this.week = week;
         this.catalog = catalog;
@@ -135,6 +144,21 @@ public class CoachController {
         UUID conversation = conversations.save(
                 request.conversationId(), request.messages().getLast().content().strip(), reply.text());
         return new ChatReplyDto(reply.text(), answer.costUsd(), reply.note(), conversation);
+    }
+
+    /** A short answer about one screen of the first interview. Nothing is saved, not even the conversation. */
+    @PostMapping(path = "/interview/advice", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public StepAdviceDto step(@RequestBody StepAdviceRequestDto request) {
+        String prompt = prompts.stepPrompt(
+                contextService.context(data(), ClaudeTask.STEP_ADVICE), request, knowledge.about(request.step()));
+        ClaudeAnswerDto answer = claude.ask(ClaudeTask.STEP_ADVICE, CoachPromptService.SYSTEM_PROMPT, prompt);
+        return StepAdviceParser.parse(request.step(), answer.text(), answer.costUsd());
+    }
+
+    /** The fixed advice, for who does not have the coach: the same principles, each with its source. */
+    @GetMapping("/coach/knowledge")
+    public List<PrincipleDto> knowledge() {
+        return knowledge.all();
     }
 
     /** The body is ignored but must be JSON ({@code {}}), like every write. */

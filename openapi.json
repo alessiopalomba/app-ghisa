@@ -1711,6 +1711,25 @@
         "required" : [ "daysPerWeek", "goal", "months", "request" ],
         "type" : "object"
       },
+      "PrincipleDto" : {
+        "properties" : {
+          "source" : {
+            "type" : "string"
+          },
+          "step" : {
+            "enum" : [ "GOAL", "DAYS", "SESSION", "ACHE", "KITCHEN" ],
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "source", "step", "text", "url" ],
+        "type" : "object"
+      },
       "ProgramDayDto" : {
         "properties" : {
           "exercises" : {
@@ -2439,6 +2458,73 @@
         "required" : [ "code", "detail", "level", "templateId", "title" ],
         "type" : "object"
       },
+      "StepAdviceDto" : {
+        "properties" : {
+          "answer" : {
+            "type" : "string"
+          },
+          "costUsd" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "suggestion" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/StepSuggestionDto"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "answer", "costUsd", "suggestion" ],
+        "type" : "object"
+      },
+      "StepAdviceRequestDto" : {
+        "properties" : {
+          "answers" : {
+            "type" : "string"
+          },
+          "step" : {
+            "enum" : [ "GOAL", "DAYS", "SESSION", "ACHE", "KITCHEN" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "answers", "step" ],
+        "type" : "object"
+      },
+      "StepSuggestionDto" : {
+        "properties" : {
+          "goals" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "minutes" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "time" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "weekdays" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "goals", "minutes", "time", "weekdays" ],
+        "type" : "object"
+      },
       "SummaryDto" : {
         "properties" : {
           "daysSinceLastWorkout" : {
@@ -2958,6 +3044,27 @@
         "tags" : [ "coach-note-controller" ]
       }
     },
+    "/api/coach/knowledge" : {
+      "get" : {
+        "operationId" : "knowledge",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/PrincipleDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "coach-controller" ]
+      }
+    },
     "/api/conversations" : {
       "delete" : {
         "operationId" : "deleteAll",
@@ -3297,6 +3404,34 @@
           }
         },
         "tags" : [ "interview-controller" ]
+      }
+    },
+    "/api/interview/advice" : {
+      "post" : {
+        "operationId" : "step",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StepAdviceRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StepAdviceDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "coach-controller" ]
       }
     },
     "/api/last-sets" : {
