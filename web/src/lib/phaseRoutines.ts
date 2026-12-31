@@ -1,5 +1,11 @@
 import type { OwnRoutine, Plan, PlanPhase } from './types'
 
+/** The phase the banner of «Oggi» asks about: over by its dates, or in its last week with another one after it. */
+export const duePhase = (plan: Plan): PlanPhase | undefined =>
+  plan.phases.find(
+    (p) => p.state === 'DUE' || (p.state === 'CURRENT' && p.daysLeft <= 6 && p.position < plan.phases.length - 1),
+  )
+
 /** The phase's references that still name a routine: an own one (or the Hevy one it came from), or one of `others`. */
 export function routinesOfPhase(phase: PlanPhase, own: OwnRoutine[], others: string[]): string[] {
   const found = phase.routineIds.map((id) => own.find((r) => r.id === id || r.sourceHevyId === id)?.id ?? id)

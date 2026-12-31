@@ -11,6 +11,8 @@ import io.github.alessiopalomba.ghisa.TestcontainersConfiguration;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +24,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -42,6 +46,9 @@ class PlanStartControllerTests {
 
     @Autowired
     private JdbcClient jdbc;
+
+    @Autowired
+    private PlatformTransactionManager transactions;
 
     private final LocalDate today = LocalDate.now(ZONE);
 
@@ -247,6 +254,128 @@ class PlanStartControllerTests {
         read(send(post("/api/plan-start?zone=Europe/Rome"), confirm(routine(SECOND, "B"), "[" + weekday + "]")));
         assertThat(items(today.plusDays(1))).isEmpty();
         assertThat(items(today)).hasSize(1);
+    }
+
+    @Test
+    void puttingTheChangeOffAddsAWeekOnceHoweverLateItIs() throws Exception {
+        JsonNode plan = twoPhases();
+        String path = "/api/plans/" + plan.path("id").asString() + "/phases/"
+                + plan.path("phases").get(0).path("id").asString() + "/postpone?weeks=";
+        // Two weeks of phase started 24 days ago: over since 11 days.
+        jdbc.sql("UPDATE training_plan SET starts_on = starts_on - 24").update();
+
+        read(mvc(post(path + 2)));
+        JsonNode after = read(mvc(post(path + 2))).path("phases").get(0);
+
+        assertThat(after.path("weeks").asInt()).isEqualTo(5);
+        assertThat(after.path("state").asString()).isEqualTo("CURRENT");
+        assertThat(after.path("daysLeft").asInt()).isEqualTo(10);
+
+        jdbc.sql("UPDATE training_plan SET starts_on = starts_on - 100").update();
+        assertThat(mvc(post(path + 5)).getStatus()).isEqualTo(400);
+
+        // 60 weeks in the whole plan.
+        jdbc.sql("UPDATE training_plan SET starts_on = CURRENT_DATE").update();
+        jdbc.sql("UPDATE plan_phase SET weeks = 55 WHERE position = 1").update();
+        assertThat(mvc(post(path + 5)).getStatus()).isEqualTo(400);
+    }
+
+    @Test
+    void aChangeOfPhaseArchivesTheOldRoutinesOnlyWithItsConfirm() throws Exception {
+        JsonNode plan = twoPhases();
+        String first = plan.path("phases").get(0).path("id").asString();
+        String second = plan.path("phases").get(1).path("id").asString();
+        read(send(post("/api/plan-start"), confirm(routine(FIRST, "A"), "[1]")));
+        String path = "/api/plan-start/after/" + first;
+        String next = confirm(routine(SECOND, "B"), "[1]")
+                .replace("\"routines\"", "\"phaseId\": \"" + second + "\", \"routines\"");
+
+        // Refused (fewer days than routines, or not the phase after): nothing is closed nor archived.
+        assertThat(send(post(path), next.replace("[1]", "[]").replace(second, first))
+                        .getStatus())
+                .isEqualTo(400);
+        assertThat(send(post(path), next.replace("\"18:00\"", "null")).getStatus())
+                .isEqualTo(400);
+        assertThat(count("own_routine WHERE archived_at IS NOT NULL")).isZero();
+        assertThat(count("plan_phase WHERE closed_on IS NOT NULL")).isZero();
+
+        read(send(post(path), next));
+        JsonNode after = read(send(post(path), next));
+
+        assertThat(after.path("phases").get(0).path("state").asString()).isEqualTo("ENDED");
+        assertThat(after.path("phases").get(1).path("routineIds"))
+                .extracting(JsonNode::asString)
+                .containsExactly(SECOND);
+        assertThat(count("own_routine")).isEqualTo(2);
+        assertThat(jdbc.sql("SELECT title FROM own_routine WHERE archived_at IS NOT NULL")
+                        .query(String.class)
+                        .single())
+                .isEqualTo("A");
+    }
+
+    @Test
+    void withTheCalendarLeftAloneTheDaysPassToTheNewRoutinesAndASecondConfirmIsRefused() throws Exception {
+        JsonNode plan = twoPhases();
+        String first = plan.path("phases").get(0).path("id").asString();
+        String second = plan.path("phases").get(1).path("id").asString();
+        read(send(post("/api/plan-start"), confirm(routine(FIRST, "A"), "[1, 4]")));
+        String into = "\"phaseId\": \"" + second + "\", \"routines\"";
+        String next = confirm(routine(SECOND, "B"), "[]").replace("\"routines\"", into);
+
+        read(send(post("/api/plan-start/after/" + first), next));
+
+        assertThat(read(mvc(get("/api/week/schedule"))).path("sessions"))
+                .extracting(s -> s.path("routineId").asString())
+                .containsExactly(SECOND, SECOND);
+        String other = confirm(routine(MORNING, "C"), "[]").replace("\"routines\"", into);
+        assertThat(send(post("/api/plan-start/after/" + first), other).getStatus())
+                .isEqualTo(400);
+        assertThat(count("own_routine")).isEqualTo(2);
+    }
+
+    /** A routine linked while the confirm waits for the phase is not written over with what was there before. */
+    @Test
+    void aChangeMadeWhileTheConfirmWaitsIsKept() throws Exception {
+        JsonNode plan = twoPhases();
+        String first = plan.path("phases").get(0).path("id").asString();
+        String second = plan.path("phases").get(1).path("id").asString();
+        read(send(post("/api/plan-start"), confirm(routine(FIRST, "A"), "[]")));
+        String next = confirm(routine(SECOND, "B"), "[]")
+                .replace("\"routines\"", "\"phaseId\": \"" + second + "\", \"routines\"");
+
+        var confirmed = new TransactionTemplate(transactions).execute(status -> {
+            jdbc.sql("UPDATE plan_phase SET routine_ids = routine_ids || ',extra' WHERE position = 0")
+                    .update();
+            var sending = CompletableFuture.supplyAsync(() -> {
+                try {
+                    return send(post("/api/plan-start/after/" + first), next).getStatus();
+                } catch (Exception e) {
+                    throw new IllegalStateException(e);
+                }
+            });
+            while (jdbc.sql("SELECT count(*) FROM pg_locks WHERE NOT granted")
+                            .query(Long.class)
+                            .single()
+                    == 0) {
+                assertThat(sending).isNotDone();
+                Thread.onSpinWait();
+            }
+            return sending;
+        });
+
+        assertThat(confirmed.get(30, TimeUnit.SECONDS)).isEqualTo(200);
+        assertThat(jdbc.sql("SELECT routine_ids FROM plan_phase WHERE position = 0")
+                        .query(String.class)
+                        .single())
+                .endsWith(",extra");
+    }
+
+    private JsonNode twoPhases() throws Exception {
+        return read(send(
+                post("/api/plans"),
+                "{\"name\": \"Anno\", \"daysPerWeek\": 3, \"phases\": ["
+                        + "{\"kind\": \"ACCUMULATION\", \"name\": \"Volume\", \"weeks\": 2},"
+                        + "{\"kind\": \"DELOAD\", \"name\": \"Scarico\", \"weeks\": 1}]}"));
     }
 
     private static String to(LocalDate day, String time) {

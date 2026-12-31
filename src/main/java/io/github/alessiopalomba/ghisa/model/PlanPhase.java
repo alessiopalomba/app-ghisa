@@ -78,6 +78,10 @@ public class PlanPhase {
         this.closedOn = day;
     }
 
+    public void lengthen(int weeks) {
+        this.weeks = weeks;
+    }
+
     public void countFromFirstWorkout() {
         this.fromFirstWorkout = true;
     }

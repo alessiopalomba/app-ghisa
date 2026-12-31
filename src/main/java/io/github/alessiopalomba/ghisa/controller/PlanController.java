@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -42,6 +43,12 @@ public class PlanController {
     }
 
     /** Deletes the plan and its phases; the routines stay. */
+    /** «Rimanda di una settimana»: {@code weeks} is the length on screen, so a resend adds nothing. */
+    @PostMapping("/{planId}/phases/{phaseId}/postpone")
+    public PlanDto postpone(@PathVariable UUID planId, @PathVariable UUID phaseId, @RequestParam int weeks) {
+        return service.postpone(planId, phaseId, weeks);
+    }
+
     @DeleteMapping("/{planId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable UUID planId) {

@@ -3,7 +3,9 @@ package io.github.alessiopalomba.ghisa.controller;
 import io.github.alessiopalomba.ghisa.model.dto.PlanDto;
 import io.github.alessiopalomba.ghisa.model.dto.PlanStartDto;
 import io.github.alessiopalomba.ghisa.service.PlanStartService;
+import java.util.UUID;
 import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,5 +28,14 @@ public class PlanStartController {
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public PlanDto start(@RequestParam(required = false) String zone, @RequestBody PlanStartDto request) {
         return service.start(request, week.today(week.zone(zone)));
+    }
+
+    /** A change of phase confirmed: admin only, like passing on ({@code LoginSecurityConfig}). */
+    @PostMapping(path = "/after/{phaseId}", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public PlanDto startAfter(
+            @PathVariable UUID phaseId,
+            @RequestParam(required = false) String zone,
+            @RequestBody PlanStartDto request) {
+        return service.startAfter(phaseId, request, week.today(week.zone(zone)));
     }
 }

@@ -19,6 +19,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -74,6 +75,15 @@ public class PlanService {
         return plans.findByUserIdAndStatus(currentUser.id(), PlanStatus.ACTIVE).stream()
                 .findFirst()
                 .map(plan -> toDto(plan, today));
+    }
+
+    /**
+     * Locks every phase before anything reads it, so what is written back is not older than a change made meanwhile:
+     * an already loaded phase is not read again when locked later.
+     */
+    @Transactional
+    public void lockPhases() {
+        phases.findAllForUpdate(currentUser.id());
     }
 
     /** Makes a new plan and ends the one that was active: it stays as history. */
@@ -158,9 +168,52 @@ public class PlanService {
      */
     @Transactional
     public PlanDto closeOpenPhase(UUID planId, UUID phaseId) {
+        LocalDate today = today();
+        OpenPhase open = openPhase(planId, phaseId, today);
+        open.phase().close(today);
+        if (open.dto().position()
+                == phases.findByPlanIdAndUserIdOrderByPositionAsc(planId, currentUser.id())
+                                .size()
+                        - 1) {
+            open.plan().end(clock.instant());
+        }
+        return toDto(open.plan(), today);
+    }
+
+    /**
+     * Puts the change of phase off: the phase gets the fewest weeks that leave it at least one more week from today.
+     * {@code weeks} is the length the user saw: sent again, or after another change, nothing happens.
+     */
+    @Transactional
+    public PlanDto postpone(UUID planId, UUID phaseId, int weeks) {
+        LocalDate today = today();
+        OpenPhase open = openPhase(planId, phaseId, today);
+        if (open.dto().weeks() != weeks) {
+            return toDto(open.plan(), today);
+        }
+        long missing = ChronoUnit.DAYS.between(open.dto().endsOn(), today.plusWeeks(1));
+        int longer = weeks + (int) Math.max(1, Math.ceilDiv(missing, 7));
+        if (longer > MAX_PHASE_WEEKS) {
+            throw new InvalidRequestException(
+                    "Una fase dura al massimo " + MAX_PHASE_WEEKS + " settimane: non posso rimandare ancora.");
+        }
+        int total = toDto(open.plan(), today).phases().stream()
+                .mapToInt(PlanPhaseDto::weeks)
+                .sum();
+        if (total - weeks + longer > MAX_TOTAL_WEEKS) {
+            throw new InvalidRequestException(
+                    "Un piano dura al massimo " + MAX_TOTAL_WEEKS + " settimane: non posso rimandare ancora.");
+        }
+        open.phase().lengthen(longer);
+        return toDto(open.plan(), today);
+    }
+
+    private record OpenPhase(TrainingPlan plan, PlanPhase phase, PlanPhaseDto dto) {}
+
+    /** The phase being followed (in progress or due), locked for a change. */
+    private OpenPhase openPhase(UUID planId, UUID phaseId, LocalDate today) {
         TrainingPlan plan = plans.findByIdAndUserId(planId, currentUser.id())
                 .orElseThrow(() -> new ResourceNotFoundException("No plan " + planId));
-        LocalDate today = today();
         // Locked before anything loads it, or closing it would write back routines read before someone linked one.
         Optional<PlanPhase> locked = phases.findForUpdate(phaseId, planId, currentUser.id());
         PlanPhaseDto open = toDto(plan, today).phases().stream()
@@ -173,14 +226,7 @@ public class PlanService {
                 || (open.state() != PhaseState.CURRENT && open.state() != PhaseState.DUE)) {
             throw new InvalidRequestException("Non c'è una fase in corso da chiudere.");
         }
-        locked.orElseThrow().close(today);
-        if (open.position()
-                == phases.findByPlanIdAndUserIdOrderByPositionAsc(planId, currentUser.id())
-                                .size()
-                        - 1) {
-            plan.end(clock.instant());
-        }
-        return toDto(plan, today);
+        return new OpenPhase(plan, locked.orElseThrow(), open);
     }
 
     /** Phases follow each other from the plan start; a phase whose weeks are over stays the followed one (DUE) until the user closes it. */
@@ -218,7 +264,7 @@ public class PlanService {
                     start,
                     end,
                     state,
-                    (int) java.time.temporal.ChronoUnit.DAYS.between(today, end),
+                    (int) ChronoUnit.DAYS.between(today, end),
                     phase.routineIds()));
             start = next;
         }

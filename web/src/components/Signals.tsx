@@ -1,7 +1,9 @@
 import { Info, type LucideIcon, TrendingUp, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import type { Signal, SignalLevel, Summary } from '../lib/types'
+import { duePhase } from '../lib/phaseRoutines'
+import type { Plan, Signal, SignalLevel, Summary } from '../lib/types'
 import { useApi } from '../lib/useApi'
+import { useIsAdmin } from './AuthGate'
 import { Empty, Loaded } from './ui'
 
 const LEVEL_LABEL: Record<SignalLevel, string> = { WARN: 'Da guardare', INFO: 'Da sapere', GOOD: 'Va bene' }
@@ -38,14 +40,21 @@ function SignalCard({ signal }: { signal: Signal }) {
   )
 }
 
+const IN_BANNER = ['PHASE_DUE', 'PLAN_DUE', 'PHASE_ENDING']
+
 const keyOf = (signal: Signal) => `${signal.code}-${signal.title}`
 
 /** On "Oggi": the one that matters most, and the way to the others. */
 export function TopSignal() {
+  const admin = useIsAdmin()
   const summary = useApi<Summary>('/api/summary')
+  const plan = useApi<Plan>('/api/plans/active')
   if (summary.status !== 'ok' || !Array.isArray(summary.data.signals)) return null
   const { signals } = summary.data
-  const top = signals.find((s) => s.level === 'WARN') ?? signals[0]
+  // What the banner above already asks is not said twice.
+  const banner = admin && plan.status === 'ok' && Array.isArray(plan.data.phases) && !!duePhase(plan.data)
+  const others = banner ? signals.filter((s) => !IN_BANNER.includes(s.code)) : signals
+  const top = others.find((s) => s.level === 'WARN') ?? others[0]
   if (!top) return null
   return (
     <div className="stack">

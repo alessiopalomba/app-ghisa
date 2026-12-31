@@ -2,6 +2,7 @@ import { Archive, ArrowRight } from 'lucide-react'
 import { useState } from 'react'
 import { sendJson } from '../lib/api'
 import type { RoutineArchiveResult } from '../lib/types'
+import { bringIntoView } from './Save'
 
 interface Props {
   path: string
@@ -50,6 +51,7 @@ export function ArchiveAction({ path, body = {}, count, label, advance = false, 
           {count === 0
             ? 'nessuna scheda va in archivio.'
             : `${advance ? 'metto' : 'Metto'} in archivio ${count === 1 ? '1 scheda' : `${count} schede`}. Non cancello niente: le rimetti dall’Archivio quando vuoi.`}
+          {advance && count > 0 && ' Le loro sedute escono dal programma settimanale: rimettile da lì.'}
         </p>
       )}
       {step === 'confirm' && (
@@ -68,7 +70,7 @@ export function ArchiveAction({ path, body = {}, count, label, advance = false, 
         </p>
       )}
       {error && (
-        <p className="state state-error" role="alert">
+        <p className="state state-error into-view" role="alert" tabIndex={-1} ref={bringIntoView}>
           {error}
         </p>
       )}
