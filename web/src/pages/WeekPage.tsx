@@ -264,6 +264,12 @@ function SessionFields({
 /** The days of the week the program is grouped by; `null` = every day. */
 const DAYS: (number | null)[] = [null, 1, 2, 3, 4, 5, 6, 7]
 const dayTitle = (day: number | null) => (day == null ? 'Tutti i giorni' : WEEKDAYS[day - 1])
+/** Whether some day has more than one strength session, those of every day counted. */
+const twoStrength = (draft: Draft[]) =>
+  DAYS.slice(1).some(
+    (day) => draft.filter((d) => d.kind === 'ROUTINE' && (d.weekday === '' || d.weekday === String(day))).length > 1,
+  )
+
 /** 1 = Monday. */
 const weekdayToday = () => ((new Date().getDay() + 6) % 7) + 1
 
@@ -519,6 +525,11 @@ export function WeekPage() {
                   </section>
                 )
               })}
+              {twoStrength(draft) && (
+                <p className="state" role="status">
+                  In un giorno ci sono due schede di forza: controlla che sia voluto.
+                </p>
+              )}
               <SaveBar dirty={dirty} saving={saving} error={error?.text}>
                 <button className="btn btn-ghost" type="button" onClick={cancel}>
                   Annulla

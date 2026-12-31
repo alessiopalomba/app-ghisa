@@ -5,6 +5,7 @@ import io.github.alessiopalomba.ghisa.model.PlannedSession;
 import io.github.alessiopalomba.ghisa.model.PlannedSessionId;
 import io.github.alessiopalomba.ghisa.model.SessionChoice;
 import io.github.alessiopalomba.ghisa.model.SessionChoiceId;
+import io.github.alessiopalomba.ghisa.model.SessionKind;
 import io.github.alessiopalomba.ghisa.model.dto.SessionChoiceDto;
 import io.github.alessiopalomba.ghisa.model.dto.SessionDto;
 import io.github.alessiopalomba.ghisa.model.dto.SessionVersionDto;
@@ -15,9 +16,11 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -81,10 +84,14 @@ public class ScheduleService {
         Map<UUID, PlannedSession> open = sessions.findByIdUserId(user).stream()
                 .filter(s -> s.validUntil() == null)
                 .collect(Collectors.toMap(s -> s.id().id(), Function.identity()));
+        Set<UUID> changed = new HashSet<>();
         for (SessionDto session : content) {
             PlannedSession old = open.remove(session.id());
             if (old != null && old.toDto().equals(session)) {
                 continue;
+            }
+            if (old != null && old.toDto().kind() == SessionKind.ROUTINE) {
+                changed.add(session.id());
             }
             // Changed again on the same day: the same row, which no past day has seen.
             if (old != null && !old.id().validFrom().isBefore(today)) {
@@ -102,6 +109,11 @@ public class ScheduleService {
             version.apply(session);
             sessions.save(version);
         }
+        open.values().stream()
+                .map(PlannedSession::toDto)
+                .filter(s -> s.kind() == SessionKind.ROUTINE)
+                .forEach(s -> changed.add(s.id()));
+        cancelMoves(user, changed, today);
         for (PlannedSession gone : open.values()) {
             if (gone.id().validFrom().isBefore(today)) {
                 gone.closeOn(today);
@@ -125,10 +137,28 @@ public class ScheduleService {
         choice(date, sessionId, today).skip();
     }
 
-    /** Takes back everything said about that day. */
+    /** A session that changed or went takes with it the moves still to come. */
+    private void cancelMoves(UUID user, Set<UUID> sessionIds, LocalDate today) {
+        for (SessionChoice choice : choices.findByIdUserId(user)) {
+            SessionChoiceDto said = choice.toDto();
+            if (sessionIds.contains(said.sessionId())
+                    && said.movedTo() != null
+                    && !said.movedTo().isBefore(today)) {
+                choice.moveTo(null, null, null);
+            }
+        }
+    }
+
+    /** Takes back the skip and the recovery answer of that day; a move stays. */
     @Transactional
     public void forget(LocalDate date, UUID sessionId) {
-        choices.findById(new SessionChoiceId(currentUser.id(), sessionId, date)).ifPresent(choices::delete);
+        choices.findById(new SessionChoiceId(currentUser.id(), sessionId, date)).ifPresent(choice -> {
+            if (choice.toDto().movedTo() == null) {
+                choices.delete(choice);
+            } else {
+                choice.takeBack();
+            }
+        });
     }
 
     /** {@code on} {@code null}: it will not be made up. The answer can be changed by giving another. */
@@ -142,10 +172,11 @@ public class ScheduleService {
 
     /**
      * Moves the occurrence that the program has on {@code date}, and only that one, to another day or time (ADR
-     * 0039). Back to its own day and time, the move is forgotten.
+     * 0039). Back to its own day and time, the move is forgotten. {@code routine}: the one it has now, which it
+     * keeps where it goes; {@code null} if it is not of strength.
      */
     @Transactional
-    public void move(LocalDate date, UUID sessionId, LocalDate on, LocalTime time, LocalDate today) {
+    public void move(LocalDate date, UUID sessionId, LocalDate on, LocalTime time, String routine, LocalDate today) {
         WorkoutValidator.require(
                 on != null
                         && time != null
@@ -167,7 +198,7 @@ public class ScheduleService {
                 .orElseThrow(() -> new ResourceNotFoundException("Session " + sessionId + " is not on " + date));
         WorkoutValidator.require(on.equals(date) || !occurs(on, sessionId, date), "Quel giorno c'è già");
         boolean back = on.equals(date) && time.equals(planned.time());
-        choice.moveTo(back ? null : on, back ? null : time);
+        choice.moveTo(back ? null : on, back ? null : time, routine);
     }
 
     /** Whether the session is already on {@code day}, its occurrence of {@code moving} aside. */

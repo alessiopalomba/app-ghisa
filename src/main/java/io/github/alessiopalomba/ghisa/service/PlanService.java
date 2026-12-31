@@ -118,10 +118,21 @@ public class PlanService {
                 .orElseThrow(() -> new ResourceNotFoundException("No phase " + phaseId));
         if (phase.routineIds().size() >= MAX_ROUTINES_PER_PHASE
                 && !phase.routineIds().contains(routineId)) {
-            throw new InvalidRequestException("A phase holds at most " + MAX_ROUTINES_PER_PHASE + " routines");
+            throw new InvalidRequestException("Una fase può avere al massimo " + MAX_ROUTINES_PER_PHASE + " schede.");
         }
         phase.addRoutine(routineId);
         return toDto(plan, today());
+    }
+
+    /** The routines made now take the place of those the phase had; none is deleted. */
+    @Transactional
+    public void replaceRoutines(UUID planId, UUID phaseId, List<String> routineIds) {
+        PlanPhase phase = phases.findForUpdate(phaseId, planId, currentUser.id())
+                .orElseThrow(() -> new ResourceNotFoundException("No phase " + phaseId));
+        phase.removeRoutines(phase.routineIds().stream()
+                .filter(id -> !routineIds.contains(id))
+                .toList());
+        routineIds.forEach(phase::addRoutine);
     }
 
     /** The weeks of this phase, not closed yet, start with its first workout. */

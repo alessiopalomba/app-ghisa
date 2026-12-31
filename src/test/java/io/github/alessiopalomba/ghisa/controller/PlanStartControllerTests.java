@@ -2,6 +2,7 @@ package io.github.alessiopalomba.ghisa.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -155,7 +156,8 @@ class PlanStartControllerTests {
             ok.replace("\"18:00\"", "null"),
             ok.replace("[1]", "[8]"),
             ok.replace("[1]", "[0]"),
-            ok.replace("[1]", "[null]")
+            ok.replace("[1]", "[null]"),
+            ok.replace("[1]", "[1, null]")
         }) {
             assertThat(send(post("/api/plan-start"), body).getStatus()).as(body).isEqualTo(400);
         }
@@ -205,6 +207,46 @@ class PlanStartControllerTests {
         assertThat(send(put(days + today.plusDays(2) + move), to(tomorrow, "09:00"))
                         .getStatus())
                 .isEqualTo(400);
+    }
+
+    @Test
+    void resendingKeepsAnEditAndNewRoutinesReplaceThoseOfThePhase() throws Exception {
+        String body = confirm(routine(FIRST, "A"), "[1, 3]");
+        read(send(post("/api/plan-start"), body));
+        jdbc.sql("UPDATE own_routine SET title = 'Mia'").update();
+
+        read(send(post("/api/plan-start"), body));
+        assertThat(jdbc.sql("SELECT title FROM own_routine").query(String.class).single())
+                .isEqualTo("Mia");
+
+        JsonNode plan = read(send(post("/api/plan-start"), confirm(routine(SECOND, "B"), "[1, 2, 4, 5]")));
+        assertThat(plan.path("phases").get(0).path("routineIds"))
+                .extracting(JsonNode::asString)
+                .containsExactly(SECOND);
+        assertThat(plan.path("daysPerWeek").asInt()).isEqualTo(4);
+        assertThat(count("own_routine")).isEqualTo(2);
+    }
+
+    @Test
+    void takingBackASkipKeepsTheTimeAndANewProgramCancelsTheMove() throws Exception {
+        int weekday = today.getDayOfWeek().getValue();
+        read(send(post("/api/plan-start?zone=Europe/Rome"), confirm(routine(FIRST, "A"), "[" + weekday + "]")));
+        String id = read(mvc(get("/api/week/schedule")))
+                .path("sessions")
+                .get(0)
+                .path("id")
+                .asString();
+        String day = "/api/week/days/" + today + "/" + id;
+        send(put(day + "/move?zone=Europe/Rome"), to(today, "07:30"));
+
+        send(put(day + "/skip?zone=Europe/Rome"), "{}");
+        assertThat(mvc(delete(day)).getStatus()).isEqualTo(204);
+        assertThat(items(today).get(0).path("session").path("time").asString()).startsWith("07:30");
+
+        send(put(day + "/move?zone=Europe/Rome"), to(today.plusDays(1), "07:30"));
+        read(send(post("/api/plan-start?zone=Europe/Rome"), confirm(routine(SECOND, "B"), "[" + weekday + "]")));
+        assertThat(items(today.plusDays(1))).isEmpty();
+        assertThat(items(today)).hasSize(1);
     }
 
     private static String to(LocalDate day, String time) {

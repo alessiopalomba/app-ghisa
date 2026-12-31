@@ -190,7 +190,7 @@ class AgendaTests {
     void aRoutineDoneInAdvanceCancelsItsRecoveryAndNoneIsBornForTheNext() {
         workouts.put(day(2), List.of("A"));
         workouts.put(day(3), List.of("B"));
-        choices.add(new SessionChoiceDto(new UUID(0, 3), day(4), true, true, day(5), null, null));
+        choices.add(new SessionChoiceDto(new UUID(0, 3), day(4), true, true, day(5), null, null, null));
 
         List<AgendaItemDto> days = agenda(day(3), day(6));
 
@@ -259,7 +259,7 @@ class AgendaTests {
 
     @Test
     void oneMovedSessionLeavesItsDayAndKeepsTheRotation() {
-        choices.add(new SessionChoiceDto(new UUID(0, 3), day(4), false, null, null, day(5), LocalTime.of(7, 0)));
+        choices.add(new SessionChoiceDto(new UUID(0, 3), day(4), false, null, null, day(5), LocalTime.of(7, 0), "B"));
 
         List<AgendaItemDto> days = agenda(day(2), day(9));
 
@@ -267,6 +267,42 @@ class AgendaTests {
         assertThat(days.get(1).movedFrom()).isEqualTo(day(4));
         assertThat(days.get(1).session().time()).isEqualTo(LocalTime.of(7, 0));
         assertThat(days.get(2).movedFrom()).isNull();
+    }
+
+    @Test
+    void aSessionMovedPastAnotherKeepsItsOwnRoutine() {
+        // Wednesday's B to Saturday: Friday stays C.
+        choices.add(move(3, day(4), day(7), "B"));
+
+        assertThat(line(agenda(day(2), day(11))))
+                .containsExactly("2 A PENDING", "6 C PENDING", "7 B PENDING", "9 A PENDING", "11 B PENDING");
+    }
+
+    @Test
+    void aSessionMovedAheadKeepsItsOwnRoutine() {
+        // Friday's C to Tuesday: Wednesday stays B.
+        choices.add(move(5, day(6), day(3), "C"));
+
+        assertThat(line(agenda(day(2), day(11))))
+                .containsExactly("2 A PENDING", "3 C PENDING", "4 B PENDING", "9 A PENDING", "11 B PENDING");
+    }
+
+    @Test
+    void aMovedSessionDoneOrMissedIsNeitherCountedTwiceNorLost() {
+        choices.add(move(3, day(4), day(7), "B"));
+        workouts.put(day(2), List.of("A"));
+        workouts.put(day(6), List.of("C"));
+        workouts.put(day(7), List.of("B"));
+        assertThat(line(agenda(day(8), day(11))))
+                .containsExactly("2 A DONE", "6 C DONE", "7 B DONE", "9 A PENDING", "11 B PENDING");
+
+        workouts.remove(day(7));
+        assertThat(line(agenda(day(8), day(11))))
+                .containsExactly("2 A DONE", "6 C DONE", "7 B MOVED>9", "9 B PENDING", "11 A PENDING");
+    }
+
+    private static SessionChoiceDto move(int session, LocalDate from, LocalDate to, String routine) {
+        return new SessionChoiceDto(new UUID(0, session), from, false, null, null, to, LocalTime.of(18, 0), routine);
     }
 
     private static LocalDate day(int ofNovember) {
@@ -298,7 +334,7 @@ class AgendaTests {
     }
 
     private static SessionChoiceDto choice(LocalDate date, boolean skipped, Boolean recover, LocalDate on) {
-        return new SessionChoiceDto(new UUID(0, 1), date, skipped, recover, on, null, null);
+        return new SessionChoiceDto(new UUID(0, 1), date, skipped, recover, on, null, null, null);
     }
 
     private Agenda.Done done() {

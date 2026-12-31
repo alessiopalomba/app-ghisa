@@ -89,7 +89,8 @@ public class WeekController {
             @RequestBody byte[] body) {
         ZoneId at = week.zone(zone);
         MoveDto to = NutritionRequest.body(body, MoveDto.class);
-        schedule.move(NutritionRequest.date(date), id, to.on(), to.time(), week.today(at));
+        LocalDate from = NutritionRequest.date(date);
+        schedule.move(from, id, to.on(), to.time(), week.routineOf(from, id, at), week.today(at));
     }
 
     @DeleteMapping("/days/{date}/{id}")

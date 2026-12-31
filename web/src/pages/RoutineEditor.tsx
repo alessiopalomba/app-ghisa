@@ -18,6 +18,7 @@ import { ExerciseEditor } from './ExerciseEditor'
  */
 export function RoutineEditor({
   original,
+  resume,
   templates,
   mode,
   folders = [],
@@ -28,6 +29,8 @@ export function RoutineEditor({
   cancelTo = '/schede',
 }: {
   original: RoutineEdit
+  /** "create" mode: the draft as it was left, when the page keeps it. */
+  resume?: RoutineEdit
   templates: ExerciseTemplate[]
   mode: 'create' | 'own'
   folders?: string[]
@@ -43,13 +46,14 @@ export function RoutineEditor({
   // Changes to an existing routine, or a new one of Ghisa, stay on the phone until saved or cancelled. A draft keeps the
   // version it started from, so the backend refuses it if the routine changed since. A proposal is not kept.
   // As it was at the start: a page may build `original` anew at every render, and the draft must not change with it.
-  const [first] = useState(original)
+  const [first] = useState(resume ?? original)
   const [draft, keepDraft, dropDraft] = useDraft<RoutineEdit>(
     creating ? null : `routine.${own && !original.updatedAt ? 'new' : original.id}`,
     first,
   )
+  // A proposal has no stored copy to fall back to: going back to the original is an edit like any other.
   const setDraft = (next: RoutineEdit) =>
-    JSON.stringify(next) === JSON.stringify(original) ? dropDraft() : keepDraft(next)
+    !creating && JSON.stringify(next) === JSON.stringify(original) ? dropDraft() : keepDraft(next)
   const [error, setError] = useState<string | null>(null)
   // The routine changed (or went) since it was opened: only a reload, chosen by the user, gets past it.
   const [conflict, setConflict] = useState(false)

@@ -4,4 +4,6 @@ ALTER TABLE plan_phase ADD COLUMN from_first_workout BOOLEAN NOT NULL DEFAULT FA
 
 ALTER TABLE session_choice
     ADD COLUMN moved_to   DATE,
-    ADD COLUMN moved_time TIME;
+    ADD COLUMN moved_time TIME,
+    -- The routine the session had when it was moved: it keeps it on its new day.
+    ADD COLUMN moved_routine TEXT;

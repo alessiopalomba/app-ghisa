@@ -13,4 +13,5 @@ public record SessionChoiceDto(
         @Nullable Boolean recover,
         @Nullable LocalDate recoverOn,
         @Nullable LocalDate movedTo,
-        @Nullable LocalTime movedTime) {}
+        @Nullable LocalTime movedTime,
+        @Nullable String movedRoutine) {}

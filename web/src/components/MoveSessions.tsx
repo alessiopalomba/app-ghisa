@@ -49,6 +49,10 @@ export function MoveSessions({ program }: { program: Session[] }) {
           const name = sessionName(item.session, item.title)
           const usual = program.find((s) => s.id === item.session.id)
           const original = item.movedFrom ?? item.date
+          const clash =
+            moving?.key === key &&
+            item.session.kind === 'ROUTINE' &&
+            agenda.some((a) => a !== item && a.date === moving.on && a.session.kind === 'ROUTINE')
           return (
             <li key={key}>
               <div className="form-actions">
@@ -92,6 +96,11 @@ export function MoveSessions({ program }: { program: Session[] }) {
                       onChange={(e) => setMoving({ ...moving, time: e.target.value })}
                     />
                   </label>
+                  {clash && (
+                    <p className="state" role="status">
+                      Quel giorno hai già una scheda: ne avresti due.
+                    </p>
+                  )}
                   {error && (
                     <p className="state state-error" role="alert">
                       {error}
@@ -106,7 +115,7 @@ export function MoveSessions({ program }: { program: Session[] }) {
                     >
                       Sposta qui
                     </button>
-                    {item.movedFrom && usual && (
+                    {item.movedFrom && original >= today && usual && (
                       <button
                         className="btn btn-ghost"
                         type="button"

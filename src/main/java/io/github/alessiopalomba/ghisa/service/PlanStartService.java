@@ -14,7 +14,9 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -67,29 +69,32 @@ public class PlanStartService {
                         && (request.phaseId() == null || p.id().equals(request.phaseId())))
                 .findFirst()
                 .orElseThrow(() -> new InvalidRequestException("Quella fase non è più da preparare."));
-        for (OwnRoutineDto routine : content) {
-            routines.save(routine.id(), routine);
-            plans.addRoutine(plan.id(), phase.id(), routine.id().toString());
-        }
+        // One already there was saved by an earlier send of this confirm, and may have been edited since.
+        Set<UUID> saved = routines.all().stream().map(OwnRoutineDto::id).collect(Collectors.toSet());
+        content.stream().filter(r -> !saved.contains(r.id())).forEach(r -> routines.save(r.id(), r));
+        plans.replaceRoutines(
+                plan.id(),
+                phase.id(),
+                content.stream().map(r -> r.id().toString()).toList());
         // A phase that had no routines is starting now.
         if (phase.routineIds().isEmpty()) {
             plans.countFromFirstWorkout(plan.id(), phase.id());
         }
         if (request.weekdays() != null && !request.weekdays().isEmpty()) {
-            calendar(request, today);
+            plans.setDaysPerWeek(Math.min(PlanService.MAX_DAYS_PER_WEEK, calendar(request, today)));
         }
         return plans.active().orElseThrow();
     }
 
     /** The new routines take the strength days; runs, morning and rest stay as they are. */
-    private void calendar(PlanStartDto request, LocalDate today) {
+    private int calendar(PlanStartDto request, LocalDate today) {
         List<OwnRoutineDto> content = request.routines();
-        List<Integer> days = request.weekdays().stream().distinct().sorted().toList();
         if (request.time() == null
-                || days.size() < content.size()
-                || days.stream().anyMatch(d -> d == null || d < 1 || d > 7)) {
+                || request.weekdays().stream().anyMatch(d -> d == null || d < 1 || d > 7)
+                || request.weekdays().stream().distinct().count() < content.size()) {
             throw new InvalidRequestException("Scegli l'orario e almeno " + content.size() + " giorni.");
         }
+        List<Integer> days = request.weekdays().stream().distinct().sorted().toList();
         List<SessionDto> week = new ArrayList<>(schedule.current().stream()
                 .filter(s -> s.kind() != SessionKind.ROUTINE)
                 .toList());
@@ -100,5 +105,6 @@ public class PlanStartService {
                     id, days.get(i), request.time(), SessionKind.ROUTINE, routine, null, null, null, null));
         }
         schedule.replace(week, today);
+        return days.size();
     }
 }

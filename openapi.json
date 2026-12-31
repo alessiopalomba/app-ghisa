@@ -2292,6 +2292,13 @@
             "format" : "date",
             "type" : "string"
           },
+          "movedRoutine" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "movedTime" : {
             "anyOf" : [ {
               "format" : "time-local",
@@ -2331,7 +2338,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "date", "movedTime", "movedTo", "recover", "recoverOn", "sessionId", "skipped" ],
+        "required" : [ "date", "movedRoutine", "movedTime", "movedTo", "recover", "recoverOn", "sessionId", "skipped" ],
         "type" : "object"
       },
       "SessionDto" : {

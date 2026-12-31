@@ -166,9 +166,7 @@ export function ProgramPage() {
         latest.current = null
         forget()
       })
-      .catch((e: unknown) =>
-        setError(e instanceof Error ? `Non ho salvato niente. ${e.message}` : 'Errore sconosciuto'),
-      )
+      .catch((e: unknown) => setError(`Non so se è stato salvato, riprova. ${e instanceof Error ? e.message : ''}`))
       .finally(() => setSaving(false))
   }
 
@@ -180,8 +178,8 @@ export function ProgramPage() {
       />
       {target && (
         <p className="state" role="status">
-          Schede per la fase «{target.name}» del piano «{planData?.name}»: le schede che salvi vengono collegate alla
-          fase.
+          Schede per la fase «{target.name}» del piano «{planData?.name}»: quelle che salvi prendono il posto delle
+          schede della fase. Le vecchie restano fra le tue schede.
         </p>
       )}
       {saved && (
@@ -289,7 +287,8 @@ export function ProgramPage() {
                     hideActions
                     onSaved={() => undefined}
                     onChange={(draft) => change({ drafts: { ...latest.current?.drafts, [i]: draft } })}
-                    original={review.drafts[i] ?? original(i)}
+                    original={original(i)}
+                    resume={review.drafts[i]}
                   />
                 </div>
               ))

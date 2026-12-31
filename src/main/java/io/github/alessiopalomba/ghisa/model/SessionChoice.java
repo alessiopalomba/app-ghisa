@@ -21,6 +21,7 @@ public class SessionChoice {
 
     private LocalDate movedTo;
     private LocalTime movedTime;
+    private String movedRoutine;
 
     /** For JPA only. */
     protected SessionChoice() {}
@@ -39,13 +40,25 @@ public class SessionChoice {
         recoverOn = day;
     }
 
-    /** Both {@code null}: back where the program has it. */
-    public void moveTo(LocalDate day, LocalTime time) {
+    /**
+     * {@code day} and {@code time} {@code null}: back where the program has it. {@code routine} is the one the session
+     * had before its first move.
+     */
+    public void moveTo(LocalDate day, LocalTime time, String routine) {
+        movedRoutine = day == null ? null : movedRoutine == null ? routine : movedRoutine;
         movedTo = day;
         movedTime = time;
     }
 
+    /** Takes back the skip and the answer about making it up; a move stays. */
+    public void takeBack() {
+        skipped = false;
+        recover = null;
+        recoverOn = null;
+    }
+
     public SessionChoiceDto toDto() {
-        return new SessionChoiceDto(id.sessionId(), id.date(), skipped, recover, recoverOn, movedTo, movedTime);
+        return new SessionChoiceDto(
+                id.sessionId(), id.date(), skipped, recover, recoverOn, movedTo, movedTime, movedRoutine);
     }
 }

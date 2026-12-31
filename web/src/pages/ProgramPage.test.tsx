@@ -167,6 +167,26 @@ describe('program page', () => {
     expect(calls.filter((c) => c.method !== 'GET' && c.url !== '/api/program-proposals')).toHaveLength(1)
   })
 
+  it('keeps every edit of a set, a trailing zero included', async () => {
+    const calls = backend()
+    const user = userEvent.setup()
+    open()
+    await askClaude(user)
+    const type = async (field: RegExp, value: string) => {
+      const input = screen.getAllByLabelText(field)[0]
+      await user.clear(input)
+      await user.type(input, value)
+    }
+
+    await type(/: ripetizioni$/, '12')
+    await type(/: peso \(kg\)/, '62.50')
+    await waitFor(() => expect(confirmButton()).toBeEnabled())
+    await user.click(confirmButton())
+
+    await screen.findByText(/salvato: 2 schede/)
+    expect(sent(calls).routines[0].exercises[0].sets[0]).toMatchObject({ reps: 12, weightKg: 62.5 })
+  })
+
   it('refuses an empty program name and fewer days than routines', async () => {
     backend()
     const user = userEvent.setup()
@@ -188,7 +208,7 @@ describe('program page', () => {
     await askClaude(user)
     await waitFor(() => expect(confirmButton()).toBeEnabled())
     await user.click(confirmButton())
-    expect(await screen.findByRole('alert')).toHaveTextContent('Non ho salvato niente.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Non so se è stato salvato, riprova.')
 
     first.unmount()
     open()
