@@ -109,7 +109,7 @@ public class PlanService {
         }
         TrainingPlan plan = plans.findByIdAndUserId(planId, currentUser.id())
                 .orElseThrow(() -> new ResourceNotFoundException("No plan " + planId));
-        PlanPhase phase = phases.findByIdAndPlanIdAndUserId(phaseId, planId, currentUser.id())
+        PlanPhase phase = phases.findForUpdate(phaseId, planId, currentUser.id())
                 .orElseThrow(() -> new ResourceNotFoundException("No phase " + phaseId));
         if (phase.routineIds().size() >= MAX_ROUTINES_PER_PHASE
                 && !phase.routineIds().contains(routineId)) {
