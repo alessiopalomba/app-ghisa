@@ -173,7 +173,7 @@ export function SetupPage() {
   const { status, loading } = useSetup()
   const top = useRef<HTMLDivElement>(null)
   const title = useRef<HTMLHeadingElement>(null)
-  const { search } = useLocation()
+  const { search, state } = useLocation()
   const erased = new URLSearchParams(search).has('azzerato')
   const index = STEPS.findIndex((s) => s.id === passo)
   const step = STEPS[index]
@@ -245,6 +245,11 @@ export function SetupPage() {
         {erased && (
           <p className="state state-ok" role="status">
             Tutti i dati sono stati cancellati.
+          </p>
+        )}
+        {(state as { answered?: boolean } | null)?.answered && (
+          <p className="state state-ok" role="status">
+            Risposte salvate.
           </p>
         )}
         <h1 ref={title} tabIndex={-1}>

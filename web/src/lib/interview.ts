@@ -3,6 +3,7 @@
  * confirm sends. Choices and free text are kept apart while typing, and joined into one line only at the end.
  */
 import type { Profile } from '../pages/ProfilePage'
+import { INJURY_KINDS } from './labels'
 import type { Injury, InjuryInput, InjuryKind, Session } from './types'
 import { hhmm, WEEKDAYS } from './week'
 
@@ -14,8 +15,10 @@ export interface Choice {
 export interface Ache {
   has: 'no' | 'yes' | null
   bodyArea: string
-  /** Null until chosen: the kind of an injury already noted for that area, else muscle. */
+  /** Null until chosen: nothing is preselected. */
   kind: InjuryKind | null
+  /** The area was written, not picked among the chips. */
+  typed?: boolean
   currentCondition: string
   startedOn: string
   muscleGroups: string[]
@@ -58,35 +61,35 @@ export const TOPICS = [
     id: 'days',
     fields: ['weekdays', 'time'],
     short: 'Giorni',
-    question: 'In quali giorni ti alleni?',
+    question: 'Quando ti alleni?',
     why: 'Per organizzare la settimana sui giorni veri. La corsa non conta qui.',
   },
   {
     id: 'session',
     fields: ['minutes', 'equipment', 'preferences'],
     short: 'Seduta',
-    question: 'Quanto dura una seduta, e con cosa ti alleni?',
+    question: 'Quanto, e con cosa?',
     why: 'Così non ti propongo schede troppo lunghe o con attrezzi che non hai.',
   },
   {
     id: 'ache',
     fields: ['ache'],
     short: 'Fastidi',
-    question: 'C’è qualcosa che ti fa male?',
+    question: 'Ti fa male qualcosa?',
     why: 'Per tenerne conto quando ti alleni.',
   },
   {
     id: 'allergies',
     fields: ['allergies'],
     short: 'Allergie',
-    question: 'Hai allergie o intolleranze?',
+    question: 'Hai allergie?',
     why: 'Perché non ti venga consigliato ciò che ti fa male.',
   },
   {
     id: 'kitchen',
     fields: ['kitchen', 'budget'],
     short: 'Cucina e spesa',
-    question: 'Come cucini, e quanto vuoi spendere?',
+    question: 'Cucina e spesa',
     why: 'Un consiglio sul cibo vale solo se lo puoi preparare e comprare.',
   },
   {
@@ -168,8 +171,9 @@ export function suggest(profile: Profile, sessions: Session[], diet: string | nu
 export const openFor = (injuries: Injury[], area: string) =>
   injuries.find((i) => i.status !== 'RESOLVED' && i.bodyArea.toLowerCase() === area.trim().toLowerCase())
 
-export const kindOf = (ache: Ache, injuries: Injury[]): InjuryKind =>
-  ache.kind ?? openFor(injuries, ache.bodyArea)?.kind ?? 'MUSCLE'
+/** What is chosen, else what is already noted for that area. */
+export const chosenKind = (ache: Ache, injuries: Injury[]): InjuryKind | undefined =>
+  ache.kind ?? openFor(injuries, ache.bodyArea)?.kind
 
 /** A choice the user did not touch keeps the saved line exactly as it is. */
 function line(saved: string | null | undefined, choice: Choice, options: readonly string[]): string | null {
@@ -220,7 +224,7 @@ export function toRequest(
     done.ache === 'yes' && has === 'yes' && bodyArea.trim()
       ? {
           bodyArea: bodyArea.trim(),
-          kind: kindOf(answers.ache, injuries),
+          kind: chosenKind(answers.ache, injuries) ?? 'OTHER',
           status: 'ACTIVE',
           description: null,
           currentCondition: currentCondition.trim() || null,
@@ -233,16 +237,20 @@ export function toRequest(
   return { profile: next, injury }
 }
 
+export const italianDate = (day: string) => day.split('-').reverse().join('/')
+
 export const dayNames = (days: number[]) => days.map((d) => WEEKDAYS[d - 1]).join(', ')
 
 /** One line of the summary. */
-export function describe(topic: TopicId, a: Answers): string {
+export function describe(topic: TopicId, a: Answers, injuries: Injury[] = []): string {
+  const kind = chosenKind(a.ache, injuries)
   const parts: Record<TopicId, (string | null | false)[]> = {
     goal: [join(a.goal)],
     days: [dayNames(a.weekdays), a.time && `alle ${a.time}`],
     session: [`${a.minutes} minuti`, join(a.equipment), a.preferences.trim()],
     ache: [
-      a.ache.has === 'yes' ? `${a.ache.bodyArea}, dal ${a.ache.startedOn.split('-').reverse().join('/')}` : 'Niente',
+      a.ache.has === 'yes' ? `${a.ache.bodyArea}, dal ${italianDate(a.ache.startedOn)}` : 'Niente',
+      a.ache.has === 'yes' && `tipo: ${kind ? INJURY_KINDS[kind].toLowerCase() : 'non indicato'}`,
       a.ache.has === 'yes' && a.ache.currentCondition.trim(),
     ],
     allergies: [join(a.allergies)],

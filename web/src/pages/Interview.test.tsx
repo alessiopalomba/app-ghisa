@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { join, START, split, suggest, TOPICS, toRequest } from '../lib/interview'
 import { forgetPersonalData } from '../lib/offlineCopy'
 import type { Session } from '../lib/types'
@@ -80,7 +80,14 @@ const open = () =>
 const tap = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }))
 const heading = (name: string) => screen.findByRole('heading', { name })
 
-afterEach(() => vi.unstubAllGlobals())
+let clock = 0
+beforeEach(() => {
+  vi.spyOn(Date, 'now').mockImplementation(() => (clock += 1000))
+})
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 
 describe('the suggestions', () => {
   it('leaves the runs out of the training days, and takes three days as normal', () => {
@@ -111,7 +118,7 @@ describe('the suggestions', () => {
     answers.ache = { ...answers.ache, has: 'yes', bodyArea: 'spalla' }
     const noted = { bodyArea: 'Spalla', status: 'ACTIVE', kind: 'TENDON' } as never
     expect(toRequest(profile, answers, { ache: 'yes' }, [noted]).injury?.kind).toBe('TENDON')
-    expect(toRequest(profile, answers, { ache: 'yes' }).injury?.kind).toBe('MUSCLE')
+    expect(toRequest(profile, answers, { ache: 'yes' }).injury?.kind).toBe('OTHER')
   })
 
   it('keeps the saved answers of the skipped screens', () => {
@@ -131,7 +138,7 @@ describe('the coach interview', () => {
     await tap('Iniziamo')
     await tap('Più forza')
     await tap('Avanti')
-    await heading('In quali giorni ti alleni?')
+    await heading('Quando ti alleni?')
     expect(screen.getByRole('button', { name: 'Martedì' })).toHaveAttribute('aria-pressed', 'true')
     await tap('Avanti')
     await tap('Salta')
@@ -221,7 +228,7 @@ describe('the coach interview', () => {
     await heading('Ciao, sono il tuo coach')
     await tap('Iniziamo')
     await tap('Avanti')
-    await heading('In quali giorni ti alleni?')
+    await heading('Quando ti alleni?')
     await tap('gesto indietro')
     await heading('Cosa vuoi ottenere?')
     await tap('gesto indietro')
@@ -255,6 +262,16 @@ describe('the coach interview', () => {
     await waitFor(() => expect(localStorage.getItem('ghisa.setup.interview')).toBe('done'))
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/)
     expect(writes()).toHaveLength(0)
+  })
+
+  it('takes a double tap as one', async () => {
+    backend()
+    open()
+    await heading('Ciao, sono il tuo coach')
+    vi.mocked(Date.now).mockReturnValue(clock + 1000)
+    await tap('Iniziamo')
+    await tap('Avanti')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Cosa vuoi ottenere?')
   })
 
   it('keeps the answers when the confirm fails', async () => {

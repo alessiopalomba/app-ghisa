@@ -145,7 +145,10 @@ export function ProfileSection({
             setEditing(true)
           }}
           items={[
-            ...NUMBERS.map(({ key, label }) => [label, current[key]?.toString()] as [string, string | undefined]),
+            ...NUMBERS.map(({ key, label }) => {
+              const value = key === 'daysPerWeek' ? (current.trainingWeekdays?.length ?? current[key]) : current[key]
+              return [label, value?.toString()] as [string, string | undefined]
+            }),
             ['Sesso', current.sex && SEX[current.sex]],
             ['Giorni di allenamento', current.trainingWeekdays && dayNames(current.trainingWeekdays)],
             ['Ora di inizio', current.trainingTime && hhmm(current.trainingTime)],
@@ -172,6 +175,7 @@ export function ProfileSection({
       trainingTime: form.trainingTime || null,
       ...Object.fromEntries(TEXTS.map(({ key }) => [key, form[key]?.trim() || null])),
       ...Object.fromEntries(NUMBERS.map(({ key }) => [key, form[key] ? Number(form[key]) : null])),
+      ...(weekdays.length > 0 && { daysPerWeek: weekdays.length }),
     } as Profile
     sendJson('PUT', '/api/profile', body)
       .then(() => {
@@ -184,6 +188,9 @@ export function ProfileSection({
       .finally(() => setSaving(false))
   }
 
+  // With the days chosen, how many they are is not another answer.
+  const chosenDays = days(form.trainingWeekdays).length
+  const counted = (key: string) => key === 'daysPerWeek' && chosenDays > 0
   const number = ({ key, label, min, max }: (typeof NUMBERS)[number]) => (
     <label className="field" key={key}>
       <span>
@@ -196,7 +203,8 @@ export function ProfileSection({
         inputMode="numeric"
         min={min}
         max={max}
-        value={form[key] ?? ''}
+        value={counted(key) ? chosenDays : (form[key] ?? '')}
+        readOnly={counted(key)}
         onChange={(e) => set(key, e.target.value)}
       />
     </label>

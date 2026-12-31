@@ -3024,8 +3024,31 @@ html:has(.linked-sheet) body {
   text-align: center;
 }
 .interview summary {
+  display: flex;
+  align-items: center;
   min-height: 44px;
+  color: var(--hue-ink);
   cursor: pointer;
+}
+.interview .stack > p,
+.interview > p {
+  margin: 0;
+}
+.main.setup .chip[aria-pressed="true"] {
+  background: linear-gradient(120deg, color-mix(in srgb, var(--hue) 88%, #000), var(--hue-2));
+}
+/* «Avanti» stays on screen, whatever the length of the question. */
+.interview .setup-nav {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding-bottom: calc(env(safe-area-inset-bottom) + 8px);
+  background: var(--canvas);
+}
+@media (max-width: 359px) {
+  .interview .setup-head h1 {
+    font-size: 25px;
+  }
 }
 .interview-summary {
   margin: 0;
@@ -3034,6 +3057,7 @@ html:has(.linked-sheet) body {
 }
 .interview-summary li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -3046,6 +3070,7 @@ html:has(.linked-sheet) body {
   overflow-wrap: normal;
 }
 .interview-summary li > span {
+  flex: 1 1 8em;
   min-width: 0;
   overflow-wrap: anywhere;
 }

@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useIsAdmin } from '../components/AuthGate'
@@ -10,12 +11,13 @@ import {
   BUDGETS,
   type Choice,
   COOKING,
+  chosenKind,
   type Draft,
   describe,
   EQUIPMENT,
   excess,
   GOALS,
-  kindOf,
+  italianDate,
   limitOf,
   MINUTES,
   NONE,
@@ -37,6 +39,11 @@ import { WEEKDAYS } from '../lib/week'
 import { todayIso } from './InjuryForm'
 import type { Profile } from './ProfilePage'
 
+const DOUBLE_TAP_MS = 400
+
+/** Where the reminder that the coach is not a doctor matters: the start, health, and before confirming. */
+const DISCLAIMED = [undefined, 'ache', 'allergies']
+
 const toggle = <T,>(list: T[], item: T) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item])
 
 function Pick({ pressed, onClick, children }: { pressed: boolean; onClick: () => void; children: ReactNode }) {
@@ -44,6 +51,49 @@ function Pick({ pressed, onClick, children }: { pressed: boolean; onClick: () =>
     <button type="button" className="chip" aria-pressed={pressed} onClick={onClick}>
       {children}
     </button>
+  )
+}
+
+/** What is not needed at first: folded, open if something is already there. */
+function Fold({ label, filled = false, children }: { label: string; filled?: boolean; children: ReactNode }) {
+  const [open] = useState(filled)
+  return (
+    <details open={open}>
+      <summary>
+        {label}
+        <ChevronDown className="chevron" size={16} aria-hidden="true" />
+      </summary>
+      <div className="stack">{children}</div>
+    </details>
+  )
+}
+
+/** Free text folded away; the counter shows only near the longest length. */
+function OwnWords({
+  label,
+  value,
+  onChange,
+  max,
+  summary = 'Aggiungi con parole tue',
+}: {
+  label: string
+  value: string
+  onChange: (next: string) => void
+  max: number
+  summary?: string
+}) {
+  return (
+    <Fold label={summary} filled={value !== ''}>
+      <label className="field">
+        {label}
+        <textarea className="input" rows={2} maxLength={max} value={value} onChange={(e) => onChange(e.target.value)} />
+      </label>
+      {value.length >= max * 0.8 && (
+        <span className="mute fineprint">
+          {value.length} di {max} caratteri
+        </span>
+      )}
+    </Fold>
   )
 }
 
@@ -88,21 +138,12 @@ function Choices({
         ))}
       </div>
       {other && (
-        <>
-          <label className="field">
-            {other}
-            <textarea
-              className="input"
-              rows={2}
-              maxLength={room}
-              value={value.other}
-              onChange={(e) => onChange({ ...value, other: e.target.value })}
-            />
-          </label>
-          <span className="mute fineprint">
-            {value.other.length} di {room} caratteri
-          </span>
-        </>
+        <OwnWords
+          label={other}
+          max={room}
+          value={value.other}
+          onChange={(text) => onChange({ ...value, other: text })}
+        />
       )}
       {over > 0 && (
         <p className="state state-error" role="alert">
@@ -168,16 +209,13 @@ const SCREENS: Record<string, (a: Answers, set: Change, open: Injury[]) => React
         other="Altro che hai"
         field="equipment"
       />
-      <label className="field">
-        Esercizi che ami o eviti
-        <textarea
-          className="input"
-          rows={2}
-          maxLength={1000}
-          value={a.preferences}
-          onChange={(e) => set({ preferences: e.target.value })}
-        />
-      </label>
+      <OwnWords
+        summary="Aggiungi esercizi che ami o eviti"
+        label="Esercizi che ami o eviti"
+        max={1000}
+        value={a.preferences}
+        onChange={(preferences) => set({ preferences })}
+      />
     </>
   ),
   ache: (a, set, open) => {
@@ -204,19 +242,25 @@ const SCREENS: Record<string, (a: Answers, set: Change, open: Injury[]) => React
               <legend>Dove</legend>
               <div className="chips">
                 {BODY_AREAS.map((area) => (
-                  <Pick key={area} pressed={a.ache.bodyArea === area} onClick={() => ache({ bodyArea: area })}>
+                  <Pick
+                    key={area}
+                    pressed={!a.ache.typed && a.ache.bodyArea === area}
+                    onClick={() => ache({ bodyArea: area, typed: false })}
+                  >
                     {area}
                   </Pick>
                 ))}
               </div>
-              <input
-                className="input"
-                aria-label="Zona del corpo"
-                placeholder="es. spalla destra"
-                maxLength={80}
-                value={a.ache.bodyArea}
-                onChange={(e) => ache({ bodyArea: e.target.value })}
-              />
+              <label className="field">
+                Oppure scrivi la zona
+                <input
+                  className="input"
+                  placeholder="es. spalla destra"
+                  maxLength={80}
+                  value={a.ache.typed ? a.ache.bodyArea : ''}
+                  onChange={(e) => ache({ bodyArea: e.target.value, typed: true })}
+                />
+              </label>
             </fieldset>
             <fieldset className="field">
               <legend>Di che tipo</legend>
@@ -224,7 +268,7 @@ const SCREENS: Record<string, (a: Answers, set: Change, open: Injury[]) => React
                 {Object.entries(INJURY_KINDS).map(([value, label]) => (
                   <Pick
                     key={value}
-                    pressed={kindOf(a.ache, open) === value}
+                    pressed={chosenKind(a.ache, open) === value}
                     onClick={() => ache({ kind: value as InjuryKind })}
                   >
                     {label}
@@ -232,30 +276,27 @@ const SCREENS: Record<string, (a: Answers, set: Change, open: Injury[]) => React
                 ))}
               </div>
             </fieldset>
-            <label className="field">
-              Da quando
-              <input
-                className="input"
-                type="date"
-                max={todayIso()}
-                value={a.ache.startedOn}
-                onChange={(e) =>
-                  ache({ startedOn: e.target.value && e.target.value < todayIso() ? e.target.value : todayIso() })
-                }
-              />
-            </label>
-            <label className="field">
-              Come stai ora
-              <textarea
-                className="input"
-                rows={2}
-                maxLength={1000}
-                value={a.ache.currentCondition}
-                onChange={(e) => ache({ currentCondition: e.target.value })}
-              />
-            </label>
-            <details>
-              <summary>Muscoli coinvolti (facoltativo)</summary>
+            <OwnWords
+              label="Come stai ora"
+              max={1000}
+              value={a.ache.currentCondition}
+              onChange={(currentCondition) => ache({ currentCondition })}
+            />
+            <Fold label={`Da quando: ${a.ache.startedOn === todayIso() ? 'oggi' : italianDate(a.ache.startedOn)}`}>
+              <label className="field">
+                Da quando
+                <input
+                  className="input"
+                  type="date"
+                  max={todayIso()}
+                  value={a.ache.startedOn}
+                  onChange={(e) =>
+                    ache({ startedOn: e.target.value && e.target.value < todayIso() ? e.target.value : todayIso() })
+                  }
+                />
+              </label>
+            </Fold>
+            <Fold label="Muscoli coinvolti (facoltativo)" filled={a.ache.muscleGroups.length > 0}>
               <div className="chips">
                 {MUSCLE_KEYS.map((key) => (
                   <Pick
@@ -267,7 +308,7 @@ const SCREENS: Record<string, (a: Answers, set: Change, open: Injury[]) => React
                   </Pick>
                 ))}
               </div>
-            </details>
+            </Fold>
           </>
         )}
       </>
@@ -368,10 +409,27 @@ function Screens({
       here.current = false
     }
   }, [])
+  // The browser must not put the old position back on «indietro»: each question starts from the top.
   useEffect(() => {
-    title.current?.scrollIntoView?.({ block: 'start' })
+    const before = window.history.scrollRestoration
+    window.history.scrollRestoration = 'manual'
+    return () => {
+      window.history.scrollRestoration = before
+    }
+  }, [])
+  useEffect(() => {
+    document.documentElement.scrollTop = 0
+    document.body.scrollTop = 0
     title.current?.focus({ preventScroll: true })
   }, [at])
+  // The buttons stay under the thumb: the second tap of a double one must not answer the next screen.
+  const tapped = useRef(0)
+  const once = (act: () => void) => () => {
+    const now = Date.now()
+    if (now - tapped.current < DOUBLE_TAP_MS) return
+    tapped.current = now
+    act()
+  }
 
   const leave = (how: 'yes' | 'skip') => {
     // What was accepted is what gets saved, also if the suggestion changes later.
@@ -397,7 +455,7 @@ function Screens({
         sent.current = true
         clear()
         writeFlag(INTERVIEW_KEY, 'done')
-        if (here.current) navigate('/guida/profilo', { replace: true })
+        if (here.current) navigate('/guida/profilo', { replace: true, state: { answered: true } })
       })
       .catch((e: unknown) => {
         const why = e instanceof Error ? e.message : ''
@@ -425,7 +483,9 @@ function Screens({
           {topic?.question ?? (at === 0 ? 'Ciao, sono il tuo coach' : 'Ho capito bene?')}
         </h1>
         <p>{topic?.why ?? (at === 0 ? 'Prima di partire vorrei conoscerti.' : 'Controlla, correggi e conferma.')}</p>
-        <p className="mute fineprint">Non sono un medico né un professionista della salute.</p>
+        {DISCLAIMED.includes(topic?.id) && (
+          <p className="mute fineprint">Non sono un medico né un professionista della salute.</p>
+        )}
       </div>
 
       {at === 0 && (
@@ -440,8 +500,11 @@ function Screens({
           </p>
         </>
       )}
-      {topic &&
-        SCREENS[topic.id](answers, (patch) => setDraft({ ...draft, answers: { ...draft.answers, ...patch } }), open)}
+      {topic && (
+        <div className="stack" key={topic.id}>
+          {SCREENS[topic.id](answers, (patch) => setDraft({ ...draft, answers: { ...draft.answers, ...patch } }), open)}
+        </div>
+      )}
       {at === summary && (
         <ul className="interview-summary">
           {TOPICS.map((t, i) => (
@@ -449,7 +512,7 @@ function Screens({
               <span>
                 <strong>{t.short}</strong>
                 <span className={draft.done[t.id] === 'yes' ? '' : 'mute'}>
-                  {draft.done[t.id] === 'yes' ? describe(t.id, answers) : 'Saltata: non cambio niente'}
+                  {draft.done[t.id] === 'yes' ? describe(t.id, answers, open) : 'Saltata: non cambio niente'}
                 </span>
                 {long(t) && <span className="state-error">Testo troppo lungo: accorcialo.</span>}
               </span>
@@ -474,21 +537,26 @@ function Screens({
 
       <div className="setup-nav">
         {at > 0 && (
-          <button className="btn btn-ghost" type="button" disabled={saving} onClick={() => navigate(-1)}>
+          <button className="btn btn-ghost" type="button" disabled={saving} onClick={once(() => navigate(-1))}>
             Indietro
           </button>
         )}
         {topic && (
-          <button className="btn btn-ghost" type="button" onClick={() => leave('skip')}>
+          <button className="btn btn-ghost" type="button" onClick={once(() => leave('skip'))}>
             Salta
           </button>
         )}
         {at === summary ? (
-          <button className="btn" type="button" disabled={saving || TOPICS.some(long)} onClick={confirm}>
+          <button className="btn" type="button" disabled={saving || TOPICS.some(long)} onClick={once(confirm)}>
             {saving ? 'Salvo…' : 'Conferma'}
           </button>
         ) : (
-          <button className="btn" type="button" disabled={incomplete} onClick={() => (topic ? leave('yes') : push(1))}>
+          <button
+            className="btn"
+            type="button"
+            disabled={incomplete}
+            onClick={once(() => (topic ? leave('yes') : push(1)))}
+          >
             {topic ? 'Avanti' : 'Iniziamo'}
           </button>
         )}
