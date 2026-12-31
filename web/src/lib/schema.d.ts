@@ -1968,6 +1968,7 @@ export interface components {
         SessionChoiceDto: {
             /** Format: date */
             date: string;
+            movedRoutine: string | null;
             movedTime: string | null;
             movedTo: string | null;
             recover: boolean | null;
