@@ -47,11 +47,12 @@ class LoginSecurityConfig {
 
     static final String LOGIN_START = "/api/auth";
     static final String LOGIN_RETURN = "/api/auth/callback/*";
-    /** Everything that calls Hevy (sync, writes) or Claude (chat, advice, proposals). */
+    /**
+     * Everything that calls Hevy (sync) or Claude (chat, advice, proposals). Phase archive and advance no longer call
+     * Hevy but stay here: opening them to the other users is the owner's choice (ADR 0036).
+     */
     static final String[] ADMIN_ONLY_POST = {
         "/api/sync",
-        "/api/routines",
-        "/api/routine-programs",
         "/api/chat",
         "/api/injuries/*/advice",
         "/api/routine-proposals",
@@ -128,8 +129,6 @@ class LoginSecurityConfig {
                         .permitAll()
                         // The Hevy key and Claude belong to the administrator (ADR 0021): the others cannot start them.
                         .requestMatchers(HttpMethod.POST, ADMIN_ONLY_POST)
-                        .hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/routines/*")
                         .hasRole("ADMIN")
                         .anyRequest()
                         .authenticated())

@@ -155,7 +155,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_3"];
+        get: operations["get_2"];
         put: operations["save_4"];
         post?: never;
         delete?: never;
@@ -221,7 +221,7 @@ export interface paths {
         };
         get: operations["list"];
         put?: never;
-        post: operations["create_2"];
+        post: operations["create_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -236,7 +236,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_1"];
+        put: operations["update"];
         post?: never;
         delete: operations["delete_4"];
         options?: never;
@@ -685,7 +685,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["create_1"];
+        post: operations["create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -779,7 +779,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_2"];
+        get: operations["get_1"];
         put: operations["save_2"];
         post?: never;
         delete: operations["delete_2"];
@@ -852,22 +852,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/routine-programs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["createProgram"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/routine-proposals": {
         parameters: {
             query?: never;
@@ -893,7 +877,7 @@ export interface paths {
         };
         get: operations["routinePlans"];
         put?: never;
-        post: operations["create"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -907,8 +891,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_1"];
-        put: operations["update"];
+        get: operations["get_3"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -1494,9 +1478,8 @@ export interface components {
             injuryMuscles: string[] | null;
             injuryStatus: ("ACTIVE" | "RECOVERING" | "RESOLVED") | null;
             /** @enum {string} */
-            kind: "PROFILE" | "NUTRITION_GOAL" | "SCHEDULE" | "DAY_TIMES" | "INJURY" | "ROUTINE_DELETED";
+            kind: "PROFILE" | "NUTRITION_GOAL" | "SCHEDULE" | "DAY_TIMES" | "INJURY";
             profile: components["schemas"]["AthleteProfileDto"] | null;
-            routineId: string | null;
             sessions: components["schemas"]["SessionDto"][] | null;
         };
         LinkedResultDto: {
@@ -1844,22 +1827,6 @@ export interface components {
             sessions: number;
             title: string | null;
         };
-        RoutineProgramDto: {
-            /** Format: int64 */
-            folderId: number;
-            folderTitle: string;
-            results: components["schemas"]["RoutineProgramItemDto"][];
-        };
-        RoutineProgramItemDto: {
-            error: string | null;
-            routine: components["schemas"]["RoutineEditDto"] | null;
-        };
-        RoutineProgramRequestDto: {
-            /** Format: int64 */
-            folderId: number;
-            folderTitle: string;
-            routines: components["schemas"]["RoutineUpdateRequestDto"][];
-        };
         RoutineProposalDto: {
             /** Format: double */
             costUsd: number;
@@ -1870,12 +1837,6 @@ export interface components {
         };
         RoutineProposalRequestDto: {
             request: string;
-        };
-        RoutineUpdateRequestDto: {
-            exercises: components["schemas"]["RoutineEditExerciseDto"][];
-            /** Format: date-time */
-            expectedUpdatedAt: string;
-            title: string;
         };
         RunDto: {
             /** Format: date */
@@ -2303,7 +2264,7 @@ export interface operations {
             };
         };
     };
-    get_3: {
+    get_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -2429,7 +2390,7 @@ export interface operations {
             };
         };
     };
-    create_2: {
+    create_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -2453,7 +2414,7 @@ export interface operations {
             };
         };
     };
-    update_1: {
+    update: {
         parameters: {
             query?: never;
             header?: never;
@@ -3198,7 +3159,7 @@ export interface operations {
             };
         };
     };
-    create_1: {
+    create: {
         parameters: {
             query?: never;
             header?: never;
@@ -3334,7 +3295,7 @@ export interface operations {
             };
         };
     };
-    get_2: {
+    get_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -3480,30 +3441,6 @@ export interface operations {
             };
         };
     };
-    createProgram: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RoutineProgramRequestDto"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["RoutineProgramDto"];
-                };
-            };
-        };
-    };
     propose: {
         parameters: {
             query?: never;
@@ -3548,31 +3485,7 @@ export interface operations {
             };
         };
     };
-    create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RoutineUpdateRequestDto"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["RoutineEditDto"];
-                };
-            };
-        };
-    };
-    get_1: {
+    get_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -3582,32 +3495,6 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["RoutineEditDto"];
-                };
-            };
-        };
-    };
-    update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RoutineUpdateRequestDto"];
-            };
-        };
         responses: {
             /** @description OK */
             200: {

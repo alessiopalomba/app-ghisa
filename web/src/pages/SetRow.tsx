@@ -35,14 +35,12 @@ export function SetRow({
   index,
   set,
   exerciseType,
-  noRange,
   onChange,
   onRemove,
 }: {
   index: number
   set: RoutineEditSet
   exerciseType: string | undefined
-  noRange?: boolean
   onChange: (set: RoutineEditSet) => void
   onRemove: () => void
 }) {
@@ -110,26 +108,6 @@ export function SetRow({
       <button className="btn btn-ghost btn-icon" type="button" aria-label={`Rimuovi ${name}`} onClick={onRemove}>
         <Trash2 size={16} aria-hidden="true" />
       </button>
-      {!noRange && fields.reps && (
-        <span className="range set-range">
-          <span className="mute">Fascia rip.</span>
-          <NumberInput
-            field="repRangeStart"
-            label={`${name}: ripetizioni da`}
-            value={set.repRangeStart}
-            step="1"
-            onChange={(repRangeStart) => patch({ repRangeStart })}
-          />
-          <span aria-hidden="true">–</span>
-          <NumberInput
-            field="repRangeEnd"
-            label={`${name}: ripetizioni a`}
-            value={set.repRangeEnd}
-            step="1"
-            onChange={(repRangeEnd) => patch({ repRangeEnd })}
-          />
-        </span>
-      )}
     </li>
   )
 }

@@ -9,15 +9,13 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.function.Supplier;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
-import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
 
 /**
- * Sends one request to Hevy and returns the body of a successful answer: a page of a list, one object, or the
- * result of a change. While Hevy answers 429 it waits and retries as {@link RateLimitRetryPolicy} says; any other
+ * Reads one page of a list from Hevy and returns the body of a successful answer. Only GET: Ghisa never writes to
+ * Hevy (ADR 0036, checked by {@code HevyReadOnlyTests}). While Hevy answers 429 it waits and retries as {@link RateLimitRetryPolicy} says; any other
  * non-2xx status is an error.
  * <p>
  * Public only because Java cannot share package-private classes with the parent package: use it only from
@@ -47,46 +45,6 @@ public class HevyHttpClient {
                             return builder.build();
                         })
                         .exchange((request, res) -> response(res)));
-    }
-
-    /**
-     * Body of one object, as text. The path is a template such as {@code /v1/routines/{id}}: the variables are encoded
-     * into one path segment each, so a value can never add or climb path segments.
-     */
-    public String get(String path, String... uriVariables) {
-        return withRetry(
-                path,
-                () -> restClient.get().uri(path, (Object[]) uriVariables).exchange((request, res) -> response(res)));
-    }
-
-    /** Replaces an object with the given JSON and returns Hevy's answer as text. Not for creations: they are not repeatable. */
-    public String put(String path, String jsonBody, String... uriVariables) {
-        return withRetry(
-                path,
-                () -> restClient
-                        .method(HttpMethod.PUT)
-                        .uri(path, (Object[]) uriVariables)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .body(jsonBody)
-                        .exchange((request, res) -> response(res)));
-    }
-
-    /**
-     * Sends a creation once and never again: a repeated creation could make two. A 429 means Hevy did nothing, so the
-     * caller can try again later.
-     */
-    public String post(String path, String jsonBody) {
-        Response response = restClient
-                .post()
-                .uri(path)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(jsonBody)
-                .exchange((request, res) -> response(res));
-        if (response.status().isSameCodeAs(HttpStatus.TOO_MANY_REQUESTS)) {
-            throw new HevyRateLimitExceededException(
-                    "Hevy rate limit on " + path + ": nothing was created, try again later");
-        }
-        return successfulBody(path, response);
     }
 
     private String withRetry(String path, Supplier<Response> send) {

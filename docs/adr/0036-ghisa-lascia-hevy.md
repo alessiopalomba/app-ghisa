@@ -24,4 +24,6 @@ Opzione 1.
 ## Conseguenze
 - Sostituisce ADR 0019 e 0020 per creazione e archiviazione su Hevy, e il punto «le fasi collegano schede di Hevy» di ADR 0029.
 - Le modifiche fatte su Hevy dopo l'importazione non arrivano in Ghisa.
-- Gli endpoint e la pagina che scrivono su Hevy esistono ancora ma l'interfaccia non li offre: li toglie la seconda PR della #177.
+- La seconda PR (#177) toglie ogni scrittura su Hevy: endpoint, metodi del client, interruttore `ghisa.write.enabled` e modifica delle schede Hevy. Ghisa da Hevy legge soltanto (`HevyReadOnlyTests` fallisce se compare una chiamata diversa da GET). La tabella `hevy_write_audit` e i suoi dati restano; si cancellano solo con l’azzeramento o la cancellazione dell’account. Superati ADR 0018 e la parte di scrittura di ADR 0015.
+- `POST /api/plans/{planId}/phases/{phaseId}/archive` e `.../advance` restano dell’amministratore, anche se non chiamano più Hevy: aprirli agli altri utenti allarga i permessi e lo decide il proprietario.
+- Tolto anche `ROUTINE_DELETED` di «Cambia anche questo» (ADR 0035): l’interfaccia non lo manda più, chi elimina una scheda passa dal programma.

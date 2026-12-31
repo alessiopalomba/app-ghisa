@@ -12,11 +12,9 @@ import static io.github.alessiopalomba.ghisa.utils.Constants.HEVY_WORKOUT_EVENTS
 import io.github.alessiopalomba.ghisa.controller.hevy.HevyHttpClient;
 import io.github.alessiopalomba.ghisa.controller.hevy.HevyPageWalker;
 import io.github.alessiopalomba.ghisa.controller.hevy.HevyResponseMapper;
-import io.github.alessiopalomba.ghisa.controller.hevy.HevyRoutineJsonWriter;
 import io.github.alessiopalomba.ghisa.model.dto.HevyResourceDto;
 import io.github.alessiopalomba.ghisa.model.dto.HevyWorkoutDto;
 import io.github.alessiopalomba.ghisa.model.dto.HevyWorkoutEventDto;
-import io.github.alessiopalomba.ghisa.model.dto.RoutineUpdateRequestDto;
 import io.github.alessiopalomba.ghisa.utils.RateLimitRetryPolicy;
 import io.github.alessiopalomba.ghisa.utils.RetrySleeper;
 import java.time.Instant;
@@ -25,8 +23,8 @@ import java.util.Map;
 import org.springframework.web.client.RestClient;
 
 /**
- * Access to the Hevy public API: the entry point of {@code controller/hevy}. Everything is a GET, except
- * {@link #updateRoutine}, the one change we can send (ADR 0015, 0018).
+ * Access to the Hevy public API: the entry point of {@code controller/hevy}. Everything is a GET: Ghisa only reads from
+ * Hevy (ADR 0036).
  * <p>
  * Callers get complete lists: pages are walked and HTTP 429 is retried inside. The work is split by task
  * (ADR 0007, addendum): {@link HevyHttpClient} sends the requests, {@link HevyPageWalker} walks the pages,
@@ -36,7 +34,6 @@ public class HevyApiController {
 
     private final HevyPageWalker pageWalker;
     private final HevyResponseMapper responseMapper = new HevyResponseMapper();
-    private final HevyRoutineJsonWriter routineWriter = new HevyRoutineJsonWriter();
     private final HevyHttpClient httpClient;
 
     public HevyApiController(RestClient restClient, RetrySleeper sleeper, int maxRateLimitAttempts) {
@@ -55,56 +52,10 @@ public class HevyApiController {
         return pageWalker.fetchAll(HEVY_ROUTINES_PATH, Map.of(), HEVY_PAGE_SIZE, responseMapper::routinesPage);
     }
 
-    /** One routine, as Hevy has it now. */
-    public HevyResourceDto fetchRoutine(String routineId) {
-        String path = HEVY_ROUTINES_PATH + "/{id}";
-        return responseMapper.routine(path, httpClient.get(path, routineId));
-    }
-
-    /** The body of a routine update, for the caller to record before sending it (ADR 0018). */
-    /** Creates a routine (title and exercises, in Hevy's default folder). Sent once: see {@link HevyHttpClient#post}. */
-    public HevyResourceDto createRoutine(String body) {
-        return responseMapper.routine(HEVY_ROUTINES_PATH, httpClient.post(HEVY_ROUTINES_PATH, body));
-    }
-
     /** Every routine folder of the user, all pages. */
     public List<HevyResourceDto> fetchAllRoutineFolders() {
         return pageWalker.fetchAll(
                 HEVY_ROUTINE_FOLDERS_PATH, Map.of(), HEVY_PAGE_SIZE, responseMapper::routineFoldersPage);
-    }
-
-    /** Creates a routine folder and returns it. Sent once, like a routine creation. */
-    public HevyResourceDto createRoutineFolder(String body) {
-        return responseMapper.routineFolder(
-                HEVY_ROUTINE_FOLDERS_PATH, httpClient.post(HEVY_ROUTINE_FOLDERS_PATH, body));
-    }
-
-    public String routineFolderBody(String title) {
-        return routineWriter.folderBody(title);
-    }
-
-    /** The body of a routine creation inside a folder, for the caller to record before sending it. */
-    public String routineCreateBody(RoutineUpdateRequestDto request, long folderId) {
-        return routineWriter.createBody(request, folderId);
-    }
-
-    /** The body of a routine creation, for the caller to record before sending it. */
-    public String routineCreateBody(RoutineUpdateRequestDto request) {
-        return routineWriter.createBody(request);
-    }
-
-    /** The body of a routine update; {@code folderId} is the folder the routine is in now (null: none), sent back so it stays there. */
-    public String routineUpdateBody(RoutineUpdateRequestDto request, Long folderId) {
-        return routineWriter.updateBody(request, folderId);
-    }
-
-    /**
-     * Replaces a routine on Hevy with the given body and returns the routine as Hevy now has it. The only change
-     * this class can send (ADR 0015); the caller checks the write flag and the user's confirmation first.
-     */
-    public HevyResourceDto updateRoutine(String routineId, String body) {
-        String path = HEVY_ROUTINES_PATH + "/{id}";
-        return responseMapper.routine(path, httpClient.put(path, body, routineId));
     }
 
     /** Every body measurement of the user, all pages. */

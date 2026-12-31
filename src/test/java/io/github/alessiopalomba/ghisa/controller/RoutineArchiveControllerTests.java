@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.alessiopalomba.ghisa.TestcontainersConfiguration;
 import io.github.alessiopalomba.ghisa.model.HevyResourceKind;
 import io.github.alessiopalomba.ghisa.model.dto.HevyResourceDto;
-import io.github.alessiopalomba.ghisa.service.HevyResourceSyncService;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -25,7 +24,7 @@ import tools.jackson.databind.json.JsonMapper;
  * Hevy gets no expectation: any request to it fails the test, as if Hevy were unreachable.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Import({TestcontainersConfiguration.class, FakeHevyConfiguration.class})
+@Import({HevyRows.class, TestcontainersConfiguration.class, FakeHevyConfiguration.class})
 class RoutineArchiveControllerTests {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -41,7 +40,7 @@ class RoutineArchiveControllerTests {
     private JdbcClient jdbc;
 
     @Autowired
-    private HevyResourceSyncService resources;
+    private HevyRows resources;
 
     private String planId;
     private String phaseId;

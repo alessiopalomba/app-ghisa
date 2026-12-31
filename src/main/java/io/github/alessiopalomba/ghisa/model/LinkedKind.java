@@ -6,6 +6,5 @@ public enum LinkedKind {
     NUTRITION_GOAL,
     SCHEDULE,
     DAY_TIMES,
-    INJURY,
-    ROUTINE_DELETED
+    INJURY
 }

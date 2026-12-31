@@ -1,18 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { describeChanges, describeSet } from './routineDiff'
-import {
-  addSet,
-  emptySet,
-  fieldsFor,
-  move,
-  newExercise,
-  normalize,
-  parseNumber,
-  removeAt,
-  replaceAt,
-  toRequest,
-} from './routineEdit'
-import type { ExerciseTemplate, RoutineEdit, RoutineEditExercise } from './types'
+import { addSet, emptySet, fieldsFor, move, newExercise, parseNumber, removeAt, replaceAt } from './routineEdit'
+import type { ExerciseTemplate, RoutineEditExercise } from './types'
 
 const squat = (overrides: Partial<RoutineEditExercise> = {}): RoutineEditExercise => ({
   templateId: 'tmpl-squat',
@@ -26,14 +14,6 @@ const squat = (overrides: Partial<RoutineEditExercise> = {}): RoutineEditExercis
   ],
   ...overrides,
 })
-const bench = (): RoutineEditExercise => ({ ...squat(), templateId: 'tmpl-bench', title: 'Bench Press', notes: [] })
-const routine = (exercises: RoutineEditExercise[], title = 'Gambe A'): RoutineEdit => ({
-  id: 'r-1',
-  title,
-  updatedAt: '2026-12-01T10:00:00Z',
-  exercises,
-})
-
 describe('list helpers', () => {
   it('moves, replaces and removes without touching the original, and ignores out-of-range moves', () => {
     const list = ['a', 'b', 'c']
@@ -80,72 +60,5 @@ describe('list helpers', () => {
     expect(fieldsFor('short_distance_weight')).toMatchObject({ distance: true, weight: true, duration: false })
     expect(fieldsFor('bodyweight_assisted_reps')).toMatchObject({ weight: true, reps: true })
     expect(fieldsFor(undefined)).toEqual({ weight: true, reps: true, distance: true, duration: true })
-  })
-})
-
-describe('request', () => {
-  it('trims the title, drops blank notes and carries the version that was read', () => {
-    const draft = routine([squat({ notes: ['  uno ', '', '   ', 'due'] })], '  Gambe B  ')
-    const request = toRequest(draft)
-    expect(request.title).toBe('Gambe B')
-    expect(request.expectedUpdatedAt).toBe('2026-12-01T10:00:00Z')
-    expect(request.exercises[0].notes).toEqual(['uno', 'due'])
-    expect(normalize({ ...draft, title: null }).title).toBeNull()
-  })
-})
-
-describe('what changes', () => {
-  it('says nothing when nothing changed', () => {
-    expect(describeChanges(routine([squat()]), routine([squat()]))).toEqual([])
-  })
-
-  it('describes sets in words', () => {
-    expect(describeSet({ ...emptySet(), weightKg: 92.5, reps: 8 })).toBe('92,5 kg × 8')
-    expect(describeSet({ ...emptySet('warmup'), weightKg: 40, reps: 8 })).toBe('Riscaldamento: 40 kg × 8')
-    expect(describeSet({ ...emptySet(), weightKg: 90, repRangeStart: 6, repRangeEnd: 8 })).toBe('90 kg × 6–8')
-    expect(describeSet({ ...emptySet(), repRangeStart: 6 })).toBe('× 6–?')
-    expect(describeSet({ ...emptySet(), durationSeconds: 45, distanceMeters: 100, customMetric: 2.5 })).toBe(
-      '45 s 100 m valore 2,5',
-    )
-    expect(describeSet(emptySet())).toBe('vuota')
-    expect(describeSet({ ...emptySet('odd'), reps: 5 })).toBe('odd: × 5')
-  })
-
-  it('lists title, rest, superset, notes, sets and the order of exercises', () => {
-    const before = routine([squat(), bench()])
-    const after = routine(
-      [
-        bench(),
-        squat({ restSeconds: 150, supersetId: 2, notes: ['altra'], sets: [{ ...emptySet(), weightKg: 95, reps: 5 }] }),
-      ],
-      'Gambe B',
-    )
-    const lines = describeChanges(before, after)
-    expect(lines).toContain('Nome: «Gambe A» → «Gambe B»')
-    expect(lines).toContain('Ordine degli esercizi cambiato')
-    expect(lines).toContain('Squat (Barbell): recupero 120 → 150 s')
-    expect(lines).toContain('Squat (Barbell): superserie nessuna → 2')
-    expect(lines).toContain('Squat (Barbell): note cambiate')
-    expect(lines).toContain('Squat (Barbell): serie 2 → 1')
-    expect(lines).toContain('Squat (Barbell), serie 1: Riscaldamento: 40 kg × 8 → 95 kg × 5')
-    expect(lines.some((l) => l.startsWith('Bench Press'))).toBe(false)
-  })
-
-  it('lists added and removed exercises, and tells the same exercise twice apart', () => {
-    const before = routine([squat(), bench()])
-    const after = routine([squat(), squat({ restSeconds: 60 })])
-    const lines = describeChanges(before, after)
-    expect(lines).toContain('Rimosso: Bench Press')
-    expect(lines).toContain('Aggiunto: Squat (Barbell) (2 serie)')
-    expect(lines).not.toContain('Ordine degli esercizi cambiato')
-    const unnamed = describeChanges(routine([]), routine([{ ...squat(), title: null }]))
-    expect(unnamed).toEqual(['Aggiunto: tmpl-squat (2 serie)'])
-  })
-
-  it('treats an empty and a missing rest or title alike only when both are empty', () => {
-    expect(describeChanges(routine([squat({ restSeconds: null })]), routine([squat({ restSeconds: 60 })]))).toEqual([
-      'Squat (Barbell): recupero nessuno → 60 s',
-    ])
-    expect(describeChanges({ ...routine([]), title: null }, routine([], ''))).toEqual([])
   })
 })

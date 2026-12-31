@@ -45,28 +45,9 @@ public class HevyResponseMapper {
                         requiredText(node, "id"), parseInstant(requiredText(node, "updated_at")), node.toString()));
     }
 
-    /** The answer of {@code GET} or {@code PUT /v1/routines/{id}}: {@code {"routine": {...}}}; a one-element array is accepted too. */
-    public HevyResourceDto routine(String path, String body) {
-        JsonNode node = required(parse(path, body), "routine");
-        if (node.isArray()) {
-            if (node.size() != 1) {
-                throw new HevyApiException("Hevy returned " + node.size() + " routines on " + path + ", expected one");
-            }
-            node = node.get(0);
-        }
-        return new HevyResourceDto(
-                requiredText(node, "id"), parseInstant(requiredText(node, "updated_at")), node.toString());
-    }
-
     /** A page of {@code GET /v1/routine_folders}: the id is a number there; the update time may be missing. */
     public Page<HevyResourceDto> routineFoldersPage(String path, String body) {
         return page(path, body, "routine_folders", node -> folder(path, node));
-    }
-
-    /** The answer of {@code POST /v1/routine_folders}: the new folder, bare or under {@code routine_folder}. */
-    public HevyResourceDto routineFolder(String path, String body) {
-        JsonNode node = parse(path, body);
-        return folder(path, node.has("routine_folder") ? node.get("routine_folder") : node);
     }
 
     private static HevyResourceDto folder(String path, JsonNode node) {

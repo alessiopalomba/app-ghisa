@@ -5,20 +5,16 @@ import { Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { useDraft } from '../lib/nutrition'
 import { toOwnBody } from '../lib/ownRoutine'
-import { describeChanges } from '../lib/routineDiff'
-import { exerciseErrors, move, newExercise, normalize, removeAt, replaceAt, toRequest } from '../lib/routineEdit'
+import { exerciseErrors, move, newExercise, removeAt, replaceAt } from '../lib/routineEdit'
 import type { ExerciseTemplate, RoutineEdit } from '../lib/types'
 import { useUnsaved } from '../lib/unsaved'
 import { HttpError } from '../lib/useApi'
 import { AddExercise } from './AddExercise'
 import { ExerciseEditor } from './ExerciseEditor'
 
-type Step = 'edit' | 'review'
-
 /**
  * The routine editor. In "own" mode it is a routine of Ghisa: saved straight away (new or not, the id is ours). In
- * "create" mode {@code original} is a draft from Claude's proposal, with its new id, saved the same way. In "update"
- * mode it saves over a routine Hevy has, after a review; no page offers it any more.
+ * "create" mode {@code original} is a draft from Claude's proposal, with its new id, saved the same way.
  */
 export function RoutineEditor({
   original,
@@ -33,7 +29,7 @@ export function RoutineEditor({
 }: {
   original: RoutineEdit
   templates: ExerciseTemplate[]
-  mode: 'update' | 'create' | 'own'
+  mode: 'create' | 'own'
   folders?: string[]
   onSaved: (saved: RoutineEdit) => void
   onReload?: () => void
@@ -44,8 +40,6 @@ export function RoutineEditor({
 }) {
   const creating = mode === 'create'
   const own = mode === 'own'
-  // Saved in Ghisa.
-  const local = mode !== 'update'
   // Changes to an existing routine, or a new one of Ghisa, stay on the phone until saved or cancelled. A draft keeps the
   // version it started from, so the backend refuses it if the routine changed since. A proposal is not kept.
   // As it was at the start: a page may build `original` anew at every render, and the draft must not change with it.
@@ -56,7 +50,6 @@ export function RoutineEditor({
   )
   const setDraft = (next: RoutineEdit) =>
     JSON.stringify(next) === JSON.stringify(original) ? dropDraft() : keepDraft(next)
-  const [step, setStep] = useState<Step>('edit')
   const [error, setError] = useState<string | null>(null)
   // The routine changed (or went) since it was opened: only a reload, chosen by the user, gets past it.
   const [conflict, setConflict] = useState(false)
@@ -84,8 +77,6 @@ export function RoutineEditor({
     report.current?.(draft)
   }, [draft])
   const byId = new Map(templates.map((t) => [t.id, t]))
-  const base: RoutineEdit = creating ? { ...original, title: '', exercises: [] } : original
-  const changes = describeChanges(normalize(base), normalize(draft))
   const missing = [!draft.title?.trim() && 'un nome', draft.exercises.length === 0 && 'almeno un esercizio'].filter(
     Boolean,
   )
@@ -93,13 +84,10 @@ export function RoutineEditor({
   const save = () => {
     setSaving(true)
     setError(null)
-    const request = local
-      ? sendJson<RoutineEdit>('PUT', `/api/own-routines/${draft.id}`, {
-          ...toOwnBody(draft),
-          expectedUpdatedAt: draft.updatedAt || undefined,
-        })
-      : sendJson<RoutineEdit>('PUT', `/api/routines/${original.id}`, toRequest(draft))
-    request
+    sendJson<RoutineEdit>('PUT', `/api/own-routines/${draft.id}`, {
+      ...toOwnBody(draft),
+      expectedUpdatedAt: draft.updatedAt || undefined,
+    })
       .then((routine) => {
         dropDraft(draft)
         if (!mounted.current) return
@@ -113,40 +101,6 @@ export function RoutineEditor({
       .finally(() => setSaving(false))
   }
 
-  if (step === 'review') {
-    return (
-      <div className="stack">
-        <Panel title="Rivedi le modifiche">
-          {changes.length === 0 ? (
-            <p className="state">Nessuna modifica rispetto a Hevy.</p>
-          ) : (
-            <ul className="changes">
-              {changes.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          )}
-          <p className="mute fineprint">
-            Salvando, la scheda cambia anche nell'app Hevy. Prima di scrivere controllo che su Hevy non sia cambiato
-            nulla e tengo copia della versione precedente.
-          </p>
-          <SaveBar saving={saving} error={error} dirty={changes.length > 0 && 'Non ancora salvata su Hevy'}>
-            <button className="btn" type="button" disabled={saving || invalid || changes.length === 0} onClick={save}>
-              Salva su Hevy
-            </button>
-            <button className="btn btn-ghost" type="button" disabled={saving} onClick={() => setStep('edit')}>
-              Torna alle modifiche
-            </button>
-            {error && onReload && (
-              <button className="btn btn-ghost btn-wide" type="button" onClick={onReload}>
-                Ricarica la scheda da Hevy
-              </button>
-            )}
-          </SaveBar>
-        </Panel>
-      </div>
-    )
-  }
   return (
     <div className="stack">
       <Panel title="Nome">
@@ -189,7 +143,7 @@ export function RoutineEditor({
             onToggle={() => setOpen(replaceAt(open, i, !open[i]))}
             first={i === 0}
             last={i === draft.exercises.length - 1}
-            replaceWith={local ? templates : undefined}
+            replaceWith={templates}
             onChange={(next) => setDraft({ ...draft, exercises: replaceAt(draft.exercises, i, next) })}
             onMove={(by) => {
               setOpen(move(open, i, i + by))
@@ -203,7 +157,7 @@ export function RoutineEditor({
         </Panel>
       ))}
       <Panel title="Aggiungi">
-        {local && draft.exercises.length >= 50 ? (
+        {draft.exercises.length >= 50 ? (
           <p className="mute">Una scheda ha al massimo 50 esercizi: togline uno per aggiungerne un altro.</p>
         ) : (
           <AddExercise
@@ -231,31 +185,19 @@ export function RoutineEditor({
       ) : (
         <SaveBar
           saving={saving}
-          error={local ? error : null}
+          error={error}
           dirty={(creating || dirty) && 'Modifiche non salvate'}
           idle={unchanged && 'Nessuna modifica'}
         >
-          {local ? (
-            <button
-              className="btn"
-              type="button"
-              aria-describedby={missing.length > 0 ? 'routine-missing' : undefined}
-              disabled={saving || invalid || unchanged || missing.length > 0}
-              onClick={save}
-            >
-              Salva scheda
-            </button>
-          ) : (
-            <button
-              className="btn"
-              type="button"
-              aria-describedby={missing.length > 0 ? 'routine-missing' : undefined}
-              disabled={invalid || missing.length > 0}
-              onClick={() => setStep('review')}
-            >
-              Rivedi le modifiche
-            </button>
-          )}
+          <button
+            className="btn"
+            type="button"
+            aria-describedby={missing.length > 0 ? 'routine-missing' : undefined}
+            disabled={saving || invalid || unchanged || missing.length > 0}
+            onClick={save}
+          >
+            Salva scheda
+          </button>
           <Link className="btn btn-ghost" to={cancelTo} onClick={() => dropDraft()}>
             Annulla
           </Link>
