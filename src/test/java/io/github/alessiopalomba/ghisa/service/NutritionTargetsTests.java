@@ -16,7 +16,8 @@ class NutritionTargetsTests {
     private static final int YEAR = 2026;
 
     private static AthleteProfileDto profile(Sex sex, Integer birthYear, Integer height) {
-        return new AthleteProfileDto(null, birthYear, sex, height, null, null, null, null, null, null);
+        return new AthleteProfileDto(
+                null, birthYear, sex, height, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 
     private static NutritionGoalDto goal(GoalType type) {

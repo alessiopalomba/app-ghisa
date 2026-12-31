@@ -3009,3 +3009,72 @@ html:has(.linked-sheet) body {
 .linked-values > strong {
   display: block;
 }
+
+/* ---------- Coach interview (ADR 0037): two columns of large choices. ---------- */
+.interview .chips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.interview .chip {
+  min-height: 56px;
+  height: auto;
+  padding: 8px 12px;
+  border-radius: 14px;
+  font-size: 16px;
+  text-align: center;
+}
+.interview summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--hue-ink);
+  cursor: pointer;
+}
+.interview .stack > p,
+.interview > p {
+  margin: 0;
+}
+.main.setup .chip[aria-pressed="true"] {
+  background: linear-gradient(120deg, color-mix(in srgb, var(--hue) 88%, #000), var(--hue-2));
+}
+/* «Avanti» stays on screen, whatever the length of the question. */
+.interview .setup-nav {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding-bottom: calc(env(safe-area-inset-bottom) + 8px);
+  background: var(--canvas);
+}
+@media (max-width: 359px) {
+  .interview .setup-head h1 {
+    font-size: 25px;
+  }
+}
+.interview-summary {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.interview-summary li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+.interview-summary .btn {
+  flex: none;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.interview-summary li > span {
+  flex: 1 1 8em;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.interview-summary strong,
+.interview-summary li > span span {
+  display: block;
+}

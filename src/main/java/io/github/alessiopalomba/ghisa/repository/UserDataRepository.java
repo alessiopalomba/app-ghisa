@@ -64,6 +64,14 @@ public class UserDataRepository {
                 .single();
     }
 
+    /** Makes the transactions of one person take turns from here to their end. Call inside a transaction. */
+    public void lockUntilCommit(UUID user) {
+        jdbc.sql("SELECT pg_advisory_xact_lock(hashtext(?))")
+                .param(user.toString())
+                .query((row, n) -> n)
+                .single();
+    }
+
     /** Whether the person has any row at all; the public exercises a reset leaves behind do not count. */
     public boolean hasData(UUID user) {
         return TABLES.stream().anyMatch(table -> {

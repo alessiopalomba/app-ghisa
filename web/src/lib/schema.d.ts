@@ -260,6 +260,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/interview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/last-sets": {
         parameters: {
             query?: never;
@@ -1298,15 +1314,21 @@ export interface components {
             routine: components["schemas"]["OwnRoutineDto"];
         };
         AthleteProfileDto: {
+            allergies: string | null;
             birthYear: number | null;
+            budget: string | null;
             daysPerWeek: number | null;
             equipment: string | null;
+            foodTastes: string | null;
             goal: string | null;
             healthNotes: string | null;
             heightCm: number | null;
+            kitchen: string | null;
             minutesPerSession: number | null;
             preferences: string | null;
             sex: ("MALE" | "FEMALE" | "OTHER") | null;
+            trainingTime: string | null;
+            trainingWeekdays: number[] | null;
             trainingYears: number | null;
         };
         BodyMeasurementDto: {
@@ -1452,6 +1474,10 @@ export interface components {
             startedOn: string;
             /** @enum {string} */
             status: "ACTIVE" | "RECOVERING" | "RESOLVED";
+        };
+        InterviewDto: {
+            injury: components["schemas"]["InjuryInputDto"] | null;
+            profile: components["schemas"]["AthleteProfileDto"];
         };
         LastSetsDto: {
             sets: components["schemas"]["SetDto"][];
@@ -2483,6 +2509,28 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["InjuryAdviceDto"];
                 };
+            };
+        };
+    };
+    confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InterviewDto"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

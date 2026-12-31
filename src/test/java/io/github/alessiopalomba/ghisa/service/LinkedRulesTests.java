@@ -50,7 +50,8 @@ class LinkedRulesTests {
     }
 
     private static AthleteProfileDto profile(Integer height, Integer days, String equipment) {
-        return new AthleteProfileDto(null, 1990, Sex.MALE, height, 3, days, 60, equipment, null, null);
+        return new AthleteProfileDto(
+                null, 1990, Sex.MALE, height, 3, days, 60, equipment, null, null, null, null, null, null, null, null);
     }
 
     private static NutritionGoalDto goal(double factor, Integer manualKcal) {

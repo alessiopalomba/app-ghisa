@@ -12,10 +12,12 @@ import { SetupCard } from '../components/Setup'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
+import { dayNames } from '../lib/interview'
 import { followChange } from '../lib/linked'
 import { dropDraft, hasDraft, useDraft } from '../lib/nutrition'
 import { useUnsaved } from '../lib/unsaved'
 import { useApi } from '../lib/useApi'
+import { hhmm, WEEKDAYS } from '../lib/week'
 import { CoachNotes } from './CoachNotes'
 
 export interface Profile {
@@ -29,6 +31,12 @@ export interface Profile {
   equipment: string | null
   healthNotes: string | null
   preferences: string | null
+  trainingWeekdays: number[] | null
+  trainingTime: string | null
+  allergies: string | null
+  kitchen: string | null
+  budget: string | null
+  foodTastes: string | null
 }
 
 const TEXTS = [
@@ -36,6 +44,10 @@ const TEXTS = [
   { key: 'equipment', label: 'Attrezzatura', max: 500, hint: 'es. palestra completa' },
   { key: 'healthNotes', label: 'Salute', max: 1000, hint: 'malattie, farmaci, indicazioni del medico' },
   { key: 'preferences', label: 'Preferenze', max: 1000, hint: 'esercizi che ami o eviti, come ti piace allenarti' },
+  { key: 'allergies', label: 'Allergie e intolleranze', max: 500, hint: 'es. lattosio' },
+  { key: 'kitchen', label: 'Cucina', max: 500, hint: 'cosa hai per cucinare e quanto tempo' },
+  { key: 'budget', label: 'Spesa per mangiare', max: 300, hint: 'es. spesa contenuta' },
+  { key: 'foodTastes', label: 'Gusti a tavola', max: 1000, hint: 'cosa ami e cosa non mangi' },
 ] as const
 
 const NUMBERS = [
@@ -59,11 +71,20 @@ export const NEEDED = {
 
 const isNeeded = ({ key }: { key: string }) => key in NEEDED
 
-const toForm = (profile: Profile): Record<string, string> =>
-  Object.fromEntries(Object.entries(profile).map(([key, value]) => [key, value == null ? '' : String(value)]))
+const toForm = (profile: Profile): Record<string, string> => ({
+  ...Object.fromEntries(Object.entries(profile).map(([key, value]) => [key, value == null ? '' : String(value)])),
+  trainingTime: profile.trainingTime ? hhmm(profile.trainingTime) : '',
+})
+
+/** The weekdays travel as "1,3,5" in the form. */
+const days = (value: string | undefined) => (value ? value.split(',').map(Number) : [])
 
 const snapshot = (form: Record<string, string>) =>
-  JSON.stringify(['sex', ...TEXTS.map((t) => t.key), ...NUMBERS.map((n) => n.key)].map((key) => form[key] ?? ''))
+  JSON.stringify(
+    ['sex', 'trainingWeekdays', 'trainingTime', ...TEXTS.map((t) => t.key), ...NUMBERS.map((n) => n.key)].map(
+      (key) => form[key] ?? '',
+    ),
+  )
 
 /** The saved profile as text; «Modifica» turns it into the form, saving or «Annulla» turns it back. */
 export function ProfileSection({
@@ -87,7 +108,8 @@ export function ProfileSection({
   const [done, setDone] = useState(false)
   const stored = toForm(current)
   const base = snapshot(stored)
-  const form = draft?.form ?? stored
+  // A draft from an older version has no answer for the newer fields: theirs is the stored one.
+  const form = { ...stored, ...draft?.form }
   const dirty = snapshot(form) !== base
   const stale = dirty && draft != null && draft.base !== base
   useUnsaved(editing && dirty, saving)
@@ -123,17 +145,22 @@ export function ProfileSection({
             setEditing(true)
           }}
           items={[
-            ...NUMBERS.map(({ key, label }) => [label, current[key]?.toString()] as [string, string | undefined]),
+            ...NUMBERS.map(({ key, label }) => {
+              const value = key === 'daysPerWeek' ? (current.trainingWeekdays?.length ?? current[key]) : current[key]
+              return [label, value?.toString()] as [string, string | undefined]
+            }),
             ['Sesso', current.sex && SEX[current.sex]],
+            ['Giorni di allenamento', current.trainingWeekdays && dayNames(current.trainingWeekdays)],
+            ['Ora di inizio', current.trainingTime && hhmm(current.trainingTime)],
             ...TEXTS.map(({ key, label }) => [label, current[key]] as [string, string | null]),
           ]}
         />
       </>
     )
   }
-  const set = (key: string, value: string) => {
+  const set = (key: string, value: string, more: Record<string, string> = {}) => {
     setError(null)
-    const next = { ...form, [key]: value }
+    const next = { ...form, [key]: value, ...more }
     if (snapshot(next) === base) clear()
     else setDraft({ form: next, base: draft?.base ?? base })
   }
@@ -141,10 +168,14 @@ export function ProfileSection({
     event.preventDefault()
     setSaving(true)
     setError(null)
+    const weekdays = days(form.trainingWeekdays)
     const body = {
       sex: form.sex || null,
+      trainingWeekdays: weekdays.length > 0 ? weekdays : null,
+      trainingTime: form.trainingTime || null,
       ...Object.fromEntries(TEXTS.map(({ key }) => [key, form[key]?.trim() || null])),
       ...Object.fromEntries(NUMBERS.map(({ key }) => [key, form[key] ? Number(form[key]) : null])),
+      ...(weekdays.length > 0 && { daysPerWeek: weekdays.length }),
     } as Profile
     sendJson('PUT', '/api/profile', body)
       .then(() => {
@@ -157,6 +188,9 @@ export function ProfileSection({
       .finally(() => setSaving(false))
   }
 
+  // With the days chosen, how many they are is not another answer.
+  const chosenDays = days(form.trainingWeekdays).length
+  const counted = (key: string) => key === 'daysPerWeek' && chosenDays > 0
   const number = ({ key, label, min, max }: (typeof NUMBERS)[number]) => (
     <label className="field" key={key}>
       <span>
@@ -169,7 +203,8 @@ export function ProfileSection({
         inputMode="numeric"
         min={min}
         max={max}
-        value={form[key] ?? ''}
+        value={counted(key) ? chosenDays : (form[key] ?? '')}
+        readOnly={counted(key)}
         onChange={(e) => set(key, e.target.value)}
       />
     </label>
@@ -189,6 +224,40 @@ export function ProfileSection({
         ))}
       </select>
     </label>
+  )
+  const when = (
+    <>
+      <fieldset className="field">
+        <legend>Giorni di allenamento (la corsa non conta)</legend>
+        <div className="chips">
+          {WEEKDAYS.map((name, i) => {
+            const picked = days(form.trainingWeekdays)
+            const on = picked.includes(i + 1)
+            const next = on ? picked.filter((d) => d !== i + 1) : [...picked, i + 1].sort()
+            return (
+              <button
+                key={name}
+                type="button"
+                className="chip"
+                aria-pressed={on}
+                onClick={() => set('trainingWeekdays', next.join(','), { daysPerWeek: String(next.length || '') })}
+              >
+                {name}
+              </button>
+            )
+          })}
+        </div>
+      </fieldset>
+      <label className="field">
+        Ora di inizio
+        <input
+          className="input"
+          type="time"
+          value={form.trainingTime}
+          onChange={(e) => set('trainingTime', e.target.value)}
+        />
+      </label>
+    </>
   )
   const text = ({ key, label, max, hint }: (typeof TEXTS)[number]) => (
     <label className="field" key={key}>
@@ -226,6 +295,7 @@ export function ProfileSection({
             </summary>
             <div className="stack">
               <div className="food-values">{NUMBERS.filter((f) => !isNeeded(f)).map(number)}</div>
+              {when}
               {TEXTS.filter((f) => !isNeeded(f)).map(text)}
             </div>
           </details>
@@ -236,6 +306,7 @@ export function ProfileSection({
             {NUMBERS.map(number)}
             {sex}
           </div>
+          {when}
           {TEXTS.map(text)}
         </>
       )}
@@ -264,6 +335,9 @@ export function ProfilePage() {
       <SetupCard />
       <Panel title="I tuoi dati">
         <div className="stack">
+          <Link className="btn btn-ghost" to="/guida/coach">
+            Rispondi alle domande del coach
+          </Link>
           <p className="mute fineprint">
             Ogni campo è facoltativo.{' '}
             {admin
@@ -278,6 +352,7 @@ export function ProfilePage() {
             label="Elimina il profilo"
             onDone={() => {
               dropDraft('profile')
+              dropDraft('interview')
               setReload((n) => n + 1)
             }}
             question="Elimino tutte le risposte del profilo. Non si possono recuperare."

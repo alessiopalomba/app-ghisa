@@ -12,7 +12,7 @@ import type { Morning, Session, DayTimes as Times } from '../lib/types'
 import { confirmLeave } from '../lib/unsaved'
 import { useApi } from '../lib/useApi'
 import { hhmm, zoned } from '../lib/week'
-import { InjuriesPage } from './InjuriesPage'
+import { Interview } from './Interview'
 import { MorningPage } from './MorningPage'
 import { NutritionGoalPage } from './NutritionGoalPage'
 import { NEEDED, type Profile, ProfileSection } from './ProfilePage'
@@ -120,10 +120,10 @@ function MorningInToday() {
 }
 
 const CONTENT: Record<StepId, () => React.ReactNode> = {
+  coach: Interview,
   profilo: ProfileStep,
   obiettivo: NutritionGoalPage,
   allenamento: TrainingStep,
-  infortuni: InjuriesPage,
   mattino: MorningPage,
   orari: () => (
     <>
@@ -173,7 +173,7 @@ export function SetupPage() {
   const { status, loading } = useSetup()
   const top = useRef<HTMLDivElement>(null)
   const title = useRef<HTMLHeadingElement>(null)
-  const { search } = useLocation()
+  const { search, state } = useLocation()
   const erased = new URLSearchParams(search).has('azzerato')
   const index = STEPS.findIndex((s) => s.id === passo)
   const step = STEPS[index]
@@ -198,6 +198,19 @@ export function SetupPage() {
     const to = stopped ?? STEPS.find((s) => !status?.done[s.id]) ?? STEPS[0]
     return <Navigate to={`/guida/${to.id}${search}`} replace />
   }
+
+  // The interview has its own questions, progress and buttons.
+  if (step.id === 'coach')
+    return (
+      <div className="setup-body" ref={top}>
+        {erased && (
+          <p className="state state-ok" role="status">
+            Tutti i dati sono stati cancellati.
+          </p>
+        )}
+        <Interview />
+      </div>
+    )
 
   const go = (to: string) => {
     if (confirmLeave()) navigate(`/guida/${to}`, { replace: true })
@@ -234,11 +247,16 @@ export function SetupPage() {
             Tutti i dati sono stati cancellati.
           </p>
         )}
+        {(state as { answered?: boolean } | null)?.answered && (
+          <p className="state state-ok" role="status">
+            Risposte salvate.
+          </p>
+        )}
         <h1 ref={title} tabIndex={-1}>
           {step.title}
         </h1>
         <p>{step.why}</p>
-        {index === 0 && <p className="mute">Puoi saltare ogni passo e riprendere quando vuoi.</p>}
+        {index === 1 && <p className="mute">Puoi saltare ogni passo e riprendere quando vuoi.</p>}
       </div>
       <div className="setup-body stack" key={step.id}>
         <Content />
