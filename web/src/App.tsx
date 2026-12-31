@@ -1,8 +1,9 @@
-import { Sparkles } from 'lucide-react'
 import { useEffect } from 'react'
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { AdminOnly, useIsAdmin } from './components/AuthGate'
+import { Brand } from './components/Brand'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { CoachIcon } from './components/icons'
 import { LinkedSheet } from './components/LinkedSheet'
 import { OfflineBanner } from './components/OfflineBanner'
 import { PageNav } from './components/PageNav'
@@ -53,7 +54,7 @@ export function App() {
     <>
       {!setup && (
         <nav className="nav" aria-label="Sezioni">
-          <span className="brand">GHISA</span>
+          <Brand />
           <div className="nav-links">
             {SECTIONS.map((section) => (
               <NavLink key={section.to} to={section.to} className={isInSection(section, pathname) ? 'active' : ''}>
@@ -65,7 +66,7 @@ export function App() {
           {/* Not on the workout screen: there nothing must take the thumb away. */}
           {admin && !pathname.startsWith('/allenati/') && (
             <NavLink to="/chiedi" className="btn btn-ghost ask">
-              <Sparkles size={16} aria-hidden="true" />
+              <CoachIcon size={16} aria-hidden="true" />
               Chiedi al coach
             </NavLink>
           )}

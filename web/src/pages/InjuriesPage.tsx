@@ -1,7 +1,8 @@
-import { CircleCheck, HeartPulse, Pencil, Trash2 } from 'lucide-react'
+import { CircleCheck, Pencil, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useIsAdmin } from '../components/AuthGate'
 import { ConfirmAction } from '../components/ConfirmAction'
+import { InjuryIcon } from '../components/icons'
 import { SaveStatus } from '../components/Save'
 import { Empty, Loaded, PageTitle, Panel } from '../components/ui'
 import { formatDate } from '../lib/format'
@@ -45,7 +46,7 @@ function InjuryCard({
           {injury.status === 'RESOLVED' ? (
             <CircleCheck size={18} aria-hidden="true" />
           ) : (
-            <HeartPulse size={18} aria-hidden="true" />
+            <InjuryIcon size={18} aria-hidden="true" />
           )}
         </span>
         <span className="signal-tag">

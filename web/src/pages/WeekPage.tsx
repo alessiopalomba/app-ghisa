@@ -1,7 +1,8 @@
-import { ChevronDown, Footprints, Pencil, Plus, Sunrise, Trash2 } from 'lucide-react'
+import { ChevronDown, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ImportCard } from '../components/ImportCard'
+import { MorningIcon, RunIcon } from '../components/icons'
 import { SaveBar, SaveStatus } from '../components/Save'
 import { useAgenda } from '../components/TodayPlan'
 import { Loaded, PageTitle, Panel } from '../components/ui'
@@ -549,11 +550,11 @@ export function WeekPage() {
       </Loaded>
       <div className="panel-actions setup-hide">
         <Link className="btn btn-ghost" to="/mattino">
-          <Sunrise size={16} aria-hidden="true" />
+          <MorningIcon size={16} aria-hidden="true" />
           Routine del mattino
         </Link>
         <Link className="btn btn-ghost" to="/corsa">
-          <Footprints size={16} aria-hidden="true" />
+          <RunIcon size={16} aria-hidden="true" />
           Corse
         </Link>
       </div>

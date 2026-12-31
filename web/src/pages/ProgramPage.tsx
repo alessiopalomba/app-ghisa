@@ -1,7 +1,8 @@
-import { Check, Sparkles } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { CoachWaiting, useCoach } from '../components/CoachWaiting'
+import { CoachIcon } from '../components/icons'
 import { Chips, Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { ownExercises, toOwnBody } from '../lib/ownRoutine'
@@ -177,7 +178,7 @@ export function ProgramPage() {
           </label>
           <div className="form-actions">
             <button className="btn" type="submit" disabled={coach.busy}>
-              <Sparkles size={16} aria-hidden="true" />
+              <CoachIcon size={16} aria-hidden="true" />
               {program ? 'Chiedi un altro programma' : 'Chiedi a Claude'}
             </button>
             <Link className="btn btn-ghost" to="/schede">

@@ -3078,3 +3078,24 @@ html:has(.linked-sheet) body {
 .interview-summary li > span span {
   display: block;
 }
+
+/* Logo with the name, and the orange part of our own icons where you are. */
+.logo {
+  height: 1.6rem;
+  width: auto;
+  flex: none;
+  color: var(--ink);
+}
+
+@media (max-width: 720px) {
+  /* It takes the room left of the coach button, the drawing staying on the left. */
+  .nav .logo {
+    flex: 1;
+  }
+}
+
+.tabbar a.active,
+.nav-links a.active,
+.ask {
+  --icon-accent: #f4511e;
+}

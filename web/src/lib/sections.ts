@@ -1,18 +1,19 @@
-import { Dumbbell, LayoutDashboard, type LucideIcon, Sun, UserRound, Utensils } from 'lucide-react'
+import type { ComponentType } from 'react'
+import { FoodIcon, type IconProps, ProfileIcon, ProgressIcon, TodayIcon, TrainingIcon } from '../components/icons'
 
 /** A way to look at a section, chosen with the switch at the top of the page. */
 export type View = { to: string; label: string; admin?: boolean }
 
 /** `also` lists the sub-pages of a section that live at another address: they light it up and swipe from it like the page itself. */
-export type Section = { to: string; label: string; icon: LucideIcon; views?: View[]; also?: string[] }
+export type Section = { to: string; label: string; icon: ComponentType<IconProps>; views?: View[]; also?: string[] }
 
 /** The same five for everyone, in the order of the tab bar, the desktop bar and the swipe. */
 export const SECTIONS: Section[] = [
-  { to: '/', label: 'Oggi', icon: Sun },
+  { to: '/', label: 'Oggi', icon: TodayIcon },
   {
     to: '/schede',
     label: 'Allenamento',
-    icon: Dumbbell,
+    icon: TrainingIcon,
     views: [
       { to: '/schede', label: 'Schede' },
       { to: '/piano/settimana', label: 'Settimana' },
@@ -23,7 +24,7 @@ export const SECTIONS: Section[] = [
   {
     to: '/cibo',
     label: 'Cibo',
-    icon: Utensils,
+    icon: FoodIcon,
     views: [
       { to: '/cibo', label: 'Diario' },
       { to: '/cibo/obiettivo', label: 'Obiettivo calorie' },
@@ -33,7 +34,7 @@ export const SECTIONS: Section[] = [
   {
     to: '/panoramica',
     label: 'Progressi',
-    icon: LayoutDashboard,
+    icon: ProgressIcon,
     views: [
       { to: '/panoramica', label: 'Riepilogo' },
       { to: '/allenamenti', label: 'Storico' },
@@ -41,7 +42,7 @@ export const SECTIONS: Section[] = [
     ],
     also: ['/muscoli', '/corpo'],
   },
-  { to: '/profilo', label: 'Profilo', icon: UserRound, also: ['/infortuni'] },
+  { to: '/profilo', label: 'Profilo', icon: ProfileIcon, also: ['/infortuni'] },
 ]
 
 const pages = (s: Section): string[] => [s.to, ...(s.views ?? []).map((v) => v.to), ...(s.also ?? [])]
