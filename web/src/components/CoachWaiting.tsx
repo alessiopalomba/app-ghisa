@@ -25,17 +25,14 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds
 /** Mounted only while waiting, so the time starts from zero at every try. */
 function Waiting({ doing }: { doing: string }) {
   const [seconds, setSeconds] = useState(0)
-  const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    // On a phone the answer's place may be below the button just tapped.
-    box.current?.scrollIntoView?.({ block: 'nearest' })
     // From the clock, not from the ticks: a phone in the pocket slows the timers down.
     const start = Date.now()
     const timer = window.setInterval(() => setSeconds(Math.floor((Date.now() - start) / 1000)), 1000)
     return () => window.clearInterval(timer)
   }, [])
   return (
-    <div className="coach-waiting" ref={box}>
+    <div className="coach-box">
       <LoaderCircle className="coach-spinner" size={28} aria-hidden="true" />
       <div>
         <p role="status">{doing}</p>
@@ -46,7 +43,10 @@ function Waiting({ doing }: { doing: string }) {
   )
 }
 
-/** Put where Claude's answer will appear. */
+/**
+ * Put where Claude's answer will appear. It stays on screen by being sticky, never by scrolling the page: a scroll would
+ * move another control under a finger that taps twice.
+ */
 export function CoachWaiting({
   coach,
   doing,
@@ -59,15 +59,11 @@ export function CoachWaiting({
   if (coach.busy) return <Waiting doing={doing} />
   if (!coach.error) return null
   return (
-    <div className="stack failure">
-      <p className="state state-error" role="alert">
-        {coach.error}
-      </p>
-      <div className="form-actions">
-        <button className="btn btn-ghost" type="button" onClick={onRetry}>
-          Riprova
-        </button>
-      </div>
+    <div className="coach-box coach-failed">
+      <p role="alert">{coach.error}</p>
+      <button className="btn btn-ghost" type="button" onClick={onRetry}>
+        Riprova
+      </button>
     </div>
   )
 }

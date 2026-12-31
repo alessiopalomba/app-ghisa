@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { sendJson } from '../lib/api'
 import { keepOffline } from '../lib/keepOffline'
 import type { PendingImport, SyncStatus } from '../lib/types'
-import { useApi } from '../lib/useApi'
+import { invalidateApi, load, useApi } from '../lib/useApi'
 
 type Message = { text: string; error: boolean } | null
 
@@ -66,7 +66,17 @@ export function ImportRoutines({
           : ''
       setMessage({ text: [history, done, left, partly, old].filter(Boolean).join(' '), error: false })
     } catch (e) {
-      setMessage(messageOf(e))
+      // The history may have arrived before what failed: then the schedule already keeps it up to date.
+      const arrived =
+        first &&
+        (await load<SyncStatus>('/api/sync').then(
+          (s) => s.imported,
+          () => false,
+        ))
+      if (arrived) invalidateApi()
+      const { text } = messageOf(e)
+      const kept = 'Lo storico degli allenamenti è arrivato e si aggiorna da solo; per le schede riprova tra poco.'
+      setMessage({ text: arrived ? `${text} ${kept}` : text, error: true })
     } finally {
       setBusy(false)
     }

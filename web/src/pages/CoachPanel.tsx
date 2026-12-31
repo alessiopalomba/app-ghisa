@@ -22,25 +22,28 @@ export function CoachPanel() {
     )
 
   return (
-    <Panel title="Il consiglio di Claude">
-      {reply == null && (
-        <button className="btn btn-ghost" type="button" disabled={coach.busy} onClick={ask}>
-          <Sparkles size={16} aria-hidden="true" />
-          Cosa devo migliorare questa settimana?
-        </button>
-      )}
+    <>
+      <Panel title="Il consiglio di Claude">
+        {reply == null && (
+          <button className="btn btn-ghost" type="button" disabled={coach.busy} onClick={ask}>
+            <Sparkles size={16} aria-hidden="true" />
+            Cosa devo migliorare questa settimana?
+          </button>
+        )}
+        {reply != null && (
+          <div className="bubble bubble-assistant">
+            <p>{reply}</p>
+          </div>
+        )}
+        <p className="mute fineprint">
+          Non è un medico.{' '}
+          <Link className="link" to="/chiedi">
+            Continua nella chat
+          </Link>
+        </p>
+      </Panel>
+      {/* Outside the panel: inside, the sticky box could not leave it, and would end up under the tab bar. */}
       <CoachWaiting coach={coach} doing="Claude sta guardando i tuoi dati…" />
-      {reply != null && (
-        <div className="bubble bubble-assistant">
-          <p>{reply}</p>
-        </div>
-      )}
-      <p className="mute fineprint">
-        Non è un medico.{' '}
-        <Link className="link" to="/chiedi">
-          Continua nella chat
-        </Link>
-      </p>
-    </Panel>
+    </>
   )
 }

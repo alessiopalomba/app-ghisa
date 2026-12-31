@@ -24,9 +24,10 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - **Ghisa in uso aggiornato** il 2026-12-29: copia cifrata del database fatta, `docker compose up -d --build` con il `.env` vero, `/actuator/health` UP, migrazione da V14 a V15, pagine 200, `/api` senza accesso 401. Immagini precedenti salvate come `:precedente`.
 
 ## Non verificato / da fare
+- **Ritorno alla versione precedente (#184):** provato nell’ambiente di prova con il codice (non con le immagini Docker), funziona. La versione precedente, con la chiave di Hevy, reimporta tutto dopo un azzeramento: dopo un azzeramento non tornare indietro con la chiave impostata.
 - **#184:** attesa del coach e «Importa da Hevy» non provati a video, su iPhone, con Claude o Hevy veri.
 - **Telefono:** niente provato su un iPhone vero (installazione, icona, uso senza rete, schermo acceso, vibrazione, tema scuro); Tailscale e service worker dietro nginx/Tailscale.
-- **Accesso:** login Google vero, sessione scaduta vera, secondo utente vero, interfaccia per un utente ordinario su un telefono, scritture attraverso nginx.
+- **Accesso:** login Google vero, sessione scaduta vera, secondo utente vero, interfaccia per un utente ordinario su un telefono, login e CSRF dietro nginx (le scritture attraverso nginx sono verificate solo con il login spento).
 - **Ciclo 1:** nessun giro PIT completo su `main` concluso (quello programmato del 2026-12-30 non risultava partito alle 09:00 UTC); ritorno all'immagine precedente non provato; allenamento di Ghisa e di Hevy insieme con dati veri.
 - **Hevy vero:** paginazione ed eventi di modifica/cancellazione su più pagine; limiti di frequenza (429 mai visto).
 - **Claude:** risposta nel contenitore, contesto del coach dal vivo con gli allenamenti di Ghisa, qualità sportiva delle proposte, principi di allenamento delle istruzioni (non verificati su fonti), termini d'uso per lanciare Claude Code da un'app.

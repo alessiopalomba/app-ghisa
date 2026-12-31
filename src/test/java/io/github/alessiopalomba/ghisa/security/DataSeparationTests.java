@@ -5,6 +5,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -362,6 +363,8 @@ class DataSeparationTests {
     @Test
     void onlyTheAdministratorReadsWhetherHevyWasImported() throws Exception {
         mvc.perform(get("/api/sync").header("Host", "localhost").with(as(ALICE, "USER")))
+                .andExpect(status().isForbidden());
+        mvc.perform(head("/api/sync").header("Host", "localhost").with(as(ALICE, "USER")))
                 .andExpect(status().isForbidden());
         mvc.perform(get("/api/sync").header("Host", "localhost").with(as(ALICE, "ADMIN")))
                 .andExpect(status().isOk());

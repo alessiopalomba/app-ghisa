@@ -109,41 +109,43 @@ export function ChatPage() {
           </li>
         ))}
       </ol>
-      <CoachWaiting coach={coach} doing="Claude sta scrivendo la risposta…" />
       {!busy && history.length > 0 && loadChatId() != null && (
         <p className="mute fineprint">La conversazione si salva da sola.</p>
       )}
       {note && <NoteOffer key={note} note={note} onClose={() => setNote(null)} />}
-      <form
-        className="chat-form"
-        onSubmit={(e) => {
-          e.preventDefault()
-          send(text)
-        }}
-      >
-        <div className="field chat-field">
-          <label htmlFor="chat-text">Il tuo messaggio</label>
-          <textarea
-            id="chat-text"
-            className="input"
-            rows={2}
-            maxLength={4000}
-            value={text}
-            placeholder="Scrivi a Claude…"
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault()
-                send(text)
-              }
-            }}
-          />
-        </div>
-        <button className="btn" type="submit" disabled={busy || !text.trim()}>
-          <Send size={16} aria-hidden="true" />
-          Invia
-        </button>
-      </form>
+      <div className="chat-dock">
+        <CoachWaiting coach={coach} doing="Claude sta scrivendo la risposta…" />
+        <form
+          className="chat-form"
+          onSubmit={(e) => {
+            e.preventDefault()
+            send(text)
+          }}
+        >
+          <div className="field chat-field">
+            <label htmlFor="chat-text">Il tuo messaggio</label>
+            <textarea
+              id="chat-text"
+              className="input"
+              rows={2}
+              maxLength={4000}
+              value={text}
+              placeholder="Scrivi a Claude…"
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault()
+                  send(text)
+                }
+              }}
+            />
+          </div>
+          <button className="btn" type="submit" disabled={busy || !text.trim()}>
+            <Send size={16} aria-hidden="true" />
+            Invia
+          </button>
+        </form>
+      </div>
       <div ref={end} />
     </>
   )
