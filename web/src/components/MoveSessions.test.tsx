@@ -58,13 +58,21 @@ it('moves one session, says why it could not, and puts a moved one back', async 
   render(<MoveSessions program={[session]} />)
 
   await user.click(await screen.findByRole('button', { name: 'Sposta: Spinta, oggi' }))
+  expect(screen.getByLabelText('Nuovo giorno')).toHaveFocus()
+  await user.click(screen.getByRole('button', { name: 'Annulla' }))
+  expect(screen.getByRole('button', { name: 'Sposta: Spinta, oggi' })).toHaveFocus()
+  await user.click(screen.getByRole('button', { name: 'Sposta: Spinta, oggi' }))
   await user.click(screen.getByRole('button', { name: 'Sposta qui' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('Non spostata.')
   expect(screen.getByLabelText('Nuovo orario')).toHaveValue('18:00')
+  fireEvent.change(screen.getByLabelText('Nuovo giorno'), { target: { value: tomorrowish } })
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: 'Rimetti al suo posto' }))
 
   await waitFor(() => expect(screen.queryByLabelText('Nuovo orario')).not.toBeInTheDocument())
+  expect(screen.getByRole('status')).toHaveTextContent(/^Spostata a .* alle 18:00/)
+  expect(screen.getByRole('status')).toHaveFocus()
   expect(calls[1].url).toContain(`/api/week/days/${tomorrowish}/s-1/move`)
   expect(calls[1].body).toEqual({ on: tomorrowish, time: '18:00' })
 })

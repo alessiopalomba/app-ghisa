@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { CoachWaiting, useCoach } from '../components/CoachWaiting'
 import { CoachIcon } from '../components/icons'
+import { bringIntoView } from '../components/Save'
 import { Chips, Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { SPREAD } from '../lib/interview'
@@ -76,6 +77,17 @@ export function ProgramPage() {
     keep(latest.current)
   }
   const [shown, setShown] = useState(0)
+  /** A proposal has just arrived: it is brought on screen. */
+  const [fresh, setFresh] = useState(false)
+  const draftTop = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const title = draftTop.current?.querySelector('h2')
+    if (!fresh || !title) return
+    title.tabIndex = -1
+    draftTop.current?.scrollIntoView?.({ block: 'start' })
+    title.focus({ preventScroll: true })
+    setFresh(false)
+  }, [fresh])
   /** What was just saved. */
   const [saved, setSaved] = useState<{ title: string; count: number; calendar: boolean } | null>(null)
   const [saving, setSaving] = useState(false)
@@ -93,6 +105,7 @@ export function ProgramPage() {
         setShown(0)
         setError(null)
         setSaved(null)
+        setFresh(true)
         keep({
           data,
           // Each routine gets its id now: a retry replaces, never doubles.
@@ -104,12 +117,14 @@ export function ProgramPage() {
     )
   }
 
-  const dayOptions = (program?.days ?? []).map((day, i) => ({
+  // A wrong value may sit in a day that is not on screen: its chip and the message name it.
+  const wrong = (i: number) => !!review?.drafts[i]?.exercises.some((e) => exerciseErrors(e).length > 0)
+  const dayLabel = (i: number) => `Giorno ${i + 1} · ${program!.days[i].name}`
+  const dayOptions = (program?.days ?? []).map((_, i) => ({
     value: String(i),
-    label: `Giorno ${i + 1} · ${day.name}`,
+    label: wrong(i) ? `⚠ ${dayLabel(i)} · da correggere` : dayLabel(i),
   }))
   const count = program?.days.length ?? 0
-  const invalid = Object.values(review?.drafts ?? {}).some((d) => d.exercises.some((e) => exerciseErrors(e).length > 0))
   const original = (i: number): RoutineEdit => ({
     id: review!.routineIds[i],
     title: `Giorno ${i + 1} – ${program!.days[i].name}`,
@@ -129,14 +144,17 @@ export function ProgramPage() {
   ).filter((s) => s.kind === 'ROUTINE').length
   const fewDays = calendar && weekdays.length < count
   const badWeeks = noPlan && !(Number.isInteger(Number(weeks)) && Number(weeks) >= 1 && Number(weeks) <= 12)
-  const blocked =
-    !review ||
-    review.folderTitle.trim() === '' ||
-    invalid ||
-    fewDays ||
-    (calendar && !time) ||
-    badWeeks ||
-    !(target || noPlan)
+  const wrongDays = (program?.days ?? []).map((_, i) => i).filter(wrong)
+  // Why «Conferma» is off: one line for each cause.
+  const causes = [
+    review?.folderTitle.trim() === '' && 'Scrivi il nome del programma.',
+    wrongDays.length > 0 && `Correggi i valori segnalati in: ${wrongDays.map(dayLabel).join(', ')}.`,
+    fewDays && `Scegli almeno ${count} giorni.`,
+    calendar && !time && 'Scegli l’orario di inizio.',
+    badWeeks && 'Settimane della fase: un numero da 1 a 12.',
+    !(target || noPlan) &&
+      (plan.status === 'loading' ? 'Sto leggendo il piano…' : 'Non riesco a leggere il piano: ricarica la pagina.'),
+  ].filter((c): c is string => !!c)
 
   const confirm = () => {
     const folder = review!.folderTitle.trim()
@@ -183,7 +201,7 @@ export function ProgramPage() {
         </p>
       )}
       {saved && (
-        <div className="state state-ok" role="status">
+        <div className="state state-ok into-view" role="status" tabIndex={-1} ref={bringIntoView}>
           <p>
             <Check size={16} aria-hidden="true" /> Programma «{saved.title}» salvato: {saved.count} schede nella stessa
             cartella{saved.calendar ? ' e in calendario' : ''}.
@@ -250,28 +268,30 @@ export function ProgramPage() {
       />
       {review && program && (
         <>
-          <Panel title={program.title}>
-            <p>{program.rationale}</p>
-            <p className="mute fineprint">
-              È una bozza di un assistente, non un consiglio medico: controllala, soprattutto se hai un infortunio.
-              Nulla è salvato finché non confermi in fondo.
-            </p>
-            <label className="field">
-              Nome del programma (diventa la cartella)
-              <input
-                className="input"
-                maxLength={100}
-                value={review.folderTitle}
-                onChange={(e) => change({ folderTitle: e.target.value })}
-              />
-            </label>
-            {count !== days && (
-              <p className="state" role="status">
-                Claude ha proposto {count} giorni invece di {days}.
+          <div className="into-view" ref={draftTop}>
+            <Panel title={program.title}>
+              <p>{program.rationale}</p>
+              <p className="mute fineprint">
+                È una bozza di un assistente, non un consiglio medico: controllala, soprattutto se hai un infortunio.
+                Nulla è salvato finché non confermi in fondo.
               </p>
-            )}
-            <Chips label="Giorno" options={dayOptions} value={String(shown)} onChange={(v) => setShown(Number(v))} />
-          </Panel>
+              <label className="field">
+                Nome del programma (diventa la cartella)
+                <input
+                  className="input"
+                  maxLength={100}
+                  value={review.folderTitle}
+                  onChange={(e) => change({ folderTitle: e.target.value })}
+                />
+              </label>
+              {count !== days && (
+                <p className="state" role="status">
+                  Claude ha proposto {count} giorni invece di {days}.
+                </p>
+              )}
+              <Chips label="Giorno" options={dayOptions} value={String(shown)} onChange={(v) => setShown(Number(v))} />
+            </Panel>
+          </div>
           <Loaded state={templates}>
             {(list) =>
               program.days.map((day, i) => (
@@ -354,18 +374,21 @@ export function ProgramPage() {
                 </>
               )}
               <p className="mute">Le settimane della fase contano dal primo allenamento fatto.</p>
-              {fewDays && <p className="state state-error">Scegli almeno {count} giorni.</p>}
-              {invalid && <p className="state state-error">Correggi i valori segnalati nei giorni prima di salvare.</p>}
-              {error && (
-                <p className="state state-error" role="alert">
-                  {error}
+              {causes.map((cause) => (
+                <p key={cause} className="state state-error">
+                  {cause}
                 </p>
-              )}
+              ))}
               <div className="form-actions">
-                <button className="btn" type="button" disabled={saving || blocked} onClick={confirm}>
+                <button className="btn" type="button" disabled={saving || causes.length > 0} onClick={confirm}>
                   {saving ? 'Sto salvando…' : `Conferma e salva ${count} schede`}
                 </button>
               </div>
+              {error && (
+                <p className="state state-error into-view" role="alert" tabIndex={-1} ref={bringIntoView}>
+                  {error}
+                </p>
+              )}
             </div>
           </Panel>
         </>

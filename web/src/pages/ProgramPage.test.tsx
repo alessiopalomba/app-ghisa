@@ -196,8 +196,17 @@ describe('program page', () => {
 
     await user.click(screen.getByRole('button', { name: 'Lunedì' }))
     expect(confirmButton()).toBeDisabled()
+    expect(screen.getByText('Scegli almeno 2 giorni.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Lunedì' }))
+    await user.click(screen.getByRole('button', { name: 'Giorno 2 · Petto' }))
+    const reps = screen.getAllByLabelText(/: ripetizioni$/)[1]
+    await user.clear(reps)
+    await user.type(reps, '5000')
+    await user.click(screen.getByRole('button', { name: 'Giorno 1 · Gambe' }))
+    expect(screen.getByRole('button', { name: '⚠ Giorno 2 · Petto · da correggere' })).toBeInTheDocument()
+    expect(screen.getByText('Correggi i valori segnalati in: Giorno 2 · Petto.')).toBeInTheDocument()
     await user.clear(screen.getByLabelText(/Nome del programma/))
+    expect(screen.getByText('Scrivi il nome del programma.')).toBeInTheDocument()
     expect(confirmButton()).toBeDisabled()
   })
 
@@ -206,9 +215,11 @@ describe('program page', () => {
     const user = userEvent.setup()
     const first = open()
     await askClaude(user)
+    expect(screen.getByRole('heading', { name: 'Tre giorni' })).toHaveFocus()
     await waitFor(() => expect(confirmButton()).toBeEnabled())
     await user.click(confirmButton())
     expect(await screen.findByRole('alert')).toHaveTextContent('Non so se è stato salvato, riprova.')
+    expect(screen.getByRole('alert')).toHaveFocus()
 
     first.unmount()
     open()

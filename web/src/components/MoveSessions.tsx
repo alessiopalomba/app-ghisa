@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { sendJson } from '../lib/api'
 import { dayKey, parseDay } from '../lib/calendar'
 import type { AgendaItem, Session } from '../lib/types'
 import { dayName, hhmm, sessionName, zoned } from '../lib/week'
+import { bringIntoView } from './Save'
 import { useAgenda } from './TodayPlan'
 import { Panel } from './ui'
 
@@ -19,6 +20,15 @@ export function MoveSessions({ program }: { program: Session[] }) {
   const [moving, setMoving] = useState<{ key: string; on: string; time: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [done, setDone] = useState<string | null>(null)
+  // Where the focus goes when what had it leaves the page: the day just opened, or the button of the row closed.
+  const focusOn = useRef<string | null>(null)
+  const take = (name: string) => (box: HTMLElement | null) => {
+    if (box && focusOn.current === name) {
+      focusOn.current = null
+      box.focus()
+    }
+  }
   // The morning routine is there every day and a make-up session has its own answer: neither is moved from here.
   const items = agenda.filter(
     (i) =>
@@ -29,13 +39,16 @@ export function MoveSessions({ program }: { program: Session[] }) {
       i.date >= today &&
       i.date < after(today, 7),
   )
-  if (items.length === 0) return null
+  if (items.length === 0 && !done) return null
 
   const move = (item: AgendaItem, on: string, time: string) => {
     setBusy(true)
     setError(null)
     sendJson('PUT', zoned(`/api/week/days/${item.movedFrom ?? item.date}/${item.session.id}/move`), { on, time })
-      .then(() => setMoving(null))
+      .then(() => {
+        setMoving(null)
+        setDone(`Spostata a ${dayName(on)} alle ${time}.`)
+      })
       .catch((e: unknown) => setError(e instanceof Error ? `Non spostata. ${e.message}` : 'Non spostata.'))
       .finally(() => setBusy(false))
   }
@@ -43,7 +56,12 @@ export function MoveSessions({ program }: { program: Session[] }) {
   return (
     <Panel title="Prossimi 7 giorni">
       <p className="mute fineprint">Spostare vale solo per quella volta: il programma resta com'è.</p>
-      <ul className="plain-list">
+      {done && (
+        <p key={done} className="state state-ok into-view" role="status" tabIndex={-1} ref={bringIntoView}>
+          {done}
+        </p>
+      )}
+      <ul className="plain-list move-list">
         {items.map((item) => {
           const key = `${item.date}-${item.session.id}`
           const name = sessionName(item.session, item.title)
@@ -55,7 +73,7 @@ export function MoveSessions({ program }: { program: Session[] }) {
             agenda.some((a) => a !== item && a.date === moving.on && a.session.kind === 'ROUTINE')
           return (
             <li key={key}>
-              <div className="form-actions">
+              <div className="move-row">
                 <span>
                   {dayName(item.date)} {hhmm(item.session.time)} · {name}
                   {item.movedFrom && <span className="mute"> (spostata)</span>}
@@ -65,7 +83,10 @@ export function MoveSessions({ program }: { program: Session[] }) {
                     className="btn btn-ghost"
                     type="button"
                     aria-label={`Sposta: ${name}, ${dayName(item.date)}`}
+                    ref={take(`row ${key}`)}
                     onClick={() => {
+                      focusOn.current = `form ${key}`
+                      setDone(null)
                       setError(null)
                       setMoving({ key, on: item.date, time: hhmm(item.session.time) })
                     }}
@@ -81,10 +102,14 @@ export function MoveSessions({ program }: { program: Session[] }) {
                     <input
                       className="input"
                       type="date"
+                      ref={take(`form ${key}`)}
                       min={today}
                       max={after(original, 7)}
                       value={moving.on}
-                      onChange={(e) => setMoving({ ...moving, on: e.target.value })}
+                      onChange={(e) => {
+                        setError(null)
+                        setMoving({ ...moving, on: e.target.value })
+                      }}
                     />
                   </label>
                   <label className="field">
@@ -93,7 +118,10 @@ export function MoveSessions({ program }: { program: Session[] }) {
                       className="input"
                       type="time"
                       value={moving.time}
-                      onChange={(e) => setMoving({ ...moving, time: e.target.value })}
+                      onChange={(e) => {
+                        setError(null)
+                        setMoving({ ...moving, time: e.target.value })
+                      }}
                     />
                   </label>
                   {clash && (
@@ -125,7 +153,14 @@ export function MoveSessions({ program }: { program: Session[] }) {
                         Rimetti al suo posto
                       </button>
                     )}
-                    <button className="btn btn-ghost" type="button" onClick={() => setMoving(null)}>
+                    <button
+                      className="btn btn-ghost"
+                      type="button"
+                      onClick={() => {
+                        focusOn.current = `row ${key}`
+                        setMoving(null)
+                      }}
+                    >
                       Annulla
                     </button>
                   </div>

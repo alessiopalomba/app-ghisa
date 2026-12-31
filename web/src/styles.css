@@ -3144,3 +3144,43 @@ html:has(.linked-sheet) body {
 .ask {
   --icon-accent: #f4511e;
 }
+
+/* Brought on screen by the app: clear of the bar above and of the tab bar below. */
+.into-view {
+  scroll-margin-top: calc(var(--bar, 56px) + env(safe-area-inset-top) + 64px);
+  scroll-margin-bottom: calc(var(--tabbar, 0px) + env(safe-area-inset-bottom) + 16px);
+}
+/* A long routine name must not widen the program form. */
+.week-page form.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.week-page form.stack > *,
+.week-page .week-session,
+.week-page .form-row,
+.week-page .field {
+  min-width: 0;
+}
+.week-page form.stack select {
+  width: 100%;
+  max-width: 100%;
+}
+/* Each «Sposta» on the line of its own session. */
+.move-list > li {
+  padding: 8px 0;
+  border-top: 1px solid var(--hairline);
+}
+.move-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.move-row > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.move-row > .btn {
+  flex: none;
+  width: auto;
+}
