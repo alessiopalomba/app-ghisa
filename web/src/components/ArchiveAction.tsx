@@ -1,6 +1,5 @@
 import { Archive, ArrowRight } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { sendJson } from '../lib/api'
 import type { RoutineArchiveResult } from '../lib/types'
 
@@ -11,21 +10,20 @@ interface Props {
   label: string
   /** Passing on from a phase: it is closed together with the archive. */
   advance?: boolean
-  onDone?: () => void
+  /** Told what was archived, to say it: this button often leaves the screen together with what it archived. */
+  onDone?: (titles: string[]) => void
 }
 
 /** Archives routines (a folder, or those of the phase being left). Asks first; nothing is deleted. */
 export function ArchiveAction({ path, body = {}, count, label, advance = false, onDone }: Props) {
   const [step, setStep] = useState<'idle' | 'confirm' | 'busy'>('idle')
-  const [result, setResult] = useState<RoutineArchiveResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   const run = () => {
     setStep('busy')
     setError(null)
     sendJson<RoutineArchiveResult>('POST', path, body)
       .then((answer) => {
-        setResult(answer)
-        onDone?.()
+        onDone?.(answer.titles)
       })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Errore sconosciuto'))
       .finally(() => setStep('idle'))
@@ -38,7 +36,6 @@ export function ArchiveAction({ path, body = {}, count, label, advance = false, 
           className="btn btn-ghost"
           type="button"
           onClick={() => {
-            setResult(null)
             setError(null)
             setStep('confirm')
           }}
@@ -74,17 +71,6 @@ export function ArchiveAction({ path, body = {}, count, label, advance = false, 
         <p className="state state-error" role="alert">
           {error}
         </p>
-      )}
-      {result && (
-        <>
-          <p className="state state-ok" role="status">
-            {advance && 'Fase chiusa. '}
-            {result.titles.length === 0 ? 'Nessuna scheda da archiviare.' : `In archivio: ${result.titles.join(', ')}.`}
-          </p>
-          <Link className="link" to="/schede/archivio">
-            Vai all&apos;archivio
-          </Link>
-        </>
       )}
     </div>
   )

@@ -12,7 +12,15 @@ import type { Plan, PlanPhase } from '../lib/types'
 import { NOT_FOUND, useApi } from '../lib/useApi'
 import { NewPlan } from './NewPlan'
 
-function PhaseCard({ plan, phase, onAdvanced }: { plan: Plan; phase: PlanPhase; onAdvanced: () => void }) {
+function PhaseCard({
+  plan,
+  phase,
+  onAdvanced,
+}: {
+  plan: Plan
+  phase: PlanPhase
+  onAdvanced: (titles: string[]) => void
+}) {
   const admin = useIsAdmin()
   const last = phase.position === plan.phases.length - 1
   const brief = phaseBrief(phase.name, phase.kind, phase.weeks, phase.notes)
@@ -68,6 +76,7 @@ export function PlanPage() {
   const request = (useLocation().state as { request?: string } | null)?.request
   const [creating, setCreating] = useState(admin && request != null)
   const [done, setDone] = useState(false)
+  const [advanced, setAdvanced] = useState<string>()
   const plan = useApi<Plan>('/api/plans/active', reload)
   const none = plan.status === 'error' && plan.message === NOT_FOUND
   const created = () => {
@@ -91,7 +100,7 @@ export function PlanPage() {
         <Loaded state={plan}>
           {(current) => (
             <>
-              <SaveStatus saved={done && 'Piano salvato.'} />
+              <SaveStatus saved={advanced ?? (done && 'Piano salvato.')} />
               <Panel title={current.name}>
                 <p className="mute">
                   {current.daysPerWeek} giorni a settimana · {formatDay(current.startsOn)} – {formatDay(current.endsOn)}
@@ -99,7 +108,16 @@ export function PlanPage() {
                 </p>
                 <ol className="phase-timeline">
                   {current.phases.map((phase) => (
-                    <PhaseCard key={phase.id} plan={current} phase={phase} onAdvanced={() => setReload((n) => n + 1)} />
+                    <PhaseCard
+                      key={phase.id}
+                      plan={current}
+                      phase={phase}
+                      onAdvanced={(titles) => {
+                        const moved = titles.length > 0 ? ` In archivio: ${titles.join(', ')}.` : ''
+                        setAdvanced(`Fase chiusa.${moved}`)
+                        setReload((n) => n + 1)
+                      }}
+                    />
                   ))}
                 </ol>
                 <Menu label="Altre azioni">

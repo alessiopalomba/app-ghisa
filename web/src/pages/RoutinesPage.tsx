@@ -11,7 +11,7 @@ import {
   Sunrise,
   Trash2,
 } from 'lucide-react'
-import { type ReactNode, useRef } from 'react'
+import { type ReactNode, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ArchiveAction } from '../components/ArchiveAction'
 import { useIsAdmin } from '../components/AuthGate'
@@ -160,6 +160,7 @@ function useSettled<T>(state: ApiState<T>): ApiState<T> {
 export function RoutinesPage() {
   const admin = useIsAdmin()
   const saved = (useLocation().state as { saved?: string } | null)?.saved
+  const [archived, setArchived] = useState<string>()
   const planState = useSettled(useApi<Plan>('/api/plans/active'))
   const ownState = useSettled(useApi<OwnRoutine[]>('/api/own-routines'))
   const pendingState = useSettled(useApi<PendingImport>('/api/own-routines/pending'))
@@ -192,7 +193,7 @@ export function RoutinesPage() {
   return (
     <>
       <PageTitle title="Schede" subtitle="Le tue schede di Ghisa" />
-      <SaveStatus saved={saved} />
+      <SaveStatus saved={archived ?? saved} />
       <ResumeCard />
       <div className="form-actions">
         <ImportRoutines pending={pending} />
@@ -260,6 +261,7 @@ export function RoutinesPage() {
                   body={{ folder: group.title }}
                   count={inFolder(group.title)}
                   label="Archivia la cartella"
+                  onDone={(titles) => setArchived(`In archivio: ${titles.join(', ')}.`)}
                 />
               )}
               {nextFirst(group.routines).map((routine) => (
