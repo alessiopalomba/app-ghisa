@@ -61,12 +61,7 @@ export function ExerciseEditor({
   }
   const name = exercise.title ?? exercise.templateId
   const fields = fieldsFor(template?.type)
-  const columns = [
-    fields.weight && 'Kg',
-    fields.reps && 'Rip.',
-    fields.duration && 'Sec.',
-    fields.distance && 'Metri',
-  ]
+  const columns = [fields.weight && 'Kg', fields.reps && 'Rip.', fields.duration && 'Sec.', fields.distance && 'Metri']
   // A value to correct keeps its exercise open.
   // Opened for good: it must not fold while the field is emptied to write it again.
   const errors = exerciseErrors(exercise)
