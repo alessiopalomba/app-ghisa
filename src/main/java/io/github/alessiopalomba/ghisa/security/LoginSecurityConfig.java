@@ -130,6 +130,8 @@ class LoginSecurityConfig {
                         // The Hevy key and Claude belong to the administrator (ADR 0021): the others cannot start them.
                         .requestMatchers(HttpMethod.POST, ADMIN_ONLY_POST)
                         .hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/sync")
+                        .hasRole("ADMIN")
                         .anyRequest()
                         .authenticated())
                 // An anonymous request must not open a session, or anyone could fill the memory. After the login: "/".

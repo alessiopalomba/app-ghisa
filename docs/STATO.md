@@ -24,6 +24,7 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - **Ghisa in uso aggiornato** il 2026-12-29: copia cifrata del database fatta, `docker compose up -d --build` con il `.env` vero, `/actuator/health` UP, migrazione da V14 a V15, pagine 200, `/api` senza accesso 401. Immagini precedenti salvate come `:precedente`.
 
 ## Non verificato / da fare
+- **#184:** attesa del coach e «Importa da Hevy» non provati a video, su iPhone, con Claude o Hevy veri.
 - **Telefono:** niente provato su un iPhone vero (installazione, icona, uso senza rete, schermo acceso, vibrazione, tema scuro); Tailscale e service worker dietro nginx/Tailscale.
 - **Accesso:** login Google vero, sessione scaduta vera, secondo utente vero, interfaccia per un utente ordinario su un telefono, scritture attraverso nginx.
 - **Ciclo 1:** nessun giro PIT completo su `main` concluso (quello programmato del 2026-12-30 non risultava partito alle 09:00 UTC); ritorno all'immagine precedente non provato; allenamento di Ghisa e di Hevy insieme con dati veri.
@@ -33,6 +34,7 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - **Altro:** rilascio con tag `v*` non provato; linee guida basate solo su Ousterhout e Fowler (parziali); ADR 0001 e 0002 del workspace assenti; `mvnw` assente; repository `spring-commons` non creato (mancano account e chiave per Maven Central); copertura del catalogo `free-exercise-db`.
 
 ## In corso
+- **2026-12-31, fase A della #183 (#184), PR aperta, non unita:** la sync programmata gira solo dopo un primo import a mano; attesa del coach visibile con «Riprova»; test di focus della settimana resi deterministici. `mvn verify`, lint, test e build del web verdi in locale.
 - **2026-12-31, fetta 0 della #175:** #174 corretto (#176), #172 installata, ripristino di una copia cifrata provato in un database usa e getta (con la password salvata sul PC, non con quella in KeePass).
 - **2026-12-31, fetta 1, lasciare Hevy (#177, ADR 0036):** PR #178, #179, #180 **unite e installate** (V20 → V22, copie del database fatte, health UP): schede, piano, proposte e archivio in Ghisa, nessuna scrittura su Hevy, intervalli di ripetizioni conservati. L’importazione delle schede vere va premuta dal proprietario. Non provata su iPhone vero né con Claude e Hevy veri; ritorno all’immagine precedente non provato. La regola «Data rules» in `CLAUDE.md` è superata e va aggiornata. Restano i punti di #181.
 - **2026-12-30, programma settimanale (issue #167, ADR 0033, V19)**, PR #169 **unita e installata** (V18 → V19, copia del database fatta, health UP): pagina `/piano/settimana`, routine del mattino, corsa a mano, recupero delle schede saltate, calendario e contesto del coach. Non provato su iPhone.

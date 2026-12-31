@@ -18,8 +18,9 @@ import org.springframework.stereotype.Component;
  * end of the previous run. The interval is not aligned to the clock, so calls never fall exactly on xx:00,
  * as Hevy asks.
  * <p>
- * {@link #synchronize} is also what "Sincronizza ora" runs (ADR 0018); it is synchronized, so a manual run and a
- * scheduled one never overlap.
+ * The schedule only keeps up to date a copy the user asked for: with no sync state (new database, or after a
+ * reset) it does nothing. {@link #synchronize} is the explicit import and "Sincronizza ora" (ADR 0018). Both are
+ * synchronized, so a manual run, a scheduled one and a reset never overlap.
  * <p>
  * Reads from Hevy through {@link HevyApiController} and hands the data to {@link HevySyncService}, which
  * stores it (ADR 0007).
@@ -49,6 +50,14 @@ public class HevySyncController {
     }
 
     @Scheduled(initialDelayString = "${ghisa.sync.initial-delay}", fixedDelayString = "${ghisa.sync.interval}")
+    public synchronized void synchronizeIfImported() {
+        if (syncService.lastSyncStart().isEmpty()) {
+            LOG.info("Hevy sync skipped: nothing imported yet");
+            return;
+        }
+        synchronize();
+    }
+
     public synchronized void synchronize() {
         if (!hevyApiProperties.hasKey()) {
             LOG.warn("Hevy sync skipped: HEVY_API_KEY is not set");

@@ -1,5 +1,6 @@
 import { Sparkles, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
+import { CoachWaiting, useCoach } from '../components/CoachWaiting'
 import { sendJson } from '../lib/api'
 import { formatDate } from '../lib/format'
 import { CAN_RESUME } from '../lib/labels'
@@ -40,14 +41,10 @@ export function AdvicePanel({ injury, onSaved }: { injury: Injury; onSaved: () =
   const [error, setError] = useState<string | null>(null)
   const doctorEstimate = injury.estimateSource === 'DOCTOR' && injury.estimatedRecoveryDays != null
 
-  const ask = () => {
-    setBusy(true)
-    setError(null)
-    sendJson<InjuryAdvice>('POST', `/api/injuries/${injury.id}/advice`, {})
-      .then(setAdvice)
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Errore sconosciuto'))
-      .finally(() => setBusy(false))
-  }
+  const coach = useCoach()
+
+  const ask = () =>
+    coach.ask(() => sendJson<InjuryAdvice>('POST', `/api/injuries/${injury.id}/advice`, {}).then(setAdvice))
 
   const save = (days: number) => {
     setBusy(true)
@@ -63,11 +60,12 @@ export function AdvicePanel({ injury, onSaved }: { injury: Injury; onSaved: () =
   return (
     <div className="advice">
       {!advice && (
-        <button className="btn btn-ghost" type="button" disabled={busy} onClick={ask}>
+        <button className="btn btn-ghost" type="button" disabled={coach.busy} onClick={ask}>
           <Sparkles size={16} aria-hidden="true" />
-          {busy ? 'Claude sta pensando… (10-60 secondi)' : 'Chiedi a Claude: stima e come riprendere'}
+          Chiedi a Claude: stima e come riprendere
         </button>
       )}
+      <CoachWaiting coach={coach} doing="Claude sta valutando l’infortunio…" />
       {error && (
         <p className="state state-error" role="alert">
           {error}

@@ -629,7 +629,33 @@ svg {
   font-weight: 500;
 }
 
+/* Waiting for Claude: in the place of the answer. The ring turns only where motion is welcome. */
+.coach-waiting {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  background: var(--card);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+}
+.coach-waiting p {
+  margin: 0;
+}
+.coach-spinner {
+  flex: none;
+  color: var(--accent);
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  .coach-spinner {
+    animation: coach-turn 1s linear infinite;
+  }
+  @keyframes coach-turn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
   .chip,
   .nav-links a,
   .table tbody tr,

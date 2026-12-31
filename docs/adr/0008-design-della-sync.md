@@ -103,3 +103,6 @@ Deciso da Alessio il 2026-11-06: **le raccomandazioni di Claude**.
 - Senza `HEVY_API_KEY` la sync non parte e lo scrive nel log.
 - I test non possono raggiungere Hevy: la sync periodica è spenta e l'URL di Hevy punta a una porta locale chiusa (`pom.xml`, Surefire).
 - La ricarica manuale di emergenza (A3) non è implementata: si aggiunge quando serve (regola 13).
+
+## Aggiunta 2026-12-31: l'import parte solo se chiesto (accettata dal PM, issue #184)
+La sync programmata (E1 + E2) gira solo se esiste già lo stato di sync, cioè se una sync è stata avviata a mano (`POST /api/sync`, «Importa da Hevy»). Su un database nuovo o dopo «Ricomincia da zero», che cancella `hevy_sync_state`, non chiama Hevy e scrive una riga nel log. `GET /api/sync` dice se l'import è già stato fatto. Motivo: restando nella visione, dopo un azzeramento i dati non devono tornare da soli.

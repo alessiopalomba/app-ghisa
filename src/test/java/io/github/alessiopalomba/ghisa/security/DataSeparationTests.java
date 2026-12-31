@@ -360,6 +360,14 @@ class DataSeparationTests {
     }
 
     @Test
+    void onlyTheAdministratorReadsWhetherHevyWasImported() throws Exception {
+        mvc.perform(get("/api/sync").header("Host", "localhost").with(as(ALICE, "USER")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/sync").header("Host", "localhost").with(as(ALICE, "ADMIN")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void theAdministratorIsNotBlockedByTheRoleRule() throws Exception {
         int status = mvc.perform(post("/api/sync")
                         .header("Host", "localhost")

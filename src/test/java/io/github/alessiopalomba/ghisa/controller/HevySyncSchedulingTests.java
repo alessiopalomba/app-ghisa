@@ -26,7 +26,7 @@ class HevySyncSchedulingTests {
     void syncRunsAfterTheInitialDelayAndThenAtTheConfiguredInterval() {
         assertThat(scheduledTasks.getScheduledTasks())
                 .map(scheduled -> scheduled.getTask())
-                .filteredOn(task -> task.toString().contains("HevySyncController.synchronize"))
+                .filteredOn(task -> task.toString().contains("HevySyncController.synchronizeIfImported"))
                 .singleElement()
                 .isInstanceOfSatisfying(FixedDelayTask.class, task -> {
                     assertThat(task.getInitialDelayDuration()).isEqualTo(Duration.ofHours(1));

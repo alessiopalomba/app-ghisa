@@ -1,5 +1,6 @@
 import { Send, SquarePen } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { CoachWaiting, useCoach } from '../components/CoachWaiting'
 import { NoteOffer } from '../components/NoteOffer'
 import { PageTitle } from '../components/ui'
 import { sendJson } from '../lib/api'
@@ -24,8 +25,8 @@ export function ChatPage() {
   const [history, setHistory] = useState<ChatMessage[]>(loadChat)
   // The half-written question survives leaving the page.
   const [text, setText] = useDraft('chat', '')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const coach = useCoach()
+  const { busy } = coach
   const [note, setNote] = useState<string | null>(null)
   const end = useRef<HTMLDivElement>(null)
 
@@ -36,22 +37,19 @@ export function ChatPage() {
     setHistory(next)
     saveChat(next)
     setText('')
-    setBusy(true)
-    setError(null)
     setNote(null)
-    sendJson<ChatReply>('POST', '/api/chat', { messages: messagesToSend(next), conversationId: loadChatId() })
-      .then((r) => {
-        // Saved here, not only in the state: the answer must not be lost if the user went to another page meanwhile.
-        const full: ChatMessage[] = [...next, { role: 'assistant', content: r.reply }]
-        saveChat(full, r.conversationId ?? null)
-        setHistory(full)
-        setNote(r.proposedNote ?? null)
-      })
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Errore sconosciuto'))
-      .finally(() => {
-        setBusy(false)
-        end.current?.scrollIntoView?.({ behavior: 'smooth' })
-      })
+    const conversationId = loadChatId()
+    coach.ask(() =>
+      sendJson<ChatReply>('POST', '/api/chat', { messages: messagesToSend(next), conversationId })
+        .then((r) => {
+          // Saved here, not only in the state: the answer must not be lost if the user went to another page meanwhile.
+          const full: ChatMessage[] = [...next, { role: 'assistant', content: r.reply }]
+          saveChat(full, r.conversationId ?? null)
+          setHistory(full)
+          setNote(r.proposedNote ?? null)
+        })
+        .finally(() => end.current?.scrollIntoView?.({ behavior: 'smooth' })),
+    )
   }
 
   return (
@@ -77,7 +75,7 @@ export function ChatPage() {
           onClick={() => {
             setHistory([])
             saveChat([])
-            setError(null)
+            coach.reset()
             setNote(null)
           }}
         >
@@ -90,13 +88,14 @@ export function ChatPage() {
           onOpen={(id, messages) => {
             setHistory(messages)
             saveChat(messages, id)
-            setError(null)
+            coach.reset()
             setNote(null)
           }}
           onDeleted={(id) => {
             if (id === null || id === loadChatId()) {
               setHistory([])
               saveChat([])
+              coach.reset()
               setNote(null)
             }
           }}
@@ -109,21 +108,12 @@ export function ChatPage() {
             <p>{m.content}</p>
           </li>
         ))}
-        {busy && (
-          <li className="bubble bubble-assistant" role="status">
-            <p>Claude sta pensando… (10-60 secondi)</p>
-          </li>
-        )}
       </ol>
+      <CoachWaiting coach={coach} doing="Claude sta scrivendo la risposta…" />
       {!busy && history.length > 0 && loadChatId() != null && (
         <p className="mute fineprint">La conversazione si salva da sola.</p>
       )}
       {note && <NoteOffer key={note} note={note} onClose={() => setNote(null)} />}
-      {error && (
-        <p className="state state-error" role="alert">
-          {error}
-        </p>
-      )}
       <form
         className="chat-form"
         onSubmit={(e) => {

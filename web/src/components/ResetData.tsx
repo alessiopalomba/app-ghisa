@@ -124,8 +124,7 @@ export function ResetData() {
           </ul>
           {admin && (
             <p>
-              Su Hevy non cambia niente: lo storico si può importare di nuovo con «Sincronizza» (e torna da solo se la
-              sincronizzazione automatica è accesa).
+              Su Hevy non cambia niente. Qui non torna niente da solo: per riaverlo tocca «Importa da Hevy», in Profilo.
             </p>
           )}
           {me && hasUnsent(me.email) && (
