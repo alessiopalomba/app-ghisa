@@ -70,7 +70,8 @@ public class InjuryService {
         Injury injury = injuries.findByIdAndUserId(id, currentUser.id())
                 .orElseThrow(() -> new ResourceNotFoundException("No injury " + id));
         if (injury.estimateSource() == EstimateSource.DOCTOR && input.estimateSource() == EstimateSource.CLAUDE) {
-            throw new InvalidRequestException("A doctor's estimate is not replaced by Claude's: change it by hand");
+            throw new InvalidRequestException(
+                    "La stima del medico non viene sostituita da quella di Claude: cambiala a mano.");
         }
         injury.apply(input, today, clock.instant());
         return toDto(injury, today);
@@ -95,28 +96,28 @@ public class InjuryService {
     }
 
     private static void validate(InjuryInputDto in, LocalDate today) {
-        require(in.bodyArea() != null && !in.bodyArea().isBlank(), "bodyArea is required");
-        require(in.bodyArea().strip().length() <= 80, "bodyArea is too long (80 characters at most)");
-        require(in.kind() != null, "kind is required");
-        require(in.status() != null, "status is required");
-        require(in.startedOn() != null, "startedOn is required");
-        require(!in.startedOn().isAfter(today), "startedOn cannot be in the future");
-        require(in.description() == null || in.description().length() <= MAX_TEXT, "description is too long");
+        require(in.bodyArea() != null && !in.bodyArea().isBlank(), "Indica la zona del corpo.");
+        require(in.bodyArea().strip().length() <= 80, "Zona del corpo: al massimo 80 caratteri.");
+        require(in.kind() != null, "Indica il tipo di infortunio.");
+        require(in.status() != null, "Indica lo stato dell'infortunio.");
+        require(in.startedOn() != null, "Indica da quando.");
+        require(!in.startedOn().isAfter(today), "La data di inizio non può essere nel futuro.");
+        require(
+                in.description() == null || in.description().length() <= MAX_TEXT,
+                "La descrizione è troppo lunga: al massimo 1000 caratteri.");
         require(
                 in.currentCondition() == null || in.currentCondition().length() <= MAX_TEXT,
-                "currentCondition is too long");
-        require(in.muscleGroups() != null && in.muscleGroups().size() <= 10, "muscleGroups: at most 10 values");
+                "Le note su come stai superano i 1000 caratteri: accorciale, anche dalla pagina Infortuni.");
+        require(in.muscleGroups() != null && in.muscleGroups().size() <= 10, "Al massimo 10 muscoli.");
         require(
                 in.muscleGroups().stream()
                         .allMatch(m -> m != null && MUSCLE_KEY.matcher(m).matches()),
-                "muscleGroups: use muscle keys such as shoulders or upper_back");
+                "Muscoli non riconosciuti.");
         require(
                 in.estimatedRecoveryDays() == null
                         || (in.estimatedRecoveryDays() >= 1 && in.estimatedRecoveryDays() <= 730),
-                "estimatedRecoveryDays must be between 1 and 730");
-        require(
-                in.estimatedRecoveryDays() == null || in.estimateSource() != null,
-                "estimateSource is required when there is an estimate");
+                "I giorni di recupero vanno da 1 a 730.");
+        require(in.estimatedRecoveryDays() == null || in.estimateSource() != null, "Manca la fonte della stima.");
     }
 
     private static void require(boolean condition, String message) {

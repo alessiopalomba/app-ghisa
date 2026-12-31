@@ -3,7 +3,7 @@
  * confirm sends. Choices and free text are kept apart while typing, and joined into one line only at the end.
  */
 import type { Profile } from '../pages/ProfilePage'
-import type { InjuryInput, InjuryKind, Session } from './types'
+import type { Injury, InjuryInput, InjuryKind, Session } from './types'
 import { hhmm, WEEKDAYS } from './week'
 
 export interface Choice {
@@ -14,7 +14,8 @@ export interface Choice {
 export interface Ache {
   has: 'no' | 'yes' | null
   bodyArea: string
-  kind: InjuryKind
+  /** Null until chosen: the kind of an injury already noted for that area, else muscle. */
+  kind: InjuryKind | null
   currentCondition: string
   startedOn: string
   muscleGroups: string[]
@@ -103,24 +104,24 @@ export type TopicId = Topic['id']
 export interface Draft {
   /** 0 is the introduction, then one screen for each topic, then the summary. */
   at: number
-  /** Come from the summary: the screen goes back there. */
-  review: boolean
   answers: Partial<Answers>
   done: Partial<Record<TopicId, 'yes' | 'skip'>>
 }
 
-export const START: Draft = { at: 0, review: false, answers: {}, done: {} }
+export const START: Draft = { at: 0, answers: {}, done: {} }
 
-/** A saved line back into the choices it contains and the rest. */
+/** A saved line back into the choices it contains and the rest, left as written («1,5» is not a separator). */
 export function split(value: string | null | undefined, options: readonly string[]): Choice {
   const picked: string[] = []
-  const other: string[] = []
-  for (const part of (value ?? '').split(/,\s*/).filter(Boolean)) {
-    const option = options.find((o) => o.toLowerCase() === part.toLowerCase())
+  let other = ''
+  // Parts at the even places, the separators as written at the odd ones.
+  const parts = (value ?? '').split(/(,\s+)/)
+  for (let i = 0; i < parts.length; i += 2) {
+    const option = options.find((o) => o.toLowerCase() === parts[i].toLowerCase())
     if (option) picked.push(option)
-    else other.push(part)
+    else other += (other && parts[i - 1]) + parts[i]
   }
-  return { picked, other: other.join(', ') }
+  return { picked, other }
 }
 
 export const join = ({ picked, other }: Choice): string | null =>
@@ -155,7 +156,7 @@ export function suggest(profile: Profile, sessions: Session[], diet: string | nu
     minutes: profile.minutesPerSession ?? 60,
     equipment: split(profile.equipment, EQUIPMENT),
     // Health is never assumed.
-    ache: { has: null, bodyArea: '', kind: 'MUSCLE', currentCondition: '', startedOn: today, muscleGroups: [] },
+    ache: { has: null, bodyArea: '', kind: null, currentCondition: '', startedOn: today, muscleGroups: [] },
     allergies: split(profile.allergies, ALLERGIES),
     kitchen: split(profile.kitchen, [...TOOLS, ...COOKING]),
     budget: split(profile.budget, BUDGETS),
@@ -164,14 +165,39 @@ export function suggest(profile: Profile, sessions: Session[], diet: string | nu
   }
 }
 
+export const openFor = (injuries: Injury[], area: string) =>
+  injuries.find((i) => i.status !== 'RESOLVED' && i.bodyArea.toLowerCase() === area.trim().toLowerCase())
+
+export const kindOf = (ache: Ache, injuries: Injury[]): InjuryKind =>
+  ache.kind ?? openFor(injuries, ache.bodyArea)?.kind ?? 'MUSCLE'
+
+/** A choice the user did not touch keeps the saved line exactly as it is. */
+function line(saved: string | null | undefined, choice: Choice, options: readonly string[]): string | null {
+  return JSON.stringify(split(saved, options)) === JSON.stringify(choice) ? (saved ?? null) : join(choice)
+}
+
+/** The longest each line can be, as the server checks it. */
+const LIMITS = { goal: 300, equipment: 500, allergies: 500, kitchen: 500, budget: 300, foodTastes: 1000 } as const
+
+/** How many characters over the limit a line would be, choices included. */
+export function excess(field: keyof typeof LIMITS, choice: Choice): number {
+  return Math.max(0, (join(choice)?.length ?? 0) - LIMITS[field])
+}
+
+export const limitOf = (field: keyof typeof LIMITS) => LIMITS[field]
+
+export const tooLong = (topic: Topic, a: Answers): boolean =>
+  topic.fields.some((field) => field in LIMITS && excess(field as keyof typeof LIMITS, a[field] as Choice) > 0)
+
 /** What «Conferma» sends: the saved profile with the accepted screens over it, the skipped ones left as they were. */
 export function toRequest(
   profile: Profile,
   answers: Answers,
   done: Draft['done'],
+  injuries: Injury[] = [],
 ): { profile: Profile; injury: InjuryInput | null } {
   const next: Profile = { ...profile }
-  if (done.goal === 'yes') next.goal = join(answers.goal)
+  if (done.goal === 'yes') next.goal = line(profile.goal, answers.goal, GOALS)
   if (done.days === 'yes') {
     next.trainingWeekdays = answers.weekdays.length > 0 ? [...answers.weekdays].sort() : null
     next.daysPerWeek = answers.weekdays.length || null
@@ -179,21 +205,22 @@ export function toRequest(
   }
   if (done.session === 'yes') {
     next.minutesPerSession = answers.minutes
-    next.equipment = join(answers.equipment)
-    next.preferences = answers.preferences.trim() || null
+    next.equipment = line(profile.equipment, answers.equipment, EQUIPMENT)
+    next.preferences =
+      answers.preferences === (profile.preferences ?? '') ? profile.preferences : answers.preferences.trim() || null
   }
-  if (done.allergies === 'yes') next.allergies = join(answers.allergies)
+  if (done.allergies === 'yes') next.allergies = line(profile.allergies, answers.allergies, ALLERGIES)
   if (done.kitchen === 'yes') {
-    next.kitchen = join(answers.kitchen)
-    next.budget = join(answers.budget)
+    next.kitchen = line(profile.kitchen, answers.kitchen, [...TOOLS, ...COOKING])
+    next.budget = line(profile.budget, answers.budget, BUDGETS)
   }
-  if (done.tastes === 'yes') next.foodTastes = join(answers.foodTastes)
-  const { has, bodyArea, kind, currentCondition, startedOn, muscleGroups } = answers.ache
+  if (done.tastes === 'yes') next.foodTastes = line(profile.foodTastes, answers.foodTastes, TASTES)
+  const { has, bodyArea, currentCondition, startedOn, muscleGroups } = answers.ache
   const injury: InjuryInput | null =
     done.ache === 'yes' && has === 'yes' && bodyArea.trim()
       ? {
           bodyArea: bodyArea.trim(),
-          kind,
+          kind: kindOf(answers.ache, injuries),
           status: 'ACTIVE',
           description: null,
           currentCondition: currentCondition.trim() || null,

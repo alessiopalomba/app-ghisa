@@ -46,34 +46,34 @@ public class ProfileService {
     }
 
     private void validate(AthleteProfileDto input) {
-        number("birthYear", input.birthYear(), 1920, Year.now(clock).getValue() - 10);
-        number("heightCm", input.heightCm(), 100, 250);
-        number("trainingYears", input.trainingYears(), 0, 80);
-        number("daysPerWeek", input.daysPerWeek(), 1, 7);
-        number("minutesPerSession", input.minutesPerSession(), 15, 300);
-        text("goal", input.goal(), 300);
-        text("equipment", input.equipment(), 500);
-        text("healthNotes", input.healthNotes(), 1000);
-        text("preferences", input.preferences(), 1000);
-        text("allergies", input.allergies(), 500);
-        text("kitchen", input.kitchen(), 500);
-        text("budget", input.budget(), 300);
-        text("foodTastes", input.foodTastes(), 1000);
+        number("Anno di nascita", input.birthYear(), 1920, Year.now(clock).getValue() - 10);
+        number("Altezza", input.heightCm(), 100, 250);
+        number("Anni di allenamento", input.trainingYears(), 0, 80);
+        number("Giorni a settimana", input.daysPerWeek(), 1, 7);
+        number("Minuti per seduta", input.minutesPerSession(), 15, 300);
+        text("Obiettivo", input.goal(), 300);
+        text("Attrezzatura", input.equipment(), 500);
+        text("Salute", input.healthNotes(), 1000);
+        text("Preferenze", input.preferences(), 1000);
+        text("Allergie", input.allergies(), 500);
+        text("Cucina", input.kitchen(), 500);
+        text("Spesa", input.budget(), 300);
+        text("Gusti a tavola", input.foodTastes(), 1000);
         if (input.trainingWeekdays() != null
                 && !input.trainingWeekdays().stream().allMatch(d -> d != null && d >= 1 && d <= 7)) {
-            throw new InvalidRequestException("trainingWeekdays: from 1 (Monday) to 7");
+            throw new InvalidRequestException("Giorni di allenamento: da 1 (lunedì) a 7.");
         }
     }
 
     private static void number(String name, Integer value, int min, int max) {
         if (value != null && (value < min || value > max)) {
-            throw new InvalidRequestException(name + " must be between " + min + " and " + max);
+            throw new InvalidRequestException(name + ": il valore va da " + min + " a " + max + ".");
         }
     }
 
     private static void text(String name, String value, int max) {
         if (value != null && value.length() > max) {
-            throw new InvalidRequestException(name + " is longer than " + max + " characters");
+            throw new InvalidRequestException(name + ": testo troppo lungo, al massimo " + max + " caratteri.");
         }
     }
 }

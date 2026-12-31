@@ -1,8 +1,8 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { join, START, split, suggest, toRequest } from '../lib/interview'
+import { join, START, split, suggest, TOPICS, toRequest } from '../lib/interview'
 import { forgetPersonalData } from '../lib/offlineCopy'
 import type { Session } from '../lib/types'
 import { Interview } from './Interview'
@@ -58,6 +58,19 @@ function backend(confirm = 204) {
   return { writes }
 }
 
+function Back() {
+  const navigate = useNavigate()
+  return (
+    <button type="button" onClick={() => navigate(-1)}>
+      gesto indietro
+    </button>
+  )
+}
+
+function Where() {
+  return <p data-testid="where">{useLocation().pathname}</p>
+}
+
 const open = () =>
   render(
     <MemoryRouter>
@@ -83,6 +96,22 @@ describe('the suggestions', () => {
     expect(choice).toEqual({ picked: ['Manubri'], other: 'più panca' })
     expect(join(choice)).toBe('Manubri, più panca')
     expect(join(split(null, []))).toBeNull()
+  })
+
+  it('does not rewrite what the user did not change', () => {
+    const saved = { ...profile, goal: '1,5 volte il peso, Più forza', equipment: 'sbarra,anelli, Manubri' }
+    const answers = suggest(saved, [], null, '2026-01-01')
+    expect(answers.goal.other).toBe('1,5 volte il peso')
+    const request = toRequest(saved, answers, { goal: 'yes', session: 'yes' })
+    expect([request.profile.goal, request.profile.equipment]).toEqual([saved.goal, saved.equipment])
+  })
+
+  it('keeps the kind of an injury already noted for the area', () => {
+    const answers = suggest(profile, [], null, '2026-01-01')
+    answers.ache = { ...answers.ache, has: 'yes', bodyArea: 'spalla' }
+    const noted = { bodyArea: 'Spalla', status: 'ACTIVE', kind: 'TENDON' } as never
+    expect(toRequest(profile, answers, { ache: 'yes' }, [noted]).injury?.kind).toBe('TENDON')
+    expect(toRequest(profile, answers, { ache: 'yes' }).injury?.kind).toBe('MUSCLE')
   })
 
   it('keeps the saved answers of the skipped screens', () => {
@@ -168,8 +197,75 @@ describe('the coach interview', () => {
     await heading('Ciao, sono il tuo coach')
   })
 
+  it('does not let a line grow past its limit, choices included', async () => {
+    localStorage.setItem(
+      'ghisa.draft.interview',
+      JSON.stringify({ ...START, at: 1, answers: { goal: { picked: [], other: 'x'.repeat(295) } } }),
+    )
+    backend()
+    open()
+    await heading('Cosa vuoi ottenere?')
+    await tap('Più forza')
+    expect(screen.getByRole('alert')).toHaveTextContent('togli 6 caratteri')
+    expect(screen.getByRole('button', { name: 'Avanti' })).toBeDisabled()
+  })
+
+  it('goes back one question with the history, not out of the interview', async () => {
+    backend()
+    render(
+      <MemoryRouter initialEntries={['/prima', '/guida/coach']} initialIndex={1}>
+        <Interview />
+        <Back />
+      </MemoryRouter>,
+    )
+    await heading('Ciao, sono il tuo coach')
+    await tap('Iniziamo')
+    await tap('Avanti')
+    await heading('In quali giorni ti alleni?')
+    await tap('gesto indietro')
+    await heading('Cosa vuoi ottenere?')
+    await tap('gesto indietro')
+    await heading('Ciao, sono il tuo coach')
+  })
+
+  it('does not take the user back after they left while saving', async () => {
+    localStorage.setItem(
+      'ghisa.draft.interview',
+      JSON.stringify({ ...START, at: 8, done: Object.fromEntries(TOPICS.map((t) => [t.id, 'skip'])) }),
+    )
+    let answer = (_: Response) => {}
+    const { writes } = backend()
+    const reads = fetch
+    vi.stubGlobal('fetch', (path: string, init?: RequestInit) =>
+      init?.method === 'POST' ? new Promise<Response>((resolve) => (answer = resolve)) : reads(path, init),
+    )
+    render(
+      <MemoryRouter initialEntries={['/guida/coach']}>
+        <Routes>
+          <Route path="/guida/coach" element={<Interview />} />
+          <Route path="*" element={<p>altrove</p>} />
+        </Routes>
+        <Where />
+      </MemoryRouter>,
+    )
+    await heading('Ho capito bene?')
+    await tap('Conferma')
+    await userEvent.click(screen.getByRole('link', { name: 'Esci dalla guida' }))
+    answer(new Response(null, { status: 204 }))
+    await waitFor(() => expect(localStorage.getItem('ghisa.setup.interview')).toBe('done'))
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/)
+    expect(writes()).toHaveLength(0)
+  })
+
   it('keeps the answers when the confirm fails', async () => {
-    localStorage.setItem('ghisa.draft.interview', JSON.stringify({ ...START, at: 8 }))
+    localStorage.setItem(
+      'ghisa.draft.interview',
+      JSON.stringify({
+        ...START,
+        at: 8,
+        done: Object.fromEntries(TOPICS.map((t) => [t.id, 'skip'])),
+      }),
+    )
     backend(500)
     open()
     await heading('Ho capito bene?')

@@ -60,6 +60,8 @@ export const isOptional = (step: Step): boolean => 'optional' in step
 
 export const STEP_KEY = 'ghisa.setup.step'
 export const HIDDEN_KEY = 'ghisa.setup.hidden'
+/** «Conferma» was tapped in the coach interview, whatever it answered. */
+export const INTERVIEW_KEY = 'ghisa.setup.interview'
 
 /** What the phone refused to keep, for as long as the page lives: else «Esci dalla guida» would come straight back. */
 const unkept = new Map<string, string>()
@@ -115,7 +117,9 @@ export function useSetup(): { status: SetupStatus | null; loading: boolean } {
   if (!about || !('birthYear' in about) || !aim || !('goal' in aim) || !day?.meals || lists.some((l) => !l.list))
     return { status: null, loading }
   const done: Record<StepId, boolean> = {
-    coach: ['trainingWeekdays', 'allergies', 'kitchen', 'budget', 'foodTastes'].some((key) => about[key] != null),
+    coach:
+      readFlag(INTERVIEW_KEY) != null ||
+      ['trainingWeekdays', 'allergies', 'kitchen', 'budget', 'foodTastes'].some((key) => about[key] != null),
     profilo: ['birthYear', 'sex', 'heightCm', 'trainingYears', 'equipment'].every((key) => about[key] != null),
     obiettivo: aim.goal != null,
     allenamento: (sessions.list as { kind: string }[]).some((s) => s.kind === 'ROUTINE' || s.kind === 'RUN'),

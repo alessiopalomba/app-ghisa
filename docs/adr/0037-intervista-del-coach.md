@@ -15,7 +15,8 @@ La procedura guidata (ADR 0034) chiede le cose con moduli separati. La fase B (i
 Opzione 1.
 - `/guida/coach` è il primo passo della guida e sostituisce il passo «Infortuni». Domande: obiettivo; giorni e ora; durata, attrezzatura ed esercizi preferiti; fastidi; allergie; cucina e spesa; gusti. Ognuna si salta.
 - I suggerimenti sono regole fisse (tre giorni è il caso normale, la corsa non conta). Per la salute non si suggerisce niente.
-- `POST /api/interview` con il profilo intero e al più un infortunio, in una transazione. La stessa conferma ripetuta non scrive l'infortunio due volte.
+- `POST /api/interview` con il profilo intero e al più un infortunio, in una transazione. Per ogni zona c'è un solo infortunio aperto: se esiste già si aggiorna (tipo, muscoli, data più vecchia) e le note si aggiungono in coda, senza cancellare niente. Le conferme di uno stesso utente passano una alla volta (lock di Postgres).
+- Il gesto «indietro» torna alla domanda precedente (una voce di cronologia per schermata). «Conosciamoci» risulta fatto dopo una conferma: lo ricorda il telefono.
 - V23: `athlete_profile` con giorni di allenamento (1 = lunedì), ora abituale, allergie, cucina, spesa, gusti. Scelte e testo libero finiscono in una riga di testo.
 - Bozza in `ghisa.draft.interview`, cancellata con uscita, azzeramento e dopo la conferma.
 - Nessuna chiamata a Claude in questa fetta.

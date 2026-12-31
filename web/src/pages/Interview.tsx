@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useIsAdmin } from '../components/AuthGate'
 import { Loaded } from '../components/ui'
 import { sendJson } from '../lib/api'
@@ -13,20 +13,26 @@ import {
   type Draft,
   describe,
   EQUIPMENT,
+  excess,
   GOALS,
+  kindOf,
+  limitOf,
   MINUTES,
   NONE,
+  openFor,
   START,
   suggest,
   TASTES,
   TOOLS,
   TOPICS,
+  tooLong,
   toRequest,
 } from '../lib/interview'
 import { INJURY_KINDS, MUSCLE_KEYS, muscleLabel } from '../lib/labels'
 import { useDraft } from '../lib/nutrition'
+import { INTERVIEW_KEY, writeFlag } from '../lib/setup'
 import type { Injury, InjuryKind, Session } from '../lib/types'
-import { useApi } from '../lib/useApi'
+import { HttpError, useApi } from '../lib/useApi'
 import { WEEKDAYS } from '../lib/week'
 import { todayIso } from './InjuryForm'
 import type { Profile } from './ProfilePage'
@@ -49,7 +55,7 @@ function Choices({
   onChange,
   single = false,
   other,
-  max,
+  field,
 }: {
   legend: string
   options: readonly string[]
@@ -58,7 +64,8 @@ function Choices({
   single?: boolean
   /** The label of the free text; without it there is none. */
   other?: string
-  max?: number
+  /** The saved line these choices end up in: it has a longest length. */
+  field: Parameters<typeof excess>[0]
 }) {
   const press = (option: string) => {
     let picked = toggle(value.picked, option)
@@ -67,7 +74,9 @@ function Choices({
     onChange({ ...value, picked })
   }
   // Room left in the saved line after the choices and the separator.
-  const room = max && max - value.picked.join(', ').length - 2
+  const chosen = value.picked.join(', ').length
+  const room = Math.max(0, limitOf(field) - (chosen && chosen + 2))
+  const over = excess(field, value)
   return (
     <fieldset className="field">
       <legend>{legend}</legend>
@@ -79,16 +88,26 @@ function Choices({
         ))}
       </div>
       {other && (
-        <label className="field">
-          {other}
-          <textarea
-            className="input"
-            rows={2}
-            maxLength={room}
-            value={value.other}
-            onChange={(e) => onChange({ ...value, other: e.target.value })}
-          />
-        </label>
+        <>
+          <label className="field">
+            {other}
+            <textarea
+              className="input"
+              rows={2}
+              maxLength={room}
+              value={value.other}
+              onChange={(e) => onChange({ ...value, other: e.target.value })}
+            />
+          </label>
+          <span className="mute fineprint">
+            {value.other.length} di {room} caratteri
+          </span>
+        </>
+      )}
+      {over > 0 && (
+        <p className="state state-error" role="alert">
+          Testo troppo lungo: togli {over} caratteri, oppure una scelta.
+        </p>
       )}
     </fieldset>
   )
@@ -104,7 +123,7 @@ const SCREENS: Record<string, (a: Answers, set: Change, open: Injury[]) => React
       value={a.goal}
       onChange={(goal) => set({ goal })}
       other="Con parole tue"
-      max={300}
+      field="goal"
     />
   ),
   days: (a, set) => (
@@ -147,7 +166,7 @@ const SCREENS: Record<string, (a: Answers, set: Change, open: Injury[]) => React
         value={a.equipment}
         onChange={(equipment) => set({ equipment })}
         other="Altro che hai"
-        max={500}
+        field="equipment"
       />
       <label className="field">
         Esercizi che ami o eviti
@@ -176,6 +195,11 @@ const SCREENS: Record<string, (a: Answers, set: Change, open: Injury[]) => React
         </div>
         {a.ache.has === 'yes' && (
           <>
+            {openFor(open, a.ache.bodyArea) && (
+              <p className="mute" role="status">
+                Ho già annotato «{openFor(open, a.ache.bodyArea)!.bodyArea}»: aggiungo lì quello che scrivi.
+              </p>
+            )}
             <fieldset className="field">
               <legend>Dove</legend>
               <div className="chips">
@@ -198,7 +222,11 @@ const SCREENS: Record<string, (a: Answers, set: Change, open: Injury[]) => React
               <legend>Di che tipo</legend>
               <div className="chips">
                 {Object.entries(INJURY_KINDS).map(([value, label]) => (
-                  <Pick key={value} pressed={a.ache.kind === value} onClick={() => ache({ kind: value as InjuryKind })}>
+                  <Pick
+                    key={value}
+                    pressed={kindOf(a.ache, open) === value}
+                    onClick={() => ache({ kind: value as InjuryKind })}
+                  >
                     {label}
                   </Pick>
                 ))}
@@ -211,7 +239,9 @@ const SCREENS: Record<string, (a: Answers, set: Change, open: Injury[]) => React
                 type="date"
                 max={todayIso()}
                 value={a.ache.startedOn}
-                onChange={(e) => ache({ startedOn: e.target.value || todayIso() })}
+                onChange={(e) =>
+                  ache({ startedOn: e.target.value && e.target.value < todayIso() ? e.target.value : todayIso() })
+                }
               />
             </label>
             <label className="field">
@@ -250,7 +280,7 @@ const SCREENS: Record<string, (a: Answers, set: Change, open: Injury[]) => React
       value={a.allergies}
       onChange={(allergies) => set({ allergies })}
       other="Altro, o dettagli"
-      max={500}
+      field="allergies"
     />
   ),
   kitchen: (a, set) => (
@@ -261,7 +291,7 @@ const SCREENS: Record<string, (a: Answers, set: Change, open: Injury[]) => React
         value={a.kitchen}
         onChange={(kitchen) => set({ kitchen })}
         other="Altro sulla tua cucina"
-        max={500}
+        field="kitchen"
       />
       <Choices
         legend="Spesa per mangiare"
@@ -270,7 +300,7 @@ const SCREENS: Record<string, (a: Answers, set: Change, open: Injury[]) => React
         onChange={(budget) => set({ budget })}
         single
         other="Una cifra o altro"
-        max={300}
+        field="budget"
       />
     </>
   ),
@@ -281,7 +311,7 @@ const SCREENS: Record<string, (a: Answers, set: Change, open: Injury[]) => React
       value={a.foodTastes}
       onChange={(foodTastes) => set({ foodTastes })}
       other="Piatti che ami e cose che non mangi"
-      max={1000}
+      field="foodTastes"
     />
   ),
 }
@@ -305,42 +335,82 @@ function Screens({
   const title = useRef<HTMLHeadingElement>(null)
   const answers: Answers = { ...suggest(profile, sessions, diet, todayIso()), ...draft.answers }
   const summary = TOPICS.length + 1
-  const at = Math.min(draft.at, summary)
+  // Never past the first screen still to answer: an entry left in the history after «Conferma» starts over.
+  const first = TOPICS.findIndex((t) => !draft.done[t.id])
+  const reached = first < 0 ? summary : first + 1
+  // Each screen is an entry of the history, so that the back gesture goes back one question.
+  const location = useLocation()
+  const entry = location.state as { q?: number; review?: boolean } | null
+  const at = Math.min(entry?.q ?? draft.at, reached)
+  const review = entry?.review === true
   const topic = TOPICS[at - 1]
   const open = injuries.filter((i) => i.status !== 'RESOLVED')
+  const push = (q: number, more: { review?: boolean; replace?: boolean } = {}) =>
+    navigate(location.pathname + location.search, { replace: more.replace, state: { q, review: more.review } })
+  // Arriving, or coming back after closing the app: the screens before this one go in the history.
+  const built = useRef(false)
+  useEffect(() => {
+    if (built.current || entry?.q != null) return
+    built.current = true
+    push(0, { replace: true })
+    for (let q = 1; q <= at; q++) push(q)
+  })
+  // Once sent, the draft is not written again.
+  const sent = useRef(false)
+  useEffect(() => {
+    if (!sent.current && entry?.q != null && entry.q !== draft.at) setDraft({ ...draft, at: entry.q })
+  })
+  // «Esci dalla guida» while saving: the answer arrives, the user stays where they went.
+  const here = useRef(true)
+  useEffect(() => {
+    here.current = true
+    return () => {
+      here.current = false
+    }
+  }, [])
   useEffect(() => {
     title.current?.scrollIntoView?.({ block: 'start' })
     title.current?.focus({ preventScroll: true })
   }, [at])
 
-  const go = (to: number, more: Partial<Draft> = {}) => setDraft({ ...draft, at: to, ...more })
   const leave = (how: 'yes' | 'skip') => {
     // What was accepted is what gets saved, also if the suggestion changes later.
     const seen =
       how === 'yes'
         ? Object.fromEntries(topic.fields.map((field) => [field, answers[field]]))
         : ({} as Partial<Answers>)
-    go(draft.review ? summary : at + 1, {
-      review: false,
+    setDraft({
+      ...draft,
+      at: review ? summary : at + 1,
       answers: { ...draft.answers, ...seen },
       done: { ...draft.done, [topic.id]: how },
     })
+    if (review) navigate(-1)
+    else push(at + 1)
   }
+  const long = (t: (typeof TOPICS)[number]) => draft.done[t.id] === 'yes' && tooLong(t, answers)
   const confirm = () => {
     setSaving(true)
     setError(null)
-    sendJson('POST', '/api/interview', toRequest(profile, answers, draft.done))
+    sendJson('POST', '/api/interview', toRequest(profile, answers, draft.done, open))
       .then(() => {
+        sent.current = true
         clear()
-        navigate('/guida/profilo', { replace: true })
+        writeFlag(INTERVIEW_KEY, 'done')
+        if (here.current) navigate('/guida/profilo', { replace: true })
       })
       .catch((e: unknown) => {
-        setError(`Non salvato. ${e instanceof Error ? e.message : ''} Le risposte sono ancora qui: riprova.`)
+        const why = e instanceof Error ? e.message : ''
+        // A refused answer is not fixed by trying again.
+        const next = e instanceof HttpError && e.status === 400 ? 'Correggile con «Modifica».' : ''
+        setError(`Non salvato. ${why} Le risposte sono ancora qui. ${next}`)
         setSaving(false)
       })
   }
   const incomplete =
-    topic?.id === 'ache' && (!answers.ache.has || (answers.ache.has === 'yes' && !answers.ache.bodyArea.trim()))
+    !!topic &&
+    (tooLong(topic, answers) ||
+      (topic.id === 'ache' && (!answers.ache.has || (answers.ache.has === 'yes' && !answers.ache.bodyArea.trim()))))
 
   return (
     <div className="interview stack">
@@ -381,13 +451,14 @@ function Screens({
                 <span className={draft.done[t.id] === 'yes' ? '' : 'mute'}>
                   {draft.done[t.id] === 'yes' ? describe(t.id, answers) : 'Saltata: non cambio niente'}
                 </span>
+                {long(t) && <span className="state-error">Testo troppo lungo: accorcialo.</span>}
               </span>
               <button
                 className="btn btn-ghost"
                 type="button"
                 disabled={saving}
                 aria-label={`Modifica: ${t.short}`}
-                onClick={() => go(i + 1, { review: true })}
+                onClick={() => push(i + 1, { review: true })}
               >
                 Modifica
               </button>
@@ -403,12 +474,7 @@ function Screens({
 
       <div className="setup-nav">
         {at > 0 && (
-          <button
-            className="btn btn-ghost"
-            type="button"
-            disabled={saving}
-            onClick={() => go(at - 1, { review: false })}
-          >
+          <button className="btn btn-ghost" type="button" disabled={saving} onClick={() => navigate(-1)}>
             Indietro
           </button>
         )}
@@ -418,11 +484,11 @@ function Screens({
           </button>
         )}
         {at === summary ? (
-          <button className="btn" type="button" disabled={saving} onClick={confirm}>
+          <button className="btn" type="button" disabled={saving || TOPICS.some(long)} onClick={confirm}>
             {saving ? 'Salvo…' : 'Conferma'}
           </button>
         ) : (
-          <button className="btn" type="button" disabled={incomplete} onClick={() => (topic ? leave('yes') : go(1))}>
+          <button className="btn" type="button" disabled={incomplete} onClick={() => (topic ? leave('yes') : push(1))}>
             {topic ? 'Avanti' : 'Iniziamo'}
           </button>
         )}

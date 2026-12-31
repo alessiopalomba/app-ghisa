@@ -9,8 +9,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import io.github.alessiopalomba.ghisa.TestcontainersConfiguration;
 import java.time.Instant;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Executors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -107,6 +109,41 @@ class InterviewTests {
         assertThat(saved)
                 .contains("\"trainingWeekdays\":[1,5]", "\"trainingTime\":\"18:30:00\"")
                 .contains("arachidi", "forno", "medio", "legumi");
+    }
+
+    @Test
+    void addsToTheOpenInjuryOfTheSameAreaAndKeepsWhatWasThere() throws Exception {
+        String first = INJURY.replace("\"muscleGroups\"", "\"currentCondition\": \"prima\", \"muscleGroups\"");
+        String later = first.replace("prima", "dopo")
+                .replace("spalla", "Spalla")
+                .replace("2026-01-10", "2026-02-01")
+                .replace("MUSCLE", "TENDON");
+
+        assertThat(send("/api/interview", "{" + PROFILE + ", \"injury\": " + first + "}"))
+                .isEqualTo(204);
+        assertThat(send("/api/interview", "{" + PROFILE + ", \"injury\": " + later + "}"))
+                .isEqualTo(204);
+        assertThat(send("/api/interview", "{" + PROFILE + ", \"injury\": " + later + "}"))
+                .isEqualTo(204);
+
+        assertThat(rows("injury")).isEqualTo(1);
+        assertThat(jdbc.sql("SELECT kind || ' ' || started_on || ' ' || current_condition FROM injury")
+                        .query(String.class)
+                        .single())
+                .isEqualTo("TENDON 2026-01-10 prima\ndopo");
+    }
+
+    @Test
+    void parallelConfirmsWriteTheInjuryOnce() throws Exception {
+        String body = "{" + PROFILE + ", \"injury\": " + INJURY + "}";
+        try (var pool = Executors.newFixedThreadPool(4)) {
+            var answers = pool.invokeAll(Collections.nCopies(4, () -> send("/api/interview", body)));
+            for (var answer : answers) {
+                assertThat(answer.get()).isEqualTo(204);
+            }
+        }
+
+        assertThat(rows("injury")).isEqualTo(1);
     }
 
     @Test
