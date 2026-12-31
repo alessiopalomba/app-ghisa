@@ -185,4 +185,23 @@ describe('ask Claude for a routine', () => {
 
     await waitFor(() => expect(screen.getByLabelText('Nome della scheda')).toHaveValue('Rientro'))
   })
+
+  it('«Riprova» sends what the form says now', async () => {
+    const calls = backend({ proposal: { status: 503, body: { message: 'Claude non risponde.' } } })
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter>
+        <ProposeRoutinePage />
+      </MemoryRouter>,
+    )
+    await user.click(screen.getByRole('button', { name: 'Chiedi a Claude' }))
+    await screen.findByRole('alert')
+
+    await user.clear(screen.getByLabelText('La tua richiesta'))
+    await user.type(screen.getByLabelText('La tua richiesta'), 'Solo braccia')
+    await user.click(screen.getByRole('button', { name: 'Riprova' }))
+
+    const sent = calls.filter((c) => c.url === '/api/routine-proposals')
+    expect(sent.at(-1)?.body).toEqual({ request: 'Solo braccia' })
+  })
 })

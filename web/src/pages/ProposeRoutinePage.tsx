@@ -1,6 +1,7 @@
 import { Sparkles } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { CoachWaiting, useCoach } from '../components/CoachWaiting'
 import { Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { ownExercises } from '../lib/ownRoutine'
@@ -17,23 +18,23 @@ export function ProposeRoutinePage() {
   // Prefilled when coming from «Chiedi al coach di adeguare»; Claude is asked only on the button.
   const given = (useLocation().state as { request?: string } | null)?.request
   const [request, setRequest] = useState(given ?? DEFAULT_REQUEST)
-  const [asking, setAsking] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const coach = useCoach()
+  const form = useRef<HTMLFormElement>(null)
   const [proposal, setProposal] = useState<{ id: string; data: RoutineProposal } | null>(null)
   const [created, setCreated] = useState<RoutineEdit | null>(null)
 
+  // A new answer replaces the one on screen and what was changed in it.
+  const mayReplace = () => !proposal || created != null || confirmLeave()
+
   const ask = (event: React.FormEvent) => {
     event.preventDefault()
-    // A new answer replaces the one on screen and what was changed in it.
-    if (proposal && !created && !confirmLeave()) return
-    setAsking(true)
-    setError(null)
+    if (!mayReplace()) return
     setCreated(null)
-    sendJson<RoutineProposal>('POST', '/api/routine-proposals', { request })
-      // The routine gets its id now: saving twice makes one.
-      .then((data) => setProposal({ id: crypto.randomUUID(), data }))
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Errore sconosciuto'))
-      .finally(() => setAsking(false))
+    coach.ask(() =>
+      sendJson<RoutineProposal>('POST', '/api/routine-proposals', { request })
+        // The routine gets its id now: saving twice makes one.
+        .then((data) => setProposal({ id: crypto.randomUUID(), data })),
+    )
   }
 
   return (
@@ -43,7 +44,7 @@ export function ProposeRoutinePage() {
         subtitle="Claude propone una bozza, tu la rivedi e decidi se salvarla"
       />
       <Panel title="Cosa ti serve?">
-        <form className="form" onSubmit={ask}>
+        <form className="form" ref={form} onSubmit={ask}>
           <label className="field">
             La tua richiesta
             <textarea
@@ -55,15 +56,10 @@ export function ProposeRoutinePage() {
               onChange={(e) => setRequest(e.target.value)}
             />
           </label>
-          {error && (
-            <p className="state state-error" role="alert">
-              {error}
-            </p>
-          )}
           <div className="form-actions">
-            <button className="btn" type="submit" disabled={asking || request.trim() === ''}>
+            <button className="btn" type="submit" disabled={coach.busy || request.trim() === ''}>
               <Sparkles size={16} aria-hidden="true" />
-              {asking ? 'Claude sta pensando…' : proposal ? "Chiedi un'altra proposta" : 'Chiedi a Claude'}
+              {proposal ? "Chiedi un'altra proposta" : 'Chiedi a Claude'}
             </button>
             <Link className="btn btn-ghost" to="/schede">
               Torna alle schede
@@ -71,6 +67,12 @@ export function ProposeRoutinePage() {
           </div>
         </form>
       </Panel>
+      <CoachWaiting
+        coach={coach}
+        doing="Claude sta preparando la scheda…"
+        // What the form says now, not what was sent before.
+        onRetry={() => form.current?.requestSubmit()}
+      />
       {created && (
         <p className="state state-ok" role="status">
           Scheda «{created.title}» salvata in Ghisa.{' '}

@@ -52,7 +52,7 @@ export function OverviewPage() {
           data.workouts === 0 ? (
             <Empty action={{ to: '/schede', label: 'Apri le schede' }}>
               {admin
-                ? 'Nessun allenamento ancora: appena la sincronizzazione con Hevy ne trova, compaiono qui.'
+                ? 'Nessun allenamento ancora: compaiono qui quando ne registri uno.'
                 : 'Nessun allenamento ancora: compaiono qui appena ne finisci uno.'}
             </Empty>
           ) : (

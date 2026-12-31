@@ -1035,7 +1035,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["status"];
         put?: never;
         post: operations["run"];
         delete?: never;
@@ -1966,6 +1966,9 @@ export interface components {
             text: string;
             /** @enum {string} */
             unit: "G" | "MG" | "MCG" | "IU" | "UNIT";
+        };
+        SyncStatusDto: {
+            imported: boolean;
         };
         WeekExportDto: {
             choices: components["schemas"]["SessionChoiceDto"][];
@@ -3739,6 +3742,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SyncStatusDto"];
+                };
             };
         };
     };

@@ -576,9 +576,18 @@ svg {
 .bubble-user .signal-tag {
   color: rgba(255, 255, 255, 0.75);
 }
-.chat-form {
+/* The input, with the wait for Claude or its failure right above it. */
+.chat-dock {
   position: sticky;
   bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.chat-dock .coach-box {
+  position: static;
+}
+.chat-form {
   display: flex;
   gap: 12px;
   align-items: flex-end;
@@ -596,9 +605,12 @@ svg {
   border-radius: 20px;
 }
 
+/* No box of its own: inside one as short as the button, the sticky wait could not rise above the tab bar. */
 .advice {
+  display: contents;
+}
+.advice > :not(button) {
   width: 100%;
-  margin-top: 8px;
 }
 .advice-body {
   display: grid;
@@ -629,7 +641,52 @@ svg {
   font-weight: 500;
 }
 
+/* Waiting for Claude, or its failure: in the place of the answer. The wait is held between the bars; the failure stays in
+   the flow, where it covers nothing. In px, not rem: with large text the box must not take over the screen. The ring
+   turns only where motion is welcome. */
+.coach-box {
+  position: sticky;
+  top: calc(var(--bar, 56px) + env(safe-area-inset-top) + 8px);
+  bottom: calc(var(--tabbar, 0px) + env(safe-area-inset-bottom) + 8px);
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 96px;
+  padding: 12px 20px;
+  background: var(--card);
+  border: 1px solid var(--soft);
+  border-radius: 20px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+}
+.coach-box p {
+  margin: 0;
+}
+.coach-failed {
+  position: static;
+  /* As a flex item it would still be drawn over the input of the chat. */
+  z-index: auto;
+  scroll-margin-top: calc(var(--bar, 56px) + env(safe-area-inset-top) + 8px);
+  scroll-margin-bottom: calc(var(--tabbar, 0px) + env(safe-area-inset-bottom) + 8px);
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  color: var(--bad);
+}
+.coach-spinner {
+  flex: none;
+  color: var(--accent);
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  .coach-spinner {
+    animation: coach-turn 1s linear infinite;
+  }
+  @keyframes coach-turn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
   .chip,
   .nav-links a,
   .table tbody tr,
@@ -1007,7 +1064,7 @@ svg {
   .bubble {
     max-width: 100%;
   }
-  .chat-form {
+  .chat-dock {
     bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 8px);
   }
   .folder-title {

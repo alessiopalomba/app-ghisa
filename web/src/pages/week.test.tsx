@@ -257,8 +257,8 @@ describe('week page', () => {
     await user.type(screen.getByLabelText('Chilometri'), '0')
     await user.click(save())
     expect(within(day).getByRole('alert')).toHaveTextContent('Chilometri')
-    // «Salva» moves the focus to the wrong row on the next frame: wait for it, or it may take it back from Friday.
-    await waitFor(() => expect(within(day).getByRole('button', { name: /Lunedì 18:00/ })).toHaveFocus())
+    // «Salva» moves the focus to the wrong row at once, so it cannot take it back from Friday later.
+    expect(within(day).getByRole('button', { name: /Lunedì 18:00/ })).toHaveFocus()
     await user.click(screen.getByRole('button', { name: 'Aggiungi a venerdì' }))
     expect(screen.getByRole('button', { name: 'Venerdì 18:00 · Scheda da scegliere' })).toHaveFocus()
     await user.click(screen.getByRole('button', { name: 'Annulla' }))

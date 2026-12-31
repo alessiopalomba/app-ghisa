@@ -1,5 +1,6 @@
 import { Sparkles, X } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { CoachWaiting, useCoach } from '../components/CoachWaiting'
 import { reveal, SaveBar } from '../components/Save'
 import { Chips, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
@@ -34,7 +35,12 @@ export function NewPlan({
   const [months, setMonths] = useState(like ? monthsOf(like) : '12')
   const [goal, setGoal] = useState('')
   const [request, setRequest] = useState(given)
-  const [asking, setAsking] = useState(false)
+  const coach = useCoach()
+  const form = useRef<HTMLFormElement>(null)
+  const opened = !!onCancel
+  useEffect(() => {
+    if (opened) reveal(form.current)
+  }, [opened])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [proposal, setProposal] = useState<PlanProposal | null>(null)
@@ -43,25 +49,21 @@ export function NewPlan({
   const [startsOn, setStartsOn] = useState(today())
   useUnsaved(proposal != null, saving)
 
+  // A new answer replaces the one on screen and what was changed in it.
+  const mayReplace = () => !proposal || confirmLeave()
+
   const ask = (event: React.FormEvent) => {
     event.preventDefault()
-    // A new answer replaces the one on screen and what was changed in it.
-    if (proposal && !confirmLeave()) return
-    setAsking(true)
+    if (!mayReplace()) return
     setError(null)
-    sendJson<PlanProposal>('POST', '/api/plan-proposals', {
-      daysPerWeek: Number(days),
-      months: Number(months),
-      goal,
-      request,
-    })
-      .then((data) => {
+    const body = { daysPerWeek: Number(days), months: Number(months), goal, request }
+    coach.ask(() =>
+      sendJson<PlanProposal>('POST', '/api/plan-proposals', body).then((data) => {
         setProposal(data)
         setPhases(data.phases)
         setName(data.title)
-      })
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Errore sconosciuto'))
-      .finally(() => setAsking(false))
+      }),
+    )
   }
 
   const total = phases.reduce((sum, phase) => sum + phase.weeks, 0)
@@ -86,7 +88,7 @@ export function NewPlan({
   return (
     <>
       <Panel title="Un piano nuovo">
-        <form className="form reveal" ref={onCancel ? reveal : undefined} onSubmit={ask}>
+        <form className="form reveal" ref={form} onSubmit={ask}>
           <div className="field">
             Giorni a settimana
             <Chips
@@ -125,15 +127,10 @@ export function NewPlan({
               onChange={(e) => setRequest(e.target.value)}
             />
           </label>
-          {!proposal && error && (
-            <p className="state state-error" role="alert">
-              {error}
-            </p>
-          )}
           <div className="form-actions">
-            <button className="btn" type="submit" disabled={asking}>
+            <button className="btn" type="submit" disabled={coach.busy}>
               <Sparkles size={16} aria-hidden="true" />
-              {asking ? 'Claude sta pensando…' : proposal ? 'Chiedi un altro piano' : 'Chiedi a Claude'}
+              {proposal ? 'Chiedi un altro piano' : 'Chiedi a Claude'}
             </button>
             {onCancel && !proposal && (
               <button className="btn btn-ghost" type="button" onClick={onCancel}>
@@ -143,6 +140,11 @@ export function NewPlan({
           </div>
         </form>
       </Panel>
+      <CoachWaiting
+        coach={coach}
+        doing="Claude sta preparando il piano…"
+        onRetry={() => form.current?.requestSubmit()}
+      />
       {proposal && (
         <Panel title="La proposta di Claude">
           <p>{proposal.rationale}</p>

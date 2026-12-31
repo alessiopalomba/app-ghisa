@@ -154,4 +154,23 @@ describe('saved chats', () => {
     await vi.waitFor(() => expect(screen.queryByText('Per gradi.')).not.toBeInTheDocument())
     expect(loadChat()).toEqual([])
   })
+
+  it('keeps the conversation buttons, disabled, while Claude writes', async () => {
+    saveChat([])
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => {})),
+    )
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter>
+        <ChatPage />
+      </MemoryRouter>,
+    )
+
+    await user.type(screen.getByLabelText('Il tuo messaggio'), 'Ciao{Enter}')
+
+    expect(screen.getByRole('button', { name: 'Nuova conversazione' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Conversazioni salvate' })).toBeDisabled()
+  })
 })

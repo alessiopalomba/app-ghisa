@@ -101,11 +101,72 @@ describe('routines page', () => {
     const user = userEvent.setup()
     render(<HevyActions />)
 
-    await user.click(screen.getByRole('button', { name: /Sincronizza ora/ }))
+    await user.click(await screen.findByRole('button', { name: /Sincronizza ora/ }))
     expect(await screen.findByText('Sincronizzazione completata.')).toBeInTheDocument()
 
     syncStatus = 503
     await user.click(screen.getByRole('button', { name: /Sincronizza ora/ }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Manca HEVY_API_KEY.')
+  })
+  it('before the first import offers only the import, and says what it brings', async () => {
+    let imported = false
+    let syncStatus = 502
+    const calls: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        const method = init?.method ?? 'GET'
+        calls.push(`${method} ${url}`)
+        const reply = (status: number, body: unknown) =>
+          Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(body) } as Response)
+        if (url === '/api/sync' && method === 'POST') {
+          imported = syncStatus < 400
+          return reply(syncStatus, { message: imported ? 'Ok' : 'Hevy non risponde.' })
+        }
+        if (url === '/api/sync') return reply(200, { imported })
+        if (url === '/api/own-routines/pending') return reply(200, { count: 0, routines: [], referenced: [] })
+        return reply(200, { imported: 0 })
+      }),
+    )
+    const user = userEvent.setup()
+    render(<HevyActions />)
+
+    const button = await screen.findByRole('button', { name: 'Importa da Hevy' })
+    expect(screen.getByText(/storico degli allenamenti e le schede/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Sincronizza ora/ })).not.toBeInTheDocument()
+
+    await user.click(button)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Hevy non risponde.')
+    expect(calls).not.toContain('POST /api/own-routines/import')
+
+    syncStatus = 200
+    await user.click(screen.getByRole('button', { name: 'Importa da Hevy' }))
+    expect(await screen.findByText('Storico importato da Hevy.')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /Sincronizza ora/ })).toBeInTheDocument()
+  })
+  it('says the history arrived when the first import fails only on the routines', async () => {
+    let imported = false
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        const reply = (status: number, body: unknown) =>
+          Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(body) } as Response)
+        if (url === '/api/sync' && init?.method === 'POST') {
+          imported = true
+          return reply(502, { message: 'Hevy non risponde.' })
+        }
+        if (url === '/api/sync') return reply(200, { imported })
+        return reply(200, { count: 0, routines: [], referenced: [] })
+      }),
+    )
+    const user = userEvent.setup()
+    render(<HevyActions />)
+
+    await user.click(await screen.findByRole('button', { name: 'Importa da Hevy' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Hevy non risponde. Lo storico')
+    expect(screen.getByRole('alert')).toHaveTextContent('si aggiorna da solo')
+    expect(await screen.findByRole('button', { name: /Sincronizza ora/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Importa da Hevy' })).not.toBeInTheDocument()
   })
 })

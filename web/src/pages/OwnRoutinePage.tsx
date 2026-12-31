@@ -89,7 +89,7 @@ export function OwnRoutinePage() {
                 <p className="mute" role="status">
                   L'elenco degli esercizi è ancora vuoto, quindi non si possono creare schede.{' '}
                   {admin
-                    ? 'Scaricalo con «Sincronizza ora», poi torna qui.'
+                    ? 'Scaricalo da Hevy con il pulsante qui sotto, poi torna qui.'
                     : "Lo scarica l'amministratore: chiediglielo, poi torna qui. Intanto puoi andare avanti."}
                 </p>
                 {admin && <HevyActions />}

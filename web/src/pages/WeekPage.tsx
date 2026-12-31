@@ -1,5 +1,5 @@
 import { ChevronDown, Footprints, Pencil, Plus, Sunrise, Trash2 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ImportCard } from '../components/ImportCard'
 import { SaveBar, SaveStatus } from '../components/Save'
@@ -403,6 +403,7 @@ export function WeekPage() {
     change([...(draft ?? fromStored()), session])
     setOpen((ids) => [...ids, session.id])
     setAdded(session.id)
+    setTarget({ id: session.id, block: 'start' })
   }
   // Added to the draft under way too: what was asked for is never dropped.
   const addAsked = useRef(add)
@@ -413,26 +414,21 @@ export function WeekPage() {
     setParams({}, { replace: true })
     addAsked.current({ routineId: canonical(adding) })
   }, [adding, loaded])
-  // The row tapped in the read view: opened and brought into view.
-  const [tapped, setTapped] = useState<string | null>(null)
-  useEffect(() => {
-    if (!tapped) return
-    const head = document.querySelector<HTMLElement>(`[data-session="${tapped}"]`)
-    head?.scrollIntoView?.({ block: 'start' })
+  // The row to bring into view and focus. In a layout effect: it moves in the same commit that shows the row, so a
+  // later focus is never taken back.
+  const [target, setTarget] = useState<{ id: string; block: ScrollLogicalPosition } | null>(null)
+  useLayoutEffect(() => {
+    if (!target) return
+    const head = document.querySelector<HTMLElement>(`[data-session="${target.id}"]`)
+    head?.scrollIntoView?.({ block: target.block })
     head?.focus({ preventScroll: true })
-    setTapped(null)
-  }, [tapped])
+    setTarget(null)
+  }, [target])
   const edit = (id: string) => {
     change(fromStored())
     setOpen([id])
-    setTapped(id)
+    setTarget({ id, block: 'start' })
   }
-  useEffect(() => {
-    if (!added) return
-    const head = document.querySelector<HTMLElement>(`[data-session="${added}"]`)
-    head?.scrollIntoView?.({ block: 'start' })
-    head?.focus({ preventScroll: true })
-  }, [added])
   const cancel = () => {
     setError(null)
     setAdded(null)
@@ -447,11 +443,7 @@ export function WeekPage() {
       setError({ text: sessions[at] as string, id })
       setOpen((ids) => [...ids, id])
       setAdded(null)
-      requestAnimationFrame(() => {
-        const head = document.querySelector<HTMLElement>(`[data-session="${id}"]`)
-        head?.scrollIntoView?.({ block: 'center' })
-        head?.focus({ preventScroll: true })
-      })
+      setTarget({ id, block: 'center' })
       return
     }
     setSaving(true)

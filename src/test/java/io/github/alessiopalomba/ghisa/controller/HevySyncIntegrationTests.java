@@ -192,6 +192,34 @@ class HevySyncIntegrationTests {
     }
 
     @Test
+    void theScheduleCallsHevyOnlyAfterAManualImportAndNotAgainAfterAReset() {
+        HevySyncController before = syncAt(FIRST_SYNC, FAKE_KEY);
+        server.expect(never(), anything());
+        before.synchronizeIfImported();
+        server.verify();
+
+        HevySyncController manual = syncAt(FIRST_SYNC, FAKE_KEY);
+        expectWorkoutPages();
+        expectReferenceData();
+        manual.synchronize();
+        HevySyncController scheduled = syncAt(SECOND_SYNC, FAKE_KEY);
+        server.expect(requestTo(eventsUrl(FIRST_SYNC)))
+                .andRespond(withSuccess("{\"page_count\": 1, \"events\": []}", MediaType.APPLICATION_JSON));
+        expectReferenceData();
+        scheduled.synchronizeIfImported();
+        server.verify();
+        assertThat(lastSyncStart()).contains(SECOND_SYNC);
+
+        // What a reset leaves of the sync.
+        emptyTables();
+        HevySyncController afterReset = syncAt(SECOND_SYNC, FAKE_KEY);
+        server.expect(never(), anything());
+        afterReset.synchronizeIfImported();
+        server.verify();
+        assertThat(lastSyncStart()).isEmpty();
+    }
+
+    @Test
     void referenceDataIsStoredWithTheOriginalJson() {
         HevySyncController sync = syncAt(FIRST_SYNC, FAKE_KEY);
         expectWorkoutPages();

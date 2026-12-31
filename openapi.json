@@ -2585,6 +2585,15 @@
         "required" : [ "amount", "sourceUrl", "text", "unit" ],
         "type" : "object"
       },
+      "SyncStatusDto" : {
+        "properties" : {
+          "imported" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "imported" ],
+        "type" : "object"
+      },
       "WeekExportDto" : {
         "properties" : {
           "choices" : {
@@ -4626,6 +4635,22 @@
       }
     },
     "/api/sync" : {
+      "get" : {
+        "operationId" : "status",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SyncStatusDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sync-controller" ]
+      },
       "post" : {
         "operationId" : "run",
         "responses" : {

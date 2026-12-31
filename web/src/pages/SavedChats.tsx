@@ -70,14 +70,20 @@ function List({ onOpen, onDeleted }: Props) {
 }
 
 /** The saved chats, fetched only when the user asks to see them. */
-export function SavedChats(props: Props) {
+export function SavedChats({ disabled, ...props }: Props & { disabled?: boolean }) {
   const [shown, setShown] = useState(false)
   return (
     <div className="stack">
-      <button className="btn btn-ghost" type="button" aria-expanded={shown} onClick={() => setShown((s) => !s)}>
+      <button
+        className="btn btn-ghost"
+        type="button"
+        disabled={disabled}
+        aria-expanded={shown && !disabled}
+        onClick={() => setShown((s) => !s)}
+      >
         Conversazioni salvate
       </button>
-      {shown && (
+      {shown && !disabled && (
         <List
           {...props}
           onOpen={(id, messages) => {
