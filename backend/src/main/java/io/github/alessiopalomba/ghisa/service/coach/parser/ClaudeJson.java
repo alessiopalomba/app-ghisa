@@ -16,12 +16,12 @@ public final class ClaudeJson {
         int start = answer.indexOf('{');
         int end = answer.lastIndexOf('}');
         if (start < 0 || end < start) {
-            throw new ClaudeUnavailableException("Claude non ha risposto nel formato atteso: riprova.");
+            throw new ClaudeUnavailableException("Il coach non ha risposto nel formato atteso: riprova.");
         }
         try {
             return JSON.readTree(answer.substring(start, end + 1));
         } catch (JacksonException e) {
-            throw new ClaudeUnavailableException("Claude non ha risposto nel formato atteso: riprova.");
+            throw new ClaudeUnavailableException("Il coach non ha risposto nel formato atteso: riprova.");
         }
     }
 

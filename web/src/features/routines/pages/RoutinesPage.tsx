@@ -240,11 +240,11 @@ export function RoutinesPage() {
             <>
               <Link className="btn btn-ghost" to="/schede/programma">
                 <Sparkles size={16} aria-hidden="true" />
-                Crea più schede con Claude
+                Crea più schede con il coach
               </Link>
               <Link className="btn btn-ghost" to="/schede/nuova">
                 <Sparkles size={16} aria-hidden="true" />
-                Una scheda con Claude
+                Una scheda con il coach
               </Link>
             </>
           )}

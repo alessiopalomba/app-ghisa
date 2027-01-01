@@ -43,13 +43,14 @@ public class ClaudeCodeApiController {
     /** {@code systemPrompt} is fixed text from this app; {@code prompt} goes on standard input. */
     public ClaudeAnswerDto ask(ClaudeTask task, String systemPrompt, String prompt) {
         if (!oneAtATime.tryAcquire()) {
-            throw new ClaudeUnavailableException("Claude sta già rispondendo a un'altra richiesta: riprova tra poco.");
+            throw new ClaudeUnavailableException(
+                    "Il coach sta già rispondendo a un'altra richiesta: riprova tra poco.");
         }
         try {
             CommandRunner.Result result =
                     runner.run(command(task, systemPrompt), prompt, workDir(), properties.timeout(), SECRETS);
             if (result.exitCode() != 0) {
-                throw new ClaudeUnavailableException("Claude Code ha dato errore (codice " + result.exitCode()
+                throw new ClaudeUnavailableException("Il coach ha dato errore (codice " + result.exitCode()
                         + "): hai fatto l'accesso con il tuo account?");
             }
             return parse(task, result.output());
@@ -92,7 +93,7 @@ public class ClaudeCodeApiController {
         try {
             return Files.createDirectories(dir);
         } catch (IOException e) {
-            throw new ClaudeUnavailableException("Non riesco a creare la cartella di lavoro di Claude.");
+            throw new ClaudeUnavailableException("Non riesco a creare la cartella di lavoro del coach.");
         }
     }
 
@@ -118,13 +119,14 @@ public class ClaudeCodeApiController {
         try {
             JsonNode root = JSON.readTree(output);
             if (root.path("is_error").asBoolean(false) || !root.path("result").isString()) {
-                throw new ClaudeUnavailableException("Claude non ha dato una risposta valida: riprova.");
+                throw new ClaudeUnavailableException("Il coach non ha dato una risposta valida: riprova.");
             }
             double cost = root.path("total_cost_usd").asDouble(0);
             logUsage(task, root, cost);
             return new ClaudeAnswerDto(root.path("result").asString(), cost);
         } catch (JacksonException e) {
-            throw new ClaudeUnavailableException("Non capisco la risposta di Claude Code: è aggiornato?");
+            throw new ClaudeUnavailableException(
+                    "Non capisco la risposta del coach: il programma sul server è aggiornato?");
         }
     }
 }

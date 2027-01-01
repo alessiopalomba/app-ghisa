@@ -28,7 +28,7 @@ public final class DebriefParser {
         String answer = CoachAnswer.of(root);
         String food = root.path("food").asString("").strip();
         if (food.isEmpty()) {
-            throw new ClaudeUnavailableException("Claude ha dato una risposta incompleta: riprova.");
+            throw new ClaudeUnavailableException("Il coach ha dato una risposta incompleta: riprova.");
         }
         food = ClaudeJson.cut(food, CoachAnswer.MAX_CHARS);
         if (allergies != null && !allergies.isBlank()) {

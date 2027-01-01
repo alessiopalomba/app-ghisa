@@ -9,7 +9,7 @@ import { toDate } from '../format/format'
 
 /** The note under the food pages. Only the administrator has the coach. */
 export const guidance = (admin: boolean) =>
-  `Sono indicazioni generali, non consigli medici.${admin ? ' Quando usi il coach, un riassunto va a Claude.' : ''}`
+  `Sono indicazioni generali, non consigli medici.${admin ? ' Quando usi il coach, un servizio esterno, ne riceve un riassunto.' : ''}`
 
 export type MealType = Schemas['MealEntryDto']['meal']
 export const MEALS: Record<MealType, string> = {

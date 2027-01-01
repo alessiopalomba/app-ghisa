@@ -134,7 +134,7 @@ describe('Integratori', () => {
     expect(JSON.parse(writes[0].body!)).toMatchObject({ active: false, doseAmount: 40 })
     expect(JSON.parse(writes[1].body!)).toMatchObject({ active: true, timing: 'a colazione' })
     expect(screen.getByRole('link', { name: 'Fonte: Cautela.' })).toHaveAttribute('href', 'https://example.org/fonte')
-    expect(screen.getByText(/non consigli medici.*va a Claude/)).toBeInTheDocument()
+    expect(screen.getByText(/non consigli medici.*servizio esterno/)).toBeInTheDocument()
   })
 
   it('does not overwrite newer data with an abandoned draft, without telling', async () => {

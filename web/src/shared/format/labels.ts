@@ -89,7 +89,7 @@ export const INJURY_STATUSES: Record<string, string> = {
 }
 export const ESTIMATE_SOURCES: Record<string, string> = {
   DOCTOR: 'Stima del medico',
-  CLAUDE: 'Stima di Claude, non medica',
+  CLAUDE: 'Stima del coach, non medica',
 }
 
 export const CAN_RESUME: Record<string, string> = {
