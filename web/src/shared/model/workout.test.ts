@@ -5,7 +5,9 @@ import {
   addLiveSet,
   bounded,
   changeSet,
+  countMissingWeights,
   countSets,
+  firstWeightAdvice,
   readValue,
   replaceExercise,
   startWorkout,
@@ -146,5 +148,25 @@ describe('live workout', () => {
     expect([bounded('weightKg', 1200.5), bounded('reps', 8.6), bounded('reps', -1), bounded('weightKg', null)]).toEqual(
       [1000, 9, 0, null],
     )
+  })
+
+  it('counts only ticked sets of exercises where the weight is lifted', () => {
+    const none = { weightKg: null, reps: 8, durationSeconds: null, distanceMeters: null }
+    const done = { ...none, type: 'normal', completedAt: '2027-01-01T10:00:00Z', previous: null }
+    const of = (kind: string | undefined) => ({
+      key: 'k',
+      templateId: 'T',
+      title: 'T',
+      kind,
+      restSeconds: 90,
+      sets: [done],
+    })
+    const exercises = ['weight_reps', 'weight_duration', 'bodyweight_reps', 'bodyweight_assisted_reps', undefined].map(
+      of,
+    )
+    expect(countMissingWeights({ id: 'w', routineId: 'r', title: 'r', exercises })).toBe(2)
+    expect(firstWeightAdvice(of('bodyweight_reps'))).toBeNull()
+    expect(firstWeightAdvice(of('bodyweight_assisted_reps'))).toMatch(/aiuto/)
+    expect(firstWeightAdvice({ ...of('weight_reps'), sets: [{ ...done, previous: none }] })).toBeNull()
   })
 })

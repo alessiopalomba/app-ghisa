@@ -8,7 +8,9 @@ import {
   addExercise,
   addLiveSet,
   changeSet,
+  countMissingWeights,
   countSets,
+  firstWeightAdvice,
   isInvalid,
   type LiveSet,
   type LiveWorkout,
@@ -25,6 +27,7 @@ import { Panel } from '../../../shared/ui/ui'
 import { useWakeLock } from '../hooks/useWakeLock'
 import { ExerciseActions, Picker } from './LiveExerciseActions'
 import { RestTimer } from './RestTimer'
+import { WorkoutIntro } from './WorkoutIntro'
 
 const NOT_SAVED = 'Il telefono non riesce a salvare: libera spazio o esci dalla navigazione privata.'
 
@@ -77,14 +80,22 @@ export function Live({ workout }: { workout: LiveWorkout }) {
     keep(changeSet(workout, i, j, changes))
     if (changes.completedAt) showNext(workout, i, j)
   }
+  const missing = countMissingWeights(workout)
+  const question = [
+    done < total && `Hai spuntato ${done} serie su ${total}: salvo solo quelle.`,
+    missing > 0 && `Serie spuntate senza peso o con 0 kg: ${missing}.`,
+    'Termino?',
+  ]
+    .filter(Boolean)
+    .join(' ')
   const finishButton =
-    done > 0 && done < total && !wrong ? (
+    done > 0 && (done < total || missing > 0) && !wrong ? (
       <ConfirmAction
         label="Termina allenamento"
         icon={Flag}
         confirm="Sì, termina"
         action={finish}
-        question={`Hai spuntato ${done} serie su ${total}: salvo solo quelle. Termino?`}
+        question={question}
       />
     ) : (
       <button className="btn" type="button" disabled={done === 0 || wrong} onClick={finish}>
@@ -112,6 +123,7 @@ export function Live({ workout }: { workout: LiveWorkout }) {
           {NOT_SAVED}
         </p>
       )}
+      <WorkoutIntro workoutId={workout.id} started={done > 0} />
       {workout.exercises.map((exercise, i) => (
         <Panel
           key={exercise.key}
@@ -119,6 +131,7 @@ export function Live({ workout }: { workout: LiveWorkout }) {
           actions={<GuideButton id={exercise.templateId} title={exercise.title} />}
         >
           {!!exercise.notes?.length && <p className="mute live-notes">{exercise.notes.join('\n')}</p>}
+          {firstWeightAdvice(exercise) && <p className="mute live-notes">{firstWeightAdvice(exercise)}</p>}
           <ul className="live-sets">
             {exercise.sets.map((set, j) => (
               <SetLine
