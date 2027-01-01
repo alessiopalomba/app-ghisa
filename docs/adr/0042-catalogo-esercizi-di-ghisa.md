@@ -23,6 +23,6 @@ Opzione 2, **solo il testo** di `data/`, al commit `c461d622fa3788ce51f6ace7cfb3
 
 ## Conseguenze
 - Chi ha Hevy non sceglie più i suoi esercizi standard: le schede nuove usano quelli di Ghisa. Per un centinaio di fondamentali `HevyLinks` porta in lettura l'id Hevy all'id `gx-` (allenamenti, schede, metriche, «l'ultima volta»): uno storico solo. Nessuna migrazione e i dati Hevy non cambiano; togliendo una riga torna l'id di Hevy, salvo nelle schede e negli allenamenti salvati nel frattempo.
-- Collegati solo stesso movimento e stesso attrezzo; nel dubbio no (es. `Seated Row (Machine)`, `Romanian Deadlift (Dumbbell)`, alzate laterali ai cavi e alla macchina, versioni zavorrate). Gli esercizi non collegati e quelli personalizzati restano con il loro id, quindi lo storico di quei movimenti resta diviso.
+- Collegati solo stesso movimento e stesso attrezzo; nel dubbio no (es. `Seated Row (Machine)`, `Romanian Deadlift (Dumbbell)`, alzate laterali ai cavi e alla macchina, versioni zavorrate, lat machine a presa stretta). Gli esercizi non collegati e quelli personalizzati restano con il loro id, quindi lo storico di quei movimenti resta diviso.
 - Tipo di esercizio e muscoli sono ricavati con regole nostre: controllati a test solo sugli esercizi comuni.
 - Aggiornare il catalogo significa cambiare commit e impronte nello script; un id sparito dal dataset resterebbe valido solo per chi l'ha già salvato.

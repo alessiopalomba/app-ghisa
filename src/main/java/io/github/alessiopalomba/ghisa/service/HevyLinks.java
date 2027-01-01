@@ -43,7 +43,6 @@ public final class HevyLinks {
             29083183 chin-ups Chin Up
             2C37EC5E machine-assisted-pull-up Pull Up (Assisted)
             6A6C31A5 lat-pulldown Lat Pulldown (Cable)
-            4E5257DE narrow-pulldown Lat Pulldown - Close Grip (Cable)
             D2387AB1 straight-arm-lat-pulldown Straight Arm Lat Pulldown (Cable)
             0393F233 machine-seated-cable-row Seated Cable Row - V Grip (Cable)
             55E6546F barbell-bent-over-row-overhand Bent Over Row (Barbell)
