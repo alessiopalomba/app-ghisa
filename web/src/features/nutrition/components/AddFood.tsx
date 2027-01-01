@@ -67,8 +67,9 @@ export function AddFood({ date, meal }: { date: string; meal: MealType }) {
     setError(null)
   }
   const [done, setDone] = useState<string | null>(null)
-  const { sent: _sent, ...typed } = draft
-  const dirty = JSON.stringify(typed) !== JSON.stringify(BLANK)
+  // `food` is null once given up with «Cambia»: that is still a blank form.
+  const { sent: _sent, food: picked, ...typed } = draft
+  const dirty = picked != null || JSON.stringify(typed) !== JSON.stringify(BLANK)
   const set = (over: Partial<AddDraft>) => {
     setError(null)
     setDone(null)
@@ -133,7 +134,7 @@ export function AddFood({ date, meal }: { date: string; meal: MealType }) {
         <FoodSearch
           saved={list}
           input={search}
-          onPick={({ source, ...picked }) =>
+          onPick={({ source, also: _also, ...picked }) =>
             then(
               () => set({ foodId: source === 'saved' ? picked.id : '', food: picked }),
               () => grams.current?.querySelector('input'),
@@ -243,7 +244,12 @@ export function AddFood({ date, meal }: { date: string; meal: MealType }) {
           label="Elimina questo alimento"
           confirm="Sì, elimina"
           question={`Elimino «${food.name}» dai tuoi alimenti. Il diario non cambia.`}
-          onDone={() => set({ foodId: '', food: null })}
+          onDone={() =>
+            then(
+              () => set({ foodId: '', food: null }),
+              () => search.current,
+            )
+          }
         />
       )}
     </form>

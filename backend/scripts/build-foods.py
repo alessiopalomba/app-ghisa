@@ -18,10 +18,11 @@ OUTPUT = Path(__file__).resolve().parents[2] / "web/src/features/nutrition/data/
 NUTRIENTS = {"kcal": "208", "protein": "203", "carbs": "205", "fat": "204"}
 
 # FDC id and the Italian name, chosen by hand: the name says the same food and state as the source's description.
+# After «|», other words the same food is searched with.
 FOODS = """
-169736 Pasta di semola, cruda
-169737 Pasta di semola, cotta
-169738 Pasta integrale, cruda
+169736 Pasta di semola, cruda | spaghetti penne fusilli rigatoni maccheroni
+169737 Pasta di semola, cotta | spaghetti penne fusilli rigatoni maccheroni
+169738 Pasta integrale, cruda | spaghetti penne fusilli
 168899 Pasta senza glutine di mais, cruda
 169727 Pasta fresca, cruda
 169728 Pasta fresca, cotta
@@ -150,7 +151,7 @@ FOODS = """
 173430 Burro
 170859 Panna da montare
 171257 Panna acida
-171413 Olio d'oliva
+171413 Olio d'oliva | extravergine evo
 172336 Olio di colza
 171025 Olio di semi di girasole
 171411 Olio di soia
@@ -226,11 +227,13 @@ FOODS = """
 168448 Zucca, cruda
 169145 Barbabietola, cruda
 169276 Ravanelli
+169385 Finocchio, crudo
 169998 Mais dolce
 171688 Mele
 173944 Banane
 169097 Arance
 169105 Mandarini
+168195 Clementine
 169118 Pere
 169928 Pesche
 169914 Pesche noci
@@ -245,7 +248,7 @@ FOODS = """
 168153 Kiwi
 169124 Ananas
 169092 Melone
-167765 Anguria
+167765 Anguria | cocomero
 173021 Fichi
 169910 Mango
 169134 Melagrana
@@ -271,6 +274,8 @@ FOODS = """
 170272 Cioccolato fondente 60-69%
 170273 Cioccolato fondente 70-85%
 169593 Cacao amaro in polvere
+174981 Fette biscottate
+170317 Pizza al formaggio, surgelata, cotta
 174950 Biscotti al burro
 172706 Pan di Spagna confezionato
 167575 Gelato alla vaniglia
@@ -304,12 +309,14 @@ def main(source: Path) -> None:
     foods = {f["fdcId"]: f for f in json.loads(raw)["SRLegacyFoods"]}
     rows = []
     for line in FOODS.strip().splitlines():
-        number, name = line.split(" ", 1)
+        number, named = line.split(" ", 1)
+        name, _, also = (part.strip() for part in named.partition("|"))
         amounts = {n["nutrient"]["number"]: n.get("amount") for n in foods[int(number)]["foodNutrients"]}
         values = {key: amounts.get(code) for key, code in NUTRIENTS.items()}
         if any(v is None for v in values.values()):
             sys.exit(f"{number} {name}: a value is missing in the source.")
-        rows.append({"id": int(number), "name": name, **{k: round(max(v, 0), 1) for k, v in values.items()}})
+        row = {"id": int(number), "name": name, **{k: round(max(v, 0), 1) for k, v in values.items()}}
+        rows.append({**row, "also": also} if also else row)
     if len({r["id"] for r in rows}) != len(rows) or len({r["name"] for r in rows}) != len(rows):
         sys.exit("The same food or name twice.")
     rows.sort(key=lambda r: r["name"].casefold())

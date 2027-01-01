@@ -16,7 +16,7 @@ function backend() {
     'fetch',
     vi.fn((path: string, init?: RequestInit) => {
       if (init?.method) {
-        writes.push({ path, body: JSON.parse(String(init.body)) })
+        writes.push({ path, body: JSON.parse(String(init.body ?? 'null')) })
         if (net.down) return Promise.reject(new TypeError('offline'))
       }
       const answer = path.endsWith('/foods') ? saved : path.endsWith('/eaten') ? eaten : {}
@@ -44,6 +44,32 @@ describe('searching foods', () => {
     expect(names('pollo petto')).toContain('Petto di pollo, crudo')
     expect(names('uova')).toContain('Uovo sodo')
     expect(names('zzz')).toEqual([])
+  })
+
+  it.each([
+    ['arancia', 'Arance'],
+    ['olio di oliva', "Olio d'oliva"],
+    ['olio extravergine', "Olio d'oliva"],
+    ['uova', 'Uovo intero, crudo'],
+    ['mela', 'Mele'],
+    ['pera', 'Pere'],
+    ['pesca', 'Pesche'],
+    ['ciliegia', 'Ciliegie'],
+    ['fico', 'Fichi'],
+    ['cocomero', 'Anguria'],
+    ['finocchio', 'Finocchio, crudo'],
+    ['clementine', 'Clementine'],
+    ['fette biscottate', 'Fette biscottate'],
+    ['pizza', 'Pizza al formaggio, surgelata, cotta'],
+  ])('«%s» puts %s first', (query, first) => {
+    expect(names(query)[0]).toBe(first)
+  })
+
+  it('finds pasta by its shapes, and does not make up what the source has not', () => {
+    expect(names('spaghetti')).toContain('Pasta di semola, cruda')
+    expect(names('penne')).toContain('Pasta di semola, cotta')
+    expect(names('gnocchi')).toEqual([])
+    expect(names('prosciutto crudo')).toEqual([])
   })
 
   it('puts the saved and eaten foods first, and shows only those with nothing typed', () => {
@@ -108,6 +134,32 @@ describe('searching foods', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Scrivi i valori a mano' }))
     expect(screen.getByLabelText('Nome')).toHaveValue('Torta della nonna')
     expect(screen.getByLabelText('Nome')).toHaveFocus()
+  })
+
+  it('is blank again after «Cambia» with no grams, also after reopening', async () => {
+    backend()
+    const first = form()
+    await search('banane')
+    await userEvent.click(screen.getByRole('button', { name: /^Banane/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cambia' }))
+    const blank = () => {
+      expect(screen.queryByText(/Non ancora nel diario/)).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Annulla' })).not.toBeInTheDocument()
+    }
+    blank()
+    first.unmount()
+    form()
+    blank()
+  })
+
+  it('goes back to the search, focused, after deleting a saved food', async () => {
+    backend()
+    form()
+    await userEvent.click(await screen.findByRole('button', { name: /^Riso inventato/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Elimina questo alimento' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sì, elimina' }))
+    await waitFor(() => expect(screen.getByLabelText('Cerca un alimento')).toHaveFocus())
+    expect(screen.queryByRole('button', { name: 'Annulla' })).not.toBeInTheDocument()
   })
 
   it('reads a draft of the earlier version, by hand or with a saved food', async () => {

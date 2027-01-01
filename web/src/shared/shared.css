@@ -436,6 +436,11 @@
   justify-content: space-between;
   margin: 0;
 }
+/* At 320 px the name wraps, not «Cambia». */
+.food-chosen > .btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
 .food-chosen > span {
   display: grid;
   min-width: 0;
