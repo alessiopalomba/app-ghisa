@@ -1,6 +1,6 @@
 # Stato del progetto app-ghisa
 
-Ultimo aggiornamento: 2026-12-31 (fette 0 e 1 della #175 unite e installate, schema V22).
+Ultimo aggiornamento: 2027-01-01 (fase D della #183 unita e installata, schema V26).
 Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo stato attuale e fatti verificati; le ipotesi sono marcate. La storia è in `stato-storico.md`.
 
 ## Fatto (su `main`)
@@ -42,6 +42,7 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - **Altro:** rilascio con tag `v*` non provato; linee guida basate solo su Ousterhout e Fowler (parziali); ADR 0001 e 0002 del workspace assenti; `mvnw` assente; repository `spring-commons` non creato (mancano account e chiave per Maven Central); copertura del catalogo `free-exercise-db`.
 
 ## In corso
+- **2027-01-01, installazione della fase D:** PR #202-#205, #207 e #208 unite e installate sul Ghisa in uso (V24 → V26, copia del database fatta, immagini `:precedente`, health UP, `/`, `/privacy`, `/piano/settimana`, `/profilo` 200, `/api/me` senza accesso 401). Prossimo: #206 (prova da neofita, guida automatica, catalogo, «coach»). La fase E parte solo col sì di Alessio.
 - **2027-01-01, fase D (#201):** le cinque fette unite in `main` (PR #202-#205, #207), un collaudo per fetta e revisione sull'insieme senza «blocca»; completato il testo di `/privacy`. Non provata con Claude vero, su iPhone né con i Comandi rapidi. Dopo: #206.
 - **2027-01-01, fase C seconda parte (#197, passaggio di fase), PR aperta:** dall'ultima settimana il banner in Oggi offre «Rimanda di una settimana» o «Cambia ora»; il coach prepara le schede della fase dopo e una sola conferma chiude la vecchia e ne archivia le schede (`POST /api/plan-start/after/{fase}`, solo amministratore; anche «Rimanda» è solo suo). Dopo il collaudo: a calendario spento le sedute passano alle schede nuove, il passaggio senza coach avvisa prima, «Rimanda» rispetta le 60 settimane, corretto un test che falliva a Capodanno (anno locale contro UTC). Verificati `mvn verify`, lint, test e build del web, giro in WebKit a 390 e 320 px sull'ambiente di prova con risposta di Claude simulata. Non provato con Claude vero, su iPhone vero né con il login acceso. Il banner resta solo per l'amministratore: aprire il passaggio di fase agli altri è una scelta di Alessio (ADR 0036).
 - **2026-12-31, fase C prima parte (#197, ADR 0039 accettata dal PM, V24), PR #198 unita:** una conferma salva schede, fase e calendario (`POST /api/plan-start`); le settimane della fase contano dal primo allenamento; «Sposta» su una singola seduta in Settimana. Non provata con Claude vero, su iPhone vero né con il login acceso. Gli orari occupati non sono usati: l'intervista chiede solo giorni e ora di allenamento.
