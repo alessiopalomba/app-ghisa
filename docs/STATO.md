@@ -1,6 +1,6 @@
 # Stato del progetto app-ghisa
 
-Ultimo aggiornamento: 2027-01-01 (pagine Cibo e Settimana divise e installate; dipendenze aggiornate; schema V26).
+Ultimo aggiornamento: 2027-01-01 (interfaccia di «Prepara tutto» in PR, non ancora su `main`; schema V26).
 Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo stato attuale e fatti verificati; le ipotesi sono marcate. La storia è in `stato-storico.md`.
 
 ## Fatto (su `main`)
@@ -27,7 +27,7 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - **Minori aperti:** app-ghisa#151, app-ghisa-ui#77, #181. Sonar: 1 segnalazione (`NoteProposal.java`, S8786), ultima lettura non ripetuta oggi.
 
 ## In corso
-- #206: «Prepara tutto» ha il backend (`POST /api/plan-start/starter`, ADR 0043, PR #225) su `main`; manca l'interfaccia (contratto nella issue). Gli infortuni si mostrano ma non filtrano gli esercizi; gli attrezzi scritti solo a parole non contano.
+- #206: «Prepara tutto» (passo 4 della guida, poi sveglia e pasti) ha backend (ADR 0043, PR #225, su `main`) e interfaccia (PR aperta, ramo `claude/206-prepare-all-ui`: coach per l'amministratore, programma base per gli altri o se il coach fallisce, anteprima e una conferma). Provata sull'ambiente di prova a 390 e 320 px con WebKit; non su iPhone né con il coach vero. Gli infortuni si mostrano ma non filtrano gli esercizi; gli attrezzi scritti solo a parole non contano.
 - 2027-01-01, unite: «il coach» al posto di Claude nell'app (#223) e le pagine `Interview`, `LiveWorkoutPage`, `ProgramPage`, `DailyCheck` divise (#224, scritta da Codex, 169.832 token). Collaudo sull'ambiente di prova con coach finto, 390 e 320 px, un difetto trovato e corretto; revisione senza «blocca». Non provati Safari/iPhone, coach vero, utente non amministratore.
 - #212: restano oltre 150 righe `Interview` (275), `ProgramPage` (290), `LiveWorkoutSession` (190), `DailyReview` (153). Poi: ordine in `template-app`.
 - Resta la fetta 5 della #167 (coach ai pasti, PR #173 in bozza).

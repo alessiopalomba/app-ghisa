@@ -6,6 +6,8 @@ export interface Review {
   routineIds: string[]
   folderTitle: string
   drafts: Record<number, RoutineEdit>
+  /** Built by fixed rules, without the coach. */
+  starter?: boolean
   /** What the user chose about the calendar; missing = the suggested value. */
   calendar?: boolean
   weekdays?: number[]

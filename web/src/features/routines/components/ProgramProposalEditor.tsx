@@ -1,4 +1,4 @@
-import type { RefObject } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import type { ApiState } from '../../../shared/hooks/useApi'
 import type { ExerciseTemplate, ProgramProposal, RoutineEdit } from '../../../shared/types/types'
 import { Chips, Loaded, Panel } from '../../../shared/ui/ui'
@@ -18,6 +18,7 @@ export function ProgramProposalEditor({
   change,
   original,
   latest,
+  notice,
 }: {
   program: ProgramProposal
   review: Review
@@ -31,15 +32,18 @@ export function ProgramProposalEditor({
   change: (patch: Partial<Review>) => void
   original: (day: number) => RoutineEdit
   latest: { current: Review | null }
+  /** What to read before the proposal, brought on screen with it. */
+  notice?: ReactNode
 }) {
   return (
     <>
-      <div className="into-view" ref={draftTop}>
+      <div className="into-view stack" ref={draftTop}>
+        {notice}
         <Panel title={program.title}>
           <p>{program.rationale}</p>
           <p className="mute fineprint">
-            È una bozza di un assistente, non un consiglio medico: controllala, soprattutto se hai un infortunio. Nulla
-            è salvato finché non confermi in fondo.
+            È {review.starter ? 'un programma base a regole fisse' : 'una bozza di un assistente'}, non un consiglio
+            medico: controllala, soprattutto se hai un infortunio. Nulla è salvato finché non confermi in fondo.
           </p>
           <label className="field">
             Nome del programma (diventa la cartella)

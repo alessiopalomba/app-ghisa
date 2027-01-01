@@ -5,6 +5,7 @@ import { NutritionGoalPage } from '../../features/nutrition/pages/NutritionGoalP
 import { Interview } from '../../features/onboarding/components/Interview'
 import { DayTimes } from '../../features/profile/components/DayTimes'
 import { NEEDED, ProfileSection } from '../../features/profile/pages/ProfilePage'
+import { PrepareAll } from '../../features/routines/components/PrepareAll'
 import { SupplementsPage } from '../../features/supplements/pages/SupplementsPage'
 import { MorningPage } from '../../features/week/pages/MorningPage'
 import { WeekPage } from '../../features/week/pages/WeekPage'
@@ -35,46 +36,51 @@ function ProfileStep() {
   )
 }
 
-/** A routine is needed before it can go in the week: said first, with the ways to have one. */
+/** One button prepares everything; making a routine by hand stays one link away. */
 function TrainingStep() {
   const admin = useIsAdmin()
+  const navigate = useNavigate()
   const routines = useApi<unknown[]>('/api/own-routines')
   const count = routines.status === 'ok' && Array.isArray(routines.data) ? routines.data.length : 0
   // Back from «Salva scheda»: it says so, and what to do next.
   const saved = (useLocation().state as { saved?: string } | null)?.saved
   return (
     <>
-      <Panel title="1. Una scheda">
-        <div className="stack">
-          {saved && (
-            <p className="state state-ok" role="status">
-              {saved} Ora mettila in un giorno, qui sotto in «Giorni e orari».
-            </p>
-          )}
-          <p>
-            {count === 0
-              ? 'La scheda è la lista degli esercizi di un allenamento. Creane una, poi torni qui.'
-              : count === 1
-                ? 'Hai 1 scheda. Puoi crearne altre.'
-                : `Hai ${count} schede. Puoi crearne altre.`}
-          </p>
-          <Link className="btn btn-ghost" to="/schede/mie/nuova" state={{ back: '/guida/allenamento' }}>
-            <Plus size={16} aria-hidden="true" />
-            Crea una scheda
-          </Link>
-          {admin && (
-            <details>
-              <summary>
-                Hai già Hevy?
-                <ChevronDown className="chevron" size={16} aria-hidden="true" />
-              </summary>
-              <HevyActions />
-            </details>
-          )}
-        </div>
-      </Panel>
-      <h2 className="setup-part">2. Giorni e orari</h2>
-      <WeekPage />
+      {saved && (
+        <p className="state state-ok" role="status">
+          {saved} Ora mettila in un giorno, qui sotto in «Giorni e orari».
+        </p>
+      )}
+      <PrepareAll
+        onSaved={(program) =>
+          navigate('/guida/orari', {
+            replace: true,
+            state: {
+              prepared: `Programma «${program.title}» salvato: ${program.count} schede${program.calendar ? ', già in calendario' : ''}.`,
+            },
+          })
+        }
+      >
+        <Link className="link" to="/schede/mie/nuova" state={{ back: '/guida/allenamento' }}>
+          <Plus size={16} aria-hidden="true" />
+          Crea una scheda a mano
+        </Link>
+        {admin && (
+          <details>
+            <summary>
+              Hai già Hevy?
+              <ChevronDown className="chevron" size={16} aria-hidden="true" />
+            </summary>
+            <HevyActions />
+          </details>
+        )}
+        {count > 0 && (
+          <>
+            <h2 className="setup-part">Giorni e orari</h2>
+            <WeekPage />
+          </>
+        )}
+      </PrepareAll>
     </>
   )
 }
@@ -169,7 +175,6 @@ function Finished() {
 
 /** The guided setup (ADR 0034): the whole screen, one topic for each step, every one of them can be skipped. */
 export function SetupPage() {
-  const admin = useIsAdmin()
   const { passo } = useParams()
   const navigate = useNavigate()
   const { status, loading } = useSetup()
@@ -251,12 +256,12 @@ export function SetupPage() {
         )}
         {(state as { answered?: boolean } | null)?.answered && (
           <p className="state state-ok" role="status">
-            Risposte salvate.{' '}
-            {admin && (
-              <Link className="link" to="/schede/programma">
-                Prepara schede e calendario
-              </Link>
-            )}
+            Risposte salvate.
+          </p>
+        )}
+        {(state as { prepared?: string } | null)?.prepared && (
+          <p className="state state-ok" role="status">
+            {(state as { prepared: string }).prepared}
           </p>
         )}
         <h1 ref={title} tabIndex={-1}>
