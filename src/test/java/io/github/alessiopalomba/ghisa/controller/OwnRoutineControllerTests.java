@@ -52,6 +52,9 @@ class OwnRoutineControllerTests {
         jdbc.sql("DELETE FROM own_routine").update();
         jdbc.sql("DELETE FROM routine_archive").update();
         jdbc.sql("DELETE FROM hevy_resource_raw").update();
+        for (String id : new String[] {"t-bench", "t-plank"}) {
+            stored("EXERCISE_TEMPLATE", id, "{\"id\": \"" + id + "\", \"title\": \"x\", \"is_custom\": true}");
+        }
     }
 
     @Test
@@ -106,6 +109,22 @@ class OwnRoutineControllerTests {
             assertThat(save(ID, body).getStatus()).as(body).isEqualTo(400);
         }
         assertThat(count("own_routine")).isZero();
+    }
+
+    @Test
+    void anInventedExerciseIsRefusedButTheStoredOnesAndOursAreNot() throws Exception {
+        MockHttpServletResponse invented = save(ID, BODY.replace("t-plank", "gx-invented"));
+
+        assertThat(invented.getStatus()).isEqualTo(400);
+        assertThat(invented.getContentAsString()).contains("Esercizio sconosciuto");
+        assertThat(count("own_routine")).isZero();
+
+        read(save(ID, BODY.replace("t-plank", "gx-front-plank")));
+        // Saved while known, then gone from Hevy: the routine can still be saved, and so can another with it.
+        read(save(ID, BODY));
+        jdbc.sql("DELETE FROM hevy_resource_raw").update();
+        read(save(ID, BODY));
+        read(save("44444444-4444-4444-4444-444444444444", BODY));
     }
 
     @Test
@@ -250,7 +269,8 @@ class OwnRoutineControllerTests {
 
     private static String exercises(int count) {
         return String.join(
-                ",", java.util.Collections.nCopies(count, "{\"templateId\": \"a\", \"title\": \"a\", \"sets\": []}"));
+                ",",
+                java.util.Collections.nCopies(count, "{\"templateId\": \"t-bench\", \"title\": \"a\", \"sets\": []}"));
     }
 
     private void stored(String kind, String id, String json) {

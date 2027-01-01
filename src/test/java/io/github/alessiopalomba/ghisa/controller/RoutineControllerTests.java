@@ -11,6 +11,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Instant;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -126,8 +127,20 @@ class RoutineControllerTests {
         JsonNode templates =
                 JSON.readTree(send("GET", "/api/exercise-templates", null, null).body());
 
-        assertThat(templates).hasSize(2);
-        assertThat(templates.findValuesAsString("id")).containsExactlyInAnyOrder("tmpl-squat", "tmpl-bench");
+        List<String> ids = templates.findValuesAsString("id");
+        assertThat(ids.stream().filter(id -> id.startsWith("gx-"))).hasSize(849);
+        assertThat(ids.stream().filter(id -> !id.startsWith("gx-")))
+                .containsExactlyInAnyOrder("tmpl-squat", "tmpl-bench");
+    }
+
+    @Test
+    void theGuideOfOurExerciseHasStepsAndAttribution() throws Exception {
+        JsonNode guide = JSON.readTree(send("GET", "/api/exercise-templates/gx-front-plank", null, null)
+                .body());
+
+        assertThat(guide.path("title").asString()).isEqualTo("Plank");
+        assertThat(guide.path("instructions")).isNotEmpty();
+        assertThat(guide.path("attribution").asString()).contains("MoveKit");
     }
 
     @Test

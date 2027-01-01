@@ -64,6 +64,12 @@ class WorkoutControllerTests {
                 """).params(properties.userId(), """
                 {"id": "t-squat", "title": "Squat (Barbell)", "primary_muscle_group": "quadriceps"}
                 """).update();
+        jdbc.sql("""
+                INSERT INTO hevy_resource_raw (user_id, kind, hevy_id, payload, synced_at)
+                VALUES (?, 'EXERCISE_TEMPLATE', 't-plank', CAST(? AS jsonb), now())
+                """).params(properties.userId(), """
+                {"id": "t-plank", "title": "Plank", "is_custom": true}
+                """).update();
     }
 
     @Test
@@ -77,6 +83,17 @@ class WorkoutControllerTests {
         assertThat(saved.path("sets").get(0).path("completedAt").asString()).isEqualTo("2026-11-09T18:05:00Z");
         assertThat(count("workout")).isEqualTo(1);
         assertThat(count("workout_set")).isEqualTo(2);
+    }
+
+    @Test
+    void anInventedExerciseIsRefusedAndAStoredOneStaysValid() throws Exception {
+        assertThat(save(ID, BODY.replace("t-plank", "gx-invented")).getStatus()).isEqualTo(400);
+        assertThat(count("workout")).isZero();
+
+        read(save(ID, BODY.replace("t-plank", "gx-front-plank")));
+        // "t-squat" stays in the imported workouts once Hevy's exercises are gone: a queued workout is still accepted.
+        jdbc.sql("DELETE FROM hevy_resource_raw").update();
+        read(save(ID, BODY.replace("t-plank", "gx-front-plank")));
     }
 
     @Test

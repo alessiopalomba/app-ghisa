@@ -3,12 +3,14 @@ package io.github.alessiopalomba.ghisa.controller;
 import io.github.alessiopalomba.ghisa.exception.InvalidRequestException;
 import io.github.alessiopalomba.ghisa.model.dto.LastSetsDto;
 import io.github.alessiopalomba.ghisa.model.dto.OwnWorkoutDto;
+import io.github.alessiopalomba.ghisa.model.dto.SetDto;
 import io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailDto;
 import io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailsDto;
 import io.github.alessiopalomba.ghisa.service.ExerciseMetricsService;
 import io.github.alessiopalomba.ghisa.service.OwnWorkoutService;
 import io.github.alessiopalomba.ghisa.service.WorkoutMetricsService;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -37,6 +39,7 @@ public class WorkoutController {
             .readerFor(OwnWorkoutDto.class);
 
     private final OwnWorkoutService ownWorkouts;
+    private final KnownExercises known;
     private final AllWorkouts allWorkouts;
     private final WorkoutMetricsService workoutMetrics;
     private final ExerciseMetricsService exerciseMetrics;
@@ -45,7 +48,9 @@ public class WorkoutController {
             OwnWorkoutService ownWorkouts,
             AllWorkouts allWorkouts,
             WorkoutMetricsService workoutMetrics,
-            ExerciseMetricsService exerciseMetrics) {
+            ExerciseMetricsService exerciseMetrics,
+            KnownExercises known) {
+        this.known = known;
         this.ownWorkouts = ownWorkouts;
         this.allWorkouts = allWorkouts;
         this.workoutMetrics = workoutMetrics;
@@ -54,7 +59,11 @@ public class WorkoutController {
 
     @PutMapping(path = "/workouts/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     public WorkoutDetailDto save(@PathVariable UUID id, @RequestBody byte[] body) {
-        WorkoutDetailsDto saved = ownWorkouts.save(id, read(body));
+        OwnWorkoutDto workout = read(body);
+        if (workout.sets() != null) {
+            known.require(workout.sets().stream().filter(Objects::nonNull).map(SetDto::templateId));
+        }
+        WorkoutDetailsDto saved = ownWorkouts.save(id, workout);
         return workoutMetrics.detail(List.of(saved), saved.id());
     }
 

@@ -5,6 +5,7 @@ import io.github.alessiopalomba.ghisa.model.ClaudeTask;
 import io.github.alessiopalomba.ghisa.model.dto.CoachDataDto;
 import io.github.alessiopalomba.ghisa.model.dto.ExercisePointDto;
 import io.github.alessiopalomba.ghisa.model.dto.ExerciseSummaryDto;
+import io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto;
 import io.github.alessiopalomba.ghisa.model.dto.SetDto;
 import io.github.alessiopalomba.ghisa.model.dto.SignalDto;
 import io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailsDto;
@@ -31,10 +32,15 @@ public class ChatContextService {
 
     private final SummaryService summaryService;
     private final ExerciseMetricsService exerciseMetrics;
+    private final ExerciseLibrary library;
     private final ZoneId zone;
 
     public ChatContextService(
-            SummaryService summaryService, ExerciseMetricsService exerciseMetrics, GhisaProperties properties) {
+            SummaryService summaryService,
+            ExerciseMetricsService exerciseMetrics,
+            ExerciseLibrary library,
+            GhisaProperties properties) {
+        this.library = library;
         this.summaryService = summaryService;
         this.exerciseMetrics = exerciseMetrics;
         this.zone = properties.zone();
@@ -103,7 +109,28 @@ public class ChatContextService {
             text.append("\n== ULTIMI ALLENAMENTI (dal più recente)\n").append(workouts(data.workouts()));
         }
         text.append("\n== ESERCIZI (1RM stimato con Epley, ultime sedute)\n").append(exercises(data));
-        return cut(text);
+        // Only who names exercises needs the names; they take the room the data leave, never the place of the data.
+        return task == ClaudeTask.CHAT || task == ClaudeTask.ROUTINE || task == ClaudeTask.PROGRAM
+                ? withBasics(cut(text))
+                : cut(text);
+    }
+
+    private String withBasics(String context) {
+        Map<String, String> byMuscle = library.basics().stream()
+                .collect(Collectors.groupingBy(
+                        ExerciseTemplateDto::primaryMuscleGroup,
+                        java.util.TreeMap::new,
+                        Collectors.mapping(ExerciseTemplateDto::title, Collectors.joining("; "))));
+        StringBuilder text = new StringBuilder(context);
+        String header = "\n== ESERCIZI BASE DEL CATALOGO (per muscolo: usa questi nomi esatti)\n";
+        for (Map.Entry<String, String> muscle : byMuscle.entrySet()) {
+            String line = header + muscle.getKey() + ": " + muscle.getValue() + "\n";
+            if (text.length() + line.length() <= MAX_CHARS) {
+                text.append(line);
+                header = "";
+            }
+        }
+        return text.toString();
     }
 
     private static String cut(StringBuilder text) {

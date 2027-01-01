@@ -68,6 +68,7 @@ class ChatContextServiceTests {
                     new MuscleMetricsService(PROPERTIES),
                     PROPERTIES),
             new ExerciseMetricsService(PROPERTIES),
+            new ExerciseLibrary(),
             PROPERTIES);
 
     private static InjuryDto injury(String description, EstimateSource source, Integer days) {
@@ -339,6 +340,41 @@ class ChatContextServiceTests {
                         "nessuna scheda salvata",
                         "nessuna misura",
                         "nessun infortunio registrato");
+    }
+
+    @Test
+    void whoNamesExercisesGetsTheBasicOnesByTheirExactTitles() {
+        String text = service.context(data(List.of()), ClaudeTask.ROUTINE);
+
+        List<String> titles = new ExerciseLibrary()
+                .templates().stream()
+                        .map(io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto::title)
+                        .toList();
+        List<String> listed = text.substring(text.indexOf("== ESERCIZI BASE DEL CATALOGO"))
+                .lines()
+                .skip(1)
+                .flatMap(line -> java.util.Arrays.stream(
+                        line.substring(line.indexOf(": ") + 2).split("; ")))
+                .toList();
+        assertThat(listed).hasSizeBetween(90, 110).doesNotHaveDuplicates().contains("Plank");
+        assertThat(titles).containsAll(listed);
+        assertThat(text).hasSizeLessThanOrEqualTo(ChatContextService.MAX_CHARS).doesNotContain("[contesto troncato]");
+        assertThat(service.context(data(List.of()), ClaudeTask.MORNING)).doesNotContain("ESERCIZI BASE");
+    }
+
+    @Test
+    void theBasicExercisesNeverTakeTheRoomOfTheData() {
+        List<InjuryDto> many = java.util.stream.IntStream.range(0, 14)
+                .mapToObj(i -> injury("x".repeat(500), EstimateSource.DOCTOR, 5))
+                .toList();
+
+        String withoutList = service.context(data(many), ClaudeTask.INJURY_ADVICE);
+        String text = service.context(data(many), ClaudeTask.CHAT);
+
+        assertThat(text).hasSizeLessThanOrEqualTo(ChatContextService.MAX_CHARS).doesNotContain("[contesto troncato]");
+        assertThat(text).contains("== ESERCIZI (1RM", "x".repeat(500));
+        // The data filled most of the room: only part of the list is there, whole lines of it.
+        assertThat(withoutList).doesNotContain("ESERCIZI BASE").hasSizeGreaterThan(10_000);
     }
 
     @Test

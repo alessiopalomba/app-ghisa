@@ -6,6 +6,7 @@ import io.github.alessiopalomba.ghisa.model.dto.ExerciseGuideDto;
 import io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineEditDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineFolderDto;
+import io.github.alessiopalomba.ghisa.service.ExerciseLibrary;
 import io.github.alessiopalomba.ghisa.service.StoredDataService;
 import java.util.Comparator;
 import java.util.List;
@@ -28,8 +29,14 @@ public class RoutineController {
     private final ExerciseCatalog catalog;
     private final HevyStoredDataReader reader;
     private final StoredDataService storedData;
+    private final ExerciseLibrary library;
 
-    public RoutineController(HevyStoredDataReader reader, StoredDataService storedData, ExerciseCatalog catalog) {
+    public RoutineController(
+            HevyStoredDataReader reader,
+            StoredDataService storedData,
+            ExerciseCatalog catalog,
+            ExerciseLibrary library) {
+        this.library = library;
         this.catalog = catalog;
         this.reader = reader;
         this.storedData = storedData;
@@ -63,14 +70,7 @@ public class RoutineController {
         return catalog.list().stream()
                 .filter(t -> t.id().equals(id))
                 .findFirst()
-                .map(t -> new ExerciseGuideDto(
-                        t.id(),
-                        t.title(),
-                        null,
-                        List.of(),
-                        null,
-                        t.equipment() == null ? List.of() : List.of(t.equipment()),
-                        null))
+                .map(library::guide)
                 .orElseThrow(() -> new ResourceNotFoundException("No exercise " + id));
     }
 }
