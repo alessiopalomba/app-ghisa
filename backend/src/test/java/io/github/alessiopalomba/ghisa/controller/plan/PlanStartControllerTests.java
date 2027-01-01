@@ -8,9 +8,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import io.github.alessiopalomba.ghisa.TestcontainersConfiguration;
+import io.github.alessiopalomba.ghisa.controller.coach.CoachData;
+import io.github.alessiopalomba.ghisa.service.coach.context.ChatContextService;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -50,6 +53,12 @@ class PlanStartControllerTests {
 
     @Autowired
     private PlatformTransactionManager transactions;
+
+    @Autowired
+    private ChatContextService context;
+
+    @Autowired
+    private CoachData coach;
 
     private final LocalDate today = LocalDate.now(ZONE);
 
@@ -122,6 +131,43 @@ class PlanStartControllerTests {
         }
         assertThat(count("training_plan") + count("own_routine") + count("weekly_session"))
                 .isZero();
+    }
+
+    @Test
+    void theStarterProgrammeSavesNothingAndItsConfirmReachesTheCoach() throws Exception {
+        jdbc.sql("DELETE FROM athlete_profile").update();
+        jdbc.sql("DELETE FROM injury").update();
+        read(
+                send(
+                        post("/api/injuries"),
+                        "{\"bodyArea\": \"Spalla\", \"kind\": \"OTHER\", \"status\": \"ACTIVE\", \"startedOn\": \"2026-12-01\", \"muscleGroups\": []}"));
+
+        JsonNode starter = read(send(post("/api/plan-start/starter"), "{}"));
+
+        assertThat(starter.path("days")).hasSize(3);
+        assertThat(starter.path("costUsd").asDouble()).isZero();
+        assertThat(starter.path("injuries").get(0).path("bodyArea").asString()).isEqualTo("Spalla");
+        assertThat(count("own_routine") + count("training_plan") + count("weekly_session"))
+                .isZero();
+
+        // As the preview turns a proposal into routines (web/src/shared/model/ownRoutine.ts).
+        JsonNode first = starter.path("days").get(0).path("exercises");
+        List<String> exercises = new ArrayList<>();
+        for (JsonNode exercise : first) {
+            List<String> sets = new ArrayList<>();
+            for (JsonNode set : exercise.path("sets")) {
+                sets.add("{\"type\": \"normal\", \"reps\": " + set.path("repRangeStart") + ", \"repsMax\": "
+                        + set.path("repRangeEnd") + ", \"durationSeconds\": " + set.path("durationSeconds") + "}");
+            }
+            exercises.add("{\"templateId\": " + exercise.path("templateId") + ", \"title\": " + exercise.path("title")
+                    + ", \"restSeconds\": " + exercise.path("restSeconds") + ", \"sets\": " + sets + "}");
+        }
+        String routine = "{\"id\": \"" + FIRST + "\", \"title\": \"Base uno\", \"exercises\": " + exercises + "}";
+
+        read(send(post("/api/plan-start"), confirm(routine, "[1]")));
+
+        assertThat(context.context(coach.get()))
+                .contains("Base uno", first.get(0).path("title").asString());
     }
 
     @Test
