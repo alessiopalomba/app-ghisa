@@ -2,9 +2,12 @@ package io.github.alessiopalomba.ghisa.controller;
 
 import io.github.alessiopalomba.ghisa.exception.ResourceNotFoundException;
 import io.github.alessiopalomba.ghisa.model.HevyResourceKind;
+import io.github.alessiopalomba.ghisa.model.dto.ExerciseGuideDto;
 import io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineEditDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineFolderDto;
+import io.github.alessiopalomba.ghisa.service.ExerciseLibrary;
+import io.github.alessiopalomba.ghisa.service.HevyLinks;
 import io.github.alessiopalomba.ghisa.service.StoredDataService;
 import java.util.Comparator;
 import java.util.List;
@@ -21,14 +24,20 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api")
 public class RoutineController {
 
-    /** Hevy's ids are UUIDs; anything else is not an id of ours. */
+    /** Hevy's ids are UUIDs or short hex, ours are short slugs; anything else is not an id of ours. */
     private static final String ID = "{id:[A-Za-z0-9_-]{1,64}}";
 
     private final ExerciseCatalog catalog;
     private final HevyStoredDataReader reader;
     private final StoredDataService storedData;
+    private final ExerciseLibrary library;
 
-    public RoutineController(HevyStoredDataReader reader, StoredDataService storedData, ExerciseCatalog catalog) {
+    public RoutineController(
+            HevyStoredDataReader reader,
+            StoredDataService storedData,
+            ExerciseCatalog catalog,
+            ExerciseLibrary library) {
+        this.library = library;
         this.catalog = catalog;
         this.reader = reader;
         this.storedData = storedData;
@@ -55,5 +64,16 @@ public class RoutineController {
     @GetMapping("/exercise-templates")
     public List<ExerciseTemplateDto> templates() {
         return catalog.list();
+    }
+
+    @GetMapping("/exercise-templates/" + ID)
+    public ExerciseGuideDto guide(@PathVariable("id") String id) {
+        // A workout already on the phone may still carry the Hevy id of a linked exercise.
+        String known = HevyLinks.ghisaId(id);
+        return catalog.list().stream()
+                .filter(t -> t.id().equals(known))
+                .findFirst()
+                .map(library::guide)
+                .orElseThrow(() -> new ResourceNotFoundException("No exercise " + id));
     }
 }

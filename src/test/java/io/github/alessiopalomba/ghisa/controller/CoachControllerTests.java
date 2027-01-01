@@ -539,7 +539,7 @@ class CoachControllerTests {
             "{\"title\": \"Rientro\", \"rationale\": \"Senza stacchi.\", \"exercises\": ["
                     + "{\"name\": \"squat (barbell)\", \"restSeconds\": 150, \"notes\": [\"Carico ridotto\"], \"sets\": ["
                     + "{\"type\": \"warmup\", \"weightKg\": 40, \"reps\": 8}, {\"weightKg\": 75, \"repRangeStart\": 6, \"repRangeEnd\": 8}]},"
-                    + "{\"name\": \"Bench Press (Barbell)\", \"sets\": []}, {\"name\": \"Hack Squat\"}]}";
+                    + "{\"name\": \"Bench Press (Barbell)\", \"sets\": []}, {\"name\": \"Trampoline Press\"}]}";
 
     @Test
     void aProposalIsADraftWithKnownExercisesAndTheNamesThatDidNotMatch() throws Exception {
@@ -554,16 +554,17 @@ class CoachControllerTests {
         assertThat(proposal.path("rationale").asString()).isEqualTo("Senza stacchi.");
         assertThat(proposal.path("costUsd").asDouble()).isEqualTo(0.08);
         assertThat(proposal.path("exercises")).hasSize(2);
+        // Hevy's own exercises are not selectable: its names lead to Ghisa's.
         JsonNode squat = proposal.path("exercises").get(0);
-        assertThat(squat.path("templateId").asString()).isEqualTo("tmpl-squat");
-        assertThat(squat.path("title").asString()).isEqualTo("Squat (Barbell)");
+        assertThat(squat.path("templateId").asString()).isEqualTo("gx-barbell-squat");
+        assertThat(squat.path("title").asString()).isEqualTo("Squat con bilanciere");
         assertThat(squat.path("restSeconds").asInt()).isEqualTo(150);
         assertThat(squat.path("sets")).hasSize(2);
         assertThat(squat.path("sets").get(1).path("repRangeEnd").asInt()).isEqualTo(8);
         assertThat(proposal.path("exercises").get(1).path("sets"))
                 .as("default sets")
                 .hasSize(3);
-        assertThat(proposal.path("unmatched").get(0).asString()).isEqualTo("Hack Squat");
+        assertThat(proposal.path("unmatched").get(0).asString()).isEqualTo("Trampoline Press");
         assertThat(runner.stdins)
                 .singleElement()
                 .satisfies(stdin -> assertThat(stdin)
@@ -611,7 +612,7 @@ class CoachControllerTests {
     @Test
     void aProposalClaudeCannotMakeIs503() throws Exception {
         runner.answer = JSON.writeValueAsString(
-                java.util.Map.of("result", "{\"title\": \"A\", \"exercises\": [{\"name\": \"Hack Squat\"}]}"));
+                java.util.Map.of("result", "{\"title\": \"A\", \"exercises\": [{\"name\": \"Trampoline Press\"}]}"));
 
         HttpResponse<String> response =
                 send("POST", "/api/routine-proposals", "{\"request\": \"x\"}", "application/json");
@@ -625,7 +626,7 @@ class CoachControllerTests {
         runner.answer = JSON.writeValueAsString(java.util.Map.of(
                 "result",
                 "{\"title\": \"Tre giorni\", \"rationale\": \"Divisi.\", \"days\": ["
-                        + "{\"name\": \"Gambe\", \"exercises\": [{\"name\": \"Squat (Barbell)\"}, {\"name\": \"Hack Squat\"}]},"
+                        + "{\"name\": \"Gambe\", \"exercises\": [{\"name\": \"Squat (Barbell)\"}, {\"name\": \"Trampoline Press\"}]},"
                         + "{\"name\": \"Petto\", \"exercises\": [{\"name\": \"Bench Press (Barbell)\"}]}]}",
                 "total_cost_usd",
                 0.11));
@@ -648,9 +649,9 @@ class CoachControllerTests {
                         .get(0)
                         .path("templateId")
                         .asString())
-                .isEqualTo("tmpl-squat");
+                .isEqualTo("gx-barbell-squat");
         assertThat(program.path("days").get(0).path("unmatched").get(0).asString())
-                .isEqualTo("Hack Squat");
+                .isEqualTo("Trampoline Press");
         assertThat(runner.stdins)
                 .singleElement()
                 .satisfies(stdin -> assertThat(stdin)

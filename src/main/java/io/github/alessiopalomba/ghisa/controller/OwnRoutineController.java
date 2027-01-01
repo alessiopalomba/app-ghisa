@@ -17,6 +17,7 @@ import io.github.alessiopalomba.ghisa.service.ScheduleService;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -51,6 +52,7 @@ public class OwnRoutineController {
             .readerFor(OwnRoutineDto.class);
 
     private final OwnRoutineService ownRoutines;
+    private final KnownExercises known;
     private final HevyRoutineCandidates candidates;
 
     private final PlanService plans;
@@ -64,7 +66,9 @@ public class OwnRoutineController {
             PlanService plans,
             ScheduleService schedule,
             Clock clock,
-            GhisaProperties properties) {
+            GhisaProperties properties,
+            KnownExercises known) {
+        this.known = known;
         this.plans = plans;
         this.schedule = schedule;
         this.clock = clock;
@@ -80,7 +84,9 @@ public class OwnRoutineController {
 
     @PutMapping(path = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     public OwnRoutineDto save(@PathVariable UUID id, @RequestBody byte[] body) {
-        return ownRoutines.save(id, read(body));
+        OwnRoutineDto routine = read(body);
+        known.requireOf(Collections.singletonList(routine));
+        return ownRoutines.save(id, routine);
     }
 
     private static OwnRoutineDto read(byte[] body) {

@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
+import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -116,6 +117,41 @@ class MetricsControllerTests {
         assertThat(list.get(0).path("maxWeightKg").asDouble()).isEqualTo(105.0);
         assertThat(detail.path("history")).hasSize(2);
         assertThat(detail.path("plannedRestSeconds").asInt()).isEqualTo(150);
+    }
+
+    @Test
+    void aHevyExerciseAndItsGhisaTwinHaveOneHistory() throws Exception {
+        workout("w3", "2026-11-12T18:00:00Z", """
+                {"id": "w3", "title": "Upper", "start_time": "2026-11-12T18:00:00Z",
+                 "end_time": "2026-11-12T19:00:00Z", "exercises": [
+                   {"index": 0, "title": "Bench Press (Barbell)", "exercise_template_id": "79D0BB3A", "sets": [
+                     {"index": 0, "type": "normal", "weight_kg": 60, "reps": 5}]}]}
+                """, false);
+        UUID workout = UUID.randomUUID();
+        jdbc.sql("INSERT INTO workout (user_id, id, title, start_time, end_time)"
+                        + " VALUES (?, ?, 'Upper', '2026-11-19T18:00:00Z', '2026-11-19T19:00:00Z')")
+                .params(userId(), workout)
+                .update();
+        jdbc.sql("INSERT INTO workout_set (user_id, workout_id, exercise_index, set_index, template_id,"
+                        + " exercise_title, type, weight_kg, reps)"
+                        + " VALUES (?, ?, 0, 0, 'gx-barbell-bench-press', 'Panca piana', 'normal', 70, 5)")
+                .params(userId(), workout)
+                .update();
+
+        JsonNode bench = StreamSupport.stream(get("/api/exercises").spliterator(), false)
+                .filter(e -> e.path("title").asString().startsWith("Panca"))
+                .findFirst()
+                .orElseThrow();
+        assertThat(bench.path("templateId").asString()).isEqualTo("gx-barbell-bench-press");
+        assertThat(bench.path("sessions").asInt()).isEqualTo(2);
+        assertThat(get("/api/exercises")).hasSize(2);
+        // Asked with either id.
+        assertThat(get("/api/exercises/79D0BB3A").path("history")).hasSize(2);
+        assertThat(get("/api/exercises/gx-barbell-bench-press").path("history")).hasSize(2);
+        assertThat(get("/api/last-sets"))
+                .filteredOn(l -> l.path("templateId").asString().equals("gx-barbell-bench-press"))
+                .hasSize(1);
+        jdbc.sql("DELETE FROM workout").update();
     }
 
     @Test

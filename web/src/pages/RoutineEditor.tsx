@@ -5,6 +5,7 @@ import { Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { useDraft } from '../lib/nutrition'
 import { toOwnBody } from '../lib/ownRoutine'
+import { reveal } from '../lib/reveal'
 import { exerciseErrors, move, newExercise, removeAt, replaceAt } from '../lib/routineEdit'
 import type { ExerciseTemplate, RoutineEdit } from '../lib/types'
 import { useUnsaved } from '../lib/unsaved'
@@ -72,6 +73,14 @@ export function RoutineEditor({
       mounted.current = false
     }
   }, [])
+  // The exercise just added or put in the place of another, to show once it is on screen.
+  const arrived = useRef<number | null>(null)
+  const page = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (arrived.current === null) return
+    reveal(page.current?.querySelectorAll('.exercise-editor')[arrived.current])
+    arrived.current = null
+  })
   const invalid = draft.exercises.some((e) => exerciseErrors(e).length > 0)
   // A routine of Ghisa already saved and not touched: there is nothing to send.
   const unchanged = own && !!original.updatedAt && !dirty
@@ -106,7 +115,7 @@ export function RoutineEditor({
   }
 
   return (
-    <div className="stack">
+    <div className="stack" ref={page}>
       <Panel title="Nome">
         <div className="stack">
           <label className="field">
@@ -148,7 +157,10 @@ export function RoutineEditor({
             first={i === 0}
             last={i === draft.exercises.length - 1}
             replaceWith={templates}
-            onChange={(next) => setDraft({ ...draft, exercises: replaceAt(draft.exercises, i, next) })}
+            onChange={(next) => {
+              if (next.templateId !== exercise.templateId) arrived.current = i
+              setDraft({ ...draft, exercises: replaceAt(draft.exercises, i, next) })
+            }}
             onMove={(by) => {
               setOpen(move(open, i, i + by))
               setDraft({ ...draft, exercises: move(draft.exercises, i, i + by) })
@@ -167,6 +179,7 @@ export function RoutineEditor({
           <AddExercise
             templates={templates}
             onAdd={(t) => {
+              arrived.current = draft.exercises.length
               setOpen([...draft.exercises.map((_, i) => !!open[i]), true])
               setDraft({ ...draft, exercises: [...draft.exercises, newExercise(t)] })
             }}

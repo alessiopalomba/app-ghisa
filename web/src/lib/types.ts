@@ -54,6 +54,7 @@ export type TodayAction = Schemas['TodayActionDto']
 export type StepSuggestion = Schemas['StepSuggestionDto']
 
 export type ExerciseTemplate = Schemas['ExerciseTemplateDto']
+export type ExerciseGuide = Schemas['ExerciseGuideDto']
 export type RoutineEditSet = Schemas['RoutineEditSetDto']
 export type RoutineEditExercise = Schemas['RoutineEditExerciseDto']
 /** What archiving did: the titles of the routines now in the archive. */

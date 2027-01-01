@@ -41,6 +41,8 @@ const templates: ExerciseTemplate[] = [
     secondaryMuscleGroups: [],
     equipment: 'barbell',
     custom: false,
+    selectable: true,
+    aliases: [],
   },
   {
     id: 'tmpl-plank',
@@ -50,6 +52,8 @@ const templates: ExerciseTemplate[] = [
     secondaryMuscleGroups: [],
     equipment: 'none',
     custom: false,
+    selectable: true,
+    aliases: [],
   },
 ]
 
@@ -64,7 +68,8 @@ describe('routine editor', () => {
       </MemoryRouter>,
     )
 
-    await user.type(await screen.findByPlaceholderText(/Cerca per nome/), 'plan')
+    await user.click(await screen.findByRole('button', { name: 'Aggiungi un esercizio' }))
+    await user.type(screen.getByRole('searchbox'), 'plan')
     await user.click(screen.getByRole('button', { name: 'Aggiungi Plank' }))
     expect(screen.getByRole('region', { name: 'Plank' })).toBeInTheDocument()
     expect(screen.getByLabelText('Serie 1: durata (s)')).toBeInTheDocument()
@@ -79,7 +84,8 @@ describe('routine editor', () => {
     await user.click(screen.getByRole('button', { name: 'Rimuovi Plank' }))
     expect(screen.queryByRole('region', { name: 'Plank' })).not.toBeInTheDocument()
 
-    await user.type(screen.getByPlaceholderText(/Cerca per nome/), 'zzz')
+    await user.click(screen.getByRole('button', { name: 'Aggiungi un esercizio' }))
+    await user.type(screen.getByRole('searchbox'), 'zzz')
     expect(screen.getByText('Nessun esercizio con questo nome.')).toBeInTheDocument()
   })
 })

@@ -57,9 +57,27 @@ final class MetricsTestData {
 
     static final List<ExerciseTemplateDto> TEMPLATES = List.of(
             new ExerciseTemplateDto(
-                    SQUAT, "Squat (Barbell)", "weight_reps", "quadriceps", List.of("glutes"), "barbell", false),
-            new ExerciseTemplateDto(CURL, "Seated Leg Curl", "weight_reps", "hamstrings", List.of(), "machine", false),
-            new ExerciseTemplateDto(PLANK, "Plank", "duration", "abdominals", List.of(), "none", false));
+                    SQUAT,
+                    "Squat (Barbell)",
+                    "weight_reps",
+                    "quadriceps",
+                    List.of("glutes"),
+                    "barbell",
+                    false,
+                    false,
+                    List.of()),
+            new ExerciseTemplateDto(
+                    CURL,
+                    "Seated Leg Curl",
+                    "weight_reps",
+                    "hamstrings",
+                    List.of(),
+                    "machine",
+                    false,
+                    false,
+                    List.of()),
+            new ExerciseTemplateDto(
+                    PLANK, "Plank", "duration", "abdominals", List.of(), "none", false, false, List.of()));
 
     static final List<RoutineDetailsDto> ROUTINES = List.of(new RoutineDetailsDto(
             "r1",

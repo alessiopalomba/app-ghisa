@@ -8,6 +8,7 @@ import io.github.alessiopalomba.ghisa.model.dto.RoutineDetailsDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineEditDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineFolderDto;
 import io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailsDto;
+import io.github.alessiopalomba.ghisa.service.HevyLinks;
 import java.util.List;
 import java.util.function.Function;
 import org.springframework.stereotype.Component;
@@ -28,7 +29,7 @@ public class HevyStoredDataReader {
     }
 
     public List<RoutineDetailsDto> routines(List<String> json) {
-        return read(json, mapper::routine);
+        return read(json, mapper::routine).stream().map(HevyLinks::linked).toList();
     }
 
     public List<RoutineFolderDto> routineFolders(List<String> json) {
@@ -36,7 +37,7 @@ public class HevyStoredDataReader {
     }
 
     public RoutineEditDto routineForEdit(String json) {
-        return routineMapper.routine(json);
+        return HevyLinks.linked(routineMapper.routine(json));
     }
 
     public List<ExerciseTemplateDto> exerciseTemplates(List<String> json) {

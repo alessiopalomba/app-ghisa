@@ -16,8 +16,18 @@ class ProgramProposalParserTests {
     private static final Map<String, ExerciseTemplateDto> TEMPLATES = Map.of(
             "squat (barbell)",
                     new ExerciseTemplateDto(
-                            "t-squat", "Squat (Barbell)", "weight_reps", "quadriceps", List.of(), "barbell", false),
-            "plank", new ExerciseTemplateDto("t-plank", "Plank", "duration", "abdominals", List.of(), "none", false));
+                            "t-squat",
+                            "Squat (Barbell)",
+                            "weight_reps",
+                            "quadriceps",
+                            List.of(),
+                            "barbell",
+                            false,
+                            false,
+                            List.of()),
+            "plank",
+                    new ExerciseTemplateDto(
+                            "t-plank", "Plank", "duration", "abdominals", List.of(), "none", false, false, List.of()));
 
     private static ProgramProposalDto parse(String answer) {
         return ProgramProposalParser.parse(answer, TEMPLATES, 0.09);

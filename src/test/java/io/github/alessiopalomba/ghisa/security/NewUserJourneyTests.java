@@ -97,8 +97,7 @@ class NewUserJourneyTests {
     void theCatalogueIsTheOwnersWithoutTheCustomExercisesAndNothingElseOfTheirs() throws Exception {
         mvc.perform(asNewcomer(get("/api/exercise-templates")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].id").value("T1"));
+                .andExpect(jsonPath("$[?(!(@.id =~ /gx-.*/))].id").value("T1"));
         for (String list :
                 new String[] {"/api/routines", "/api/workouts", "/api/routine-folders", "/api/measurements"}) {
             mvc.perform(asNewcomer(get(list)))
@@ -112,8 +111,7 @@ class NewUserJourneyTests {
         template(NEWCOMER, "N1", "Mine", true);
 
         mvc.perform(asNewcomer(get("/api/exercise-templates")))
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].id").value("N1"));
+                .andExpect(jsonPath("$[?(!(@.id =~ /gx-.*/))].id").value("N1"));
     }
 
     @Test

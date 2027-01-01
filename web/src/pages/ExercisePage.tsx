@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { TrendLine } from '../components/charts'
+import { GuideButton } from '../components/ExerciseGuide'
 import { ExerciseName } from '../components/ExerciseName'
 import { Chips, Kpi, Loaded, PageTitle, Panel } from '../components/ui'
 import { formatDate, formatKg, formatRest, formatShortDate, formatVolume } from '../lib/format'
@@ -36,6 +37,7 @@ export function ExercisePage() {
               ' · ',
             )}
           />
+          <GuideButton id={summary.templateId} title={summary.title} />
           <div className="kpis">
             <Kpi label="Sedute" value={String(summary.sessions)} hint={`ultima: ${formatDate(summary.lastDone)}`} />
             <Kpi label="Carico massimo" value={formatKg(summary.maxWeightKg)} />

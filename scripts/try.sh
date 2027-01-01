@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # A throwaway Ghisa with invented data: own database (port 5433), backend on 8081, no login, no Hevy key,
 # no Claude (the command points to a program that does not exist: the real one is signed in on this PC and costs).
+# To try the coach, GHISA_TRY_CLAUDE=<path of a fake program that answers like `claude -p --output-format json`>.
 # Usage (Git Bash): scripts/try.sh backend   (stays in the foreground)
 #                   scripts/try.sh seed      (once the backend is up)
 #                   scripts/try.sh down
@@ -17,7 +18,7 @@ case "${1:-}" in
     # GHISA_ENV_FILE points nowhere, so the real .env (with the real Hevy key) is never read.
     unset GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET CLAUDE_CODE_OAUTH_TOKEN
     GHISA_ENV_FILE=target/no-env HEVY_API_KEY= GHISA_LOGIN=false GHISA_ADMIN_EMAIL= \
-    GHISA_CLAUDE_COMMAND=no-claude-in-try \
+    GHISA_CLAUDE_COMMAND="${GHISA_TRY_CLAUDE:-no-claude-in-try}" \
     SERVER_PORT=8081 SERVER_ADDRESS=127.0.0.1 SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:5433/ghisa \
     SPRING_DATASOURCE_USERNAME=ghisa SPRING_DATASOURCE_PASSWORD=try-only \
       mvn --batch-mode --no-transfer-progress spring-boot:run

@@ -1,6 +1,6 @@
 # Stato del progetto app-ghisa
 
-Ultimo aggiornamento: 2027-01-01 (fase D della #183 unita e installata, schema V26).
+Ultimo aggiornamento: 2027-01-01 (catalogo esercizi #210; fase D installata, schema V26).
 Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo stato attuale e fatti verificati; le ipotesi sono marcate. La storia è in `stato-storico.md`.
 
 ## Fatto (su `main`)
@@ -39,9 +39,10 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - **Hevy vero:** paginazione ed eventi di modifica/cancellazione su più pagine; limiti di frequenza (429 mai visto).
 - **Claude:** risposta nel contenitore, contesto del coach dal vivo con gli allenamenti di Ghisa, qualità sportiva delle proposte, principi di allenamento delle istruzioni (non verificati su fonti), termini d'uso per lanciare Claude Code da un'app.
 - **Numeri:** soglie del riepilogo da tarare (ipotesi); Volume e 1RM contano solo le serie `normal` (ADR 0014); la Panoramica conta in «Serie» anche le altre.
-- **Altro:** rilascio con tag `v*` non provato; linee guida basate solo su Ousterhout e Fowler (parziali); ADR 0001 e 0002 del workspace assenti; `mvnw` assente; repository `spring-commons` non creato (mancano account e chiave per Maven Central); copertura del catalogo `free-exercise-db`.
+- **Altro:** rilascio con tag `v*` non provato; linee guida basate solo su Ousterhout e Fowler (parziali); ADR 0001 e 0002 del workspace assenti; `mvnw` assente; repository `spring-commons` non creato (mancano account e chiave per Maven Central).
 
 ## In corso
+- **2027-01-01, catalogo esercizi di Ghisa (#210, prima fetta della #206, ADR 0042 accettata dal PM), backend e web:** 849 esercizi (solo testo, CC BY 4.0), `GET /api/exercise-templates/{id}`, id inventati rifiutati al salvataggio, coach con alias e circa 100 esercizi base; il selettore è un foglio a tutto schermo con «Come si fa». Gli esercizi standard di Hevy più usati sono letti con l'id di Ghisa (`HevyLinks`), così lo storico è uno. Nessuna migrazione. Verificati `mvn verify`, lint, test e build del web in locale e l'interfaccia in WebKit a 390 e 320 px sull'ambiente di prova. Non provato con Claude vero né su iPhone vero (con la tastiera aperta a 320 px resterebbe circa un risultato visibile: ipotesi). Nomi italiani e tipo degli esercizi controllati solo sui comuni.
 - **2027-01-01, installazione della fase D:** PR #202-#205, #207 e #208 unite e installate sul Ghisa in uso (V24 → V26, copia del database fatta, immagini `:precedente`, health UP, `/`, `/privacy`, `/piano/settimana`, `/profilo` 200, `/api/me` senza accesso 401). Prossimo: #206 (prova da neofita, guida automatica, catalogo, «coach»). La fase E parte solo col sì di Alessio.
 - **2027-01-01, fase D (#201):** le cinque fette unite in `main` (PR #202-#205, #207), un collaudo per fetta e revisione sull'insieme senza «blocca»; completato il testo di `/privacy`. Non provata con Claude vero, su iPhone né con i Comandi rapidi. Dopo: #206.
 - **2027-01-01, fase C seconda parte (#197, passaggio di fase), PR aperta:** dall'ultima settimana il banner in Oggi offre «Rimanda di una settimana» o «Cambia ora»; il coach prepara le schede della fase dopo e una sola conferma chiude la vecchia e ne archivia le schede (`POST /api/plan-start/after/{fase}`, solo amministratore; anche «Rimanda» è solo suo). Dopo il collaudo: a calendario spento le sedute passano alle schede nuove, il passaggio senza coach avvisa prima, «Rimanda» rispetta le 60 settimane, corretto un test che falliva a Capodanno (anno locale contro UTC). Verificati `mvn verify`, lint, test e build del web, giro in WebKit a 390 e 320 px sull'ambiente di prova con risposta di Claude simulata. Non provato con Claude vero, su iPhone vero né con il login acceso. Il banner resta solo per l'amministratore: aprire il passaggio di fase agli altri è una scelta di Alessio (ADR 0036).
@@ -62,7 +63,7 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - Resta la fetta 5 della #167 (coach ai pasti).
 - **Adeguamento al template (issue #159, ADR 0032), unito e installato il 2026-12-30:** un solo repository (#160), registrazione aperta con tetti e cancellazione dell'account (#162), controlli del template (#163), revisione grafica (#165). CI verde; revisione finale senza «blocca».
 - **Ghisa in uso aggiornato** il 2026-12-30: copia cifrata del database fatta, immagini precedenti salvate come `:precedente`, `/actuator/health` UP, `/` e `/privacy` 200, `/api/me` senza accesso 401. Non provato: accesso con un vero account Google, iPhone, ritorno all'immagine precedente.
-- **Prima di far entrare altre persone:** in `/privacy` mancano titolare e contatto, consenso per i dati sulla salute, tempi di conservazione (l’esportazione completa arriva con la fetta 3 della #167); gli utenti nuovi vedono i nomi del catalogo preso da Hevy (termini da verificare).
+- **Prima di far entrare altre persone:** in `/privacy` mancano titolare e contatto, consenso per i dati sulla salute, tempi di conservazione (l’esportazione completa arriva con la fetta 3 della #167); gli utenti nuovi ricevono anche i nomi del catalogo preso da Hevy, non selezionabili (termini da verificare).
 - Minori aperti: app-ghisa#151 (integratori), app-ghisa-ui#77 (modifica allenamento, moduli infortunio e piano).
 - Sonar: 1 segnalazione aperta precedente (`NoteProposal.java`, S8786, regex lenta). L'interfaccia non ha un progetto Sonar.
 

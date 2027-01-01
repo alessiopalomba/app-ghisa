@@ -5,13 +5,12 @@ import io.github.alessiopalomba.ghisa.model.dto.RoutineEditExerciseDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineEditSetDto;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Reads the list of exercises of a proposal from Claude's JSON, checking every field. Names are matched to Hevy templates
- * by title; a name with no match is reported, never guessed. A value out of range becomes "no value": the validator of
+ * Reads the list of exercises of a proposal from Claude's JSON, checking every field. Names are matched to exercises by
+ * {@link ExerciseNames}; a name with no match is reported, never guessed. A value out of range becomes "no value": the validator of
  * the real save has the last word anyway.
  */
 final class ProposalExercises {
@@ -30,7 +29,7 @@ final class ProposalExercises {
 
     private ProposalExercises() {}
 
-    /** @param templates every template we know, by lower-case title */
+    /** @param templates the selectable exercises by name, see {@link ExerciseNames#index} */
     static Parsed parse(JsonNode list, Map<String, ExerciseTemplateDto> templates) {
         List<RoutineEditExerciseDto> exercises = new ArrayList<>();
         List<String> unmatched = new ArrayList<>();
@@ -39,7 +38,7 @@ final class ProposalExercises {
                 break;
             }
             String name = item.path("name").asString("").strip();
-            ExerciseTemplateDto template = templates.get(name.toLowerCase(Locale.ROOT));
+            ExerciseTemplateDto template = ExerciseNames.find(templates, name);
             if (template != null) {
                 exercises.add(exercise(item, template));
             } else if (!name.isEmpty()) {

@@ -1929,9 +1929,6 @@ body {
   gap: 8px;
   margin-top: 12px;
 }
-.live-actions + .add-exercise {
-  margin-top: 12px;
-}
 /* The rest stays in sight above the tab bar while scrolling to the next set. */
 .rest {
   position: sticky;
@@ -3279,4 +3276,106 @@ html:has(.linked-sheet) body {
 .move-row > .btn {
   flex: none;
   width: auto;
+}
+
+/* Exercise picker: on a phone the name takes the line and the two buttons go below it. */
+.picker-rows li {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.picker-rows li > :first-child {
+  flex: 1 1 220px;
+}
+.picker-rows .row-actions {
+  flex-wrap: wrap;
+}
+.picker-rows .btn {
+  padding: 0 8px;
+}
+
+/* «Come si fa»: the sheet of linked.ts, with the text of one exercise. */
+.guide-btn {
+  justify-self: start;
+  align-self: flex-start;
+}
+/* In a list whose link covers the whole row, the button stays above it. */
+.list-rows .guide-btn {
+  position: relative;
+  z-index: 1;
+}
+.guide-sheet h2 {
+  margin-bottom: 12px;
+}
+.guide-sheet ol {
+  padding-left: 24px;
+  display: grid;
+  gap: 8px;
+}
+/* «Chiudi» stays in reach, and the text does not show below it. */
+.guide-sheet {
+  padding-bottom: 0;
+}
+.guide-foot {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 0 calc(16px + env(safe-area-inset-bottom));
+  background: var(--card);
+}
+.guide-foot .btn {
+  width: 100%;
+}
+
+/* The picker covers the whole screen: name and muscle stay on top, only the results scroll. */
+.linked-sheet.picker-sheet[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 720px;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 0;
+  padding: calc(12px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 0
+    max(16px, env(safe-area-inset-left));
+}
+.picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.picker-sheet .picker-head h2 {
+  font-size: 18px;
+}
+.picker-results {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+}
+.picker-results p {
+  margin: 0;
+}
+.picker-muscle {
+  display: block;
+}
+.picker-more {
+  width: 100%;
+  margin-top: 12px;
+}
+.guide-sheet .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+/* A box scrolled to stops below what stays on top: the floating «Indietro», or the workout's own header. */
+.exercise-editor {
+  scroll-margin-top: calc(var(--bar, 56px) + env(safe-area-inset-top) + 56px);
+}
+.panel:has(.live-sets) {
+  scroll-margin-top: calc(var(--bar, 56px) + env(safe-area-inset-top) + 88px);
 }

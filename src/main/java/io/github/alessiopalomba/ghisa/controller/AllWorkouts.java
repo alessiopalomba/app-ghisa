@@ -1,6 +1,7 @@
 package io.github.alessiopalomba.ghisa.controller;
 
 import io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailsDto;
+import io.github.alessiopalomba.ghisa.service.HevyLinks;
 import io.github.alessiopalomba.ghisa.service.OwnRoutineService;
 import io.github.alessiopalomba.ghisa.service.OwnRoutineViews;
 import io.github.alessiopalomba.ghisa.service.OwnWorkoutService;
@@ -32,7 +33,10 @@ public class AllWorkouts {
     }
 
     public List<WorkoutDetailsDto> list() {
-        return ownWorkouts.mergedWith(reader.workouts(storedData.workoutJson()));
+        // Linked after the merge, so imported and own workouts alike come out under Ghisa's ids (ADR 0042).
+        return ownWorkouts.mergedWith(reader.workouts(storedData.workoutJson())).stream()
+                .map(HevyLinks::linked)
+                .toList();
     }
 
     /** For what counts sessions per routine: an imported copy and its Hevy original are one routine. */

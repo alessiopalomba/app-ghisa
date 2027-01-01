@@ -287,7 +287,7 @@ class HealthSyncTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"title": "Di Bob", "startTime": "%sT18:00:00Z", "endTime": "%sT19:00:00Z", "sets": [
-                                  {"exerciseIndex": 0, "templateId": "t", "exerciseTitle": "Squat", "setIndex": 0,
+                                  {"exerciseIndex": 0, "templateId": "gx-barbell-squat", "exerciseTitle": "Squat", "setIndex": 0,
                                    "type": "normal"}]}
                                 """.formatted(YESTERDAY, YESTERDAY)))
                 .andExpect(status().isOk());

@@ -20,13 +20,17 @@ public class PlanStartController {
     private final PlanStartService service;
     private final WeekData week;
 
-    public PlanStartController(PlanStartService service, WeekData week) {
+    private final KnownExercises known;
+
+    public PlanStartController(PlanStartService service, WeekData week, KnownExercises known) {
+        this.known = known;
         this.service = service;
         this.week = week;
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public PlanDto start(@RequestParam(required = false) String zone, @RequestBody PlanStartDto request) {
+        known.requireOf(request.routines());
         return service.start(request, week.today(week.zone(zone)));
     }
 
@@ -36,6 +40,7 @@ public class PlanStartController {
             @PathVariable UUID phaseId,
             @RequestParam(required = false) String zone,
             @RequestBody PlanStartDto request) {
+        known.requireOf(request.routines());
         return service.startAfter(phaseId, request, week.today(week.zone(zone)));
     }
 }

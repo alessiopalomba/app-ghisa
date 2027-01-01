@@ -5,7 +5,6 @@ import io.github.alessiopalomba.ghisa.model.dto.ChatReplyDto;
 import io.github.alessiopalomba.ghisa.model.dto.ChatRequestDto;
 import io.github.alessiopalomba.ghisa.model.dto.ClaudeAnswerDto;
 import io.github.alessiopalomba.ghisa.model.dto.CoachDataDto;
-import io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto;
 import io.github.alessiopalomba.ghisa.model.dto.InjuryAdviceDto;
 import io.github.alessiopalomba.ghisa.model.dto.InjuryDto;
 import io.github.alessiopalomba.ghisa.model.dto.PlanProposalDto;
@@ -20,6 +19,7 @@ import io.github.alessiopalomba.ghisa.model.dto.StepAdviceRequestDto;
 import io.github.alessiopalomba.ghisa.service.ChatContextService;
 import io.github.alessiopalomba.ghisa.service.CoachPromptService;
 import io.github.alessiopalomba.ghisa.service.ConversationService;
+import io.github.alessiopalomba.ghisa.service.ExerciseNames;
 import io.github.alessiopalomba.ghisa.service.InjuryAdviceParser;
 import io.github.alessiopalomba.ghisa.service.InjuryService;
 import io.github.alessiopalomba.ghisa.service.KnowledgeService;
@@ -28,10 +28,7 @@ import io.github.alessiopalomba.ghisa.service.PlanProposalParser;
 import io.github.alessiopalomba.ghisa.service.ProgramProposalParser;
 import io.github.alessiopalomba.ghisa.service.RoutineProposalParser;
 import io.github.alessiopalomba.ghisa.service.StepAdviceParser;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -123,7 +120,7 @@ public class CoachController {
                 ClaudeTask.ROUTINE,
                 CoachPromptService.SYSTEM_PROMPT,
                 prompts.proposalPrompt(contextService.context(data, ClaudeTask.ROUTINE), request.request()));
-        return RoutineProposalParser.parse(answer.text(), templatesByTitle(data), answer.costUsd());
+        return RoutineProposalParser.parse(answer.text(), ExerciseNames.index(data.templates()), answer.costUsd());
     }
 
     /** A draft program from Claude: one draft routine per training day. Nothing is saved (ADR 0020). */
@@ -134,7 +131,7 @@ public class CoachController {
                 ClaudeTask.PROGRAM,
                 CoachPromptService.SYSTEM_PROMPT,
                 prompts.programPrompt(contextService.context(data, ClaudeTask.PROGRAM), request));
-        return ProgramProposalParser.parse(answer.text(), templatesByTitle(data), answer.costUsd());
+        return ProgramProposalParser.parse(answer.text(), ExerciseNames.index(data.templates()), answer.costUsd());
     }
 
     /** A draft yearly plan from Claude, as phases. Nothing is saved: the user confirms it through {@code /api/plans} (ADR 0020). */
@@ -145,11 +142,5 @@ public class CoachController {
                 CoachPromptService.SYSTEM_PROMPT,
                 prompts.planPrompt(contextService.context(coachData.get(), ClaudeTask.YEAR_PLAN), request));
         return PlanProposalParser.parse(answer.text(), answer.costUsd());
-    }
-
-    private static Map<String, ExerciseTemplateDto> templatesByTitle(CoachDataDto data) {
-        Map<String, ExerciseTemplateDto> byTitle = new HashMap<>();
-        data.templates().forEach(t -> byTitle.putIfAbsent(t.title().toLowerCase(Locale.ROOT), t));
-        return byTitle;
     }
 }

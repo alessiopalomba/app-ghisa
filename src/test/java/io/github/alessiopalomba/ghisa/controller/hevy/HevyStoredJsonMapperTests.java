@@ -131,8 +131,11 @@ class HevyStoredJsonMapperTests {
                         "quadriceps",
                         java.util.List.of("glutes", "hamstrings"),
                         "barbell",
-                        true));
+                        true,
+                        true,
+                        java.util.List.of()));
         assertThat(mapper.exerciseTemplate("{\"id\": \"t-2\"}").custom()).isFalse();
+        assertThat(mapper.exerciseTemplate("{\"id\": \"t-2\"}").selectable()).isFalse();
         assertThat(mapper.exerciseTemplate("{\"id\": \"t-2\"}").secondaryMuscleGroups())
                 .isEmpty();
     }

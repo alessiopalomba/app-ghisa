@@ -1,11 +1,20 @@
-import type { PendingImport } from './types'
+import { FUNDAMENTALS } from './basicExercises'
+import { guidePath, readCopy } from './offlineCopy'
+import type { OwnRoutine, PendingImport } from './types'
 import { load } from './useApi'
 import { AGENDA } from './week'
+import { readActive } from './workoutStore'
+
+/** Keeps «Come si fa» of these exercises; those already on the phone are not asked again (opening one refreshes it). */
+export async function keepGuides(ids: string[]): Promise<void> {
+  for (const path of new Set(ids.filter(Boolean).map(guidePath)))
+    if (readCopy(path) === undefined) await load(path).catch(() => undefined)
+}
 
 /** Downloads what starting a workout without network needs, the routines included. Failures keep the older copy. */
 export async function keepOffline(): Promise<void> {
   const quietly = (path: string) => load(path).catch(() => undefined)
-  const [, , pending] = await Promise.all(
+  const [own, , pending] = await Promise.all(
     [
       '/api/own-routines',
       '/api/own-routines/archived',
@@ -26,6 +35,14 @@ export async function keepOffline(): Promise<void> {
   // Those not imported yet are started from their own copy, one by one.
   for (const routine of (pending as PendingImport | undefined)?.routines ?? [])
     await quietly(`/api/routines/${encodeURIComponent(routine.id)}`)
+  // A workout can be started without network: how to do its exercises is kept beforehand.
+  const routines = Array.isArray(own) ? (own as OwnRoutine[]) : []
+  const active = readActive()
+  await keepGuides([
+    ...[...routines, ...(active ? [active] : [])].flatMap((r) => r.exercises?.map((e) => e.templateId) ?? []),
+    // One added or put in place of another without network: at least the common ones can be read.
+    ...FUNDAMENTALS,
+  ])
 }
 
 /** At start, and whenever the network or the app comes back. */

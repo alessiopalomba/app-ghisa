@@ -50,7 +50,7 @@ class DataSeparationTests {
 
     private static final String WORKOUT = """
             {"title": "Prova", "startTime": "2026-11-09T18:00:00Z", "endTime": "2026-11-09T19:00:00Z", "sets": [
-              {"exerciseIndex": 0, "templateId": "t", "exerciseTitle": "Squat", "setIndex": 0, "type": "normal"}]}
+              {"exerciseIndex": 0, "templateId": "gx-barbell-squat", "exerciseTitle": "Squat", "setIndex": 0, "type": "normal"}]}
             """;
 
     @Autowired
