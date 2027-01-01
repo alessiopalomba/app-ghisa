@@ -40,8 +40,16 @@ public final class ExerciseNames {
         if (found != null || !hevy.matches()) {
             return found;
         }
+        String base = hevy.group(1);
         String equipment = hevy.group(2);
-        return index.get(equipment.equals(NO_EQUIPMENT) ? hevy.group(1) : equipment + " " + hevy.group(1));
+        found = index.get(equipment + " " + base);
+        if (found != null || !equipment.equals(NO_EQUIPMENT)) {
+            return found;
+        }
+        // "Pull Up (Bodyweight)" is the plain name, but only of an exercise that needs nothing: "Squat" is the barbell
+        // one.
+        ExerciseTemplateDto plain = index.get(base);
+        return plain != null && "none".equals(plain.equipment()) ? plain : null;
     }
 
     private static String key(String name) {

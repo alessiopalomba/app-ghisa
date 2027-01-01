@@ -4,12 +4,14 @@ import io.github.alessiopalomba.ghisa.exception.HevyApiException;
 import io.github.alessiopalomba.ghisa.exception.InvalidRequestException;
 import io.github.alessiopalomba.ghisa.model.HevyResourceKind;
 import io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto;
+import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineDto;
 import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineExerciseDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineEditExerciseDto;
 import io.github.alessiopalomba.ghisa.model.dto.SetDto;
 import io.github.alessiopalomba.ghisa.service.OwnRoutineService;
 import io.github.alessiopalomba.ghisa.service.StoredDataService;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -39,6 +41,17 @@ class KnownExercises {
         this.allWorkouts = allWorkouts;
         this.storedData = storedData;
         this.reader = reader;
+    }
+
+    /** {@link #require} for routines as the client sent them: what is missing is left to their validator. */
+    void requireOf(List<OwnRoutineDto> routines) {
+        if (routines != null) {
+            require(routines.stream()
+                    .filter(r -> r != null && r.exercises() != null)
+                    .flatMap(r -> r.exercises().stream())
+                    .filter(Objects::nonNull)
+                    .map(OwnRoutineExerciseDto::templateId));
+        }
     }
 
     /** Missing and blank ids are left to the validator of the save, which says what is wrong with them. */

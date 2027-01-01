@@ -88,7 +88,7 @@ class ExerciseLibraryTests {
         "barbell-squat, Squat con bilanciere, weight_reps, quadriceps, barbell",
         "barbell-deadlift, Stacco da terra con bilanciere, weight_reps, glutes, barbell",
         "lat-pulldown, Lat machine al petto, weight_reps, lats, machine",
-        "machine-leg-press, Leg press, weight_reps, glutes, machine",
+        "machine-leg-press, Leg press, weight_reps, quadriceps, machine",
         "barbell-bent-over-row-overhand, Rematore con bilanciere, weight_reps, upper_back, barbell",
         "barbell-overhead-press, Military press con bilanciere, weight_reps, shoulders, barbell",
         "front-plank, Plank, duration, abdominals, none",

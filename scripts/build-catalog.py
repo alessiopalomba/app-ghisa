@@ -48,12 +48,15 @@ NAMES = {
     "barbell-hip-thrust": (None, ["Hip Thrust (Barbell)"]),
     "machine-seated-cable-row": (None, ["Seated Cable Row - V Grip (Cable)", "Seated Row (Cable)", "Pulley basso"]),
     "dumbbell-row-unilateral": (None, ["Dumbbell Row"]),
-    "dumbbell-curl": (None, ["Bicep Curl (Dumbbell)"]),
+    "dumbbell-curl": (None, ["Bicep Curl (Dumbbell)", "Curl con manubri"]),
+    "cable-bar-curl": (None, ["Bicep Curl (Cable)"]),
+    "standing-calf-raise-machine": (None, ["Calf Raise"]),
+    "machine-neutral-row": (None, ["Seated Row (Machine)"]),
     "barbell-curl": (None, ["Bicep Curl (Barbell)"]),
     "dumbbell-hammer-curl": (None, ["Hammer Curl (Dumbbell)"]),
     "cable-rope-pushdown": (None, ["Triceps Rope Pushdown"]),
-    "cable-bar-pushdown": (None, ["Triceps Pushdown"]),
-    "dumbbell-lateral-raise": (None, ["Lateral Raise (Dumbbell)", "Alzate laterali"]),
+    "cable-bar-pushdown": (None, ["Triceps Pushdown", "Triceps Pushdown (Cable - Straight Bar)"]),
+    "dumbbell-lateral-raise": (None, ["Lateral Raise (Dumbbell)", "Alzate laterali", "Lateral Raise"]),
     "dumbbell-seated-overhead-press": (None, ["Seated Shoulder Press (Dumbbell)", "Shoulder Press (Dumbbell)"]),
     "machine-pec-fly": ("Pectoral machine", ["Butterfly (Pec Deck)", "Chest Fly (Machine)"]),
     "machine-chest-press": (None, ["Chest Press (Machine)", "Chest press"]),
@@ -61,6 +64,12 @@ NAMES = {
     "machine-hack-squat": (None, ["Hack Squat (Machine)"]),
     "dumbbell-goblet-squat": (None, ["Goblet Squat"]),
 }
+
+# Aliases of the dataset that name another exercise.
+WRONG_ALIASES = {"dumbbell-deadlift": {"Dumbbell Romanian Deadlift"}}
+
+# Where the dataset's first muscle is not the one a gym gives the exercise.
+PRIMARY_MUSCLES = {"machine-leg-press": "quadriceps"}
 
 # The short list the coach is given (ChatContextService): the exercises of an ordinary gym and home program.
 BASICS = """
@@ -180,6 +189,8 @@ def muscle(name, record):
 
 
 def primary_muscle(record):
+    if record["slug"] in PRIMARY_MUSCLES:
+        return PRIMARY_MUSCLES[record["slug"]]
     if "Cardio" in record["movementPattern"]:
         return "cardio"
     if "Hip Abduction" in record["movementPattern"]:
@@ -210,7 +221,7 @@ def build(data):
     italian = load(data, "i18n/it.json")
     texts = italian["exercises"]
     slugs = {r["slug"] for r in records}
-    unknown = sorted((set(NAMES) | set(BASICS) | set(KINDS)) - slugs)
+    unknown = sorted((set(NAMES) | set(BASICS) | set(KINDS) | set(WRONG_ALIASES) | set(PRIMARY_MUSCLES)) - slugs)
     if unknown:
         sys.exit(f"Slugs not in the dataset: {unknown}")
 
@@ -227,12 +238,14 @@ def build(data):
         text = texts[slug]
         gear = equipment(record)
         primary = primary_muscle(record)
-        secondary = [muscle(m, record) for m in record["primaryMuscles"][1:] + record["secondaryMuscles"]]
+        others_first = record["primaryMuscles"][0 if slug in PRIMARY_MUSCLES else 1 :]
+        secondary = [muscle(m, record) for m in others_first + record["secondaryMuscles"]]
         taken = {titles[slug].casefold()}
         aliases = unique(NAMES.get(slug, (None, []))[1], taken)
         aliases += unique([record["name"]], taken)
         others = [texts[slug]["name"], *text["aliases"], *record["aliases"]]
-        aliases += unique([a for a in others if a.casefold() not in reserved | pinned], taken)
+        wrong = {a.casefold() for a in WRONG_ALIASES.get(slug, set())}
+        aliases += unique([a for a in others if a.casefold() not in reserved | pinned | wrong], taken)
         result.append(
             {
                 "id": f"gx-{slug}",

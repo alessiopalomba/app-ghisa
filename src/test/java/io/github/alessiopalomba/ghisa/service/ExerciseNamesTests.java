@@ -26,17 +26,32 @@ class ExerciseNamesTests {
         "Squat (Barbell), barbell-squat",
         "Lat Pulldown (Cable), lat-pulldown",
         "Plank, front-plank",
-        "Romanian Deadlift (Dumbbell), deficit-dumbbell-romanian-deadlift",
+        "Squat (Bodyweight), bodyweight-squat",
+        "Push Up (Bodyweight), push-up",
+        "Curl con manubri, dumbbell-curl",
+        "Calf Raise, standing-calf-raise-machine",
+        "Lateral Raise, dumbbell-lateral-raise",
+        "Seated Row (Machine), machine-neutral-row",
+        "Bicep Curl (Cable), cable-bar-curl",
+        "Triceps Pushdown (Cable - Straight Bar), cable-bar-pushdown",
         "Lateral Raise (Machine), machine-lateral-raise",
     })
     void findsTitlesAliasesAndHevyNames(String name, String slug) {
         ExerciseTemplateDto found = ExerciseNames.find(index, name);
 
         assertThat(found).isNotNull();
-        if (!name.startsWith("Romanian")) {
-            assertThat(found.id()).isEqualTo("gx-" + slug);
-        } else {
-            assertThat(found.equipment()).isEqualTo("dumbbell");
+        assertThat(found.id()).isEqualTo("gx-" + slug);
+    }
+
+    /** Better unknown than another movement or other equipment. */
+    @ParameterizedTest
+    @CsvSource({"Romanian Deadlift (Dumbbell)", "Hip Thrust (Bodyweight)", "Lateral Raise (Trampoline)"})
+    void leavesUnknownWhatWouldBeAnotherExercise(String name) {
+        ExerciseTemplateDto found = ExerciseNames.find(index, name);
+
+        assertThat(found == null || found.equipment().equals("none")).isTrue();
+        if (name.startsWith("Romanian")) {
+            assertThat(found).isNull();
         }
     }
 

@@ -11,6 +11,7 @@ import io.github.alessiopalomba.ghisa.TestcontainersConfiguration;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
@@ -64,7 +65,8 @@ class PlanStartControllerTests {
     }
 
     private static String routine(String id, String title) {
-        return "{\"id\": \"" + id + "\", \"title\": \"" + title + "\", \"exercises\": [{\"templateId\": \"t\","
+        return "{\"id\": \"" + id + "\", \"title\": \"" + title
+                + "\", \"exercises\": [{\"templateId\": \"gx-barbell-squat\","
                 + " \"title\": \"Squat\", \"sets\": [{\"type\": \"normal\", \"reps\": 8}]}]}";
     }
 
@@ -104,6 +106,21 @@ class PlanStartControllerTests {
         assertThat(send(post("/api/plan-start"), few).getStatus()).isEqualTo(400);
 
         assertThat(count("training_plan") + count("plan_phase") + count("own_routine") + count("weekly_session"))
+                .isZero();
+    }
+
+    @Test
+    void anInventedExerciseIsRefusedAndNothingIsWritten() throws Exception {
+        String invented = confirm(routine(FIRST, "A").replace("gx-barbell-squat", "gx-invented"), "[1]");
+
+        MockHttpServletResponse start = send(post("/api/plan-start"), invented);
+        MockHttpServletResponse after = send(post("/api/plan-start/after/" + SECOND), invented);
+
+        for (MockHttpServletResponse response : List.of(start, after)) {
+            assertThat(response.getStatus()).isEqualTo(400);
+            assertThat(response.getContentAsString()).contains("Esercizio sconosciuto");
+        }
+        assertThat(count("training_plan") + count("own_routine") + count("weekly_session"))
                 .isZero();
     }
 

@@ -4,7 +4,6 @@ import io.github.alessiopalomba.ghisa.config.GhisaProperties;
 import io.github.alessiopalomba.ghisa.exception.InvalidRequestException;
 import io.github.alessiopalomba.ghisa.model.dto.ArchivedRoutineDto;
 import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineDto;
-import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineExerciseDto;
 import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineImportDto;
 import io.github.alessiopalomba.ghisa.model.dto.PendingImportDto;
 import io.github.alessiopalomba.ghisa.model.dto.PhaseState;
@@ -18,6 +17,7 @@ import io.github.alessiopalomba.ghisa.service.ScheduleService;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -85,9 +85,7 @@ public class OwnRoutineController {
     @PutMapping(path = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     public OwnRoutineDto save(@PathVariable UUID id, @RequestBody byte[] body) {
         OwnRoutineDto routine = read(body);
-        if (routine.exercises() != null) {
-            known.require(routine.exercises().stream().filter(Objects::nonNull).map(OwnRoutineExerciseDto::templateId));
-        }
+        known.requireOf(Collections.singletonList(routine));
         return ownRoutines.save(id, routine);
     }
 
