@@ -535,6 +535,13 @@ class ChatContextServiceTests {
                 .doesNotContain("== MISURE", "== ANDAMENTO")
                 .contains("== ULTIMI ALLENAMENTI", "== INFORTUNI", "== PROFILO");
         assertThat(service.context(data)).contains("== MISURE", "== ANDAMENTO", "== ULTIMI ALLENAMENTI");
+        for (var draft : new io.github.alessiopalomba.ghisa.model.ClaudeTask[] {
+            io.github.alessiopalomba.ghisa.model.ClaudeTask.MORNING, io.github.alessiopalomba.ghisa.model.ClaudeTask.RUN
+        }) {
+            assertThat(service.context(data, draft))
+                    .doesNotContain("== MISURE", "== ANDAMENTO")
+                    .contains("== ULTIMI ALLENAMENTI", "== INFORTUNI", "== PROFILO");
+        }
     }
 
     @Test

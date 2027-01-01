@@ -79,7 +79,8 @@ public class ChatContextService {
         }
         text.append("\n== SCHEDE (serie x ripetizioni @ carico)\n")
                 .append(ContextSections.routines(data.routines(), data.loads()));
-        if (task != ClaudeTask.INJURY_ADVICE) {
+        // A draft routine or run needs the training, not food and measurements.
+        if (task != ClaudeTask.INJURY_ADVICE && task != ClaudeTask.MORNING && task != ClaudeTask.RUN) {
             text.append(NutritionSection.of(data.nutrition()));
             text.append(SupplementSection.of(data.supplements()));
             text.append("\n== MISURE CORPOREE\n").append(ContextSections.measurements(data.measurements()));

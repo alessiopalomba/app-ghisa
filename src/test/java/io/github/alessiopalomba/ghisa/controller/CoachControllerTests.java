@@ -244,6 +244,52 @@ class CoachControllerTests {
     }
 
     @Test
+    void draftsTheMorningRoutineAndARunWithoutSavingThem() throws Exception {
+        createInjury();
+        runner.answer = JSON.writeValueAsString(Map.of(
+                "result",
+                "{\"answer\": \"Piano.\", \"exercises\": [{\"name\": \"Gatto\", \"sets\": 1, \"reps\": 10}],"
+                        + " \"rest\": false, \"kind\": \"INTERVALS\", \"durationSeconds\": 7200}",
+                "total_cost_usd",
+                0.01));
+
+        JsonNode morning = JSON.readTree(
+                send("POST", "/api/coach/morning", "{}", "application/json").body());
+        assertThat(morning.path("exercises").get(0).path("name").asString()).isEqualTo("Gatto");
+        assertThat(runner.stdins.getLast()).contains("routine del mattino", "gamba destra");
+
+        JsonNode run = JSON.readTree(
+                send("POST", "/api/coach/run?zone=Europe/Rome", "{\"request\": \"ho 40 minuti\"}", "application/json")
+                        .body());
+        assertThat(run.path("rest").asBoolean()).isFalse();
+        assertThat(run.path("kind").asString()).isEqualTo("EASY");
+        assertThat(run.path("durationSeconds").asInt()).isEqualTo(1800);
+        assertThat(run.path("distanceMeters").isNull()).isTrue();
+        assertThat(runner.stdins.getLast()).contains("«ho 40 minuti»", "prossima corsa");
+        for (String table : new String[] {"conversation", "run", "morning_exercise"}) {
+            assertThat(jdbc.sql("SELECT count(*) FROM " + table)
+                            .query(Long.class)
+                            .single())
+                    .isZero();
+        }
+    }
+
+    @Test
+    void refusesABadDraftRequestWithoutCallingClaude() throws Exception {
+        int before = runner.stdins.size();
+        String tooLong = "{\"request\": \"" + "x".repeat(501) + "\"}";
+
+        for (String path : new String[] {"/api/coach/morning", "/api/coach/run"}) {
+            assertThat(send("POST", path, tooLong, "application/json").statusCode())
+                    .isEqualTo(400);
+        }
+        assertThat(send("POST", "/api/coach/run?zone=Nope/Nowhere", "{}", "application/json")
+                        .statusCode())
+                .isEqualTo(400);
+        assertThat(runner.stdins).hasSize(before);
+    }
+
+    @Test
     void theFixedAdviceAlwaysCarriesItsSource() throws Exception {
         JsonNode principles = JSON.readTree(
                 send("GET", "/api/coach/knowledge", "", "application/json").body());

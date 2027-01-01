@@ -332,6 +332,19 @@
         "required" : [ "createdAt", "id", "text" ],
         "type" : "object"
       },
+      "CoachRequestDto" : {
+        "properties" : {
+          "request" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "request" ],
+        "type" : "object"
+      },
       "ConversationDto" : {
         "properties" : {
           "id" : {
@@ -1044,6 +1057,25 @@
           }
         },
         "required" : [ "message" ],
+        "type" : "object"
+      },
+      "MorningAdviceDto" : {
+        "properties" : {
+          "answer" : {
+            "type" : "string"
+          },
+          "costUsd" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "exercises" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MorningExerciseDto"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "answer", "costUsd", "exercises" ],
         "type" : "object"
       },
       "MorningDto" : {
@@ -2206,6 +2238,46 @@
         "required" : [ "request" ],
         "type" : "object"
       },
+      "RunAdviceDto" : {
+        "properties" : {
+          "answer" : {
+            "type" : "string"
+          },
+          "costUsd" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "distanceMeters" : {
+            "anyOf" : [ {
+              "format" : "double",
+              "type" : "number"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "durationSeconds" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "kind" : {
+            "anyOf" : [ {
+              "enum" : [ "EASY", "INTERVALS", "TEMPO", "LONG", "OTHER" ],
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "rest" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "answer", "costUsd", "distanceMeters", "durationSeconds", "kind", "rest" ],
+        "type" : "object"
+      },
       "RunDto" : {
         "properties" : {
           "date" : {
@@ -3136,6 +3208,70 @@
           }
         },
         "tags" : [ "coach-controller" ]
+      }
+    },
+    "/api/coach/morning" : {
+      "post" : {
+        "operationId" : "morning_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CoachRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MorningAdviceDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "coach-draft-controller" ]
+      }
+    },
+    "/api/coach/run" : {
+      "post" : {
+        "operationId" : "run_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "zone",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CoachRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RunAdviceDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "coach-draft-controller" ]
       }
     },
     "/api/conversations" : {

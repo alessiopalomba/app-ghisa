@@ -17,6 +17,8 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - L'interfaccia è in `web/` (ADR 0032, issue #159); `app-ghisa-ui` è fermo, da archiviare quando lo decide Alessio.
 - CI: su `main` obbligatori `build`, `docker`, `dependency-review`; PIT il lunedì mattina (cron) o a mano.
 
+- **Fase D, fetta 1 (issue #201), solo backend, su ramo `claude/201-coach-morning-run` (2027-01-01, non unito):** `POST /api/coach/morning` e `/api/coach/run` (bozze, niente salvato, solo amministratore). Limiti della corsa nel codice (niente ripetute o medio con infortunio non risolto; al massimo 1,2 volte la corsa più lunga di 28 giorni, minimo 30 min e 5 km): sono una nostra ipotesi, non verificata su fonti. Manca l'interfaccia; non provato con Claude vero.
+
 ## Verificato nel ciclo 1
 - Collaudo su ambiente di prova (dati inventati, 390 px): i difetti gravi e medi trovati sono corretti (scritture contemporanee, date e durata sbagliate, serie perse con «Sostituisci»). Revisione finale: nessun «blocca».
 - Allenamento senza rete (backend e interfaccia spenti, `vite preview`): si inizia, si termina, resta in coda e arriva una volta sola.

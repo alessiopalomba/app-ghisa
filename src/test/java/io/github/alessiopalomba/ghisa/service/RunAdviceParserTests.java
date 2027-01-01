@@ -1,0 +1,120 @@
+package io.github.alessiopalomba.ghisa.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import io.github.alessiopalomba.ghisa.exception.ClaudeUnavailableException;
+import io.github.alessiopalomba.ghisa.model.InjuryKind;
+import io.github.alessiopalomba.ghisa.model.InjuryStatus;
+import io.github.alessiopalomba.ghisa.model.RunKind;
+import io.github.alessiopalomba.ghisa.model.dto.InjuryDto;
+import io.github.alessiopalomba.ghisa.model.dto.RunAdviceDto;
+import io.github.alessiopalomba.ghisa.model.dto.RunDto;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+/** The fixed cases of the limits on a run proposed by Claude. */
+class RunAdviceParserTests {
+
+    private static final LocalDate TODAY = LocalDate.of(2026, 6, 30);
+
+    private static RunAdviceDto parse(String fields, List<InjuryDto> injuries, RunDto... runs) {
+        return RunAdviceParser.parse("{\"answer\": \"Ok.\", " + fields + "}", 0.01, injuries, List.of(runs), TODAY);
+    }
+
+    private static InjuryDto injury(InjuryStatus status) {
+        return new InjuryDto(
+                new UUID(0, 1),
+                "ginocchio",
+                InjuryKind.MUSCLE,
+                null,
+                null,
+                status,
+                List.of(),
+                TODAY,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null);
+    }
+
+    private static RunDto run(int daysAgo, Integer seconds, Double meters) {
+        return new RunDto(new UUID(0, daysAgo), TODAY.minusDays(daysAgo), RunKind.EASY, seconds, meters, null, null);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "ACTIVE, INTERVALS, EASY",
+        "ACTIVE, TEMPO, EASY",
+        "RECOVERING, INTERVALS, EASY",
+        "ACTIVE, LONG, LONG",
+        "RESOLVED, INTERVALS, INTERVALS"
+    })
+    void noHardRunWhileAnInjuryIsNotResolved(InjuryStatus status, String asked, RunKind given) {
+        RunAdviceDto advice = parse("\"kind\": \"" + asked + "\"", List.of(injury(status)));
+
+        assertThat(advice.kind()).isEqualTo(given);
+        assertThat(advice.answer().contains("ridotto")).isEqualTo(!asked.equals(given.name()));
+    }
+
+    @Test
+    void withoutRecentRunsTheFloorsApply() {
+        RunAdviceDto advice =
+                parse("\"durationSeconds\": 7200, \"distanceMeters\": 21000", List.of(), run(28, 5400, 15000.0));
+
+        assertThat(advice.durationSeconds()).isEqualTo(1800);
+        assertThat(advice.distanceMeters()).isEqualTo(5000);
+        assertThat(advice.answer()).contains("ridotto");
+    }
+
+    @Test
+    void theLimitIsAFifthOverTheLongestRunOfTheLastFourWeeks() {
+        RunDto[] runs = {run(1, 2000, 4000.0), run(27, 3000, 8000.0), run(40, 9000, 30000.0)};
+
+        RunAdviceDto over = parse("\"durationSeconds\": 9999, \"distanceMeters\": 99999", List.of(), runs);
+        RunAdviceDto under = parse("\"durationSeconds\": 1200, \"distanceMeters\": 3000", List.of(), runs);
+
+        assertThat(over.durationSeconds()).isEqualTo(3600);
+        assertThat(over.distanceMeters()).isEqualTo(9600);
+        assertThat(under.durationSeconds()).isEqualTo(1200);
+        assertThat(under.distanceMeters()).isEqualTo(3000);
+        assertThat(under.answer()).isEqualTo("Ok.");
+    }
+
+    @Test
+    void restCarriesNoRun() {
+        RunAdviceDto advice = parse(
+                "\"rest\": true, \"kind\": \"LONG\", \"durationSeconds\": 1200, \"distanceMeters\": 3000", List.of());
+
+        assertThat(advice.rest()).isTrue();
+        assertThat(advice.kind()).isNull();
+        assertThat(advice.durationSeconds()).isNull();
+        assertThat(advice.distanceMeters()).isNull();
+    }
+
+    @Test
+    void whatMakesNoSenseIsDropped() {
+        RunAdviceDto advice = parse(
+                "\"rest\": \"boh\", \"kind\": \"SPRINT\", \"durationSeconds\": \"30\", \"distanceMeters\": -5",
+                List.of());
+
+        assertThat(advice.rest()).isFalse();
+        assertThat(advice.kind()).isNull();
+        assertThat(advice.durationSeconds()).isNull();
+        assertThat(advice.distanceMeters()).isNull();
+    }
+
+    @Test
+    void anAnswerWithoutTextOrJsonIsRefused() {
+        assertThatThrownBy(() -> RunAdviceParser.parse("{\"rest\": true}", 0, List.of(), List.of(), TODAY))
+                .isInstanceOf(ClaudeUnavailableException.class);
+        assertThatThrownBy(() -> RunAdviceParser.parse("no", 0, List.of(), List.of(), TODAY))
+                .isInstanceOf(ClaudeUnavailableException.class);
+    }
+}

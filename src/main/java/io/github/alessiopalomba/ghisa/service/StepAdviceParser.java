@@ -1,6 +1,5 @@
 package io.github.alessiopalomba.ghisa.service;
 
-import io.github.alessiopalomba.ghisa.exception.ClaudeUnavailableException;
 import io.github.alessiopalomba.ghisa.model.InterviewStep;
 import io.github.alessiopalomba.ghisa.model.dto.StepAdviceDto;
 import io.github.alessiopalomba.ghisa.model.dto.StepSuggestionDto;
@@ -15,18 +14,12 @@ public final class StepAdviceParser {
 
     static final int MIN_MINUTES = 20;
     static final int MAX_MINUTES = 120;
-    static final int MAX_ANSWER = 700;
 
     private StepAdviceParser() {}
 
     public static StepAdviceDto parse(InterviewStep step, String text, double costUsd) {
         JsonNode root = ClaudeJson.object(text);
-        String answer = root.path("answer").asString("").strip();
-        if (answer.isEmpty()) {
-            throw new ClaudeUnavailableException("Claude ha dato una risposta incompleta: riprova.");
-        }
-        return new StepAdviceDto(
-                ClaudeJson.cut(answer, MAX_ANSWER), suggestion(step, root.path("suggestion")), costUsd);
+        return new StepAdviceDto(CoachAnswer.of(root), suggestion(step, root.path("suggestion")), costUsd);
     }
 
     private static StepSuggestionDto suggestion(InterviewStep step, JsonNode node) {
