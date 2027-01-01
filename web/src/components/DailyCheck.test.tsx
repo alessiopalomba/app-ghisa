@@ -256,6 +256,53 @@ describe('the morning check', () => {
   })
 })
 
+describe('the card around a saved check', () => {
+  it('lets the change be dropped, and offers the review only once a check is saved', async () => {
+    backend({ '/api/me': me, '/api/week/checks': [check] })
+    const user = userEvent.setup()
+    admin()
+    await screen.findByRole('button', { name: 'Rivedi la giornata' })
+    await user.click(screen.getByRole('button', { name: 'Modifica il check' }))
+    expect(screen.queryByRole('button', { name: 'Rivedi la giornata' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Annulla' }))
+
+    expect(screen.getByText('Vai leggero.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Rivedi la giornata' })).toBeInTheDocument()
+  })
+
+  it('offers neither over an empty form', async () => {
+    backend({ '/api/me': me })
+    admin()
+
+    await screen.findByRole('button', { name: 'Salva' })
+
+    expect(screen.queryByRole('button', { name: /Annulla|Rivedi/ })).not.toBeInTheDocument()
+  })
+
+  it('brings into view what was just saved, and the answer of the coach', async () => {
+    const shown: string[] = []
+    Element.prototype.scrollIntoView = function (this: Element) {
+      shown.push(this.className)
+    }
+    const sent = { ...check, sleep: 5, energy: 5 }
+    backend({ '/api/me': me, '/api/week/checks': [sent], '/api/coach/today': advice })
+    const user = userEvent.setup()
+    admin()
+    await user.click(await screen.findByRole('button', { name: 'Modifica il check' }))
+    await rate(user)
+    expect(shown.some((c) => c.includes('check-summary'))).toBe(true)
+    act(() => {
+      saveOutbox([])
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Rivedi la giornata' }))
+
+    await screen.findByText('Meglio riposare.')
+    expect(shown.at(-1)).toBe('coach-advice')
+  })
+})
+
 describe('a check saved again while the first one is going', () => {
   it('stays in the queue and goes too', async () => {
     const sent: unknown[] = []

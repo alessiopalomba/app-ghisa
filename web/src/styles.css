@@ -301,9 +301,27 @@ svg {
 .check-card,
 .check-review,
 .check-form,
+.check-summary,
 .check-skip {
   gap: 12px;
   min-width: 0;
+}
+.check-card p {
+  margin: 0;
+}
+.check-card .plain-list {
+  gap: 12px;
+}
+.check-card .field {
+  gap: 8px;
+}
+.check-card legend {
+  margin-bottom: 8px;
+}
+.check-review .coach-advice {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 .check-field {
   min-width: 0;

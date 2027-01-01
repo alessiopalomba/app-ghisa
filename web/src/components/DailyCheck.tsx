@@ -53,7 +53,15 @@ function useToday(): string {
 
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Errore sconosciuto')
 
-function Form({ initial, save }: { initial: Values | undefined; save: (values: Values) => boolean }) {
+function Form({
+  initial,
+  save,
+  cancel,
+}: {
+  initial: Values | undefined
+  save: (values: Values) => boolean
+  cancel: (() => void) | undefined
+}) {
   const [values, setValues] = useState<Partial<Values>>(initial ?? {})
   const [error, setError] = useState<string | null>(null)
   return (
@@ -106,9 +114,16 @@ function Form({ initial, save }: { initial: Values | undefined; save: (values: V
           {error}
         </p>
       )}
-      <button className="btn" type="submit">
-        Salva
-      </button>
+      <div className="form-actions">
+        <button className="btn" type="submit">
+          Salva
+        </button>
+        {cancel && (
+          <button className="btn btn-ghost" type="button" onClick={cancel}>
+            Annulla
+          </button>
+        )}
+      </div>
     </form>
   )
 }
@@ -203,6 +218,11 @@ function Review() {
   const [failed, setFailed] = useState<string[]>([])
   const [applying, setApplying] = useState(false)
   const box = useKeptFocus()
+  const answer = useRef<HTMLElement>(null)
+  // It arrives below the button, often behind the tab bar.
+  useEffect(() => {
+    if (advice) answer.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [advice])
   const now = useRef(items)
   now.current = items
   // An answer for a card already left, or for another check, is dropped.
@@ -261,6 +281,7 @@ function Review() {
       <CoachWaiting coach={coach} doing="Il coach guarda la tua giornata" />
       {/* Always there, or what arrives in it is not announced. */}
       <section
+        ref={answer}
         className={advice ? 'coach-advice' : 'sr-only'}
         aria-label="La giornata secondo il coach"
         aria-live="polite"
@@ -329,6 +350,14 @@ export function DailyCheckCard() {
   const saved = kept?.day === today ? kept.values : null
   const [editing, setEditing] = useState(false)
   const box = useKeptFocus()
+  // After «Salva» the form gives way to a much shorter card: back to what it says, and again once the verdict comes.
+  const summary = useRef<HTMLDivElement>(null)
+  const justSaved = useRef(false)
+  useEffect(() => {
+    if (!justSaved.current || !summary.current) return
+    summary.current.scrollIntoView?.({ block: 'nearest' })
+    if (summary.current.querySelector('[data-verdict]')) justSaved.current = false
+  })
   if (checks.status === 'loading') return null
   const server =
     checks.status === 'ok' && Array.isArray(checks.data) ? checks.data.find((c) => c.date === today) : undefined
@@ -344,16 +373,18 @@ export function DailyCheckCard() {
     if (queuedNow) {
       setSaved({ day: today, values })
       setEditing(false)
+      justSaved.current = true
     }
     return queuedNow
   }
   let body: ReactNode
-  if (!current || editing) body = <Form key={today} initial={current} save={save} />
+  if (!current || editing)
+    body = <Form key={today} initial={current} save={save} cancel={current && (() => setEditing(false))} />
   else
     body = (
-      <>
+      <div className="stack check-summary into-view" ref={summary}>
         {result && (
-          <p className="state" role="status">
+          <p className="state" role="status" data-verdict>
             <strong>{VERDICTS[result.verdict]}.</strong> {result.reason}
           </p>
         )}
@@ -378,15 +409,15 @@ export function DailyCheckCard() {
         <button className="link link-button" type="button" onClick={() => setEditing(true)}>
           Modifica il check
         </button>
-      </>
+      </div>
     )
   return (
     <Panel title="Come stai oggi?">
       <div className="stack check-card" {...box}>
         {body}
         {/* A check still on the phone is not known to the coach yet. */}
-        {admin && !waiting && !editing && (
-          <Review key={JSON.stringify([today, current && SCALES.map((s) => current[s.key])])} />
+        {admin && current && !waiting && !editing && (
+          <Review key={JSON.stringify([today, SCALES.map((s) => current[s.key])])} />
         )}
       </div>
     </Panel>
