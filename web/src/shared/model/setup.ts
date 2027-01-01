@@ -28,9 +28,15 @@ export const STEPS = [
   },
   {
     id: 'allenamento',
-    title: 'Quando ti alleni',
-    why: 'Con giorni e orari «Oggi» ti mostra cosa tocca, senza doverci pensare.',
-    todo: 'Crea una scheda e mettila nel programma della settimana.',
+    title: 'Prepara tutto',
+    why: 'Schede, piano e calendario: «Oggi» ti mostra cosa tocca, senza doverci pensare.',
+    todo: 'Prepara le schede e mettile nel calendario.',
+  },
+  {
+    id: 'orari',
+    title: 'Sveglia e pasti',
+    why: 'Sono i punti fermi della tua giornata: servono a sistemare consigli e promemoria attorno a quando mangi.',
+    todo: "Indica l'ora della sveglia e quando mangi.",
   },
   {
     id: 'mattino',
@@ -38,12 +44,6 @@ export const STEPS = [
     why: 'Stretching o addominali appena sveglio: qui scegli gli esercizi, e Ghisa te li ricorda.',
     todo: 'Aggiungi gli esercizi che fai appena sveglio.',
     optional: true,
-  },
-  {
-    id: 'orari',
-    title: 'Sveglia e pasti',
-    why: 'Sono i punti fermi della tua giornata: servono a sistemare consigli e promemoria attorno a quando mangi.',
-    todo: "Indica l'ora della sveglia e quando mangi.",
   },
   {
     id: 'integratori',

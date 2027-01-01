@@ -49,7 +49,7 @@ export function OwnRoutinePage() {
     <>
       <PageTitle
         title={creating ? 'Nuova scheda' : 'Modifica scheda'}
-        subtitle={guided ? 'Guida, passo 3' : undefined}
+        subtitle={guided ? 'Guida, passo 4' : undefined}
       />
       {failed && !creating && !fetched && (
         <ErrorState

@@ -144,7 +144,7 @@ describe('the guided setup', () => {
     expect(where()).toBe('/guida/allenamento')
     await user.click(screen.getByRole('button', { name: 'Indietro' }))
     expect(where()).toBe('/guida/obiettivo')
-    await user.click(screen.getByRole('button', { name: /^Passo 6:/ }))
+    await user.click(screen.getByRole('button', { name: /^Passo 5:/ }))
     expect(where()).toBe('/guida/orari')
     first.unmount()
 
@@ -192,11 +192,11 @@ describe('the guided setup', () => {
     expect(body.sessions).toMatchObject([{ kind: 'MORNING', time: '07:00', weekday: null }])
   })
 
-  it('explains the routine first in the training step', async () => {
+  it('offers one button in the training step, and the routine by hand one link away', async () => {
     backend()
     open('/guida/allenamento')
-    expect(await screen.findByText(/Creane una/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Crea una scheda' })).toHaveAttribute('href', '/schede/mie/nuova')
+    expect(await screen.findByRole('button', { name: 'Prepara tutto' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Crea una scheda a mano' })).toHaveAttribute('href', '/schede/mie/nuova')
   })
 
   it.each(['mattino', 'integratori', 'obiettivo'])('opens the step «%s»', async (step) => {
@@ -273,7 +273,7 @@ describe('guidance inside the steps', () => {
       <OwnRoutinePage />,
       '/schede/mie/:id',
     )
-    expect(await screen.findByText('Guida, passo 3')).toBeInTheDocument()
+    expect(await screen.findByText('Guida, passo 4')).toBeInTheDocument()
     await user.click(await screen.findByRole('link', { name: 'Annulla' }))
     expect(where()).toBe('/guida/allenamento')
   })

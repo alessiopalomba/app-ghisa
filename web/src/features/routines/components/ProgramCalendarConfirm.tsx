@@ -1,6 +1,7 @@
 import { bringIntoView } from '../../../shared/feedback/Save'
 import { WEEKDAYS } from '../../../shared/model/week'
 import { Panel } from '../../../shared/ui/ui'
+import { NAME_CAUSE, NAME_CAUSE_ID, NAME_FIELD } from './ProgramTypes'
 
 export function ProgramCalendarConfirm({
   noPlan,
@@ -16,6 +17,7 @@ export function ProgramCalendarConfirm({
   error,
   change,
   confirm,
+  note,
 }: {
   noPlan: boolean
   weeks: string
@@ -30,6 +32,7 @@ export function ProgramCalendarConfirm({
   error: string | null
   change: (patch: { weeks?: string; calendar?: boolean; weekdays?: number[]; time?: string }) => void
   confirm: () => void
+  note?: string
 }) {
   return (
     <Panel title="Calendario e conferma">
@@ -89,10 +92,23 @@ export function ProgramCalendarConfirm({
         )}
         <p className="mute">Le settimane della fase contano dal primo allenamento fatto.</p>
         {causes.map((cause) => (
-          <p key={cause} className="state state-error">
+          <p key={cause} className="state state-error" id={cause === NAME_CAUSE ? NAME_CAUSE_ID : undefined}>
             {cause}
+            {cause === NAME_CAUSE && (
+              <>
+                {' '}
+                <button
+                  className="link prepare-link"
+                  type="button"
+                  onClick={() => document.getElementById(NAME_FIELD)?.focus()}
+                >
+                  Vai al nome
+                </button>
+              </>
+            )}
           </p>
         ))}
+        {note && <p className="mute">{note}</p>}
         <div className="form-actions">
           <button className="btn" type="button" disabled={saving || causes.length > 0} onClick={confirm}>
             {saving ? 'Sto salvando…' : `Conferma e ${closing ? 'cambia fase' : `salva ${count} schede`}`}
