@@ -5,6 +5,9 @@ import type { Food, Portion } from '../../../shared/model/nutrition'
 import { API } from '../api'
 import { type Found, SOURCE_LABEL, searchFoods } from '../model/search'
 
+const counted = (n: number) =>
+  n === 0 ? 'Nessun alimento con questo nome.' : n === 1 ? '1 alimento trovato.' : `${n} alimenti trovati.`
+
 /** Type, tap the food. Writing the values by hand is the last way. */
 export function FoodSearch({
   saved,
@@ -56,7 +59,10 @@ export function FoodSearch({
           ))}
         </ul>
       )}
-      {query.trim() !== '' && found.length === 0 && <p className="mute">Nessun alimento con questo nome.</p>}
+      {/* Always there, so that a screen reader says what changes in it. */}
+      <p className="mute fineprint food-count" role="status">
+        {query.trim() === '' ? '' : counted(found.length)}
+      </p>
       {found.some((f) => f.source === 'table') && (
         <p className="mute fineprint">
           Tabella: valori medi da USDA FoodData Central. I carboidrati comprendono le fibre.

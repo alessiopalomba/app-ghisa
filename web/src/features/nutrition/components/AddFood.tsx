@@ -60,7 +60,10 @@ export function AddFood({ date, meal }: { date: string; meal: MealType }) {
   // The tapped button goes away: the focus follows, inside the same tap so that iOS opens the keyboard.
   const then = (over: () => void, target: () => HTMLElement | null | undefined) => {
     flushSync(over)
-    target()?.focus()
+    const field = target()
+    field?.focus()
+    // WebKit can leave the focused field out of view.
+    field?.scrollIntoView?.({ block: 'center' })
   }
   const reset = () => {
     clear()

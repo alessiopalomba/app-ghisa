@@ -8,7 +8,7 @@ export type Source = 'saved' | 'eaten' | 'table'
 export type Found = Food & { source: Source; also?: string }
 
 export const SOURCE_LABEL: Record<Source, string> = { saved: 'Salvato', eaten: 'Già mangiato', table: 'Tabella' }
-const SHOWN = 8
+const SHOWN = 6
 
 const plain = (text: string) =>
   text
@@ -77,7 +77,7 @@ export function searchFoods(query: string, saved: Food[], eaten: Portion[]): Fou
     const named = [...name, ...words(food.also ?? '')]
     const found = asked.every((term, i) => named.some((word) => word.startsWith(term) || whole[i].includes(word)))
     if (!found) return []
-    // The name as typed, then the food that is it, then whole words, then the start of a word.
+    // Among each: the name as typed, then the food that is it, then whole words, then the start of a word.
     const rank = `${name.join(' ')} `.startsWith(`${phrase} `)
       ? 0
       : whole[0].includes(name[0])
@@ -87,8 +87,11 @@ export function searchFoods(query: string, saved: Food[], eaten: Portion[]): Fou
           : 3
     return [{ food, rank }]
   })
-  return ranked
-    .sort((a, b) => a.rank - b.rank || Number(a.food.source === 'table') - Number(b.food.source === 'table'))
-    .slice(0, SHOWN)
-    .map((r) => r.food)
+  return (
+    ranked
+      // The user's own foods before the built-in table.
+      .sort((a, b) => Number(a.food.source === 'table') - Number(b.food.source === 'table') || a.rank - b.rank)
+      .slice(0, SHOWN)
+      .map((r) => r.food)
+  )
 }

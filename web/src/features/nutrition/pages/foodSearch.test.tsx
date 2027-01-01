@@ -65,6 +65,27 @@ describe('searching foods', () => {
     expect(names(query)[0]).toBe(first)
   })
 
+  it('keeps the own foods before the table, six results at most', () => {
+    const own = [{ ...saved[0], name: 'Torta di mele' }]
+    expect(searchFoods('mele', own, [])[0]).toMatchObject({ name: 'Torta di mele', source: 'saved' })
+    expect(searchFoods('c', [], [])).toHaveLength(6)
+  })
+
+  it('says how many foods it found, and brings the next field into view', async () => {
+    const seen = vi.fn()
+    Element.prototype.scrollIntoView = seen
+    backend()
+    form()
+    await search('zzz')
+    expect(screen.getByRole('status')).toHaveTextContent('Nessun alimento con questo nome.')
+    await userEvent.clear(screen.getByLabelText('Cerca un alimento'))
+    await search('banane')
+    expect(screen.getByRole('status')).toHaveTextContent('1 alimento trovato.')
+    await userEvent.click(screen.getByRole('button', { name: /^Banane/ }))
+    expect(seen).toHaveBeenLastCalledWith({ block: 'center' })
+    delete (Element.prototype as Partial<Element>).scrollIntoView
+  })
+
   it('finds pasta by its shapes, and does not make up what the source has not', () => {
     expect(names('spaghetti')).toContain('Pasta di semola, cruda')
     expect(names('penne')).toContain('Pasta di semola, cotta')
