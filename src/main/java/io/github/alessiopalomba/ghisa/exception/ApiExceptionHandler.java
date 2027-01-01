@@ -27,7 +27,7 @@ public class ApiExceptionHandler {
         return reply(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 
-    @ExceptionHandler({WorkoutConflictException.class, RoutineConflictException.class})
+    @ExceptionHandler({WorkoutConflictException.class, RoutineConflictException.class, ReviewConflictException.class})
     public ResponseEntity<MessageDto> conflict(RuntimeException e) {
         return reply(HttpStatus.CONFLICT, e.getMessage());
     }

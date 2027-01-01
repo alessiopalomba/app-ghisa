@@ -7,6 +7,7 @@ import { MoveSessions } from '../components/MoveSessions'
 import { SaveBar, SaveStatus } from '../components/Save'
 import { useAgenda } from '../components/TodayPlan'
 import { Loaded, PageTitle, Panel } from '../components/ui'
+import { WeekReview } from '../components/WeekReview'
 import { sendJson } from '../lib/api'
 import { weekDays } from '../lib/calendar'
 import { followChange } from '../lib/linked'
@@ -561,6 +562,10 @@ export function WeekPage() {
         }
       </Loaded>
       {!draft && stored != null && <MoveSessions program={stored} />}
+      {/* Not while editing: saving the draft would write over what was applied. */}
+      {!draft && stored != null && stored.length > 0 && (
+        <WeekReview title={(id) => choices.find((c) => c.id === canonical(id))?.title} />
+      )}
       <div className="panel-actions setup-hide">
         <Link className="btn btn-ghost" to="/mattino">
           <MorningIcon size={16} aria-hidden="true" />

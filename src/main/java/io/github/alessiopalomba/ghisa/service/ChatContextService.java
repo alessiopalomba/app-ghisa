@@ -90,7 +90,8 @@ public class ChatContextService {
         if (task != ClaudeTask.INJURY_ADVICE
                 && task != ClaudeTask.MORNING
                 && task != ClaudeTask.RUN
-                && task != ClaudeTask.TODAY) {
+                && task != ClaudeTask.TODAY
+                && task != ClaudeTask.REVIEW) {
             text.append(NutritionSection.of(data.nutrition()));
             text.append(SupplementSection.of(data.supplements()));
             text.append("\n== MISURE CORPOREE\n").append(ContextSections.measurements(data.measurements()));

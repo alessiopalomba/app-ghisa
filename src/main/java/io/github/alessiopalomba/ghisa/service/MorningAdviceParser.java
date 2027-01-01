@@ -13,8 +13,11 @@ public final class MorningAdviceParser {
 
     public static MorningAdviceDto parse(String text, double costUsd) {
         JsonNode root = ClaudeJson.object(text);
-        List<MorningExerciseDto> exercises = root.path("exercises")
-                .valueStream()
+        return new MorningAdviceDto(CoachAnswer.of(root), exercises(root.path("exercises")), costUsd);
+    }
+
+    static List<MorningExerciseDto> exercises(JsonNode list) {
+        return list.valueStream()
                 .map(n -> new MorningExerciseDto(
                         n.path("name").asString("").strip(),
                         number(n, "sets"),
@@ -23,7 +26,6 @@ public final class MorningAdviceParser {
                 .filter(MorningAdviceParser::valid)
                 .limit(ScheduleValidator.MAX_MORNING_EXERCISES)
                 .toList();
-        return new MorningAdviceDto(CoachAnswer.of(root), exercises, costUsd);
     }
 
     private static Integer number(JsonNode node, String field) {

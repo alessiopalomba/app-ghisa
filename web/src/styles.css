@@ -3222,7 +3222,9 @@ html:has(.linked-sheet) body {
   scroll-margin-bottom: calc(var(--tabbar, 0px) + env(safe-area-inset-bottom) + 16px);
 }
 .debrief,
-.debrief-answer {
+.debrief-answer,
+.review,
+.review-answer {
   gap: 12px;
   min-width: 0;
   overflow-wrap: anywhere;

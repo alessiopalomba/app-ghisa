@@ -15,6 +15,8 @@ public enum ClaudeTask {
     TODAY("sonnet", "low"),
     /** A few lines after a workout: comparison, food, supplements; checked by fixed rules afterwards. */
     DEBRIEF("sonnet", "low"),
+    /** Next week's program and morning routine after the last seven days; checked by fixed rules afterwards. */
+    REVIEW("sonnet", "medium"),
     INJURY_ADVICE("sonnet", "high"),
     ROUTINE("sonnet", "medium"),
     PROGRAM("sonnet", "medium"),

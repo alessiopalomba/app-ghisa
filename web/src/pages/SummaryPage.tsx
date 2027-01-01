@@ -4,6 +4,7 @@ import { FoodRow } from '../components/FoodRow'
 import { ImportCard } from '../components/ImportCard'
 import { PhaseDueBanner } from '../components/PhaseDueBanner'
 import { ResumeCard } from '../components/ResumeCard'
+import { ReviewLink } from '../components/ReviewLink'
 import { SetupRow } from '../components/Setup'
 import { TopSignal } from '../components/Signals'
 import { TodayPlan } from '../components/TodayPlan'
@@ -22,6 +23,7 @@ export function SummaryPage() {
       {admin && <PhaseDueBanner />}
       <DailyCheckCard />
       <TodayPlan />
+      <ReviewLink />
       <ImportCard />
       <FoodRow />
       <WeekStrip />
