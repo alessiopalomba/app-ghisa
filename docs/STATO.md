@@ -25,11 +25,11 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - **Coach con Claude vero:** non provate intervista, fasi C e D, catalogo.
 - **Dopo il riordino:** non provati ripristino e ritorno indietro di `deploy.sh` sul database vero; ritorno all’immagine precedente mai provato.
 - **Prima di far entrare altre persone:** in `/privacy` mancano titolare e contatto, consenso per i dati sulla salute, tempi di conservazione; il catalogo preso da Hevy raggiunge anche i nuovi utenti (termini da verificare).
-- **Minori aperti:** app-ghisa#151, app-ghisa-ui#77, #181. Sonar: 1 segnalazione (`NoteProposal.java`, S8786), ultima lettura non ripetuta oggi.
+- **Minori aperti:** app-ghisa#151, app-ghisa-ui#77, #181. Sonar: 1 segnalazione (`NoteProposal.java`, S8786), ultima lettura non ripetuta oggi. Allenamento: per un esercizio di tipo sconosciuto non si chiede il peso mancante.
 
 ## In corso
 - #206: restano gli altri difetti della prova da neofita. Di «Prepara tutto»: gli infortuni si mostrano ma non filtrano gli esercizi; gli attrezzi scritti solo a parole non contano; note a bassa priorità in #181.
-- 2027-01-01, #206, allenamento spiegato (PR aperta, ramo `claude/206-explained-workout`, solo web, nessun dato nuovo): «Come si legge», consiglio sul primo peso, riga sul riscaldamento senza numeri, domanda prima di salvare serie senza peso, valori non più tagliati (unità sotto il campo, i campi vanno a capo). Provata sull'ambiente di prova con WebKit a 390 e 320 px; non su iPhone. Per un esercizio di tipo sconosciuto non si chiede nulla sul peso mancante.
+- 2027-01-01, #206, allenamento spiegato (PR aperta, ramo `claude/206-explained-workout`, solo web, nessun dato nuovo): «Come si legge», consiglio sul primo peso, riga sul riscaldamento senza numeri, domanda prima di salvare serie senza peso, valori non più tagliati (unità sotto il campo, i campi vanno a capo). Provata sull'ambiente di prova con WebKit a 390 e 320 px; non su iPhone.
 - 2027-01-01, unite: «il coach» al posto di Claude nell'app (#223) e le pagine `Interview`, `LiveWorkoutPage`, `ProgramPage`, `DailyCheck` divise (#224, scritta da Codex, 169.832 token). Collaudo sull'ambiente di prova con coach finto, 390 e 320 px, un difetto trovato e corretto; revisione senza «blocca». Non provati Safari/iPhone, coach vero, utente non amministratore.
 - `template-app`: web riordinato per funzionalità (template-app#12, scritta da Codex, 103.356 token; CI verde).
 - #212: restano oltre 150 righe `Interview` (275), `ProgramPage` (290), `LiveWorkoutSession` (190), `DailyReview` (153).

@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { useState } from 'react'
+import { type MouseEvent, useRef, useState } from 'react'
 import { sendJson } from '../api/api'
 
 interface Props {
@@ -18,11 +18,18 @@ interface Props {
   guard?: () => boolean
 }
 
+/** Longer than the gap of a double tap, shorter than reading the question. */
+const DOUBLE_TAP_MS = 500
+
 /** A button that asks first: it says what will happen, and only the second tap does it. Used for deleting and hiding. */
 export function ConfirmAction({ method, path, action, label, icon: Icon, question, confirm, onDone, guard }: Props) {
   const [step, setStep] = useState<'idle' | 'confirm' | 'busy'>('idle')
   const [error, setError] = useState<string | null>(null)
-  const run = () => {
+  const askedAt = useRef(0)
+  const run = (e: MouseEvent) => {
+    // The confirm button can appear under the finger: the second tap of a double tap is not an answer.
+    // A keyboard activation has no coordinates.
+    if ((e.clientX || e.clientY) && performance.now() - askedAt.current < DOUBLE_TAP_MS) return
     if (guard && !guard()) return
     if (action) {
       setStep('idle')
@@ -49,6 +56,7 @@ export function ConfirmAction({ method, path, action, label, icon: Icon, questio
           type="button"
           onClick={() => {
             setError(null)
+            askedAt.current = performance.now()
             setStep('confirm')
           }}
         >

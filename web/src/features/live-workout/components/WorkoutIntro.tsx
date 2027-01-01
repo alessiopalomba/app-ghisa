@@ -1,23 +1,22 @@
 import { ChevronDown } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { readFlag, writeFlag } from '../../../shared/model/setup'
 
-/** The id of the first workout started on this phone, or "closed". */
+/** Set once the words have been seen: closed by hand, or a workout finished on this phone. */
 const HOWTO_KEY = 'ghisa.live.howto'
 
-/** The words of the workout screen explained (open during the first workout on this phone) and the warm-up line. */
-export function WorkoutIntro({ workoutId, started }: { workoutId: string; started: boolean }) {
-  const [open] = useState(() => [null, workoutId].includes(readFlag(HOWTO_KEY)))
-  useEffect(() => {
-    if (started && readFlag(HOWTO_KEY) === null) writeFlag(HOWTO_KEY, workoutId)
-  }, [started, workoutId])
+export const markHowtoSeen = () => writeFlag(HOWTO_KEY, 'seen')
+
+/** The words of the workout screen explained (open until closed or a first workout is done) and the warm-up line. */
+export function WorkoutIntro() {
+  const [open] = useState(() => readFlag(HOWTO_KEY) === null)
   return (
     <>
       <details
         className="live-howto"
         open={open}
         onToggle={(e) => {
-          if (!e.currentTarget.open) writeFlag(HOWTO_KEY, 'closed')
+          if (!e.currentTarget.open) markHowtoSeen()
         }}
       >
         <summary>

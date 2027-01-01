@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Trash2 } from 'lucide-react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -26,6 +26,22 @@ function setup(status = 204, onDone = vi.fn()) {
 }
 
 describe('confirm action', () => {
+  it('ignores the second tap of a double tap, not a later answer', async () => {
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(1000)
+    const { fetchMock } = setup()
+    const finger = { clientX: 90, clientY: 500 }
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancella' }), finger)
+    clock.mockReturnValue(1200)
+    fireEvent.click(screen.getByRole('button', { name: 'Sì, elimina' }), finger)
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    clock.mockReturnValue(1600)
+    fireEvent.click(screen.getByRole('button', { name: 'Sì, elimina' }), finger)
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce())
+    clock.mockRestore()
+  })
+
   it('does nothing until the second tap, and says what it will do', async () => {
     const { fetchMock } = setup()
 

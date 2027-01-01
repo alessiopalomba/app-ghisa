@@ -285,7 +285,7 @@ describe('workout screen', () => {
     answers['/api/routines/r-1'] = routine
   })
 
-  it('explains the words, open only during the first workout on this phone', async () => {
+  it('explains the words, open until a first workout is done or they are closed', async () => {
     backend()
     const first = open()
     const words = await screen.findByText('Come si legge')
@@ -297,7 +297,15 @@ describe('workout screen', () => {
     expect((await screen.findByText('Come si legge')).closest('details')).toHaveAttribute('open')
     again.unmount()
 
+    // Untick and discard: nothing was done, the words are still to be seen.
     saveActive(null)
+    const discarded = open()
+    expect((await screen.findByText('Come si legge')).closest('details')).toHaveAttribute('open')
+    await userEvent.click(screen.getByRole('button', { name: 'Serie 1 fatta' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Termina allenamento' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sì, termina' }))
+    discarded.unmount()
+
     open()
     const later = await screen.findByText('Come si legge')
     expect(later.closest('details')).not.toHaveAttribute('open')

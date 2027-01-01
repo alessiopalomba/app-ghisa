@@ -27,7 +27,7 @@ import { Panel } from '../../../shared/ui/ui'
 import { useWakeLock } from '../hooks/useWakeLock'
 import { ExerciseActions, Picker } from './LiveExerciseActions'
 import { RestTimer } from './RestTimer'
-import { WorkoutIntro } from './WorkoutIntro'
+import { markHowtoSeen, WorkoutIntro } from './WorkoutIntro'
 
 const NOT_SAVED = 'Il telefono non riesce a salvare: libera spazio o esci dalla navigazione privata.'
 
@@ -67,8 +67,9 @@ export function Live({ workout }: { workout: LiveWorkout }) {
   const { done, total } = countSets(workout)
   const leave = () => navigate('/', { replace: true })
   const finish = () => {
-    if (finishWorkout(workout, owner, new Date())) leave()
-    else setFailed(true)
+    if (!finishWorkout(workout, owner, new Date())) return setFailed(true)
+    markHowtoSeen()
+    leave()
   }
   const start = startOf(workout)
   const started = start
@@ -123,7 +124,7 @@ export function Live({ workout }: { workout: LiveWorkout }) {
           {NOT_SAVED}
         </p>
       )}
-      <WorkoutIntro workoutId={workout.id} started={done > 0} />
+      <WorkoutIntro />
       {workout.exercises.map((exercise, i) => (
         <Panel
           key={exercise.key}
