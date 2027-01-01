@@ -49,7 +49,13 @@ public class HealthDayService {
         UUID user = currentUser.id();
         // Waits for a reset or a deletion under way, which take the same lock and remove the key.
         data.lockUntilCommit(user);
-        if (!tokens.existsById(user)) {
+        // The very key of this request: a new one made meanwhile does not count.
+        boolean current = currentUser
+                .accessKeyHash()
+                .flatMap(tokens::findByTokenHash)
+                .filter(t -> t.userId().equals(user))
+                .isPresent();
+        if (!current) {
             throw new AccessDeniedException("The key was revoked");
         }
         int saved = 0;
@@ -63,7 +69,8 @@ public class HealthDayService {
                 return new HealthDay(id);
             });
             row.apply(day);
-            days.save(row);
+            // Flushed, so that the next row counts against the limit.
+            days.saveAndFlush(row);
             saved++;
         }
         return saved;

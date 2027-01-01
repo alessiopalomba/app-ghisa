@@ -49,6 +49,12 @@ class LocalHostFilterTests {
     }
 
     @Test
+    void anEncodedPathToTheApiIsCheckedToo() throws Exception {
+        assertThat(statusFor("/%61pi/summary", "evil.example")).isEqualTo(403);
+        assertThat(statusFor("/a%70%69/injuries", "evil.example")).isEqualTo(403);
+    }
+
+    @Test
     void aMissingOrBrokenHostIsRefused() throws Exception {
         assertThat(statusFor("/api/summary", null)).isEqualTo(403);
         assertThat(statusFor("/api/summary", "[::1")).isEqualTo(403);

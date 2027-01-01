@@ -1,6 +1,7 @@
 package io.github.alessiopalomba.ghisa.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -12,6 +13,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import io.github.alessiopalomba.ghisa.TestcontainersConfiguration;
+import io.github.alessiopalomba.ghisa.model.dto.HealthDayDto;
+import io.github.alessiopalomba.ghisa.service.HealthDayService;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -24,8 +27,10 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -36,7 +41,8 @@ import tools.jackson.databind.json.JsonMapper;
         properties = {
             "ghisa.security.login=true",
             "ghisa.security.google-client-id=test-id",
-            "ghisa.security.google-client-secret=test-secret"
+            "ghisa.security.google-client-secret=test-secret",
+            "ghisa.limits.health-days=3"
         })
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
@@ -51,6 +57,9 @@ class HealthSyncTests {
 
     @Autowired
     private JdbcClient jdbc;
+
+    @Autowired
+    private HealthDayService days;
 
     @BeforeEach
     void cleanTables() {
@@ -152,6 +161,8 @@ class HealthSyncTests {
                 "{\"days\":[" + "{\"date\":\"" + YESTERDAY + "\"},".repeat(62) + "{\"date\":\"" + YESTERDAY + "\"}]}";
         send(key, many).andExpect(status().isBadRequest());
         send(key, "not json").andExpect(status().isBadRequest());
+        // 4294967726 cast to int is 430.
+        send(key, day(YESTERDAY, ",\"sleepMinutes\":4294967726")).andExpect(status().isBadRequest());
     }
 
     @Test
@@ -197,11 +208,44 @@ class HealthSyncTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(day(YESTERDAY, ",\"weightKg\":70")))
                 .andExpect(status().isUnauthorized())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie()
+                        .doesNotExist("XSRF-TOKEN"))
                 .andReturn();
 
         assertThat(result.getRequest().getSession(false)).isNull();
         assertThat(jdbc.sql("SELECT count(*) FROM health_day").query(Long.class).single())
                 .isZero();
+    }
+
+    @Test
+    void oneRequestCannotPassTheRowLimit() throws Exception {
+        String key = newKey(ALICE);
+        String four = java.util.stream.IntStream.range(1, 5)
+                .mapToObj(n -> "{\"date\":\"" + LocalDate.now().minusDays(n) + "\",\"weightKg\":70}")
+                .collect(java.util.stream.Collectors.joining(",", "{\"days\":[", "]}"));
+
+        send(key, four).andExpect(status().isBadRequest());
+
+        assertThat(jdbc.sql("SELECT count(*) FROM health_day").query(Long.class).single())
+                .isZero();
+    }
+
+    @Test
+    void aRequestStillRunningWithTheReplacedKeyWritesNothing() throws Exception {
+        newKey(ALICE);
+        String old = jdbc.sql("SELECT token_hash FROM health_token")
+                .query(String.class)
+                .single();
+        newKey(ALICE);
+
+        SecurityContextHolder.getContext()
+                .setAuthentication(new TestingAuthenticationToken(new TokenUser(ALICE, old), null));
+        try {
+            List<HealthDayDto> day = List.of(new HealthDayDto(YESTERDAY, 70.0, null));
+            assertThatThrownBy(() -> days.save(day, LocalDate.now())).isInstanceOf(AccessDeniedException.class);
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
     }
 
     @Test

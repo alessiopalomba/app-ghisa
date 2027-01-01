@@ -40,7 +40,8 @@ final class HealthSyncRequest {
             result.add(new HealthDayDto(
                     date(day.path("date").asString("")),
                     number(day.path("weightKg"), "weightKg"),
-                    sleep == null ? null : (int) Math.round(sleep)));
+                    // Bounded before the cast, or a huge number would wrap into a good one.
+                    sleep == null ? null : Math.clamp(Math.round(sleep), -1, 1441)));
         }
         return result;
     }

@@ -2,6 +2,7 @@ package io.github.alessiopalomba.ghisa.security;
 
 import io.github.alessiopalomba.ghisa.config.GhisaProperties;
 import io.github.alessiopalomba.ghisa.config.SecurityProperties;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
@@ -25,13 +26,21 @@ public class CurrentUser {
         this.ghisa = ghisa;
     }
 
+    /** The fingerprint of the access key this request came with (ADR 0041); empty for a session. */
+    public Optional<String> accessKeyHash() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null && authentication.getPrincipal() instanceof TokenUser token
+                ? Optional.of(token.keyHash())
+                : Optional.empty();
+    }
+
     public UUID id() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication != null && authentication.getPrincipal() instanceof GhisaOidcUser user) {
             return user.userId();
         }
-        if (authentication != null && authentication.getPrincipal() instanceof TokenUser(UUID userId)) {
-            return userId;
+        if (authentication != null && authentication.getPrincipal() instanceof TokenUser token) {
+            return token.userId();
         }
         if (security.login() && RequestContextHolder.getRequestAttributes() != null) {
             throw new AccessDeniedException("No logged-in user for this request");

@@ -38,6 +38,10 @@ public class HealthToken {
         return userId;
     }
 
+    public String tokenHash() {
+        return tokenHash;
+    }
+
     public Instant createdAt() {
         return createdAt;
     }

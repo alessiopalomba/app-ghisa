@@ -4,6 +4,7 @@ import io.github.alessiopalomba.ghisa.model.HealthToken;
 import io.github.alessiopalomba.ghisa.model.dto.HealthKeyDto;
 import io.github.alessiopalomba.ghisa.model.dto.NewHealthKeyDto;
 import io.github.alessiopalomba.ghisa.repository.HealthTokenRepository;
+import io.github.alessiopalomba.ghisa.repository.UserDataRepository;
 import io.github.alessiopalomba.ghisa.security.CurrentUser;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -26,12 +27,15 @@ public class HealthKeyService {
     private final HealthTokenRepository tokens;
     private final CurrentUser currentUser;
     private final Clock clock;
+    private final UserDataRepository data;
     private final SecureRandom random = new SecureRandom();
 
-    public HealthKeyService(HealthTokenRepository tokens, CurrentUser currentUser, Clock clock) {
+    public HealthKeyService(
+            HealthTokenRepository tokens, CurrentUser currentUser, Clock clock, UserDataRepository data) {
         this.tokens = tokens;
         this.currentUser = currentUser;
         this.clock = clock;
+        this.data = data;
     }
 
     @Transactional(readOnly = true)
@@ -47,7 +51,8 @@ public class HealthKeyService {
         random.nextBytes(bytes);
         String key = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         UUID user = currentUser.id();
-        tokens.lock("health-key/" + user);
+        // The same lock as a sync under way: after this commits, the old key writes nothing more.
+        data.lockUntilCommit(user);
         HealthToken token = tokens.findById(user).orElseGet(() -> new HealthToken(user));
         token.replace(hash(key), clock.instant());
         tokens.save(token);
@@ -56,13 +61,14 @@ public class HealthKeyService {
 
     @Transactional
     public void revoke() {
+        data.lockUntilCommit(currentUser.id());
         tokens.findById(currentUser.id()).ifPresent(tokens::delete);
     }
 
-    /** Whose key this is; empty for a wrong or revoked one. */
+    /** The key as stored; empty for a wrong or revoked one. */
     @Transactional(readOnly = true)
-    public Optional<UUID> ownerOf(String key) {
-        return tokens.findByTokenHash(hash(key)).map(HealthToken::userId);
+    public Optional<HealthToken> find(String key) {
+        return tokens.findByTokenHash(hash(key));
     }
 
     private static String hash(String key) {

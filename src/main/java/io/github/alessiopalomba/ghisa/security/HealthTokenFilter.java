@@ -36,10 +36,10 @@ class HealthTokenFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         String key = bearer(request);
         if (key != null) {
-            keys.ownerOf(key).ifPresent(user -> {
+            keys.find(key).ifPresent(token -> {
                 SecurityContext context = SecurityContextHolder.createEmptyContext();
-                context.setAuthentication(
-                        UsernamePasswordAuthenticationToken.authenticated(new TokenUser(user), null, List.of()));
+                context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
+                        new TokenUser(token.userId(), token.tokenHash()), null, List.of()));
                 SecurityContextHolder.setContext(context);
             });
         }

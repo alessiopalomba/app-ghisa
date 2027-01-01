@@ -2,6 +2,9 @@ package io.github.alessiopalomba.ghisa.security;
 
 import io.github.alessiopalomba.ghisa.config.SecurityProperties;
 import io.github.alessiopalomba.ghisa.service.HealthKeyService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.util.UUID;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -14,7 +17,9 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
-import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.security.web.csrf.DefaultCsrfToken;
 import org.springframework.security.web.savedrequest.NullRequestCache;
 
 /**
@@ -32,8 +37,8 @@ class HealthSyncSecurityConfig {
             throws Exception {
         http.securityMatcher("/api/health-sync/**")
                 // Skipped only with the key's header, which no browser adds on its own; any other write is refused.
-                // The token lives in a cookie: refusing a request must not open a session.
-                .csrf(csrf -> csrf.csrfTokenRepository(new CookieCsrfTokenRepository())
+                // No token is kept anywhere: a refusal must leave no cookie and no session behind.
+                .csrf(csrf -> csrf.csrfTokenRepository(new NoStoredCsrfToken())
                         .ignoringRequestMatchers(request -> HealthTokenFilter.bearer(request) != null)) // NOSONAR S4502
                 .logout(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -49,5 +54,25 @@ class HealthSyncSecurityConfig {
             http.addFilterBefore(new LocalOnlyGuardFilter(), HealthTokenFilter.class);
         }
         return http.build();
+    }
+
+    /** Nothing is stored, so nothing can match: on this chain only the key lets a write through. */
+    private static final class NoStoredCsrfToken implements CsrfTokenRepository {
+
+        @Override
+        public CsrfToken generateToken(HttpServletRequest request) {
+            return new DefaultCsrfToken(
+                    "X-XSRF-TOKEN", "_csrf", UUID.randomUUID().toString());
+        }
+
+        @Override
+        public void saveToken(CsrfToken token, HttpServletRequest request, HttpServletResponse response) {
+            // On purpose: the XSRF-TOKEN cookie belongs to the web app's chain.
+        }
+
+        @Override
+        public CsrfToken loadToken(HttpServletRequest request) {
+            return null;
+        }
     }
 }

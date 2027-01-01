@@ -8,12 +8,17 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /** Refuses {@code /api} requests whose {@code Host} header is not one of the allowed hosts (see {@link SecurityProperties}). */
 @Component
 public class LocalHostFilter extends OncePerRequestFilter {
+
+    /** Matches the decoded path, as the controllers do: the raw URI would let {@code /%61pi} through. */
+    private final RequestMatcher api = PathPatternRequestMatcher.withDefaults().matcher("/api/**");
 
     private final List<String> allowedHosts;
 
@@ -25,7 +30,7 @@ public class LocalHostFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !request.getRequestURI().startsWith("/api/");
+        return !api.matches(request);
     }
 
     @Override
