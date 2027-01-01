@@ -27,6 +27,7 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - **Minori aperti:** app-ghisa#151, app-ghisa-ui#77, #181. Sonar: 1 segnalazione (`NoteProposal.java`, S8786), ultima lettura non ripetuta oggi.
 
 ## In corso
+- #206, «Prepara tutto» (PR #225, ADR 0043 accettata dal PM, non unita): solo backend, `POST /api/plan-start/starter`, programma base a regole fisse per tutti. Gli infortuni sono mostrati ma non filtrano gli esercizi. `mvn verify` in locale (658 test). Manca l'interfaccia.
 - #212: restano da dividere `Interview`, `LiveWorkoutPage`, `ProgramPage`, `DailyCheck` (ramo `claude/212-large-pages`, Codex). Poi: ordine in `template-app`, guida «Preparami tutto», #206, #211.
 - Resta la fetta 5 della #167 (coach ai pasti, PR #173 in bozza).
 

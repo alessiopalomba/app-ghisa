@@ -1,6 +1,7 @@
 # ADR 0043: programma base a regole fisse, senza coach
 
-- Stato: Proposta (2027-01-01, #206)
+- Stato: accettata dal PM (2027-01-01, #206)
+- Perché può accettarla il PM: sta nella visione (ogni funzione va anche senza Claude); nessun costo, nessuna migrazione, nessun dato nuovo.
 
 ## Contesto
 Chi non ha il coach deve arrivare al primo allenamento dalla sola guida iniziale (#206, `docs/visione.md`: ogni funzione va anche senza Claude). `POST /api/plan-start/starter` costruisce una bozza dal catalogo (ADR 0042), non salva nulla; la conferma è `POST /api/plan-start` (ADR 0039).
@@ -31,6 +32,7 @@ Regole dell'opzione 1:
 | Attrezzi non indicati | solo corpo libero | **scelta nostra** |
 
 ## Decisione
+Opzione 1, con le ipotesi marcate nella tabella.
 
 ## Conseguenze
 - Nessuna migrazione, nessuna chiamata a Claude, disponibile a tutti gli utenti.
