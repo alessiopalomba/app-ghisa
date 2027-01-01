@@ -14,7 +14,7 @@ Peso e sonno stanno in Salute dell'iPhone. Ghisa è un sito su un indirizzo priv
 ## Decisione
 Opzione 2.
 
-- Chiave personale: 256 bit casuali, creata dal Profilo, mostrata una volta; si conserva solo lo SHA-256; una per utente; revocabile; mai nei log. Vale solo per `/api/health-sync/**` (senza sessione né CSRF, perché nessun cookie la porta); altrove non è riconosciuta. Con il login spento resta il blocco delle richieste da proxy, quindi dal telefono serve il login acceso.
+- Chiave personale: 256 bit casuali, creata dal Profilo, mostrata una volta; si conserva solo lo SHA-256; una per utente; revocabile; mai nei log. Vale solo per `/api/health-sync/**` (senza sessione; il CSRF è saltato solo per le richieste con l’intestazione Bearer, che un browser non aggiunge da sé); altrove non è riconosciuta. Con il login spento resta il blocco delle richieste da proxy, quindi dal telefono serve il login acceso.
 - `POST /api/health-sync` (al massimo 62 giorni, peso 30-300 kg, sonno 1-1440 min, niente date future, ripetibile; numeri anche come testo con la virgola; vuoto o 0 = niente dato). `GET /api/health-sync?since=` dà allenamenti finiti e pesi non arrivati dal telefono (al massimo 100 ciascuno).
 - Tabelle `health_token` e `health_day` (V26): in esportazione (senza l'impronta), azzeramento, cancellazione dell'account (la chiave è revocata) e tetti per utente.
 - Il peso del telefono si unisce alle misure; nello stesso giorno vince quello già salvato. Il coach riceve l'ultimo peso e il sonno delle ultime 7 notti. Il check del mattino mostra la notte scorsa ma non compila il voto.

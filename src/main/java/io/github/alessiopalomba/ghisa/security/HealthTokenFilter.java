@@ -23,12 +23,20 @@ class HealthTokenFilter extends OncePerRequestFilter {
         this.keys = keys;
     }
 
+    /** The key as sent, or null without an {@code Authorization: Bearer} header. */
+    static String bearer(HttpServletRequest request) {
+        String header = request.getHeader("Authorization");
+        return header != null && header.startsWith(PREFIX)
+                ? header.substring(PREFIX.length()).strip()
+                : null;
+    }
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        String header = request.getHeader("Authorization");
-        if (header != null && header.startsWith(PREFIX)) {
-            keys.ownerOf(header.substring(PREFIX.length()).strip()).ifPresent(user -> {
+        String key = bearer(request);
+        if (key != null) {
+            keys.ownerOf(key).ifPresent(user -> {
                 SecurityContext context = SecurityContextHolder.createEmptyContext();
                 context.setAuthentication(
                         UsernamePasswordAuthenticationToken.authenticated(new TokenUser(user), null, List.of()));

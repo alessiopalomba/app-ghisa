@@ -14,11 +14,12 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.savedrequest.NullRequestCache;
 
 /**
- * The only door of the personal access key (ADR 0041): {@code /api/health-sync/**}, with no session and no cookie, so
- * no anti-forgery token is needed. Every other path stays in the usual chain, which does not know the key. With the
+ * The only door of the personal access key (ADR 0041): {@code /api/health-sync/**}, with no session, the key travels in
+ * a header. Every other path stays in the usual chain, which does not know the key. With the
  * login off, a request through a proxy is still refused, as everywhere else.
  */
 @Configuration
@@ -30,14 +31,19 @@ class HealthSyncSecurityConfig {
     SecurityFilterChain healthSyncChain(HttpSecurity http, HealthKeyService keys, SecurityProperties security)
             throws Exception {
         http.securityMatcher("/api/health-sync/**")
-                // Nothing a browser sends on its own (no cookie) can authenticate here.
-                .csrf(AbstractHttpConfigurer::disable) // NOSONAR S4502
+                // Skipped only with the key's header, which no browser adds on its own; any other write is refused.
+                // The token lives in a cookie: refusing a request must not open a session.
+                .csrf(csrf -> csrf.csrfTokenRepository(new CookieCsrfTokenRepository())
+                        .ignoringRequestMatchers(request -> HealthTokenFilter.bearer(request) != null))
                 .logout(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .requestCache(cache -> cache.requestCache(new NullRequestCache()))
                 .authorizeHttpRequests(requests -> requests.anyRequest().authenticated())
+                // A refusal is always "no key": 401, also for the anti-forgery one.
                 .exceptionHandling(
-                        errors -> errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                        errors -> errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
+                                .accessDeniedHandler((request, response, denied) ->
+                                        response.sendError(HttpStatus.UNAUTHORIZED.value())))
                 .addFilterBefore(new HealthTokenFilter(keys), AuthorizationFilter.class);
         if (!security.login()) {
             http.addFilterBefore(new LocalOnlyGuardFilter(), HealthTokenFilter.class);

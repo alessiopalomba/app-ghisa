@@ -190,6 +190,21 @@ class HealthSyncTests {
     }
 
     @Test
+    void aWriteWithoutTheKeyIs401AndOpensNoSession() throws Exception {
+        var result = mvc.perform(post("/api/health-sync")
+                        .header("Host", "localhost")
+                        .with(as(ALICE))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(day(YESTERDAY, ",\"weightKg\":70")))
+                .andExpect(status().isUnauthorized())
+                .andReturn();
+
+        assertThat(result.getRequest().getSession(false)).isNull();
+        assertThat(jdbc.sql("SELECT count(*) FROM health_day").query(Long.class).single())
+                .isZero();
+    }
+
+    @Test
     void theKeyOpensNothingElse() throws Exception {
         String key = newKey(ALICE);
 
