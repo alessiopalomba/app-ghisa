@@ -29,7 +29,8 @@ export async function sendJson<T>(method: 'POST' | 'PUT' | 'DELETE', path: strin
   }
   if (!response.ok) throw new HttpError(await errorMessage(response), response.status)
   // A write changes what the pages show; asking Claude or computing a proposal does not.
-  if (!/\/(chat|advice)$|proposals$|linked-changes$|\/coach\/debrief\//.test(path)) invalidateApi()
+  if (!/\/(chat|advice)$|proposals$|linked-changes$|\/coach\/debrief\/|\/coach\/review(\?|$)/.test(path))
+    invalidateApi()
   if (response.status === 204) return undefined as T
   try {
     return (await response.json()) as T

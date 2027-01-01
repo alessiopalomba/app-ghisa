@@ -346,6 +346,7 @@ class DataSeparationTests {
             "/api/coach/morning",
             "/api/coach/run",
             "/api/coach/today",
+            "/api/coach/review",
             "/api/coach/debrief/" + UUID.randomUUID(),
             "/api/routine-proposals",
             "/api/program-proposals",

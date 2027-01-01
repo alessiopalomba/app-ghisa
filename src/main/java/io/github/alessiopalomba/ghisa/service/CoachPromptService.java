@@ -5,18 +5,23 @@ import io.github.alessiopalomba.ghisa.model.EstimateSource;
 import io.github.alessiopalomba.ghisa.model.dto.AgendaItemDto;
 import io.github.alessiopalomba.ghisa.model.dto.ChatMessageDto;
 import io.github.alessiopalomba.ghisa.model.dto.InjuryDto;
+import io.github.alessiopalomba.ghisa.model.dto.MorningExerciseDto;
 import io.github.alessiopalomba.ghisa.model.dto.PlanProposalRequestDto;
 import io.github.alessiopalomba.ghisa.model.dto.PrincipleDto;
 import io.github.alessiopalomba.ghisa.model.dto.ProgramProposalRequestDto;
+import io.github.alessiopalomba.ghisa.model.dto.SessionDto;
 import io.github.alessiopalomba.ghisa.model.dto.StepAdviceRequestDto;
 import io.github.alessiopalomba.ghisa.model.dto.SupplementSummaryDto;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
+import tools.jackson.databind.json.JsonMapper;
 
 /** The fixed instructions for Claude and the checks on what the user sends it (ADR 0017). */
 @Service
 public class CoachPromptService {
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     // One line: it travels as a command line argument, where Windows would break it at a line end.
     public static final String SYSTEM_PROMPT = """
@@ -138,6 +143,33 @@ public class CoachPromptService {
                 + "meno prudente di quello delle regole fisse) e actions (lista, anche vuota, solo per le sedute di DA FARE "
                 + "OGGI), ciascuna con sessionId, action (SKIP o MOVE) e to (solo per MOVE: data AAAA-MM-GG entro i prossimi "
                 + TodayAdviceParser.MOVE_DAYS + " giorni).";
+    }
+
+    /** Asks what to change for next week, which {@link ReviewParser} checks. */
+    public String reviewPrompt(
+            String context,
+            String request,
+            List<AgendaItemDto> lastDays,
+            List<SessionDto> sessions,
+            List<MorningExerciseDto> morning) {
+        String week = lastDays.isEmpty()
+                ? "niente in programma\n"
+                : lastDays.stream()
+                        .map(i -> "- " + i.date() + " " + i.session().kind() + " "
+                                + (i.title() == null ? "" : i.title() + " ")
+                                + i.status() + "\n")
+                        .collect(Collectors.joining());
+        return context + "\n== ULTIMI " + ReviewParser.DAYS + " GIORNI (DONE fatta, SKIPPED saltata, MOVED spostata)\n"
+                + week + "\n== PROGRAMMA DI ORA (JSON; weekday 1 = lunedì, null = ogni giorno)\n"
+                + JSON.writeValueAsString(sessions) + "\n== ROUTINE DEL MATTINO DI ORA (JSON)\n"
+                + JSON.writeValueAsString(morning) + "\n\n== COMPITO\nRivedi la settimana e proponi solo "
+                + "ciò che conviene cambiare per la prossima." + asked(request)
+                + " Non usare schede che non sono nel programma di ora e non toglierne nessuna. Rispondi SOLO con un "
+                + "oggetto JSON, senza testo prima o dopo e senza blocchi di codice, con questi campi: answer (stringa: "
+                + "2-5 frasi su com'è andata e cosa cambi), schedule (null se il programma resta così, altrimenti il "
+                + "programma COMPLETO nello stesso formato, con lo stesso id per le sedute che restano e senza id per "
+                + "le nuove) e morning (null se resta così, altrimenti la routine completa: lista con name, sets e reps "
+                + "oppure seconds).";
     }
 
     /** Asks how a workout went and what to have now, which {@link DebriefParser} checks. */

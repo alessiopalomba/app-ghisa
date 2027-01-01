@@ -36,15 +36,12 @@ public final class RunAdviceParser {
                 .filter(k -> k.name().equalsIgnoreCase(root.path("kind").asString("")))
                 .findFirst()
                 .orElse(null);
-        boolean injured = injuries.stream().anyMatch(i -> i.status() != InjuryStatus.RESOLVED);
+        boolean injured = injured(injuries);
         // Also when no kind is given: the form would keep the one it had, intervals included.
         RunKind kind = injured ? RunKind.EASY : asked;
 
-        List<RunDto> recent = runs.stream()
-                .filter(r -> r.date().isAfter(today.minusDays(RECENT_DAYS)))
-                .toList();
-        int maxSeconds = (int) limit(FLOOR_SECONDS, longest(recent, RunDto::durationSeconds));
-        double maxMeters = limit(FLOOR_METERS, longest(recent, RunDto::distanceMeters));
+        int maxSeconds = maxSeconds(runs, today);
+        double maxMeters = maxMeters(runs, today);
         double seconds = positive(root.path("durationSeconds"));
         double meters = positive(root.path("distanceMeters"));
 
@@ -59,6 +56,24 @@ public final class RunAdviceParser {
                 seconds < 1 ? null : (int) Math.min(seconds, maxSeconds),
                 meters < 1 ? null : Math.min(meters, maxMeters),
                 costUsd);
+    }
+
+    static boolean injured(List<InjuryDto> injuries) {
+        return injuries.stream().anyMatch(i -> i.status() != InjuryStatus.RESOLVED);
+    }
+
+    static int maxSeconds(List<RunDto> runs, LocalDate today) {
+        return (int) limit(FLOOR_SECONDS, longest(recent(runs, today), RunDto::durationSeconds));
+    }
+
+    static double maxMeters(List<RunDto> runs, LocalDate today) {
+        return limit(FLOOR_METERS, longest(recent(runs, today), RunDto::distanceMeters));
+    }
+
+    private static List<RunDto> recent(List<RunDto> runs, LocalDate today) {
+        return runs.stream()
+                .filter(r -> r.date().isAfter(today.minusDays(RECENT_DAYS)))
+                .toList();
     }
 
     /** The most a proposal may ask, given the longest recent run. */

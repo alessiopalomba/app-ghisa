@@ -164,6 +164,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/coach/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["review"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coach/review/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["apply_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/coach/run": {
         parameters: {
             query?: never;
@@ -2019,6 +2051,22 @@ export interface components {
         ResetDto: {
             confirm: string;
         };
+        ReviewApplyDto: {
+            before: components["schemas"]["ReviewStateDto"];
+            morning: components["schemas"]["MorningExerciseDto"][] | null;
+            schedule: components["schemas"]["SessionDto"][] | null;
+        };
+        ReviewDto: {
+            answer: string;
+            /** Format: double */
+            costUsd: number;
+            morning: components["schemas"]["MorningExerciseDto"][] | null;
+            schedule: components["schemas"]["SessionDto"][] | null;
+        };
+        ReviewStateDto: {
+            morning: components["schemas"]["MorningExerciseDto"][];
+            schedule: components["schemas"]["SessionDto"][];
+        };
         RoutineArchiveDto: {
             /** Format: date-time */
             archivedAt: string;
@@ -2569,6 +2617,58 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MorningAdviceDto"];
+                };
+            };
+        };
+    };
+    review: {
+        parameters: {
+            query?: {
+                zone?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewDto"];
+                };
+            };
+        };
+    };
+    apply_1: {
+        parameters: {
+            query?: {
+                zone?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewApplyDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewStateDto"];
                 };
             };
         };

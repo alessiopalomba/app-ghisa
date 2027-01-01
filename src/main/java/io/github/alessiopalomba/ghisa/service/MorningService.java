@@ -40,6 +40,12 @@ public class MorningService {
                 .toList());
     }
 
+    /** Holds the routine still until the transaction ends. */
+    @Transactional
+    public void lock() {
+        exercises.lock("morning/" + currentUser.id());
+    }
+
     @Transactional
     public MorningDto replace(MorningDto content) {
         ScheduleValidator.morning(content.exercises());

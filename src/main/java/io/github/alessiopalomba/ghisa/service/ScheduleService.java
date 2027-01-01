@@ -72,6 +72,12 @@ public class ScheduleService {
                 .toList();
     }
 
+    /** Holds the program still until the transaction ends. */
+    @Transactional
+    public void lock() {
+        sessions.lock("schedule/" + currentUser.id());
+    }
+
     /**
      * The new program counts from {@code today}: what changes or goes is closed as of today, so the days before keep
      * what was planned then.

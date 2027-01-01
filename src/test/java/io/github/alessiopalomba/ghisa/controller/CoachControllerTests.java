@@ -294,6 +294,60 @@ class CoachControllerTests {
     }
 
     @Test
+    void reviewsTheWeekAndAppliesBothChangesOrNeither() throws Exception {
+        jdbc.sql("DELETE FROM weekly_session").update();
+        jdbc.sql("DELETE FROM morning_exercise").update();
+        String id = UUID.randomUUID().toString();
+        String session = "{\"id\": \"" + id + "\", \"weekday\": 1, \"time\": \"18:00:00\", "
+                + "\"kind\": \"ROUTINE\", \"routineId\": \"gambe\"}";
+        assertThat(send("PUT", "/api/week/schedule", "{\"sessions\": [" + session + "]}", "application/json")
+                        .statusCode())
+                .isEqualTo(200);
+        runner.answer = JSON.writeValueAsString(Map.of(
+                "result",
+                "{\"answer\": \"Piano.\", \"schedule\": [" + session.replace("1,", "2,")
+                        + "], \"morning\": [{\"name\": \"Plank\", \"sets\": 2, \"seconds\": 30}]}",
+                "total_cost_usd",
+                0.01));
+
+        JsonNode review = JSON.readTree(
+                send("POST", "/api/coach/review", "{}", "application/json").body());
+
+        assertThat(review.path("schedule").get(0).path("id").asString()).isEqualTo(id);
+        assertThat(review.path("schedule").get(0).path("weekday").asInt()).isEqualTo(2);
+        assertThat(runner.stdins.getLast()).contains("ULTIMI 7 GIORNI", "PROGRAMMA DI ORA", id);
+
+        String proposal = "\"schedule\": " + review.path("schedule") + ", \"morning\": " + review.path("morning");
+        String stale = "{\"before\": {\"schedule\": [], \"morning\": []}, " + proposal + "}";
+        HttpResponse<String> refused = send("POST", "/api/coach/review/apply", stale, "application/json");
+        assertThat(refused.statusCode()).isEqualTo(409);
+        assertThat(refused.body()).contains("I dati sono cambiati");
+
+        // A routine that was never planned: the morning routine is not written either.
+        String before = "{\"before\": {\"schedule\": [" + session + "], \"morning\": []}, ";
+        String foreign = before + proposal.replace("gambe", "altra") + "}";
+        assertThat(send("POST", "/api/coach/review/apply", foreign, "application/json")
+                        .statusCode())
+                .isEqualTo(400);
+        assertThat(JSON.readTree(get("/api/week/morning").body()).path("exercises"))
+                .isEmpty();
+
+        assertThat(send("POST", "/api/coach/review/apply", before + proposal + "}", "application/json")
+                        .statusCode())
+                .isEqualTo(200);
+        assertThat(JSON.readTree(get("/api/week/schedule").body())
+                        .path("sessions")
+                        .get(0)
+                        .path("weekday")
+                        .asInt())
+                .isEqualTo(2);
+        assertThat(JSON.readTree(get("/api/week/morning").body()).path("exercises"))
+                .hasSize(1);
+        jdbc.sql("DELETE FROM weekly_session").update();
+        jdbc.sql("DELETE FROM morning_exercise").update();
+    }
+
+    @Test
     void looksBackAtAWorkout() throws Exception {
         String id = UUID.randomUUID().toString();
         String workout = "{\"title\": \"Gambe\", \"startTime\": \"2026-11-09T10:00:00Z\", "
@@ -327,7 +381,8 @@ class CoachControllerTests {
         int before = runner.stdins.size();
         String tooLong = "{\"request\": \"" + "x".repeat(501) + "\"}";
 
-        for (String path : new String[] {"/api/coach/morning", "/api/coach/run", "/api/coach/today"}) {
+        for (String path :
+                new String[] {"/api/coach/morning", "/api/coach/run", "/api/coach/today", "/api/coach/review"}) {
             assertThat(send("POST", path, tooLong, "application/json").statusCode())
                     .isEqualTo(400);
         }

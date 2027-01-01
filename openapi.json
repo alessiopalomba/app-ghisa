@@ -1938,6 +1938,86 @@
         "required" : [ "confirm" ],
         "type" : "object"
       },
+      "ReviewApplyDto" : {
+        "properties" : {
+          "before" : {
+            "$ref" : "#/components/schemas/ReviewStateDto"
+          },
+          "morning" : {
+            "anyOf" : [ {
+              "items" : {
+                "$ref" : "#/components/schemas/MorningExerciseDto"
+              },
+              "type" : "array"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "schedule" : {
+            "anyOf" : [ {
+              "items" : {
+                "$ref" : "#/components/schemas/SessionDto"
+              },
+              "type" : "array"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "before", "morning", "schedule" ],
+        "type" : "object"
+      },
+      "ReviewDto" : {
+        "properties" : {
+          "answer" : {
+            "type" : "string"
+          },
+          "costUsd" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "morning" : {
+            "anyOf" : [ {
+              "items" : {
+                "$ref" : "#/components/schemas/MorningExerciseDto"
+              },
+              "type" : "array"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "schedule" : {
+            "anyOf" : [ {
+              "items" : {
+                "$ref" : "#/components/schemas/SessionDto"
+              },
+              "type" : "array"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "answer", "costUsd", "morning", "schedule" ],
+        "type" : "object"
+      },
+      "ReviewStateDto" : {
+        "properties" : {
+          "morning" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MorningExerciseDto"
+            },
+            "type" : "array"
+          },
+          "schedule" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SessionDto"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "morning", "schedule" ],
+        "type" : "object"
+      },
       "RoutineArchiveDto" : {
         "properties" : {
           "archivedAt" : {
@@ -3398,6 +3478,78 @@
           }
         },
         "tags" : [ "coach-draft-controller" ]
+      }
+    },
+    "/api/coach/review" : {
+      "post" : {
+        "operationId" : "review",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "zone",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CoachRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReviewDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "review-controller" ]
+      }
+    },
+    "/api/coach/review/apply" : {
+      "post" : {
+        "operationId" : "apply_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "zone",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReviewApplyDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReviewStateDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "review-controller" ]
       }
     },
     "/api/coach/run" : {
