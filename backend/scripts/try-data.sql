@@ -1,4 +1,4 @@
--- Invented data for scripts/try.sh. Never put real data here: the repository is public.
+-- Invented data for backend/scripts/try.sh. Never put real data here: the repository is public.
 -- Safe to run again. The user is the default ghisa.user-id.
 \set user '00000000-0000-0000-0000-000000000001'
 

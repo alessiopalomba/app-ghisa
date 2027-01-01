@@ -44,7 +44,7 @@ const guide: ExerciseGuide = {
 
 const catalogueFile = () =>
   Object.values(
-    import.meta.glob<{ id: string; title: string }[]>('../../../src/main/resources/catalog/exercises.json', {
+    import.meta.glob<{ id: string; title: string }[]>('../../../backend/src/main/resources/catalog/exercises.json', {
       eager: true,
       import: 'default',
     }),

@@ -2,9 +2,9 @@
 # A throwaway Ghisa with invented data: own database (port 5433), backend on 8081, no login, no Hevy key,
 # no Claude (the command points to a program that does not exist: the real one is signed in on this PC and costs).
 # To try the coach, GHISA_TRY_CLAUDE=<path of a fake program that answers like `claude -p --output-format json`>.
-# Usage (Git Bash): scripts/try.sh backend   (stays in the foreground)
-#                   scripts/try.sh seed      (once the backend is up)
-#                   scripts/try.sh down
+# Usage (Git Bash): backend/scripts/try.sh backend   (stays in the foreground)
+#                   backend/scripts/try.sh seed      (once the backend is up)
+#                   backend/scripts/try.sh down
 # UI, from web/: GHISA_API_URL=http://127.0.0.1:8081 npm run dev -- --port 5174 --strictPort
 set -euo pipefail
 cd "$(dirname "$0")/.."

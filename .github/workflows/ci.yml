@@ -31,7 +31,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Build the image
-        run: docker build -t app-ghisa .
+        run: docker build -t app-ghisa backend
       - name: Build the web image and check the nginx configuration
         run: |
           docker build -t app-ghisa-ui web
@@ -63,11 +63,13 @@ jobs:
           java-version: '25'
           cache: maven
       - name: Build and test (with JaCoCo coverage)
+        working-directory: backend
         run: mvn --batch-mode --no-transfer-progress verify
       # ADR 0011. The step waits for the quality gate and fails the job if it fails (addendum, 2026-11-07).
       # Skipped until Alessio sets the SONAR_TOKEN secret and the SONAR_ORGANIZATION and
       # SONAR_PROJECT_KEY repository variables; always skipped on Dependabot PRs, which get no secrets.
       - name: SonarQube Cloud analysis
+        working-directory: backend
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}

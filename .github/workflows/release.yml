@@ -1,6 +1,7 @@
 name: Release
 
-# A tag v* is the step to production (ADR 0027): full tests with coverage, then the GitHub release. PIT runs
+# A tag v* is the step to production (ADR 0027): full tests with coverage and the deploy trial, then the GitHub
+# release. No image is published: on the machine that runs Ghisa, check out the tag and run deploy/deploy.sh. PIT runs
 # weekly, not here. SonarQube Cloud and CodeQL already ran on main, so the tag must point to a commit of main.
 
 on:
@@ -13,7 +14,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
         with:
@@ -35,7 +36,10 @@ jobs:
           java-version: '25'
           cache: maven
       - name: Build and test
+        working-directory: backend
         run: mvn --batch-mode --no-transfer-progress verify
+      - name: Deploy trial (update, copy, restore, going back)
+        run: bash deploy/test-deploy.sh
 
   publish:
     needs: verify
