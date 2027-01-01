@@ -1,13 +1,14 @@
 import { Check, Circle, CircleCheck, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useMe } from '../components/AuthGate'
+import { CoachDraft } from '../components/CoachDraft'
 import { reveal, SaveBar, SaveStatus } from '../components/Save'
 import { NOT_KEPT, useMorningDone } from '../components/TodayPlan'
 import { Loaded, PageTitle, Panel } from '../components/ui'
 import { sendJson } from '../lib/api'
 import { dayKey } from '../lib/calendar'
 import { parseNumber, useDraft } from '../lib/nutrition'
-import type { Morning, MorningExercise } from '../lib/types'
+import type { Morning, MorningAdvice, MorningExercise } from '../lib/types'
 import { useUnsaved } from '../lib/unsaved'
 import { useApi } from '../lib/useApi'
 import { useOutbox } from '../lib/workoutStore'
@@ -20,7 +21,13 @@ interface Draft {
   amount: string
 }
 
-const blank = (): Draft => ({ key: crypto.randomUUID(), name: '', sets: '1', mode: 'reps', amount: '' })
+const blank = (): Draft => ({
+  key: crypto.randomUUID(),
+  name: '',
+  sets: '1',
+  mode: 'reps',
+  amount: '',
+})
 
 const toDraft = (e: MorningExercise): Draft => ({
   key: crypto.randomUUID(),
@@ -142,6 +149,8 @@ export function MorningPage() {
   const dirty =
     draft != null && stored != null && content(draft) !== content(stored.length ? stored.map(toDraft) : [blank()])
   useUnsaved(dirty, saving, () => clear())
+  // Without the saved routine to compare with, any draft counts as typed.
+  const typed = saving || (draft != null && (stored == null || dirty))
   const save = () => {
     const exercises = draft!.map(toExercise)
     const wrong = exercises.find((e) => typeof e === 'string')
@@ -161,6 +170,18 @@ export function MorningPage() {
     <>
       <PageTitle title="Routine del mattino" subtitle="Da fare appena sveglio" />
       <SaveStatus saved={saved && 'Routine salvata.'} />
+      <CoachDraft<MorningAdvice>
+        path="/api/coach/morning"
+        doing="Il coach prepara la routine…"
+        example="es. ho solo 5 minuti"
+        proposes={(a) => a.exercises.length > 0}
+        typed={typed}
+        fill={(a) => {
+          setError(null)
+          change(a.exercises.map(toDraft))
+        }}
+        filled="Proposta inserita nel modulo: cambiala se vuoi, poi tocca «Salva»."
+      />
       <Loaded state={routine}>
         {({ exercises = [] }) =>
           draft ? (

@@ -3048,6 +3048,7 @@ html:has(.linked-sheet) body {
   scroll-margin-bottom: calc(env(safe-area-inset-bottom) + 76px);
 }
 .coach-advice {
+  scroll-margin-top: calc(var(--bar, 56px) + env(safe-area-inset-top) + 8px);
   scroll-margin-bottom: calc(env(safe-area-inset-bottom) + 76px);
   padding: 16px 20px;
   background: var(--card);

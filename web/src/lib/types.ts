@@ -39,6 +39,8 @@ export type InjuryAdvice = Omit<Schemas['InjuryAdviceDto'], 'canResume'> & { can
 
 export type Principle = Schemas['PrincipleDto']
 export type StepAdvice = Schemas['StepAdviceDto']
+export type MorningAdvice = Schemas['MorningAdviceDto']
+export type RunAdvice = Schemas['RunAdviceDto']
 export type StepSuggestion = Schemas['StepSuggestionDto']
 
 export type ExerciseTemplate = Schemas['ExerciseTemplateDto']
