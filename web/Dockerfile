@@ -1,4 +1,4 @@
-# The web UI: built with Node, served by nginx without root (ADR 0025 of app-ghisa). Started by app-ghisa's compose.yaml.
+# The web UI: built with Node, served by nginx without root (ADR 0025 of app-ghisa). Started by app-ghisa's deploy/compose.yaml.
 FROM node:24-alpine AS build
 WORKDIR /build
 COPY package.json package-lock.json ./

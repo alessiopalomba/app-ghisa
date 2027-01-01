@@ -26,15 +26,15 @@ Servono JDK 25, Maven, Docker, Node 24, Git Bash (su Windows) e questo repositor
 
 ```bash
 # resta in primo piano
-scripts/try.sh backend
+backend/scripts/try.sh backend
 # in un secondo terminale, quando il backend è partito
-scripts/try.sh seed
+backend/scripts/try.sh seed
 cd web
 npm ci
 GHISA_API_URL=http://127.0.0.1:8081 npm run dev -- --port 5174 --strictPort
 ```
 
-Poi apri http://127.0.0.1:5174. Per cancellare il database di prova: `scripts/try.sh down`.
+Poi apri http://127.0.0.1:5174. Per cancellare il database di prova: `backend/scripts/try.sh down`.
 
 Per usarlo davvero, con Docker: [docs/docker.md](docs/docker.md). **Non aprire le porte su Internet.**
 

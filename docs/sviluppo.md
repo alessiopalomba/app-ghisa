@@ -9,7 +9,7 @@ Stato del progetto: [STATO.md](STATO.md). Regole di lavoro per Claude Code: [CLA
 - Per la sync: una chiave API Hevy (solo utenti Hevy Pro, da https://hevy.com/settings?developer).
 
 ## Configurazione
-Copia `.env.example` in `.env` nella cartella del progetto (ignorato da Git) e riempi i valori dal gestore di password. L'app legge `.env` all'avvio se lo trova nella cartella da cui parte (`spring.config.import` in `application.yaml`); le variabili d'ambiente vere hanno la precedenza, quindi in un ambiente di esecuzione basta impostarle lì. I test non leggono mai `.env`.
+Copia `.env.example` in `.env` nella radice del repository (ignorato da Git) e riempi i valori dal gestore di password. L'app legge `.env` all'avvio dalla cartella da cui parte, o dal percorso in `GHISA_ENV_FILE` (`spring.config.import` in `application.yaml`); le variabili d'ambiente vere hanno la precedenza, quindi in un ambiente di esecuzione basta impostarle lì. I test non leggono mai `.env`.
 
 | Variabile | Uso |
 |---|---|
@@ -20,8 +20,8 @@ Copia `.env.example` in `.env` nella cartella del progetto (ignorato da Git) e r
 L'app parte anche senza `HEVY_API_KEY`: la chiave viene controllata solo quando si chiama Hevy.
 
 ## Comandi
-- Build e test: `mvn verify` (avvia Postgres 18.6 con Testcontainers; nessuna chiamata alla vera API Hevy).
-- Avvio locale: prima `docker compose up -d --wait` in `platform-infra`, poi `mvn spring-boot:run` dalla cartella del progetto (serve per trovare `.env`). Porta 8080, health su `/actuator/health`. Con `HEVY_API_KEY` impostata, la sync programmata con Hevy parte solo dopo un primo import avviato a mano.
+- Build e test: in `backend/`, `mvn verify` (avvia Postgres 18.6 con Testcontainers; nessuna chiamata alla vera API Hevy).
+- Avvio locale: prima `docker compose up -d --wait` in `platform-infra`, poi, in `backend/`, `GHISA_ENV_FILE=../.env mvn spring-boot:run` (Git Bash; il `.env` sta nella radice). Porta 8080, health su `/actuator/health`. Con `HEVY_API_KEY` impostata, la sync programmata con Hevy parte solo dopo un primo import avviato a mano.
 
 ## API REST di lettura (ADR 0015)
 In ascolto solo su 127.0.0.1:8080: GET /api/overview (totali, settimane, frequenza per routine), /api/workouts e /api/workouts/{id}, /api/exercises e /api/exercises/{templateId} (progressi, 1RM stimato, recupero pianificato), /api/muscles (serie e volume settimanali per muscolo), /api/routines, /api/measurements. Questi leggono solo i dati salvati. In più: GET /api/routines/{id} (vista completa di una scheda Hevy importata), GET /api/exercise-templates, POST /api/sync («Importa da Hevy» / «Sincronizza ora») e GET /api/sync (`imported`): la sync programmata parte solo dopo un primo import a mano (ADR 0008, aggiunta). Da Hevy Ghisa legge soltanto: non scrive mai (ADR 0036). Altri endpoint (ADR 0019, 0036): `GET /api/plans/active, POST /api/plans e POST /api/plans/{id}/phases/{id}/routines (il piano annuale con fasi, ADR 0020: dato nostro, nel database), POST /api/plan-proposals (Claude propone le fasi dell'anno, non salva nulla), POST /api/program-proposals (Claude propone un programma a più giorni: una bozza di scheda per giorno, ADR 0020; non salva nulla), POST /api/routine-proposals` chiede a Claude una bozza di scheda (non scrive niente; gli esercizi si abbinano ai template Hevy per titolo, quelli senza abbinamento sono elencati a parte). Le bozze confermate si salvano come schede di Ghisa.
@@ -33,16 +33,18 @@ Alimentazione (ADR 0030), sotto `/api/nutrition`: `GET`/`PUT goal` (obiettivo e 
 Integratori (ADR 0031), sotto `/api/supplements`: elenco, `GET`/`PUT`/`DELETE {id}` (dose al giorno), `GET days/{data}` con `PUT`/`DELETE days/{data}/{id}` per segnare cosa hai preso, `GET catalog` (cinque voci con fonti) e `GET export`. Informazioni generali, non un consiglio medico; gli integratori attivi e l'aderenza degli ultimi 7 giorni vanno a Claude quando usi il coach.
 
 ## Docker (ADR 0025)
-Tutta l'app (backend con Claude Code, interfaccia, database locale) con `docker compose up -d --build`; poi `http://127.0.0.1:5173`. Passi della prima volta e accesso dal telefono: [docker.md](docker.md). **Non aprire le porte su Internet.**
+Tutta l'app (backend con Claude Code, interfaccia, database locale) con `deploy/deploy.sh`; poi `http://127.0.0.1:5173`. Passi della prima volta, aggiornamento e accesso dal telefono: [docker.md](docker.md). **Non aprire le porte su Internet.**
 
 ## Qualità del codice (ADR 0011)
-- Copertura: `mvn verify` produce il rapporto JaCoCo in `target/site/jacoco/index.html`.
-- Mutation testing: `mvn -Pmutation test-compile org.pitest:pitest-maven:mutationCoverage` (gira in CI il lunedì mattina; circa 25 minuti; servono Docker e Postgres di Testcontainers), rapporto in `target/pit-reports/index.html`. Su GitHub: workflow `Mutation testing`, ogni lunedì e a mano.
+- Copertura: `mvn verify` produce il rapporto JaCoCo in `backend/target/site/jacoco/index.html`.
+- Mutation testing: `mvn -Pmutation test-compile org.pitest:pitest-maven:mutationCoverage` (gira in CI il lunedì mattina; circa 25 minuti; servono Docker e Postgres di Testcontainers), rapporto in `backend/target/pit-reports/index.html`. Su GitHub: workflow `Mutation testing`, ogni lunedì e a mano.
 - SonarQube Cloud: analisi nella CI di ogni PR e di `main`, attiva quando esistono il secret `SONAR_TOKEN` e le variabili `SONAR_ORGANIZATION` e `SONAR_PROJECT_KEY` del repository.
 
 ## Struttura
+Come in `template-app`: `backend/` (modulo Maven, Dockerfile, `openapi.json`, `scripts/`), `web/` (interfaccia), `deploy/` (`compose.yaml`, `deploy.sh`, `test-deploy.sh`).
+
 Livelli classici di Spring (ADR 0007): `controller` → `service` → `repository`, mai al contrario e senza saltare livelli; lo controlla `LayerDependencyTests`.
 
 Dentro `controller`, `service`, `repository`, `model` e `model/dto` le classi sono raggruppate per argomento, con i nomi delle cartelle di `web/src/features` (`coach`, `exercises`, `history`, `nutrition`, `onboarding`, `plan`, `profile`, `routines`, `supplements`, `today`, `week`) più `account`, `hevy` e `metrics`; `service/coach` ha anche `parser` e `context`. Le classi di confine con Hevy restano nella radice di `controller` (`controller/hevy` contiene solo i loro aiutanti). Un argomento nuovo in `model/dto` va aggiunto anche in `OpenApiConfiguration`.
 
-Migrazioni Flyway in `src/main/resources/db/migration`. Una migrazione già applicata non si modifica: se ne aggiunge una nuova.
+Migrazioni Flyway in `backend/src/main/resources/db/migration`. Una migrazione già applicata non si modifica: se ne aggiunge una nuova.

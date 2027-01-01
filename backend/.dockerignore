@@ -1,10 +1,4 @@
-.git
-# The web UI has its own image (web/Dockerfile).
-web
-.github
-.idea
 target
-docs
 # Secrets never enter the image: configuration comes from the environment at run time.
 .env
 .env.*
