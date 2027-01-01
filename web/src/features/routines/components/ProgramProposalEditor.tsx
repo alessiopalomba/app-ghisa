@@ -52,7 +52,7 @@ export function ProgramProposalEditor({
           </label>
           {count !== days && (
             <p className="state" role="status">
-              Claude ha proposto {count} giorni invece di {days}.
+              Il coach ha proposto {count} giorni invece di {days}.
             </p>
           )}
           <Chips label="Giorno" options={dayOptions} value={String(shown)} onChange={(v) => setShown(Number(v))} />
@@ -64,7 +64,7 @@ export function ProgramProposalEditor({
             <div key={review.routineIds[i]} className="stack" hidden={shown !== i}>
               {day.unmatched.length > 0 && (
                 <p className="state" role="status">
-                  Esercizi nominati da Claude che non trovo e ho lasciato fuori: {day.unmatched.join(', ')}.
+                  Esercizi nominati dal coach che non trovo e ho lasciato fuori: {day.unmatched.join(', ')}.
                 </p>
               )}
               <RoutineEditor

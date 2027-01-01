@@ -181,7 +181,7 @@ function Screens({
             Non salvo niente finché non tocchi «Conferma» alla fine: fino ad allora le risposte restano su questo
             telefono
             {admin
-              ? ', a meno che tu non tocchi «Chiedi al coach»: allora quelle date fin lì vanno subito a Claude, con quello che il coach ha già di te: profilo, note, infortuni, piano, settimana e orari. Dopo «Conferma» le invio insieme alle tue domande.'
+              ? ', a meno che tu non tocchi «Chiedi al coach»: allora quelle date fin lì vanno subito al coach, un servizio esterno (vedi Privacy), con quello che il coach ha già di te: profilo, note, infortuni, piano, settimana e orari. Dopo «Conferma» le invio insieme alle tue domande.'
               : '. Dopo, restano in Ghisa.'}
           </p>
         </>

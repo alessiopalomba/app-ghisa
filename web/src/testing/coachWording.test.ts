@@ -5,14 +5,7 @@ const sources = import.meta.glob<string>('../**/*.{ts,tsx}', {
 })
 
 // The app never names the model behind the coach (#206); only the privacy page says who receives the data.
-const allowed = [
-  '../shared/ui/PrivacyPage.tsx',
-  // Being split by another change: remove these once their strings are reworded.
-  '../features/onboarding/components/Interview.tsx',
-  '../features/live-workout/pages/LiveWorkoutPage.tsx',
-  '../features/routines/pages/ProgramPage.tsx',
-  '../features/today/components/DailyCheck.tsx',
-]
+const allowed = ['../shared/ui/PrivacyPage.tsx']
 const comments = /\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm
 
 it('names Claude in no string outside the privacy page', () => {

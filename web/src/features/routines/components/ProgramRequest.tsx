@@ -66,7 +66,7 @@ export function ProgramRequest({
           <div className="form-actions">
             <button className="btn" type="submit" disabled={coach.busy}>
               <CoachIcon size={16} aria-hidden="true" />
-              {review ? 'Chiedi un altro programma' : 'Chiedi a Claude'}
+              {review ? 'Chiedi un altro programma' : 'Chiedi al coach'}
             </button>
             <Link className="btn btn-ghost" to="/schede">
               Torna alle schede
@@ -76,7 +76,7 @@ export function ProgramRequest({
       </Panel>
       <CoachWaiting
         coach={coach}
-        doing="Claude sta preparando il programma…"
+        doing="Il coach sta preparando il programma…"
         // What the form says now, not what was sent before.
         onRetry={() => form.current?.requestSubmit()}
       />

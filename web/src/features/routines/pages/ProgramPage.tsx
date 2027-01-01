@@ -208,7 +208,7 @@ export function ProgramPage() {
   return (
     <>
       <PageTitle
-        title="Nuovo programma con Claude"
+        title="Nuovo programma con il coach"
         subtitle="Un allenamento per ogni giorno: li rivedi e con una sola conferma vanno in schede, piano e calendario"
       />
       {target && !saved && (
