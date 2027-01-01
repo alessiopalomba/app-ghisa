@@ -59,10 +59,11 @@ export function PrivacyPage() {
           risposte date fino a quel momento, anche nelle schermate precedenti (pure su fastidi e allergie), vanno a
           Claude prima di «Conferma» e senza essere salvate, insieme a ciò che il coach ha già: profilo, cose da
           ricordare, infortuni, piano a fasi, settimana, orari di sveglia e pasti, gli ultimi check del mattino (nota
-          compresa), peso e ore di sonno. Le stesse cose accompagnano ogni altra richiesta al coach. I dati degli altri
-          account non vengono mai inviati né a Claude né a Hevy. L&apos;elenco degli esercizi è quello di Ghisa (testi
-          di MoveKit, https://movekit.com, adattati, con licenza CC BY 4.0), più quello di Hevy se l&apos;amministratore
-          lo ha importato.
+          compresa), peso e ore di sonno. Le stesse cose accompagnano le altre richieste al coach, che secondo la
+          domanda ricevono anche schede, allenamenti, esercizi con i massimali stimati, segnalazioni dell&apos;app,
+          cibo, integratori e misure del corpo. I dati degli altri account non vengono mai inviati né a Claude né a
+          Hevy. L&apos;elenco degli esercizi è quello di Ghisa (testi di MoveKit, https://movekit.com, adattati, con
+          licenza CC BY 4.0), più quello di Hevy se l&apos;amministratore lo ha importato.
         </p>
       </Panel>
       <Panel title="Scaricare i tuoi dati o ricominciare">
