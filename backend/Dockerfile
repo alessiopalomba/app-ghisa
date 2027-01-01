@@ -1,5 +1,5 @@
-# Backend image (ADR 0015). Build: docker build -t app-ghisa .
-# Configuration only from environment variables, never baked in: see compose.yaml and .env.example.
+# Backend image (ADR 0015). Build: docker build -t app-ghisa backend
+# Configuration only from environment variables, never baked in: see deploy/compose.yaml and .env.example.
 FROM maven:3.9-eclipse-temurin-25 AS build
 WORKDIR /build
 COPY pom.xml .

@@ -1,6 +1,6 @@
 """Builds src/main/resources/catalog/exercises.json from the text data of exercises-dataset (ADR 0042).
 
-Usage: python -I scripts/build-catalog.py <checkout>/data
+Usage: python -I backend/scripts/build-catalog.py <checkout>/data
 The checkout must be https://github.com/hasaneyldrm/exercises-dataset at COMMIT. Only data/ is read, as data: never
 videos/, images/ or previews/ (their licence forbids this use) and nothing of that repository is executed.
 """

@@ -1,0 +1,55 @@
+# The whole of Ghisa in Docker (ADR 0025): backend with Claude Code, web UI, and the local Postgres of platform-infra.
+# Update it with deploy.sh (copy of the data, health check, way back). First run: docs/docker.md.
+# Settings come from the git-ignored .env at the root of the repository (see .env.example). For a plain compose
+# command, from the root: docker compose --env-file .env -f deploy/compose.yaml logs -f backend
+# The ports are published on this machine only. From the phone use Tailscale serve (docs/docker.md): never open them.
+# The GHISA_* variables used here only serve to run a second, throwaway copy (test-deploy.sh).
+name: ${GHISA_PROJECT:-app-ghisa}
+
+services:
+  backend:
+    build: ../backend
+    image: ${GHISA_PROJECT:-app-ghisa}
+    restart: unless-stopped
+    env_file: ${GHISA_SETTINGS_FILE:-../.env}
+    environment:
+      # Inside the container the app must listen on all interfaces; the exposure is decided by "ports".
+      SERVER_ADDRESS: 0.0.0.0
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ghisa
+      SPRING_DATASOURCE_USERNAME: ghisa
+      SPRING_DATASOURCE_PASSWORD: ${GHISA_DB_PASSWORD:?set GHISA_DB_PASSWORD in .env}
+      # Only CI needs it.
+      SONAR_TOKEN: ""
+    ports:
+      - "127.0.0.1:${GHISA_BACKEND_PORT:-8080}:8080"
+    networks: [default, platform]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/actuator/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  web:
+    build: ../web
+    image: ${GHISA_PROJECT:-app-ghisa}-ui
+    restart: unless-stopped
+    depends_on: [backend]
+    ports:
+      - "127.0.0.1:${GHISA_WEB_PORT:-5173}:8080"
+    healthcheck:
+      # The page, and an answer from the backend through the proxy (a 401 or 404 is fine, a 502 is not).
+      test:
+        - CMD-SHELL
+        - >-
+          wget -q -O /dev/null http://127.0.0.1:8080/ &&
+          wget -S -O /dev/null --header 'Host: localhost' http://127.0.0.1:8080/api 2>&1 | grep -q 'HTTP/1.1 [234]'
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+networks:
+  # The network of platform-infra's compose, where the database answers as "postgres".
+  platform:
+    external: true
+    name: ${GHISA_DB_NETWORK:-platform_default}
