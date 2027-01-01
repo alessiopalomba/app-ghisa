@@ -29,6 +29,14 @@ function Ask<T extends { answer: string }>(props: Props<T>) {
   // The answer comes seconds later: what was typed meanwhile counts.
   const now = useRef(props)
   now.current = props
+  // An answer for a page already left is dropped: it would write over what is typed there afterwards.
+  const here = useRef(true)
+  useEffect(() => {
+    here.current = true
+    return () => {
+      here.current = false
+    }
+  }, [])
   const put = (next: T) => {
     now.current.fill(next)
     setChoice('filled')
@@ -39,6 +47,7 @@ function Ask<T extends { answer: string }>(props: Props<T>) {
     const body = { request: request.trim() || null }
     coach.ask(() =>
       sendJson<T>('POST', props.path, body).then((next) => {
+        if (!here.current) return
         setAdvice(next)
         if (!now.current.proposes(next)) return
         if (now.current.typed) setChoice('ask')

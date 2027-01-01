@@ -13,7 +13,7 @@ import java.util.function.Function;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Checks Claude's draft run and holds it inside limits written in code: no intervals or tempo while an injury is not
+ * Checks Claude's draft run and holds it inside limits written in code: only an easy run while an injury is not
  * resolved, and no big jump over the longest recent run. The numbers are our own assumption, not from a source.
  */
 public final class RunAdviceParser {
@@ -33,11 +33,12 @@ public final class RunAdviceParser {
             return new RunAdviceDto(answer, true, null, null, null, costUsd);
         }
         RunKind asked = Arrays.stream(RunKind.values())
-                .filter(k -> k.name().equals(root.path("kind").asString("")))
+                .filter(k -> k.name().equalsIgnoreCase(root.path("kind").asString("")))
                 .findFirst()
                 .orElse(null);
         boolean injured = injuries.stream().anyMatch(i -> i.status() != InjuryStatus.RESOLVED);
-        RunKind kind = injured && (asked == RunKind.INTERVALS || asked == RunKind.TEMPO) ? RunKind.EASY : asked;
+        // Also when no kind is given: the form would keep the one it had, intervals included.
+        RunKind kind = injured ? RunKind.EASY : asked;
 
         List<RunDto> recent = runs.stream()
                 .filter(r -> r.date().isAfter(today.minusDays(RECENT_DAYS)))
@@ -49,7 +50,7 @@ public final class RunAdviceParser {
 
         // The text was written before the limits: say so, or it would contradict the numbers.
         if (kind != asked || seconds > maxSeconds || meters > maxMeters) {
-            answer += " (L'app ha ridotto la proposta per prudenza: valgono i valori nel modulo.)";
+            answer += " (Per prudenza l'app ha ridotto la proposta rispetto a quello che leggi qui.)";
         }
         return new RunAdviceDto(
                 answer,
@@ -71,6 +72,7 @@ public final class RunAdviceParser {
 
     /** 0 for anything that is not a positive number. */
     private static double positive(JsonNode node) {
-        return node.isNumber() ? Math.max(0, node.asDouble()) : 0;
+        // With a default: a number too big for a double would otherwise throw.
+        return node.isNumber() ? Math.max(0, node.asDouble(0)) : 0;
     }
 }

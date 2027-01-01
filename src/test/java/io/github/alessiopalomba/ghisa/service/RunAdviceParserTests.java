@@ -53,14 +53,17 @@ class RunAdviceParserTests {
         "ACTIVE, INTERVALS, EASY",
         "ACTIVE, TEMPO, EASY",
         "RECOVERING, INTERVALS, EASY",
-        "ACTIVE, LONG, LONG",
+        "ACTIVE, LONG, EASY",
+        "ACTIVE, intervals, EASY",
+        "ACTIVE, SPRINT, EASY",
+        "RESOLVED, tempo, TEMPO",
         "RESOLVED, INTERVALS, INTERVALS"
     })
     void noHardRunWhileAnInjuryIsNotResolved(InjuryStatus status, String asked, RunKind given) {
         RunAdviceDto advice = parse("\"kind\": \"" + asked + "\"", List.of(injury(status)));
 
         assertThat(advice.kind()).isEqualTo(given);
-        assertThat(advice.answer().contains("ridotto")).isEqualTo(!asked.equals(given.name()));
+        assertThat(advice.answer().contains("ridotto")).isEqualTo(!asked.equalsIgnoreCase(given.name()));
     }
 
     @Test
@@ -108,6 +111,32 @@ class RunAdviceParserTests {
         assertThat(advice.kind()).isNull();
         assertThat(advice.durationSeconds()).isNull();
         assertThat(advice.distanceMeters()).isNull();
+    }
+
+    @Test
+    void withAnInjuryARunWithoutAKindIsEasy() {
+        List<InjuryDto> injured = List.of(injury(InjuryStatus.ACTIVE));
+
+        assertThat(parse("\"kind\": null, \"durationSeconds\": 1200", injured).kind())
+                .isEqualTo(RunKind.EASY);
+        assertThat(parse("\"durationSeconds\": 1200", injured).kind()).isEqualTo(RunKind.EASY);
+    }
+
+    @Test
+    void aNumberTooBigForADoubleIsDropped() {
+        String huge = "9".repeat(400);
+
+        RunAdviceDto advice = parse("\"durationSeconds\": " + huge + ", \"distanceMeters\": " + huge, List.of());
+
+        assertThat(advice.durationSeconds()).isNull();
+        assertThat(advice.distanceMeters()).isNull();
+    }
+
+    @Test
+    void theNoteDoesNotSayTheFormWasFilled() {
+        assertThat(parse("\"durationSeconds\": 7200", List.of()).answer())
+                .contains("ridotto")
+                .doesNotContain("modulo");
     }
 
     @Test

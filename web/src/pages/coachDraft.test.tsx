@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -185,6 +185,51 @@ describe('the coach on a run', () => {
     expect(await screen.findByText(/Corsa di oggi saltata/)).toBeInTheDocument()
     expect(calls.find((c) => c.method === 'PUT')?.path).toBe(`/api/week/days/${planned.date}/s-1/skip`)
     expect(field('Minuti').value).toBe('')
+  })
+
+  it('asks before replacing a draft kept from another start', async () => {
+    backend({ '/api/coach/run': runAdvice })
+    const user = userEvent.setup()
+    const first = show(<RunPage />)
+    await user.type(field('Minuti'), '12')
+    first.unmount()
+
+    render(
+      <MemoryRouter initialEntries={['/corsa?tipo=TEMPO']}>
+        <RunPage />
+      </MemoryRouter>,
+    )
+    await ask(user)
+
+    expect(await screen.findByRole('button', { name: 'Usa la proposta' })).toBeInTheDocument()
+    expect(localStorage.getItem('ghisa.draft.run')).toContain('"minutes":"12"')
+  })
+
+  it('drops an answer that arrives after the page was left', async () => {
+    let answer = (_: Response) => {}
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_: string, init?: RequestInit) =>
+        init?.method === 'POST'
+          ? new Promise<Response>((resolve) => {
+              answer = resolve
+            })
+          : Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve([]) } as Response),
+      ),
+    )
+    const user = userEvent.setup()
+    const first = show(<RunPage />)
+    await ask(user)
+    first.unmount()
+    show(<RunPage />)
+    await user.type(field('Minuti'), '12')
+
+    await act(async () => {
+      answer({ ok: true, status: 200, json: () => Promise.resolve(runAdvice) } as Response)
+    })
+
+    expect(field('Minuti').value).toBe('12')
+    expect(localStorage.getItem('ghisa.draft.run')).toContain('"minutes":"12"')
   })
 
   it('is not there for who is not the administrator', async () => {

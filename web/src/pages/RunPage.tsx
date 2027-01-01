@@ -116,7 +116,10 @@ export function RunPage() {
     keep({ ...run, ...over, from })
   }
   // Anything changed from what the page opened with: the coach's proposal does not overwrite it by itself.
-  const typed = (['date', 'kind', 'minutes', 'km', 'effort', 'notes'] as const).some((k) => run[k] !== initial[k])
+  // A draft kept from another start is not on screen, but filling the form would replace it.
+  const typed =
+    (kept != null && kept !== run) ||
+    (['date', 'kind', 'minutes', 'km', 'effort', 'notes'] as const).some((k) => run[k] !== initial[k])
   const minutes = parseNumber(run.minutes)
   const km = parseNumber(run.km)
   const effort = parseNumber(run.effort)
