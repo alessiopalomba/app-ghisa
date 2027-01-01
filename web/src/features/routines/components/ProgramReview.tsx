@@ -65,7 +65,7 @@ export function ProgramReview({
   const profile = useApi<Profile>('/api/profile')
   const schedule = useApi<{ sessions: Session[] }>('/api/week/schedule')
   const me = profile.status === 'ok' && !Array.isArray(profile.data) ? profile.data : undefined
-  const { planData, target, closing, noPlan, loading } = useProgramTarget(planId, phaseId, from)
+  const { target, closing, noPlan, loading } = useProgramTarget(planId, phaseId, from)
   const [shown, setShown] = useState(0)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
