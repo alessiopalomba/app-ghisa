@@ -4,7 +4,8 @@ import { ConfirmAction } from '../../../shared/feedback/ConfirmAction'
 import { formatInteger } from '../../../shared/format/format'
 import { useApi } from '../../../shared/hooks/useApi'
 import { MEALS, type MealType, type SavedMeal, useDraft } from '../../../shared/model/nutrition'
-import { API, messageOf, sendNutritionJson } from '../api'
+import { sendJson } from '../../../shared/api/api'
+import { API, messageOf } from '../api'
 
 /** One tap logs a saved meal. A resend after a failure keeps its requestId, so the backend does not log it twice. */
 export function SavedMeals({ date, meal }: { date: string; meal: MealType }) {
@@ -19,7 +20,7 @@ export function SavedMeals({ date, meal }: { date: string; meal: MealType }) {
     setPending({ ...pending, [key]: requestId })
     setBusy(true)
     setMessage(null)
-    sendNutritionJson('POST', `${API}/saved-meals/${saved.id}/log`, { requestId, date, meal })
+    sendJson('POST', `${API}/saved-meals/${saved.id}/log`, { requestId, date, meal })
       .then(() => {
         const { [key]: _done, ...rest } = pending
         setPending(rest)

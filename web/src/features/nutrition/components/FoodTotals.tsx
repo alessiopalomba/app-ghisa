@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom'
 import { formatInteger } from '../../../shared/format/format'
 import { type Day, kcalText, MACROS } from '../../../shared/model/nutrition'
 import { Panel } from '../../../shared/ui/ui'
+import { MEAL_FORM } from '../model/foodRules'
 
-const MEAL_FORM = 'segna-pasto'
 function toMeal() {
   const form = document.getElementById(MEAL_FORM)
   form?.scrollIntoView?.({ block: 'start' })

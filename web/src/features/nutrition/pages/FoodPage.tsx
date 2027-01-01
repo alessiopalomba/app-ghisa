@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { toDate } from '../../../shared/format/format'
-import { MEALS, type MealType, shiftDate } from '../../../shared/model/nutrition'
+import { type MealType, shiftDate } from '../../../shared/model/nutrition'
 import { Guidance } from '../../../shared/ui/Guidance'
 import { Chips, PageTitle, Panel } from '../../../shared/ui/ui'
 import { AddFood } from '../components/AddFood'
@@ -10,10 +10,8 @@ import { CopyPrevious } from '../components/CopyPrevious'
 import { DayTotals, DayView } from '../components/FoodDiary'
 import { SavedMeals } from '../components/SavedMeals'
 import { useToday } from '../hooks/useToday'
-import { mealNow } from '../model/foodRules'
+import { MEAL_FORM, mealNow, mealOptions } from '../model/foodRules'
 
-const mealOptions = Object.entries(MEALS).map(([value, label]) => ({ value: value as MealType, label }))
-const MEAL_FORM = 'segna-pasto'
 export function FoodPage() {
   const [params, setParams] = useSearchParams()
   const today = useToday()

@@ -13,7 +13,8 @@ import {
   portionOf,
   useDraft,
 } from '../../../shared/model/nutrition'
-import { API, isRefused, messageOf, sendNutritionJson } from '../api'
+import { sendJson } from '../../../shared/api/api'
+import { API, isRefused, messageOf } from '../api'
 import { FoodNumberInput } from './FoodNumberInput'
 
 interface AddDraft {
@@ -76,11 +77,11 @@ export function AddFood({ date, meal }: { date: string; meal: MealType }) {
     setError(null)
     let logged = false
     try {
-      await sendNutritionJson('PUT', `${API}/entries/${sent.entry}`, body)
+      await sendJson('PUT', `${API}/entries/${sent.entry}`, body)
       logged = true
       clear()
       setDone(date)
-      if (byHand && draft.keep) await sendNutritionJson('PUT', `${API}/foods/${sent.food}`, per100(portion))
+      if (byHand && draft.keep) await sendJson('PUT', `${API}/foods/${sent.food}`, per100(portion))
     } catch (e) {
       if (logged && !isRefused(e)) setUnkept({ id: sent.food, food: per100(portion) })
       setError(logged ? `Aggiunto al diario, ma non salvato tra i tuoi alimenti: ${messageOf(e)}` : messageOf(e))
@@ -92,7 +93,7 @@ export function AddFood({ date, meal }: { date: string; meal: MealType }) {
   const keepFood = () => {
     setBusy(true)
     setError(null)
-    sendNutritionJson('PUT', `${API}/foods/${unkept!.id}`, unkept!.food)
+    sendJson('PUT', `${API}/foods/${unkept!.id}`, unkept!.food)
       .then(() => forgetUnkept())
       .catch((e: unknown) => {
         if (isRefused(e)) forgetUnkept()

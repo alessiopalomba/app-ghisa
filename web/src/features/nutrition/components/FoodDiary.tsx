@@ -3,13 +3,14 @@ import { useState } from 'react'
 import { ConfirmAction } from '../../../shared/feedback/ConfirmAction'
 import { formatInteger, formatNumber } from '../../../shared/format/format'
 import { useApi } from '../../../shared/hooks/useApi'
-import { type Day, type Entry, MEALS, type MealType } from '../../../shared/model/nutrition'
+import { type Day, type Entry } from '../../../shared/model/nutrition'
 import { SupplementDayPanel } from '../../../shared/ui/SupplementDayPanel'
 import { Loaded, Panel } from '../../../shared/ui/ui'
-import { API, messageOf, sendNutritionJson } from '../api'
+import { sendJson } from '../../../shared/api/api'
+import { API, messageOf } from '../api'
+import { mealOptions } from '../model/foodRules'
 import { Totals } from './FoodTotals'
 
-const mealOptions = Object.entries(MEALS).map(([value, label]) => ({ value: value as MealType, label }))
 
 /** Keeps the portions of one meal of the day, to log them again with one tap. */
 function SaveMeal({ label, entries }: { label: string; entries: Entry[] }) {
@@ -28,7 +29,7 @@ function SaveMeal({ label, entries }: { label: string; entries: Entry[] }) {
       carbs,
       fat,
     }))
-    sendNutritionJson('PUT', `${API}/saved-meals/${draft!.id}`, { name: draft!.name.trim(), items })
+    sendJson('PUT', `${API}/saved-meals/${draft!.id}`, { name: draft!.name.trim(), items })
       .then(() => {
         setDraft(null)
         setMessage({ text: 'Pasto salvato.', error: false })

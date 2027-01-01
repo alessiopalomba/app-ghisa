@@ -2,7 +2,8 @@ import { Copy } from 'lucide-react'
 import { useState } from 'react'
 import { todayIso } from '../../../shared/format/format'
 import { type Day, shiftDate } from '../../../shared/model/nutrition'
-import { API, messageOf, sendNutritionJson } from '../api'
+import { sendJson } from '../../../shared/api/api'
+import { API, messageOf } from '../api'
 
 export function CopyPrevious({ date }: { date: string }) {
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null)
@@ -10,7 +11,7 @@ export function CopyPrevious({ date }: { date: string }) {
   const copy = () => {
     setBusy(true)
     setMessage(null)
-    sendNutritionJson<Day>('POST', `${API}/days/${date}/copy-from/${shiftDate(date, -1)}`, {})
+    sendJson<Day>('POST', `${API}/days/${date}/copy-from/${shiftDate(date, -1)}`, {})
       .then((day) =>
         setMessage({
           text: day.entries.length === 0 ? 'Il giorno prima è vuoto: niente da copiare.' : 'Copiato.',
