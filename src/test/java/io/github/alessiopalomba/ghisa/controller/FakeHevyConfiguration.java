@@ -15,14 +15,14 @@ import org.springframework.web.client.RestClient;
  * context created last when several test classes run in one JVM (as under PIT).
  */
 @TestConfiguration
-class FakeHevyConfiguration {
+public class FakeHevyConfiguration {
 
     static final String BASE = "https://hevy.test";
     // Not a real key: an all-zero UUID, the format Hevy documents for the header.
     static final String FAKE_KEY = "00000000-0000-0000-0000-000000000000";
 
     /** The mock server and the client bound to it; tests set their expectations on the server after {@code reset()}. */
-    record FakeHevy(MockRestServiceServer server, HevyApiController controller) {}
+    public record FakeHevy(MockRestServiceServer server, HevyApiController controller) {}
 
     @Bean
     FakeHevy fakeHevy() {

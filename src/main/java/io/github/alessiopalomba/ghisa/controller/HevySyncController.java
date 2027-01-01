@@ -1,9 +1,9 @@
 package io.github.alessiopalomba.ghisa.controller;
 
 import io.github.alessiopalomba.ghisa.config.HevyApiProperties;
-import io.github.alessiopalomba.ghisa.model.HevyResourceKind;
-import io.github.alessiopalomba.ghisa.service.HevyResourceSyncService;
-import io.github.alessiopalomba.ghisa.service.HevySyncService;
+import io.github.alessiopalomba.ghisa.model.hevy.HevyResourceKind;
+import io.github.alessiopalomba.ghisa.service.hevy.HevyResourceSyncService;
+import io.github.alessiopalomba.ghisa.service.hevy.HevySyncService;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;

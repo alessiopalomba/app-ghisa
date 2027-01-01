@@ -12,9 +12,9 @@ import static io.github.alessiopalomba.ghisa.utils.Constants.HEVY_WORKOUT_EVENTS
 import io.github.alessiopalomba.ghisa.controller.hevy.HevyHttpClient;
 import io.github.alessiopalomba.ghisa.controller.hevy.HevyPageWalker;
 import io.github.alessiopalomba.ghisa.controller.hevy.HevyResponseMapper;
-import io.github.alessiopalomba.ghisa.model.dto.HevyResourceDto;
-import io.github.alessiopalomba.ghisa.model.dto.HevyWorkoutDto;
-import io.github.alessiopalomba.ghisa.model.dto.HevyWorkoutEventDto;
+import io.github.alessiopalomba.ghisa.model.dto.hevy.HevyResourceDto;
+import io.github.alessiopalomba.ghisa.model.dto.hevy.HevyWorkoutDto;
+import io.github.alessiopalomba.ghisa.model.dto.hevy.HevyWorkoutEventDto;
 import io.github.alessiopalomba.ghisa.utils.RateLimitRetryPolicy;
 import io.github.alessiopalomba.ghisa.utils.RetrySleeper;
 import java.time.Instant;

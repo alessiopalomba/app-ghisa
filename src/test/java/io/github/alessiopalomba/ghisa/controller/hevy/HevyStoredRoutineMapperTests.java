@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.alessiopalomba.ghisa.exception.HevyApiException;
-import io.github.alessiopalomba.ghisa.model.dto.RoutineEditDto;
-import io.github.alessiopalomba.ghisa.model.dto.RoutineEditExerciseDto;
+import io.github.alessiopalomba.ghisa.model.dto.routines.RoutineEditDto;
+import io.github.alessiopalomba.ghisa.model.dto.routines.RoutineEditExerciseDto;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 

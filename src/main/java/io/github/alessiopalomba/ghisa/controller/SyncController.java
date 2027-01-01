@@ -1,9 +1,9 @@
 package io.github.alessiopalomba.ghisa.controller;
 
 import io.github.alessiopalomba.ghisa.config.HevyApiProperties;
-import io.github.alessiopalomba.ghisa.model.dto.MessageDto;
-import io.github.alessiopalomba.ghisa.model.dto.SyncStatusDto;
-import io.github.alessiopalomba.ghisa.service.HevySyncService;
+import io.github.alessiopalomba.ghisa.model.dto.coach.MessageDto;
+import io.github.alessiopalomba.ghisa.model.dto.hevy.SyncStatusDto;
+import io.github.alessiopalomba.ghisa.service.hevy.HevySyncService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;

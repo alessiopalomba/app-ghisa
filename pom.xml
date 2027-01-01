@@ -247,17 +247,17 @@
                                 <param>io.github.alessiopalomba.ghisa.utils.*Tests</param>
                                 <param>io.github.alessiopalomba.ghisa.config.*Tests</param>
                                 <param>io.github.alessiopalomba.ghisa.controller.HevySyncIntegrationTests</param>
-                                <param>io.github.alessiopalomba.ghisa.controller.MetricsControllerTests</param>
-                                <param>io.github.alessiopalomba.ghisa.controller.WorkoutControllerTests</param>
-                                <param>io.github.alessiopalomba.ghisa.controller.InjuryControllerTests</param>
-                                <param>io.github.alessiopalomba.ghisa.controller.CoachControllerTests</param>
-                                <param>io.github.alessiopalomba.ghisa.controller.PlanControllerTests</param>
-                                <param>io.github.alessiopalomba.ghisa.controller.ProfileControllerTests</param>
-                                <param>io.github.alessiopalomba.ghisa.controller.CoachNoteControllerTests</param>
-                                <param>io.github.alessiopalomba.ghisa.controller.CommandRunnerTests</param>
-                                <param>io.github.alessiopalomba.ghisa.controller.ClaudeCodeApiControllerTests</param>
-                                <param>io.github.alessiopalomba.ghisa.controller.RoutineControllerTests</param>
-                                <param>io.github.alessiopalomba.ghisa.controller.RoutineArchiveControllerTests</param>
+                                <param>io.github.alessiopalomba.ghisa.controller.metrics.MetricsControllerTests</param>
+                                <param>io.github.alessiopalomba.ghisa.controller.history.WorkoutControllerTests</param>
+                                <param>io.github.alessiopalomba.ghisa.controller.profile.InjuryControllerTests</param>
+                                <param>io.github.alessiopalomba.ghisa.controller.coach.CoachControllerTests</param>
+                                <param>io.github.alessiopalomba.ghisa.controller.plan.PlanControllerTests</param>
+                                <param>io.github.alessiopalomba.ghisa.controller.profile.ProfileControllerTests</param>
+                                <param>io.github.alessiopalomba.ghisa.controller.coach.CoachNoteControllerTests</param>
+                                <param>io.github.alessiopalomba.ghisa.service.coach.CommandRunnerTests</param>
+                                <param>io.github.alessiopalomba.ghisa.controller.coach.ClaudeCodeApiControllerTests</param>
+                                <param>io.github.alessiopalomba.ghisa.controller.routines.RoutineControllerTests</param>
+                                <param>io.github.alessiopalomba.ghisa.controller.routines.RoutineArchiveControllerTests</param>
                                 <param>io.github.alessiopalomba.ghisa.controller.SyncControllerTests</param>
                                 <param>io.github.alessiopalomba.ghisa.security.*Tests</param>
                                 <param>io.github.alessiopalomba.ghisa.service.*Tests</param>

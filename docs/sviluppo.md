@@ -43,4 +43,6 @@ Tutta l'app (backend con Claude Code, interfaccia, database locale) con `docker 
 ## Struttura
 Livelli classici di Spring (ADR 0007): `controller` → `service` → `repository`, mai al contrario e senza saltare livelli; lo controlla `LayerDependencyTests`.
 
+Dentro `controller`, `service`, `repository`, `model` e `model/dto` le classi sono raggruppate per argomento, con i nomi delle cartelle di `web/src/features` (`coach`, `exercises`, `history`, `nutrition`, `onboarding`, `plan`, `profile`, `routines`, `supplements`, `today`, `week`) più `account`, `hevy` e `metrics`; `service/coach` ha anche `parser` e `context`. Le classi di confine con Hevy restano nella radice di `controller` (`controller/hevy` contiene solo i loro aiutanti). Un argomento nuovo in `model/dto` va aggiunto anche in `OpenApiConfiguration`.
+
 Migrazioni Flyway in `src/main/resources/db/migration`. Una migrazione già applicata non si modifica: se ne aggiunge una nuova.

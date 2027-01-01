@@ -8,9 +8,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.alessiopalomba.ghisa.model.AppUser;
-import io.github.alessiopalomba.ghisa.model.UserRole;
-import io.github.alessiopalomba.ghisa.service.AppUserService;
+import io.github.alessiopalomba.ghisa.model.account.AppUser;
+import io.github.alessiopalomba.ghisa.model.account.UserRole;
+import io.github.alessiopalomba.ghisa.service.account.AppUserService;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;

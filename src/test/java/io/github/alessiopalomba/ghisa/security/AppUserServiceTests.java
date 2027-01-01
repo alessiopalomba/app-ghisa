@@ -4,9 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.alessiopalomba.ghisa.TestcontainersConfiguration;
-import io.github.alessiopalomba.ghisa.model.AppUser;
-import io.github.alessiopalomba.ghisa.model.UserRole;
-import io.github.alessiopalomba.ghisa.service.AppUserService;
+import io.github.alessiopalomba.ghisa.model.account.AppUser;
+import io.github.alessiopalomba.ghisa.model.account.UserRole;
+import io.github.alessiopalomba.ghisa.service.account.AppUserService;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

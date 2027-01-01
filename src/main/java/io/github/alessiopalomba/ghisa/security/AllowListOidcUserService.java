@@ -1,7 +1,7 @@
 package io.github.alessiopalomba.ghisa.security;
 
-import io.github.alessiopalomba.ghisa.model.AppUser;
-import io.github.alessiopalomba.ghisa.service.AppUserService;
+import io.github.alessiopalomba.ghisa.model.account.AppUser;
+import io.github.alessiopalomba.ghisa.service.account.AppUserService;
 import java.util.List;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;

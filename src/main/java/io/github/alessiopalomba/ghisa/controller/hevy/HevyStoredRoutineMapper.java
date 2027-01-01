@@ -1,9 +1,9 @@
 package io.github.alessiopalomba.ghisa.controller.hevy;
 
 import io.github.alessiopalomba.ghisa.exception.HevyApiException;
-import io.github.alessiopalomba.ghisa.model.dto.RoutineEditDto;
-import io.github.alessiopalomba.ghisa.model.dto.RoutineEditExerciseDto;
-import io.github.alessiopalomba.ghisa.model.dto.RoutineEditSetDto;
+import io.github.alessiopalomba.ghisa.model.dto.routines.RoutineEditDto;
+import io.github.alessiopalomba.ghisa.model.dto.routines.RoutineEditExerciseDto;
+import io.github.alessiopalomba.ghisa.model.dto.routines.RoutineEditSetDto;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;

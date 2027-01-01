@@ -1,6 +1,6 @@
 package io.github.alessiopalomba.ghisa.exception;
 
-import io.github.alessiopalomba.ghisa.model.dto.MessageDto;
+import io.github.alessiopalomba.ghisa.model.dto.coach.MessageDto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
