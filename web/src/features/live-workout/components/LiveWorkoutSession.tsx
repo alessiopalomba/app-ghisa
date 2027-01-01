@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { useMe } from '../../../shared/api/AuthGate'
 import { ConfirmAction } from '../../../shared/feedback/ConfirmAction'
 import { spokenName } from '../../../shared/format/exerciseNames'
+import { dayKey } from '../../../shared/model/calendar'
 import { reveal } from '../../../shared/model/reveal'
 import { fieldsFor } from '../../../shared/model/routineEdit'
 import {
@@ -11,6 +12,7 @@ import {
   addLiveSet,
   changeSet,
   countSets,
+  type Finished,
   firstWeightAdvice,
   isInvalid,
   type LiveSet,
@@ -91,11 +93,17 @@ export function Live({ workout }: { workout: LiveWorkout }) {
     void keepGuides(ids.split(','))
   }, [ids])
   const { done, total } = countSets(workout)
-  const leave = () => navigate('/', { replace: true })
+  const leave = (finished?: Finished) => navigate('/', { replace: true, state: finished && { finished } })
   const finish = () => {
     if (!finishWorkout(workout, owner, new Date())) return setFailed(true)
     markHowtoSeen()
-    leave()
+    leave({
+      id: workout.id,
+      title: workout.title,
+      sets: done,
+      exercises: workout.exercises.filter((e) => e.sets.some((s) => s.completedAt)).length,
+      day: dayKey(new Date()),
+    })
   }
   const start = startOf(workout)
   const started = start

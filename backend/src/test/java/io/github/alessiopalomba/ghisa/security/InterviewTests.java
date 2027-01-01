@@ -134,6 +134,17 @@ class InterviewTests {
     }
 
     @Test
+    void aMissingMuscleOnAnOpenInjuryIsRefused() throws Exception {
+        assertThat(send("/api/interview", "{" + PROFILE + ", \"injury\": " + INJURY + "}"))
+                .isEqualTo(204);
+
+        String broken = INJURY.replace("\"muscleGroups\": []", "\"muscleGroups\": [null]");
+
+        assertThat(send("/api/interview", "{" + PROFILE + ", \"injury\": " + broken + "}"))
+                .isEqualTo(400);
+    }
+
+    @Test
     void parallelConfirmsWriteTheInjuryOnce() throws Exception {
         String body = "{" + PROFILE + ", \"injury\": " + INJURY + "}";
         try (var pool = Executors.newFixedThreadPool(4)) {

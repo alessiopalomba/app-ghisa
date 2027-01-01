@@ -102,13 +102,14 @@ describe('the note Claude proposes', () => {
 
     await user.type(screen.getByLabelText('Il tuo messaggio'), 'mi fa male la spalla{Enter}')
     expect(await screen.findByText('«spalla delicata»')).toBeInTheDocument()
-    expect(fetch).toHaveBeenCalledTimes(1)
+    const sent = () => fetch.mock.calls.filter(([path]) => path !== '/api/injuries')
+    expect(sent()).toHaveLength(1)
 
     await user.click(screen.getByRole('button', { name: 'Ricordalo' }))
 
     expect(await screen.findByText(/Me lo ricordo/)).toBeInTheDocument()
-    expect(fetch.mock.calls[1][0]).toBe('/api/coach-notes')
-    expect(JSON.parse(String(fetch.mock.calls[1][1]!.body))).toEqual({ text: 'spalla delicata' })
+    expect(sent()[1][0]).toBe('/api/coach-notes')
+    expect(JSON.parse(String(sent()[1][1]!.body))).toEqual({ text: 'spalla delicata' })
   })
 })
 

@@ -116,7 +116,8 @@
   align-items: center;
   gap: 8px;
   padding: 10px 16px;
-  background: var(--bad-tint);
+  /* Solid under the tint: the header scrolls behind it. */
+  background: linear-gradient(var(--bad-tint), var(--bad-tint)) var(--canvas);
   color: var(--bad);
   font-size: 14px;
 }

@@ -5,8 +5,20 @@ import { useMe } from '../api/AuthGate'
 import { sendJson } from '../api/api'
 import { SaveStatus } from '../feedback/Save'
 import { useApi } from '../hooks/useApi'
+import { useFinished } from '../hooks/useFinished'
 import { dayKey } from '../model/calendar'
-import { AGENDA, amounts, dayName, hhmm, sessionName, withQueued, zoned } from '../model/week'
+import {
+  AGENDA,
+  amounts,
+  dayName,
+  doneWhereMoved,
+  hhmm,
+  nextWorkout,
+  nextWorkoutText,
+  sessionName,
+  withQueued,
+  zoned,
+} from '../model/week'
 import { type Pending, queuePut, readOutbox, saveOutbox, useOutbox } from '../offline/workoutStore'
 import type { Agenda, AgendaItem } from '../types/types'
 import { WeekIcon } from './icons'
@@ -14,12 +26,16 @@ import { useUnderWay } from './ResumeCard'
 import { Suggestion } from './TodayCard'
 import { Panel } from './ui'
 
-function useAgendaState(): { items: AgendaItem[] | null; loading: boolean } {
+function useAgendaState(): { items: AgendaItem[] | null; loading: boolean; outbox: Pending[] } {
   const agenda = useApi<Agenda>(AGENDA)
   const owner = useMe()?.email ?? null
   const outbox = useOutbox().filter((p) => p.owner === owner)
   const readable = agenda.status === 'ok' && Array.isArray(agenda.data?.items)
-  return { items: readable ? withQueued(agenda.data.items, outbox) : null, loading: agenda.status === 'loading' }
+  return {
+    items: readable ? withQueued(agenda.data.items, outbox) : null,
+    loading: agenda.status === 'loading',
+    outbox,
+  }
 }
 
 /** The planned sessions as far as the phone knows them, or null while nothing can be read. */
@@ -227,7 +243,9 @@ function Session({ item, primary }: { item: AgendaItem; primary: boolean }) {
 
 /** On "Oggi": the question about a missed strength session, then what to do today in order of time. */
 export function TodayPlan() {
-  const { items, loading } = useAgendaState()
+  const { items, loading, outbox } = useAgendaState()
+  // The card of the workout just ended already says what comes next.
+  const justFinished = useFinished() != null
   const { busy, error, run } = useAction()
   // A workout under way has the only full button of the page.
   const underWay = useUnderWay() != null
@@ -242,6 +260,7 @@ export function TodayPlan() {
       i.movedTo != null &&
       i.movedTo >= today &&
       i.date <= today &&
+      !doneWhereMoved(all, i) &&
       // The question or its answer about the same routine already says where it goes.
       !asked.some((a) => a.session.routineId === i.session.routineId),
   )
@@ -253,10 +272,19 @@ export function TodayPlan() {
   // One full button: the first question, else the first thing to start.
   const question = underWay ? undefined : asked.find((i) => i.recover == null)
   const first = underWay || question ? undefined : ofDay.find((i) => i.status === 'PENDING' && startOf(i) != null)
-  // With no strength session in the program, a routine is suggested.
-  const planned = all.some((i) => i.session.kind === 'ROUTINE')
+  // With no strength session to come in the program, a routine is suggested.
+  const planned = all.some((i) => i.session.kind === 'ROUTINE' && i.date >= today)
   const finished =
     ofDay.some((i) => i.status === 'DONE') && ofDay.every((i) => i.status !== 'PENDING' || i.session.kind === 'REST')
+  // A day without training says when the next one is.
+  const upcoming =
+    justFinished || ofDay.some((i) => i.session.kind === 'ROUTINE' || i.session.kind === 'RUN')
+      ? undefined
+      : nextWorkout(all, today, outbox)
+  // Not said twice when a «spostata a …» line already gives that day and routine.
+  const coming = moved.some((i) => i.movedTo === upcoming?.date && i.session.routineId === upcoming.session.routineId)
+    ? undefined
+    : upcoming
   return (
     <>
       {asked.length > 0 && (
@@ -303,6 +331,7 @@ export function TodayPlan() {
           ) : (
             planned && <p className="mute">Oggi non c'è niente in programma.</p>
           )}
+          {coming && <p>{nextWorkoutText(coming)}</p>}
           {!planned && <Suggestion primary={!underWay && !question && !first} />}
           {items?.length === 0 && (
             <Link className="btn btn-ghost" to="/piano/settimana">

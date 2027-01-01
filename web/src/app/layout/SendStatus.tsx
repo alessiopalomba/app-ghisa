@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useMe } from '../../shared/api/AuthGate'
 import { ConfirmAction } from '../../shared/feedback/ConfirmAction'
 import { formatDate } from '../../shared/format/format'
+import { useFinished } from '../../shared/hooks/useFinished'
 import { keepOffline } from '../../shared/offline/keepOffline'
 import { mark, type SendResult, sendWorkouts } from '../../shared/offline/sendWorkouts'
 import { readOutbox, saveOutbox, useOutbox } from '../../shared/offline/workoutStore'
@@ -18,6 +19,8 @@ function waitingText(waiting: { path?: string }[]): string {
 /** Sends what is queued (at start, when the network or the app comes back, every half minute) and says where it stands. */
 export function SendStatus() {
   const owner = useMe()?.email ?? null
+  // The card after a workout already says how it went.
+  const finished = useFinished()
   const outbox = useOutbox().filter((p) => p.owner === owner) // another account's stay on the phone, unseen
   const waiting = outbox.filter((p) => !p.error).length
   const [result, setResult] = useState<SendResult>({ sent: 0, workouts: 0, needsLogin: false })
@@ -46,7 +49,8 @@ export function SendStatus() {
 
   return (
     <>
-      {waiting > 0 && (
+      {/* Not when all that waits is what the card is about. A login to renew is always said. */}
+      {waiting > 0 && (result.needsLogin || !outbox.every((p) => p.error || p.id === finished?.id)) && (
         <div className="state send-status" role="status">
           <p>{waitingText(outbox.filter((p) => !p.error))}</p>
           {result.needsLogin ? (
@@ -64,7 +68,7 @@ export function SendStatus() {
         </div>
       )}
       {/* Runs and the morning routine say it on their own page: one message is enough. */}
-      {waiting === 0 && result.workouts > 0 && (
+      {waiting === 0 && result.workouts > 0 && !finished && (
         <p className="state state-ok" role="status">
           Allenamento inviato.
         </p>

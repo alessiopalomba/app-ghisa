@@ -968,3 +968,16 @@ html:has(.linked-sheet) body {
 .panel:has(.live-sets) {
   scroll-margin-top: calc(var(--bar, 56px) + env(safe-area-inset-top) + 88px);
 }
+
+/* A link big enough to be tapped. */
+.prepare-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+}

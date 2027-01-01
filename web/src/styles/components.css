@@ -392,6 +392,10 @@
   flex-direction: column;
   gap: 24px;
 }
+/* The gap alone spaces the lines of a stack. */
+.stack > p {
+  margin: 0;
+}
 .stack[hidden] {
   display: none;
 }

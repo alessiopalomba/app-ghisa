@@ -166,10 +166,7 @@ describe('a new ordinary user on Oggi', () => {
     )
     vi.stubGlobal('fetch', fetch)
     app('/')
-    expect(await screen.findByRole('link', { name: 'Crea la prima scheda' })).toHaveAttribute(
-      'href',
-      '/schede/mie/nuova',
-    )
+    expect(await screen.findByRole('link', { name: 'Prepara tutto' })).toHaveAttribute('href', '/guida/allenamento')
     expect(await screen.findByRole('heading', { name: 'Questa settimana' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Crea il piano/ })).toBeNull()
   })
