@@ -1,5 +1,7 @@
 package io.github.alessiopalomba.ghisa.service;
 
+import io.github.alessiopalomba.ghisa.model.RunKind;
+import io.github.alessiopalomba.ghisa.model.SessionKind;
 import io.github.alessiopalomba.ghisa.model.dto.AgendaItemDto;
 import io.github.alessiopalomba.ghisa.model.dto.InjuryDto;
 import io.github.alessiopalomba.ghisa.model.dto.MorningExerciseDto;
@@ -12,6 +14,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -50,6 +55,9 @@ public final class ReviewParser {
         if (list.isArray() && !list.isEmpty()) {
             List<SessionDto> asked = sessions(list, current);
             schedule = asked == null ? null : ReviewRules.hold(current, asked, injuries, runs, today);
+            if (schedule != null && tooMuchRunning(current, schedule)) {
+                schedule = null;
+            }
             // The text was written before the rules: say so, or it would contradict the list.
             if (schedule == null) {
                 answer += " (L'app ha scartato le modifiche al programma: non rispettavano le sue regole.)";
@@ -61,9 +69,32 @@ public final class ReviewParser {
             }
         }
 
-        List<MorningExerciseDto> exercises = MorningAdviceParser.exercises(root.path("morning"));
+        // All or nothing: the routine is replaced whole, so a dropped exercise would be deleted.
+        JsonNode routine = root.path("morning");
+        List<MorningExerciseDto> exercises = MorningAdviceParser.exercises(routine);
+        if (routine.isArray() && exercises.size() < routine.size()) {
+            exercises = List.of();
+            answer += " (L'app ha scartato le modifiche alla routine del mattino: alcuni esercizi non erano validi.)";
+        }
         return new ReviewDto(
                 answer, schedule, exercises.isEmpty() || exercises.equals(morning) ? null : exercises, costUsd);
+    }
+
+    /** Our own assumption: at most one more day of running a week, and no more hard days (one if there were none). */
+    private static boolean tooMuchRunning(List<SessionDto> current, List<SessionDto> proposed) {
+        Predicate<SessionDto> run = s -> s.kind() == SessionKind.RUN;
+        Predicate<SessionDto> hard = run.and(s -> s.runKind() == RunKind.INTERVALS || s.runKind() == RunKind.TEMPO);
+        return days(proposed, run) > days(current, run) + 1 || days(proposed, hard) > Math.max(1, days(current, hard));
+    }
+
+    /** The weekdays with such a session; one of every day counts on all seven. */
+    private static long days(List<SessionDto> sessions, Predicate<SessionDto> kind) {
+        return sessions.stream()
+                .filter(kind)
+                .flatMap(s ->
+                        s.weekday() == null ? IntStream.rangeClosed(1, DAYS).boxed() : Stream.of(s.weekday()))
+                .distinct()
+                .count();
     }
 
     /**

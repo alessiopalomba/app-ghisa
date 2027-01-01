@@ -29,11 +29,14 @@ const proposal = {
 const reply = (body: unknown, status = 200) =>
   Promise.resolve({ ok: status < 300, status, json: () => Promise.resolve(body) } as Response)
 
+let agenda: unknown[] = []
+
 function server(apply: () => Promise<Response> = () => reply({}), review = () => reply(proposal)) {
   const fetch = vi.fn((path: string, _init?: RequestInit) => {
     if (path.startsWith('/api/coach/review/apply')) return apply()
     if (path.startsWith('/api/coach/review')) return review()
     if (path.startsWith('/api/week/schedule')) return reply({ sessions: [legs, run] })
+    if (path.startsWith('/api/week/agenda')) return reply({ items: agenda })
     return reply({ exercises: [] })
   })
   vi.stubGlobal('fetch', fetch)
@@ -51,6 +54,7 @@ afterEach(() => {
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
   clearApiCache()
+  agenda = []
 })
 
 describe('changes', () => {
@@ -83,6 +87,15 @@ describe('WeekReview', () => {
     expect(document.activeElement).not.toBe(document.body)
   })
 
+  it('warns that the moves still to come are cancelled', async () => {
+    const later = { date: '2999-01-01', movedFrom: '2998-12-31', session: legs, title: 'Gambe', status: 'PENDING' }
+    agenda = [later]
+    server()
+    show()
+    await ask()
+    expect(await screen.findByText(/spostamenti futuri/)).toBeTruthy()
+  })
+
   it('says why nothing was applied', async () => {
     server(() => reply({ message: 'I dati sono cambiati.' }, 409))
     show()
@@ -107,7 +120,8 @@ describe('WeekReview', () => {
     show()
     await ask()
     expect(await screen.findByText(/Serve la rete per rivedere/)).toBeTruthy()
-    expect(fetch).not.toHaveBeenCalled()
+    // The page reads the agenda by itself: what must not go out is the request to the coach.
+    expect(fetch.mock.calls.some(([path]) => path.startsWith('/api/coach/'))).toBe(false)
   })
 
   it('drops the answer for a page already left', async () => {

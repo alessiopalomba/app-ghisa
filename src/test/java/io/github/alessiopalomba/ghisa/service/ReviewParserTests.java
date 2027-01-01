@@ -116,9 +116,35 @@ class ReviewParserTests {
     }
 
     @Test
-    void invalidMorningExercisesAreDropped() {
+    void oneInvalidExerciseDropsTheWholeMorningRoutine() {
         var asked = List.of(new MorningExerciseDto("Ponte", 3, 10, null), new MorningExerciseDto("Boh", 99, 10, null));
 
-        assertThat(review(null, asked, List.of()).morning()).containsExactly(asked.get(0));
+        ReviewDto review = review(null, asked, List.of());
+
+        assertThat(review.morning()).isNull();
+        assertThat(review.answer()).contains("scartato");
+    }
+
+    private static SessionDto run(Integer weekday, RunKind kind) {
+        return session(weekday, SessionKind.RUN, null, kind, 600);
+    }
+
+    @Test
+    void atMostOneMoreRunDay() {
+        List<SessionDto> one = List.of(LEGS, BACK, RUN, run(2, RunKind.EASY));
+        List<SessionDto> two = List.of(LEGS, BACK, RUN, run(2, RunKind.EASY), run(4, RunKind.EASY));
+
+        assertThat(review(one, null, List.of()).schedule()).hasSize(4);
+        assertThat(review(two, null, List.of()).schedule()).isNull();
+        assertThat(review(List.of(LEGS, BACK, run(null, RunKind.EASY)), null, List.of())
+                        .schedule())
+                .isNull();
+    }
+
+    @Test
+    void noMoreHardRunDaysThanBefore() {
+        List<SessionDto> asked = List.of(LEGS, BACK, RUN, run(2, RunKind.INTERVALS));
+
+        assertThat(review(asked, null, List.of()).schedule()).isNull();
     }
 }

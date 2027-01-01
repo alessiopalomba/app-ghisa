@@ -90,6 +90,14 @@ function Coach({ title }: { title: Title }) {
   const morning = shown?.review.morning
   const list = shown && schedule ? changes(shown.before.schedule, schedule, title) : []
   const days = [...new Set(list.map((c) => c.weekday))]
+  // As the backend does on saving: a strength session that changes or goes loses its moves still to come.
+  const agenda = useAgenda() ?? []
+  const today = dayKey(new Date())
+  const losesMoves = list.some(
+    (c) =>
+      shown?.before.schedule.some((s) => s.id === c.id && s.kind === 'ROUTINE') &&
+      agenda.some((i) => i.session.id === c.id && i.movedFrom != null && i.date >= today),
+  )
   return (
     <div className="stack review" {...box}>
       <p className="mute">
@@ -140,6 +148,7 @@ function Coach({ title }: { title: Title }) {
                 </p>
               </div>
             )}
+            {losesMoves && <p>Gli spostamenti futuri di queste sedute vengono annullati.</p>}
             {!schedule && !morning && <p>Nessuna modifica: la prossima settimana resta com&apos;è.</p>}
             {error && (
               <p className="state state-error" role="alert">
