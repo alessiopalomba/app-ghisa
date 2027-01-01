@@ -6,10 +6,12 @@ import io.github.alessiopalomba.ghisa.model.dto.CoachDataDto;
 import io.github.alessiopalomba.ghisa.model.dto.CoachRequestDto;
 import io.github.alessiopalomba.ghisa.model.dto.MorningAdviceDto;
 import io.github.alessiopalomba.ghisa.model.dto.RunAdviceDto;
+import io.github.alessiopalomba.ghisa.model.dto.TodayAdviceDto;
 import io.github.alessiopalomba.ghisa.service.ChatContextService;
 import io.github.alessiopalomba.ghisa.service.CoachPromptService;
 import io.github.alessiopalomba.ghisa.service.MorningAdviceParser;
 import io.github.alessiopalomba.ghisa.service.RunAdviceParser;
+import io.github.alessiopalomba.ghisa.service.TodayAdviceParser;
 import java.time.ZoneId;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -58,5 +60,18 @@ public class CoachDraftController {
         ClaudeAnswerDto answer = claude.ask(ClaudeTask.RUN, CoachPromptService.SYSTEM_PROMPT, prompt);
         return RunAdviceParser.parse(
                 answer.text(), answer.costUsd(), data.injuries(), data.week().runs(), data.today());
+    }
+
+    @PostMapping(path = "/today", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public TodayAdviceDto today(@RequestBody CoachRequestDto request, @RequestParam(required = false) String zone) {
+        CoachDataDto data = coachData.get(week.zone(zone));
+        var items = data.week().agenda().items();
+        String prompt = prompts.todayPrompt(
+                contextService.context(data, ClaudeTask.TODAY),
+                request.request(),
+                TodayAdviceParser.pending(items, data.today()));
+        ClaudeAnswerDto answer = claude.ask(ClaudeTask.TODAY, CoachPromptService.SYSTEM_PROMPT, prompt);
+        return TodayAdviceParser.parse(
+                answer.text(), answer.costUsd(), data.week().checks(), items, data.today());
     }
 }

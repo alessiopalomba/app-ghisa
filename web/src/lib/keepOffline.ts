@@ -20,6 +20,7 @@ export async function keepOffline(): Promise<void> {
       '/api/week/morning',
       '/api/week/morning/days',
       '/api/week/runs',
+      '/api/week/checks',
     ].map(quietly),
   )
   // Those not imported yet are started from their own copy, one by one.

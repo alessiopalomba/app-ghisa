@@ -11,6 +11,8 @@ public enum ClaudeTask {
     /** A draft morning routine, or one run: short, checked by fixed rules afterwards. */
     MORNING("sonnet", "low"),
     RUN("sonnet", "low"),
+    /** A look at today from the morning check; its changes are checked by fixed rules afterwards. */
+    TODAY("sonnet", "low"),
     INJURY_ADVICE("sonnet", "high"),
     ROUTINE("sonnet", "medium"),
     PROGRAM("sonnet", "medium"),

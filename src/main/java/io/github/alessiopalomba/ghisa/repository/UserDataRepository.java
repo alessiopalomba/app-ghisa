@@ -31,6 +31,7 @@ public class UserDataRepository {
             "morning_exercise",
             "morning_done",
             "run",
+            "daily_check",
             "wake_time",
             "meal_time",
             "supplement_intake",

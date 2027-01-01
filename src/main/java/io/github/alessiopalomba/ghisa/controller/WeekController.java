@@ -1,12 +1,15 @@
 package io.github.alessiopalomba.ghisa.controller;
 
 import io.github.alessiopalomba.ghisa.model.dto.AgendaDto;
+import io.github.alessiopalomba.ghisa.model.dto.DailyCheckDto;
+import io.github.alessiopalomba.ghisa.model.dto.DailyCheckInputDto;
 import io.github.alessiopalomba.ghisa.model.dto.MorningDto;
 import io.github.alessiopalomba.ghisa.model.dto.MoveDto;
 import io.github.alessiopalomba.ghisa.model.dto.RecoveryDto;
 import io.github.alessiopalomba.ghisa.model.dto.RunDto;
 import io.github.alessiopalomba.ghisa.model.dto.ScheduleDto;
 import io.github.alessiopalomba.ghisa.model.dto.WeekExportDto;
+import io.github.alessiopalomba.ghisa.service.DailyCheckService;
 import io.github.alessiopalomba.ghisa.service.MorningService;
 import io.github.alessiopalomba.ghisa.service.RunService;
 import io.github.alessiopalomba.ghisa.service.ScheduleService;
@@ -27,7 +30,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * The weekly program, the morning routine and the runs (ADR 0033). Nothing leaves this application. {@code zone} is
+ * The weekly program, the morning routine and the runs (ADR 0033), and the morning check (ADR 0040). Nothing leaves this application. {@code zone} is
  * the time zone of the user's device: "today" is their day. Bodies that are ignored must still be JSON.
  */
 @RestController
@@ -37,12 +40,19 @@ public class WeekController {
     private final ScheduleService schedule;
     private final MorningService morning;
     private final RunService runs;
+    private final DailyCheckService checks;
     private final WeekData week;
 
-    public WeekController(ScheduleService schedule, MorningService morning, RunService runs, WeekData week) {
+    public WeekController(
+            ScheduleService schedule,
+            MorningService morning,
+            RunService runs,
+            DailyCheckService checks,
+            WeekData week) {
         this.schedule = schedule;
         this.morning = morning;
         this.runs = runs;
+        this.checks = checks;
         this.week = week;
     }
 
@@ -142,6 +152,21 @@ public class WeekController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteRun(@PathVariable UUID id) {
         runs.delete(id);
+    }
+
+    /** The last morning checks, newest first. */
+    @GetMapping("/checks")
+    public List<DailyCheckDto> checks() {
+        return checks.recent();
+    }
+
+    @PutMapping(path = "/checks/{date}", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public DailyCheckDto saveCheck(
+            @PathVariable String date, @RequestParam(required = false) String zone, @RequestBody byte[] body) {
+        return checks.save(
+                NutritionRequest.date(date),
+                NutritionRequest.body(body, DailyCheckInputDto.class),
+                week.today(week.zone(zone)));
     }
 
     @GetMapping("/export")

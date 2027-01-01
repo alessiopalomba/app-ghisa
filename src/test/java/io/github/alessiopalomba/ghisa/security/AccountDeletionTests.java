@@ -80,6 +80,7 @@ class AccountDeletionTests {
             "session_choice (user_id, session_id, date, skipped) VALUES (:u, :x, current_date, true)",
             "morning_exercise (user_id, position, name, sets, reps) VALUES (:u, 0, 'm', 1, 10)",
             "morning_done (user_id, date) VALUES (:u, current_date)",
+            "daily_check (user_id, date, sleep, energy, soreness) VALUES (:u, current_date, 3, 3, 3)",
             "run (user_id, id, date, kind, duration_seconds) VALUES (:u, :x, current_date, 'EASY', 60)",
             "wake_time (user_id, at_time) VALUES (:u, '07:00')",
             "meal_time (user_id, position, name, at_time) VALUES (:u, 0, 'Pranzo', '13:00')",

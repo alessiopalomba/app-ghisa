@@ -275,11 +275,28 @@ class CoachControllerTests {
     }
 
     @Test
+    void looksAtTodayAndDropsChangesToWhatIsNotPlanned() throws Exception {
+        runner.answer = JSON.writeValueAsString(Map.of(
+                "result",
+                "{\"answer\": \"Piano.\", \"verdict\": \"LIGHT\", \"actions\": [{\"sessionId\": \"x\", \"action\": \"SKIP\"}]}",
+                "total_cost_usd",
+                0.01));
+
+        JsonNode advice = JSON.readTree(
+                send("POST", "/api/coach/today?zone=Europe/Rome", "{\"request\": \"sono stanco\"}", "application/json")
+                        .body());
+
+        assertThat(advice.path("verdict").asString()).isEqualTo("LIGHT");
+        assertThat(advice.path("actions")).isEmpty();
+        assertThat(runner.stdins.getLast()).contains("DA FARE OGGI", "«sono stanco»");
+    }
+
+    @Test
     void refusesABadDraftRequestWithoutCallingClaude() throws Exception {
         int before = runner.stdins.size();
         String tooLong = "{\"request\": \"" + "x".repeat(501) + "\"}";
 
-        for (String path : new String[] {"/api/coach/morning", "/api/coach/run"}) {
+        for (String path : new String[] {"/api/coach/morning", "/api/coach/run", "/api/coach/today"}) {
             assertThat(send("POST", path, tooLong, "application/json").statusCode())
                     .isEqualTo(400);
         }

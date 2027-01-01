@@ -57,6 +57,7 @@ class LoginSecurityConfig {
         "/api/interview/advice",
         "/api/coach/morning",
         "/api/coach/run",
+        "/api/coach/today",
         "/api/injuries/*/advice",
         "/api/routine-proposals",
         "/api/program-proposals",

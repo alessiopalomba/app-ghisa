@@ -362,6 +362,42 @@
         "required" : [ "id", "title", "updatedAt" ],
         "type" : "object"
       },
+      "DailyCheckDto" : {
+        "properties" : {
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "energy" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "note" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "sleep" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "soreness" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "verdict" : {
+            "enum" : [ "NORMAL", "LIGHT", "REST" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "date", "energy", "note", "reason", "sleep", "soreness", "verdict" ],
+        "type" : "object"
+      },
       "DayTimesDto" : {
         "properties" : {
           "meals" : {
@@ -2888,6 +2924,55 @@
         "required" : [ "imported" ],
         "type" : "object"
       },
+      "TodayActionDto" : {
+        "properties" : {
+          "action" : {
+            "enum" : [ "SKIP", "MOVE" ],
+            "type" : "string"
+          },
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "sessionId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "to" : {
+            "anyOf" : [ {
+              "format" : "date",
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "action", "date", "sessionId", "to" ],
+        "type" : "object"
+      },
+      "TodayAdviceDto" : {
+        "properties" : {
+          "actions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TodayActionDto"
+            },
+            "type" : "array"
+          },
+          "answer" : {
+            "type" : "string"
+          },
+          "costUsd" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "verdict" : {
+            "enum" : [ "NORMAL", "LIGHT", "REST" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "actions", "answer", "costUsd", "verdict" ],
+        "type" : "object"
+      },
       "WeekExportDto" : {
         "properties" : {
           "choices" : {
@@ -3265,6 +3350,42 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/RunAdviceDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "coach-draft-controller" ]
+      }
+    },
+    "/api/coach/today" : {
+      "post" : {
+        "operationId" : "today",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "zone",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CoachRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TodayAdviceDto"
                 }
               }
             },
@@ -5236,6 +5357,71 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/AgendaDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "week-controller" ]
+      }
+    },
+    "/api/week/checks" : {
+      "get" : {
+        "operationId" : "checks",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/DailyCheckDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "week-controller" ]
+      }
+    },
+    "/api/week/checks/{date}" : {
+      "put" : {
+        "operationId" : "saveCheck",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "date",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "zone",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "format" : "byte",
+                "type" : "string"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DailyCheckDto"
                 }
               }
             },

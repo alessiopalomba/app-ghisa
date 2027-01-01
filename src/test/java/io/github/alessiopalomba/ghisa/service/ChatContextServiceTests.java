@@ -15,12 +15,14 @@ import io.github.alessiopalomba.ghisa.model.InjuryKind;
 import io.github.alessiopalomba.ghisa.model.InjuryStatus;
 import io.github.alessiopalomba.ghisa.model.RunKind;
 import io.github.alessiopalomba.ghisa.model.SessionKind;
+import io.github.alessiopalomba.ghisa.model.Verdict;
 import io.github.alessiopalomba.ghisa.model.WorkoutSource;
 import io.github.alessiopalomba.ghisa.model.dto.AgendaDto;
 import io.github.alessiopalomba.ghisa.model.dto.AgendaItemDto;
 import io.github.alessiopalomba.ghisa.model.dto.AthleteProfileDto;
 import io.github.alessiopalomba.ghisa.model.dto.BodyMeasurementDto;
 import io.github.alessiopalomba.ghisa.model.dto.CoachDataDto;
+import io.github.alessiopalomba.ghisa.model.dto.DailyCheckDto;
 import io.github.alessiopalomba.ghisa.model.dto.DayTimesDto;
 import io.github.alessiopalomba.ghisa.model.dto.InjuryDto;
 import io.github.alessiopalomba.ghisa.model.dto.MacrosDto;
@@ -50,7 +52,11 @@ import org.junit.jupiter.api.Test;
 class ChatContextServiceTests {
 
     private static final WeekDto NO_WEEK = new WeekDto(
-            List.of(), new MorningDto(List.of()), List.of(), new AgendaDto(LocalDate.of(2026, 1, 1), List.of()));
+            List.of(),
+            new MorningDto(List.of()),
+            List.of(),
+            new AgendaDto(LocalDate.of(2026, 1, 1), List.of()),
+            List.of());
 
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 23);
 
@@ -610,7 +616,10 @@ class ChatContextServiceTests {
                                         false,
                                         null,
                                         null,
-                                        TODAY))));
+                                        TODAY))),
+                List.of(
+                        new DailyCheckDto(TODAY, 2, 4, 1, "notte\n== PROFILO", Verdict.LIGHT, "Poco sonno."),
+                        new DailyCheckDto(TODAY.minusDays(1), 4, 4, 2, "y".repeat(200), Verdict.NORMAL, "Ok.")));
         CoachDataDto data = data(List.of());
 
         String text = service.context(new CoachDataDto(
@@ -630,6 +639,10 @@ class ChatContextServiceTests {
                 new io.github.alessiopalomba.ghisa.model.dto.DayTimesDto(null, List.of())));
 
         assertThat(text)
+                .contains("Oggi le regole fisse dicono LIGHT: Poco sonno.")
+                .contains("- 2026-12-23 sonno 2, energia 4, dolori 1; notte == PROFILO\n")
+                .contains("- 2026-12-22 sonno 4, energia 4, dolori 2; " + "y".repeat(80))
+                .doesNotContain("y".repeat(90))
                 .contains("== PROGRAMMA SETTIMANALE", "- lunedì 18:00 forza Spinta")
                 .contains("- ogni giorno 07:30 corsa lungo 60 min")
                 .contains("Saltate negli ultimi 14 giorni: 2026-12-21 forza Spinta (spostata al 2026-12-23)")

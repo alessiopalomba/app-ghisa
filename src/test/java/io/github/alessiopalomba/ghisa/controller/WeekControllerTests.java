@@ -45,8 +45,9 @@ class WeekControllerTests {
 
     @BeforeEach
     void empty() {
-        for (String table :
-                new String[] {"weekly_session", "session_choice", "morning_exercise", "morning_done", "run"}) {
+        for (String table : new String[] {
+            "weekly_session", "session_choice", "morning_exercise", "morning_done", "run", "daily_check"
+        }) {
             jdbc.sql("DELETE FROM " + table).update();
         }
     }
@@ -54,6 +55,36 @@ class WeekControllerTests {
     private static String morningAt(String time) {
         return "{\"sessions\": [{\"id\": \"" + SESSION + "\", \"weekday\": null, \"time\": \"" + time
                 + "\", \"kind\": \"MORNING\"}]}";
+    }
+
+    @Test
+    void theMorningCheckIsOneADayAndNeverInTheFuture() throws Exception {
+        String check = "{\"sleep\": 2, \"energy\": 4, \"soreness\": 1, \"note\": \" male \", \"title\": \"x\"}";
+        read(sendJson(put("/api/week/checks/" + today), check));
+        JsonNode saved = read(sendJson(put("/api/week/checks/" + today + "?zone=Europe/Rome"), check));
+
+        assertThat(saved.path("verdict").asString()).isEqualTo("LIGHT");
+        assertThat(saved.path("reason").asString()).isNotBlank();
+        assertThat(saved.path("note").asString()).isEqualTo("male");
+        assertThat(count("daily_check")).isEqualTo(1);
+        for (int back = 1; back <= 8; back++) {
+            read(sendJson(put("/api/week/checks/" + today.minusDays(back)), check));
+        }
+        JsonNode recent = read(send(get("/api/week/checks")));
+        assertThat(recent).hasSize(7);
+        assertThat(recent.get(0).path("date").asString()).isEqualTo(today.toString());
+
+        for (String bad : new String[] {
+            "{}",
+            "{\"sleep\": 0, \"energy\": 3, \"soreness\": 3}",
+            "{\"sleep\": 3, \"energy\": 6, \"soreness\": 3}",
+            "{\"sleep\": 3, \"energy\": 3, \"soreness\": 3, \"note\": \"" + "x".repeat(501) + "\"}"
+        }) {
+            assertThat(sendJson(put("/api/week/checks/" + today), bad).getStatus())
+                    .isEqualTo(400);
+        }
+        assertThat(sendJson(put("/api/week/checks/" + today.plusDays(1)), check).getStatus())
+                .isEqualTo(400);
     }
 
     @Test
