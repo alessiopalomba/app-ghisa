@@ -252,6 +252,8 @@ export interface Finished {
   title: string
   sets: number
   exercises: number
+  /** The day it ended. */
+  day: string
 }
 
 /** The workout starts at the first tick, not when the screen was opened; null before it. */

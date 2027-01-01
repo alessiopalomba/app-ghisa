@@ -9,6 +9,7 @@ import { dayName } from '../../shared/model/week'
 import { clearWorkouts } from '../../shared/offline/workoutStore'
 import { TodayPlan } from '../../shared/ui/TodayPlan'
 import { App } from '../App'
+import { SummaryPage } from './SummaryPage'
 
 const today = dayKey(new Date())
 const later = addDays(today, 2)
@@ -75,13 +76,13 @@ describe('a day without training', () => {
 })
 
 describe('after a workout', () => {
-  const finish = async (role: string, offline: boolean) => {
+  const finish = async (role: string, offline: boolean, next = planned) => {
     backend(
       {
         '/api/me': { login: true, email: 'a@example.com', name: 'A', role },
         '/api/routines/r-1': routine,
         '/api/exercise-templates': [{ id: 'T1', title: 'Bench Press', type: 'weight_reps' }],
-        '/api/week/agenda': { today, items: [planned] },
+        '/api/week/agenda': { today, items: [next] },
         '/api/account/data': { empty: false },
       },
       offline,
@@ -102,20 +103,77 @@ describe('after a workout', () => {
   it('without network says it is kept on the phone, what was done and what comes next', async () => {
     await finish('USER', true)
 
-    expect(screen.getByText('«Spinta»: 1 serie completata in 1 esercizio.')).toBeInTheDocument()
-    expect(screen.getByText("È salvato sul telefono: lo invio appena c'è rete.")).toBeInTheDocument()
-    expect(await screen.findAllByText(/Prossimo allenamento: .*«Tirata»/)).not.toHaveLength(0)
-    expect(screen.queryByText(/commento del coach/)).toBeNull()
+    expect(screen.getByText('1 serie, 1 esercizio')).toBeInTheDocument()
+    expect(screen.getByText('Salvato sul telefono')).toBeInTheDocument()
+    expect(await screen.findByText(`Prossimo: ${dayName(later)}, Tirata`)).toBeInTheDocument()
+    // Said once: neither by the send status nor by «Cosa fai oggi».
+    expect(screen.queryByText(/da inviare/)).toBeNull()
+    expect(screen.queryByText(/Prossimo allenamento/)).toBeNull()
+    expect(screen.queryByRole('link', { name: "Com'è andata?" })).toBeNull()
     expect(document.activeElement).not.toBe(document.body)
+  })
+
+  it('without network does not give as next the routine just done', async () => {
+    await finish('USER', true, { ...planned, session: { ...planned.session, routineId: 'r-1' }, title: 'Spinta' })
+
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByText(/Prossimo/)).toBeNull()
   })
 
   it('once sent points the administrator to the debrief, and says it once', async () => {
     await finish('ADMIN', false)
 
-    const link = await screen.findByRole('link', { name: 'allenamento' })
+    const link = await screen.findByRole('link', { name: "Com'è andata?" })
     expect(link.getAttribute('href')).toMatch(/^\/allenamenti\/[0-9a-f-]{36}$/)
-    expect(screen.queryByText(/salvato sul telefono: lo invio/)).toBeNull()
+    expect(screen.queryByText('Salvato sul telefono')).toBeNull()
     expect(screen.queryByText('Allenamento inviato.')).toBeNull()
+  })
+})
+
+describe('the card of a workout', () => {
+  it('does not come back on another day', async () => {
+    backend({})
+    const finished = { id: 'w-1', title: 'Spinta', sets: 1, exercises: 1, day: addDays(today, -1) }
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/', state: { finished } }]}>
+        <SummaryPage />
+      </MemoryRouter>,
+    )
+
+    await screen.findByRole('heading', { name: 'Oggi' })
+    expect(screen.queryByRole('heading', { name: 'Ben fatto!' })).toBeNull()
+  })
+})
+
+describe('what «Oggi» says about moved sessions', () => {
+  const show = (items: unknown[]) => {
+    backend({ '/api/week/agenda': { today, items } })
+    render(
+      <MemoryRouter>
+        <TodayPlan />
+      </MemoryRouter>,
+    )
+  }
+  const moved = (to: string) => ({ ...planned, date: addDays(today, -1), status: 'MOVED', movedTo: to })
+
+  it('says the day of a moved routine once', async () => {
+    show([moved(later), planned])
+
+    expect(await screen.findByText(`«Tirata» spostata a ${dayName(later)}.`)).toBeInTheDocument()
+    expect(screen.queryByText(/Prossimo allenamento/)).toBeNull()
+  })
+
+  it('says nothing of one done today', async () => {
+    show([moved(today), { ...planned, date: today, status: 'DONE' }])
+
+    expect(await screen.findByText('Per oggi hai finito.')).toBeInTheDocument()
+    expect(screen.queryByText(/spostata/)).toBeNull()
+  })
+
+  it('offers «Prepara tutto» when strength sessions are only in the past', async () => {
+    show([{ ...planned, date: addDays(today, -7), status: 'DONE' }])
+
+    expect(await screen.findByRole('link', { name: 'Prepara tutto' })).toBeInTheDocument()
   })
 })
 

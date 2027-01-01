@@ -35,11 +35,7 @@ export function WeekRead({
   const rotated = sessions.some((s) => title(s) !== written(s))
   return (
     <>
-      {rotated && (
-        <p className="mute fineprint">
-          Le schede vanno a rotazione: qui vedi quella che tocca la prossima volta, in «Modifica» ne scegli l'ordine.
-        </p>
-      )}
+      {rotated && <p className="mute fineprint">Le schede si alternano: qui vedi la prossima.</p>}
       <dl className="read-view week-read">
         {DAYS.map((day) => {
           const planned = sessions.filter((s) => s.weekday === day).sort((a, b) => a.time.localeCompare(b.time))

@@ -82,7 +82,7 @@ describe('the week page', () => {
     })
     show(<WeekPage />)
 
-    const grid = await screen.findByText(/Le schede vanno a rotazione/)
+    const grid = await screen.findByText(/Le schede si alternano/)
     const days = grid.parentElement!.querySelector('dl')!
     await waitFor(() => expect(within(days).getByRole('button', { name: /Spinta/ })).toBeInTheDocument())
     expect(within(days).queryByRole('button', { name: /Tirata/ })).toBeNull()

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { useMe } from '../../../shared/api/AuthGate'
 import { ConfirmAction } from '../../../shared/feedback/ConfirmAction'
 import { spokenName } from '../../../shared/format/exerciseNames'
+import { dayKey } from '../../../shared/model/calendar'
 import { reveal } from '../../../shared/model/reveal'
 import { fieldsFor } from '../../../shared/model/routineEdit'
 import {
@@ -101,6 +102,7 @@ export function Live({ workout }: { workout: LiveWorkout }) {
       title: workout.title,
       sets: done,
       exercises: workout.exercises.filter((e) => e.sets.some((s) => s.completedAt)).length,
+      day: dayKey(new Date()),
     })
   }
   const start = startOf(workout)

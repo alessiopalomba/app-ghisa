@@ -85,3 +85,8 @@
     gap: 2px;
   }
 }
+
+/* Short, so that it ends above the tab bar. */
+.finished .stack {
+  gap: 8px;
+}

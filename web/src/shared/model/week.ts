@@ -63,13 +63,24 @@ export const runText = (run: Run) =>
     .filter(Boolean)
     .join(' · ')
 
-/** The first strength session or run still to do from `from` on, or undefined. */
-export const nextWorkout = (items: AgendaItem[], from: string): AgendaItem | undefined =>
-  items
+/**
+ * The first strength session or run still to do from `from` on. Undefined also when it cannot be known: while a workout
+ * waits on the phone the agenda is the old one, and may still give the routine just done as the next.
+ */
+export function nextWorkout(items: AgendaItem[], from: string, outbox: Pending[]): AgendaItem | undefined {
+  const next = items
     .filter(
       (i) => (i.session.kind === 'ROUTINE' || i.session.kind === 'RUN') && i.status === 'PENDING' && i.date >= from,
     )
     .sort((a, b) => a.date.localeCompare(b.date) || a.session.time.localeCompare(b.session.time))[0]
+  const routine = next?.session.routineId
+  const stale = routine && outbox.some((p) => !p.path && (p.body as { routineId?: string }).routineId === routine)
+  return stale ? undefined : next
+}
+
+/** Made up after all: nothing left to say about where it moved. */
+export const doneWhereMoved = (items: AgendaItem[], moved: AgendaItem) =>
+  items.some((i) => i.status === 'DONE' && i.date === moved.movedTo && i.session.routineId === moved.session.routineId)
 
 export const nextWorkoutText = (item: AgendaItem) =>
   `Prossimo allenamento: ${dayName(item.date)}, «${sessionName(item.session, item.title)}».`

@@ -98,7 +98,7 @@ describe('workout screen', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Serie 1 fatta' }))
     await userEvent.click(screen.getByRole('button', { name: 'Termina allenamento' }))
     await userEvent.click(screen.getByRole('button', { name: 'Sì, termina' }))
-    expect(await screen.findByText('Allenamento salvato sul telefono, da inviare.')).toBeInTheDocument()
+    expect(await screen.findByText('Salvato sul telefono')).toBeInTheDocument()
     expect(readActive()).toBeNull()
     expect(readOutbox()[0].body.sets).toHaveLength(1)
 

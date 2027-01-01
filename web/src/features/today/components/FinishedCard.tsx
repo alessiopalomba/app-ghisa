@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { useIsAdmin, useMe } from '../../../shared/api/AuthGate'
 import { bringIntoView } from '../../../shared/feedback/Save'
 import { dayKey } from '../../../shared/model/calendar'
-import { nextWorkout, nextWorkoutText } from '../../../shared/model/week'
+import { dayName, nextWorkout, sessionName } from '../../../shared/model/week'
 import type { Finished } from '../../../shared/model/workout'
 import { useOutbox } from '../../../shared/offline/workoutStore'
 import { useAgenda } from '../../../shared/ui/TodayPlan'
@@ -12,34 +12,28 @@ import { Panel } from '../../../shared/ui/ui'
 export function FinishedCard({ finished }: { finished: Finished }) {
   const owner = useMe()?.email ?? null
   const admin = useIsAdmin()
-  const queued = useOutbox().find((p) => !p.path && p.id === finished.id && p.owner === owner)
-  const next = nextWorkout(useAgenda() ?? [], dayKey(new Date()))
+  const outbox = useOutbox().filter((p) => p.owner === owner)
+  const queued = outbox.find((p) => !p.path && p.id === finished.id)
+  const next = nextWorkout(useAgenda() ?? [], dayKey(new Date()), outbox)
   const { sets, exercises } = finished
   return (
-    <div className="into-view" tabIndex={-1} ref={bringIntoView}>
+    <div className="finished into-view" tabIndex={-1} ref={bringIntoView}>
       <Panel title="Ben fatto!">
         <div className="stack">
           <p>
-            «{finished.title}»: {sets === 1 ? '1 serie completata' : `${sets} serie completate`} in{' '}
-            {exercises === 1 ? '1 esercizio' : `${exercises} esercizi`}.
+            {sets} serie, {exercises} {exercises === 1 ? 'esercizio' : 'esercizi'}
           </p>
-          {/* A refused one is explained above, by the send status. */}
-          {queued && !queued.error && <p>È salvato sul telefono: lo invio appena c'è rete.</p>}
-          {next && <p>{nextWorkoutText(next)}</p>}
-          {admin && (
+          {next && (
             <p>
-              {queued ? (
-                "Dopo l'invio, per il commento del coach apri l'allenamento in Storico e tocca «Com'è andata?»."
-              ) : (
-                <>
-                  Per il commento del coach tocca «Com'è andata?» nella pagina dell'
-                  <Link className="link" to={`/allenamenti/${finished.id}`}>
-                    allenamento
-                  </Link>
-                  .
-                </>
-              )}
+              Prossimo: {dayName(next.date)}, {sessionName(next.session, next.title)}
             </p>
+          )}
+          {/* A refused one is explained above, by the send status. */}
+          {queued && !queued.error && <p className="mute">Salvato sul telefono</p>}
+          {admin && !queued && (
+            <Link className="btn btn-ghost" to={`/allenamenti/${finished.id}`}>
+              Com'è andata?
+            </Link>
           )}
         </div>
       </Panel>

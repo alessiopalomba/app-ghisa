@@ -1,5 +1,5 @@
 import { weekDays } from '../../../shared/model/calendar'
-import { dayName, sessionName } from '../../../shared/model/week'
+import { dayName, doneWhereMoved, sessionName } from '../../../shared/model/week'
 import { useAgenda } from '../../../shared/ui/TodayPlan'
 import { Panel } from '../../../shared/ui/ui'
 import { capital } from '../model/weekRules'
@@ -13,6 +13,7 @@ export function ThisWeek() {
     const name = sessionName(i.session, i.title)
     if (i.recovery) return inWeek(i.date) ? [`${capital(dayName(i.date))} recuperi «${name}».`] : []
     if (i.movedTo == null || i.movedTo === i.date || !(inWeek(i.date) || inWeek(i.movedTo))) return []
+    if (doneWhereMoved(items, i)) return []
     // The recovery already says where it went.
     if (items.some((r) => r.recovery && r.date === i.movedTo && r.session.routineId === i.session.routineId)) return []
     // Several misses of a routine end on the same day: the same line, said once below.
