@@ -4532,6 +4532,27 @@
         "tags" : [ "nutrition-controller" ]
       }
     },
+    "/api/nutrition/eaten" : {
+      "get" : {
+        "operationId" : "eaten",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/MealItemDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "nutrition-controller" ]
+      }
+    },
     "/api/nutrition/entries/{id}" : {
       "delete" : {
         "operationId" : "deleteEntry",

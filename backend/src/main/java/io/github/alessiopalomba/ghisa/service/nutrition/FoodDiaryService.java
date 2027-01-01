@@ -20,7 +20,10 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.ToDoubleFunction;
 import org.springframework.stereotype.Service;
@@ -31,6 +34,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class FoodDiaryService {
 
     private static final int SUMMARY_DAYS = 7;
+    private static final int EATEN_DAYS = 60;
+    private static final int EATEN_LIMIT = 100;
 
     private final RowQuota quota;
     private final MealEntryRepository entries;
@@ -59,6 +64,20 @@ public class FoodDiaryService {
                 .sorted(Comparator.comparing(MealEntryDto::meal))
                 .toList();
         return new NutritionDayDto(date, day, total(day, 1), targets);
+    }
+
+    /** What was eaten lately, each food once with its latest portion, the most recent first. */
+    @Transactional(readOnly = true)
+    public List<MealItemDto> eaten() {
+        LocalDate today = today();
+        Set<String> seen = new HashSet<>();
+        return entries.findByIdUserIdAndDateBetween(currentUser.id(), today.minusDays(EATEN_DAYS), today).stream()
+                .map(MealEntry::toDto)
+                .sorted(Comparator.comparing(MealEntryDto::date).reversed().thenComparing(MealEntryDto::name))
+                .filter(e -> seen.add(e.name().toLowerCase(Locale.ROOT)))
+                .limit(EATEN_LIMIT)
+                .map(e -> new MealItemDto(e.name(), e.grams(), e.kcal(), e.protein(), e.carbs(), e.fat()))
+                .toList();
     }
 
     /** Creates the entry or replaces the whole of it. */

@@ -8,3 +8,8 @@ Licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
 Source: https://github.com/hasaneyldrm/exercises-dataset (data/, commit c461d622fa3788ce51f6ace7cfb3131d110ecdc7)
 Changes: selected text fields only, some Italian titles and aliases changed, muscles, equipment and exercise kinds
 mapped to Ghisa's keys (backend/scripts/build-catalog.py). No MoveKit media is used.
+
+Food table (web/src/features/nutrition/data/foods.json)
+U.S. Department of Agriculture, Agricultural Research Service. FoodData Central, SR Legacy (April 2018).
+https://fdc.nal.usda.gov - public domain, CC0 1.0 Universal.
+Changes: selected foods and nutrients only, Italian names written by this project (backend/scripts/build-foods.py).

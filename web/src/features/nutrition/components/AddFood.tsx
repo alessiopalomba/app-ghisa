@@ -1,5 +1,6 @@
 import { Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { sendJson } from '../../../shared/api/api'
 import { ConfirmAction } from '../../../shared/feedback/ConfirmAction'
 import { SaveStatus } from '../../../shared/feedback/Save'
@@ -16,9 +17,14 @@ import {
 } from '../../../shared/model/nutrition'
 import { API, isRefused, messageOf } from '../api'
 import { FoodNumberInput } from './FoodNumberInput'
+import { FoodSearch } from './FoodSearch'
 
 interface AddDraft {
+  /** A saved food; '' for any other. */
   foodId: string
+  /** The food chosen in the search, values per 100 g: it works also before the saved ones arrive. */
+  food?: Food | null
+  byHand?: boolean
   name: string
   grams: string
   kcal: string
@@ -42,9 +48,24 @@ export function AddFood({ date, meal }: { date: string; meal: MealType }) {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const list = foods.status === 'ok' ? foods.data : []
-  const food = list.find((f) => f.id === draft.foodId)
-  // The chosen food may not be loaded yet (no network): do not turn it into a hand-written one.
-  const byHand = draft.foodId === ''
+  const food = list.find((f) => f.id === draft.foodId) ?? draft.food ?? undefined
+  // A draft of the earlier version has only the id: wait for the list, do not turn it into a hand-written one.
+  const chosen = food != null || draft.foodId !== ''
+  // A draft of the earlier version was by hand as soon as something was written.
+  const byHand = !chosen && (draft.byHand ?? [draft.name, draft.kcal, draft.protein, draft.carbs].some(Boolean))
+  const search = useRef<HTMLInputElement>(null)
+  const grams = useRef<HTMLDivElement>(null)
+  const name = useRef<HTMLInputElement>(null)
+  const form = useRef<HTMLFormElement>(null)
+  // The tapped button goes away: the focus follows, inside the same tap so that iOS opens the keyboard.
+  const then = (over: () => void, target: () => HTMLElement | null | undefined) => {
+    flushSync(over)
+    target()?.focus()
+  }
+  const reset = () => {
+    clear()
+    setError(null)
+  }
   const [done, setDone] = useState<string | null>(null)
   const { sent: _sent, ...typed } = draft
   const dirty = JSON.stringify(typed) !== JSON.stringify(BLANK)
@@ -56,13 +77,13 @@ export function AddFood({ date, meal }: { date: string; meal: MealType }) {
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
-    const grams = parseNumber(draft.grams)!
+    const eaten = parseNumber(draft.grams)!
     if (!byHand && !food) return setError('Gli alimenti salvati non sono ancora arrivati: riprova tra poco.')
     const portion: Portion = food
-      ? portionOf(food, grams)
+      ? portionOf(food, eaten)
       : {
           name: draft.name.trim(),
-          grams,
+          grams: eaten,
           kcal: parseNumber(draft.kcal)!,
           protein: parseNumber(draft.protein)!,
           carbs: parseNumber(draft.carbs)!,
@@ -81,6 +102,8 @@ export function AddFood({ date, meal }: { date: string; meal: MealType }) {
       logged = true
       clear()
       setDone(date)
+      // The submit button goes away with the chosen food.
+      form.current?.focus({ preventScroll: true })
       if (byHand && draft.keep) await sendJson('PUT', `${API}/foods/${sent.food}`, per100(portion))
     } catch (e) {
       if (logged && !isRefused(e)) setUnkept({ id: sent.food, food: per100(portion) })
@@ -105,23 +128,51 @@ export function AddFood({ date, meal }: { date: string; meal: MealType }) {
   const preview = food && (parseNumber(draft.grams) ?? 0) > 0 ? portionOf(food, parseNumber(draft.grams)!) : null
 
   return (
-    <form className="form" onSubmit={submit}>
-      <label className="field">
-        Alimento
-        <select className="input" value={draft.foodId} onChange={(e) => set({ foodId: e.target.value })}>
-          <option value="">Scrivo a mano</option>
-          {draft.foodId && !food && <option value={draft.foodId}>Alimento scelto</option>}
-          {list.map((f) => (
-            <option key={f.id} value={f.id}>
-              {f.name}
-            </option>
-          ))}
-        </select>
-      </label>
+    <form className="form" ref={form} tabIndex={-1} onSubmit={submit}>
+      {!chosen && !byHand && (
+        <FoodSearch
+          saved={list}
+          input={search}
+          onPick={({ source, ...picked }) =>
+            then(
+              () => set({ foodId: source === 'saved' ? picked.id : '', food: picked }),
+              () => grams.current?.querySelector('input'),
+            )
+          }
+          onByHand={(typedName) =>
+            then(
+              () => set({ byHand: true, name: typedName }),
+              () => name.current,
+            )
+          }
+        />
+      )}
+      {chosen && (
+        <p className="food-chosen">
+          <span>
+            <strong>{food?.name ?? 'Alimento scelto'}</strong>
+            {food && <span className="mute fineprint">{formatInteger(food.kcal)} kcal per 100 g</span>}
+          </span>
+          <button
+            className="btn btn-ghost"
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              then(
+                () => set({ foodId: '', food: null }),
+                () => search.current,
+              )
+            }
+          >
+            Cambia
+          </button>
+        </p>
+      )}
       {byHand && (
         <label className="field">
           Nome
           <input
+            ref={name}
             className="input"
             required
             maxLength={200}
@@ -130,7 +181,11 @@ export function AddFood({ date, meal }: { date: string; meal: MealType }) {
           />
         </label>
       )}
-      <FoodNumberInput label="Grammi" value={draft.grams} onChange={(value) => set({ grams: value })} />
+      {(chosen || byHand) && (
+        <div ref={grams}>
+          <FoodNumberInput label="Grammi" value={draft.grams} onChange={(value) => set({ grams: value })} />
+        </div>
+      )}
       {preview && (
         <p className="mute">
           {formatInteger(preview.kcal)} kcal, proteine {formatNumber(preview.protein)} g, carboidrati{' '}
@@ -159,18 +214,17 @@ export function AddFood({ date, meal }: { date: string; meal: MealType }) {
         saved={done === date && 'Salvato nel diario.'}
       />
       <div className="form-actions">
-        <button className="btn" type="submit" disabled={busy}>
-          Aggiungi al diario
-        </button>
-        {dirty && (
+        {(chosen || byHand) && (
+          <button className="btn" type="submit" disabled={busy}>
+            Aggiungi al diario
+          </button>
+        )}
+        {(dirty || byHand) && (
           <button
             className="btn btn-ghost"
             type="button"
             disabled={busy}
-            onClick={() => {
-              clear()
-              setError(null)
-            }}
+            onClick={() => then(reset, () => search.current)}
           >
             Annulla
           </button>
@@ -181,15 +235,15 @@ export function AddFood({ date, meal }: { date: string; meal: MealType }) {
           </button>
         )}
       </div>
-      {food && (
+      {food && draft.foodId !== '' && (
         <ConfirmAction
           method="DELETE"
-          path={`${API}/foods/${food.id}`}
+          path={`${API}/foods/${draft.foodId}`}
           icon={Trash2}
           label="Elimina questo alimento"
           confirm="Sì, elimina"
           question={`Elimino «${food.name}» dai tuoi alimenti. Il diario non cambia.`}
-          onDone={() => set({ foodId: '' })}
+          onDone={() => set({ foodId: '', food: null })}
         />
       )}
     </form>

@@ -116,8 +116,8 @@ describe('Cibo', () => {
   it('logs a saved food by its grams', async () => {
     const { writes } = mockBackend()
     open()
-    await screen.findByRole('option', { name: 'Riso' })
-    await userEvent.selectOptions(screen.getByLabelText('Alimento'), 'f1')
+    await userEvent.click(await screen.findByRole('button', { name: /^Riso Salvato/ }))
+    expect(screen.getByLabelText('Grammi')).toHaveFocus()
     await userEvent.type(screen.getByLabelText('Grammi'), '80')
     await userEvent.click(screen.getByRole('button', { name: 'Aggiungi al diario' }))
     await waitFor(() => expect(writes()).toHaveLength(1))
@@ -129,6 +129,7 @@ describe('Cibo', () => {
     const { net, writes } = mockBackend()
     net.down = true
     const first = open()
+    await byHand()
     await userEvent.type(screen.getByLabelText('Nome'), 'Panino')
     await userEvent.type(screen.getByLabelText('Grammi'), '200')
     for (const [label, value] of [
@@ -154,7 +155,7 @@ describe('Cibo', () => {
     expect(JSON.parse(entry.body!)).toMatchObject({ name: 'Panino', protein: 20.5 })
     expect(food.path).toMatch(/^\/api\/nutrition\/foods\//)
     expect(JSON.parse(food.body!)).toMatchObject({ name: 'Panino', kcal: 225 })
-    await waitFor(() => expect(screen.getByLabelText('Nome')).toHaveValue(''))
+    await waitFor(() => expect(screen.queryByLabelText('Nome')).not.toBeInTheDocument())
   })
 
   it('resends a saved meal with the same requestId, and takes a new one the next time', async () => {
@@ -194,7 +195,9 @@ describe('Cibo', () => {
   })
 })
 
+const byHand = () => userEvent.click(screen.getByRole('button', { name: 'Scrivi i valori a mano' }))
 async function fillByHand(name: string) {
+  await byHand()
   await userEvent.type(screen.getByLabelText('Nome'), name)
   for (const label of ['Grammi', 'Calorie', 'Proteine (g)', 'Carboidrati (g)', 'Grassi (g)']) {
     await userEvent.type(screen.getByLabelText(label, { selector: 'input' }), '10')
@@ -228,7 +231,7 @@ describe('Cibo, resending', () => {
     await userEvent.click(screen.getByLabelText('Salva tra i miei alimenti'))
     await add()
     expect(await screen.findByRole('alert')).toHaveTextContent('non salvato tra i tuoi alimenti')
-    expect(screen.getByLabelText('Nome')).toHaveValue('')
+    expect(screen.queryByLabelText('Nome')).not.toBeInTheDocument()
     net.foodsDown = false
     await userEvent.click(screen.getByRole('button', { name: 'Salva «Panino» tra i miei alimenti' }))
     await waitFor(() => expect(screen.queryByRole('button', { name: /Salva «Panino»/ })).not.toBeInTheDocument())

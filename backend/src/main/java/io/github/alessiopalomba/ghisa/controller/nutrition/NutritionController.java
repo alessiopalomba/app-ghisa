@@ -2,6 +2,7 @@ package io.github.alessiopalomba.ghisa.controller.nutrition;
 
 import io.github.alessiopalomba.ghisa.controller.profile.Measurements;
 import io.github.alessiopalomba.ghisa.model.dto.nutrition.MealEntryDto;
+import io.github.alessiopalomba.ghisa.model.dto.nutrition.MealItemDto;
 import io.github.alessiopalomba.ghisa.model.dto.nutrition.NutritionDayDto;
 import io.github.alessiopalomba.ghisa.model.dto.nutrition.NutritionExportDto;
 import io.github.alessiopalomba.ghisa.model.dto.nutrition.NutritionGoalDto;
@@ -11,6 +12,7 @@ import io.github.alessiopalomba.ghisa.service.nutrition.FoodService;
 import io.github.alessiopalomba.ghisa.service.nutrition.NutritionGoalService;
 import io.github.alessiopalomba.ghisa.service.nutrition.NutritionRequest;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -56,6 +58,11 @@ public class NutritionController {
     @GetMapping("/days/{date}")
     public NutritionDayDto day(@PathVariable String date) {
         return day(NutritionRequest.date(date));
+    }
+
+    @GetMapping("/eaten")
+    public List<MealItemDto> eaten() {
+        return diary.eaten();
     }
 
     /** The body is ignored but must be JSON ({@code {}}), like every write. */
