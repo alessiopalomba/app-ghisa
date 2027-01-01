@@ -80,7 +80,7 @@ export function ExerciseEditor({
               {position}
             </span>
             <span className="ex-title">
-              <ExerciseName id={exercise.templateId} title={name} />
+              <ExerciseName title={name} />
               <small className="mute">{exercise.sets.length} serie</small>
             </span>
             <ChevronDown className="chevron" size={20} aria-hidden="true" />

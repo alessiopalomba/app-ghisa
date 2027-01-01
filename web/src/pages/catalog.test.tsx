@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ExerciseName } from '../components/ExerciseName'
 import { FUNDAMENTALS } from '../lib/basicExercises'
+import { italianName } from '../lib/exerciseNames'
 import { keepOffline } from '../lib/keepOffline'
 import { guidePath, isKept, keepCopy, readCopy } from '../lib/offlineCopy'
 import type { ExerciseGuide, ExerciseTemplate, OwnRoutine } from '../lib/types'
@@ -39,6 +40,14 @@ const guide: ExerciseGuide = {
   equipment: ['barbell'],
   attribution: '© MoveKit (https://movekit.com), testo adattato',
 }
+
+const catalogueFile = () =>
+  Object.values(
+    import.meta.glob<{ id: string; title: string }[]>('../../../src/main/resources/catalog/exercises.json', {
+      eager: true,
+      import: 'default',
+    }),
+  )[0]
 
 const offline = () => vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')))
 const serve = (answers: Record<string, unknown>) => {
@@ -82,10 +91,14 @@ describe('exercise picker', () => {
     expect(screen.getByRole('button', { name: 'Aggiungi Panca piana con bilanciere' })).toBeInTheDocument()
   })
 
-  it('does not rename a title of Ghisa that is also an English one of Hevy', () => {
-    render(<ExerciseName id="gx-snatch" title="Snatch" />)
-    expect(screen.getByText('Snatch')).not.toHaveAttribute('lang')
-    expect(screen.queryByText('Strappo', { exact: false })).not.toBeInTheDocument()
+  it('translates an English title of Hevy, also on a linked exercise of Ghisa', () => {
+    render(<ExerciseName title="Squat (Barbell)" />)
+    expect(screen.getByText('Squat (Barbell)')).toHaveAttribute('lang', 'en')
+    expect(screen.getByText(italianName('Squat (Barbell)')!)).toBeInTheDocument()
+  })
+
+  it('renames no title of the catalogue of Ghisa', () => {
+    expect(catalogueFile().filter((e) => italianName(e.title) !== undefined)).toEqual([])
   })
 })
 
@@ -124,11 +137,7 @@ describe('picker order', () => {
   })
 
   it('names only fundamentals that are in the catalogue', () => {
-    const files = import.meta.glob<{ id: string }[]>('../../../src/main/resources/catalog/exercises.json', {
-      eager: true,
-      import: 'default',
-    })
-    const ids = new Set(Object.values(files)[0].map((e) => e.id))
+    const ids = new Set(catalogueFile().map((e) => e.id))
     expect(FUNDAMENTALS.filter((id) => !ids.has(id))).toEqual([])
   })
 })

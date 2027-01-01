@@ -372,7 +372,7 @@ function Live({ workout }: { workout: LiveWorkout }) {
       {workout.exercises.map((exercise, i) => (
         <Panel
           key={exercise.key}
-          title={<ExerciseName id={exercise.templateId} title={exercise.title} />}
+          title={<ExerciseName title={exercise.title} />}
           actions={<GuideButton id={exercise.templateId} title={exercise.title} />}
         >
           {!!exercise.notes?.length && <p className="mute live-notes">{exercise.notes.join('\n')}</p>}

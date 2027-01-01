@@ -136,7 +136,7 @@ export function WorkoutEditor({
       <PageTitle title={summary.title ?? 'Allenamento'} subtitle={`Modifica · ${formatDate(summary.startTime)}`} />
       {stale && <StaleDraft onDrop={() => clear()} onKeep={() => setDraft({ exercises, base })} />}
       {exercises.map((exercise) => (
-        <Panel key={exercise.index} title={<ExerciseName id={exercise.templateId} title={exercise.title} />}>
+        <Panel key={exercise.index} title={<ExerciseName title={exercise.title} />}>
           <ul className="live-sets">
             {exercise.sets.map((set, j) => (
               <SetLine

@@ -31,7 +31,7 @@ function ExerciseTable({ exercises }: { exercises: Row[] | RoutineEditExercise[]
           <tr key={`${exercise.templateId}-${index}`}>
             <td>{index + 1}</td>
             <td>
-              <ExerciseName id={exercise.templateId} title={exercise.title ?? exercise.templateId} />
+              <ExerciseName title={exercise.title ?? exercise.templateId} />
             </td>
             <td className="num">{exercise.sets.length}</td>
             <td className="num">{exercise.restSeconds == null ? '–' : formatRest(exercise.restSeconds)}</td>
