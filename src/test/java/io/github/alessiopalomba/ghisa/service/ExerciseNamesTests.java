@@ -31,7 +31,6 @@ class ExerciseNamesTests {
         "Curl con manubri, dumbbell-curl",
         "Calf Raise, standing-calf-raise-machine",
         "Lateral Raise, dumbbell-lateral-raise",
-        "Seated Row (Machine), machine-neutral-row",
         "Bicep Curl (Cable), cable-bar-curl",
         "Triceps Pushdown (Cable - Straight Bar), cable-bar-pushdown",
         "Lateral Raise (Machine), machine-lateral-raise",
@@ -45,12 +44,17 @@ class ExerciseNamesTests {
 
     /** Better unknown than another movement or other equipment. */
     @ParameterizedTest
-    @CsvSource({"Romanian Deadlift (Dumbbell)", "Hip Thrust (Bodyweight)", "Lateral Raise (Trampoline)"})
+    @CsvSource({
+        "Romanian Deadlift (Dumbbell)",
+        "Seated Row (Machine)",
+        "Hip Thrust (Bodyweight)",
+        "Lateral Raise (Trampoline)"
+    })
     void leavesUnknownWhatWouldBeAnotherExercise(String name) {
         ExerciseTemplateDto found = ExerciseNames.find(index, name);
 
         assertThat(found == null || found.equipment().equals("none")).isTrue();
-        if (name.startsWith("Romanian")) {
+        if (name.startsWith("Romanian") || name.startsWith("Seated")) {
             assertThat(found).isNull();
         }
     }

@@ -8,6 +8,7 @@ import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineDto;
 import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineExerciseDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineEditExerciseDto;
 import io.github.alessiopalomba.ghisa.model.dto.SetDto;
+import io.github.alessiopalomba.ghisa.service.HevyLinks;
 import io.github.alessiopalomba.ghisa.service.OwnRoutineService;
 import io.github.alessiopalomba.ghisa.service.StoredDataService;
 import java.util.HashSet;
@@ -56,8 +57,10 @@ class KnownExercises {
 
     /** Missing and blank ids are left to the validator of the save, which says what is wrong with them. */
     void require(Stream<String> templateIds) {
-        Set<String> unknown = new HashSet<>(
-                templateIds.filter(id -> id != null && !id.isBlank()).toList());
+        Set<String> unknown = new HashSet<>(templateIds
+                .filter(id -> id != null && !id.isBlank())
+                .map(HevyLinks::ghisaId)
+                .toList());
         catalog.list().stream().map(ExerciseTemplateDto::id).forEach(unknown::remove);
         if (!unknown.isEmpty()) {
             stored().forEach(unknown::remove);

@@ -11,6 +11,7 @@ import io.github.alessiopalomba.ghisa.model.dto.RoutineDetailsDto;
 import io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailDto;
 import io.github.alessiopalomba.ghisa.model.dto.WorkoutSummaryDto;
 import io.github.alessiopalomba.ghisa.service.ExerciseMetricsService;
+import io.github.alessiopalomba.ghisa.service.HevyLinks;
 import io.github.alessiopalomba.ghisa.service.MuscleMetricsService;
 import io.github.alessiopalomba.ghisa.service.OwnRoutineService;
 import io.github.alessiopalomba.ghisa.service.OwnRoutineViews;
@@ -86,7 +87,10 @@ public class MetricsController {
     @GetMapping("/exercises/{templateId}")
     public ExerciseDetailDto exercise(@PathVariable String templateId) {
         return exerciseMetrics.detail(
-                templateId, allWorkouts.list(), templates(), OwnRoutineViews.details(ownRoutines.list()));
+                HevyLinks.ghisaId(templateId),
+                allWorkouts.list(),
+                templates(),
+                OwnRoutineViews.details(ownRoutines.list()));
     }
 
     @GetMapping("/muscles")

@@ -57,14 +57,14 @@ public class OwnRoutineService {
     public List<OwnRoutineDto> list() {
         return stored().stream()
                 .filter(r -> r.archivedAt() == null)
-                .map(OwnRoutine::toDto)
+                .map(OwnRoutineService::dto)
                 .toList();
     }
 
     /** Archived ones too: what knows a past workout or an old reference needs them. */
     @Transactional(readOnly = true)
     public List<OwnRoutineDto> all() {
-        return stored().stream().map(OwnRoutine::toDto).toList();
+        return stored().stream().map(OwnRoutineService::dto).toList();
     }
 
     /** Newest first. */
@@ -73,7 +73,7 @@ public class OwnRoutineService {
         return stored().stream()
                 .filter(r -> r.archivedAt() != null)
                 .sorted(Comparator.comparing(OwnRoutine::archivedAt).reversed())
-                .map(r -> new ArchivedRoutineDto(r.archivedAt(), r.toDto()))
+                .map(r -> new ArchivedRoutineDto(r.archivedAt(), dto(r)))
                 .toList();
     }
 
@@ -121,6 +121,11 @@ public class OwnRoutineService {
         return found.stream().map(OwnRoutine::title).toList();
     }
 
+    /** As the app reads it: Hevy's standard exercises under Ghisa's ids (ADR 0042). */
+    private static OwnRoutineDto dto(OwnRoutine routine) {
+        return HevyLinks.linked(routine.toDto());
+    }
+
     private OwnRoutine existing(UUID id) {
         return routines.findById(new OwnRoutineId(currentUser.id(), id))
                 .orElseThrow(() -> new ResourceNotFoundException("No Ghisa routine " + id));
@@ -146,7 +151,7 @@ public class OwnRoutineService {
         }
         OwnRoutine routine = stored == null ? new OwnRoutine(key, null) : stored;
         routine.replace(content, now());
-        return routines.save(routine).toDto();
+        return dto(routines.save(routine));
     }
 
     /** Gone for good: the phases and the program lose it, and the import does not copy its Hevy original again. */

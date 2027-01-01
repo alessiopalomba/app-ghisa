@@ -51,7 +51,6 @@ NAMES = {
     "dumbbell-curl": (None, ["Bicep Curl (Dumbbell)", "Curl con manubri"]),
     "cable-bar-curl": (None, ["Bicep Curl (Cable)"]),
     "standing-calf-raise-machine": (None, ["Calf Raise"]),
-    "machine-neutral-row": (None, ["Seated Row (Machine)"]),
     "barbell-curl": (None, ["Bicep Curl (Barbell)"]),
     "dumbbell-hammer-curl": (None, ["Hammer Curl (Dumbbell)"]),
     "cable-rope-pushdown": (None, ["Triceps Rope Pushdown"]),
