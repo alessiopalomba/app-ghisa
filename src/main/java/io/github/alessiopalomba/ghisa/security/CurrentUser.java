@@ -30,6 +30,9 @@ public class CurrentUser {
         if (authentication != null && authentication.getPrincipal() instanceof GhisaOidcUser user) {
             return user.userId();
         }
+        if (authentication != null && authentication.getPrincipal() instanceof TokenUser(UUID userId)) {
+            return userId;
+        }
         if (security.login() && RequestContextHolder.getRequestAttributes() != null) {
             throw new AccessDeniedException("No logged-in user for this request");
         }

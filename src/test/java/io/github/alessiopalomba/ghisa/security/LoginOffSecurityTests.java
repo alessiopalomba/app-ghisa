@@ -48,4 +48,11 @@ class LoginOffSecurityTests {
     void aWriteWithoutTheAntiForgeryTokenIsRefusedEvenWithNoLogin() throws Exception {
         mvc.perform(post("/api/sync").header("Host", "localhost")).andExpect(status().isForbidden());
     }
+
+    @Test
+    void theAccessKeyIsNeededAndAProxyStillStopsIt() throws Exception {
+        mvc.perform(get("/api/health-sync").header("Host", "localhost")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/health-sync").header("Host", "localhost").header("X-Forwarded-For", "100.64.0.1"))
+                .andExpect(status().isForbidden());
+    }
 }

@@ -1,7 +1,5 @@
 package io.github.alessiopalomba.ghisa.controller;
 
-import io.github.alessiopalomba.ghisa.model.HevyResourceKind;
-import io.github.alessiopalomba.ghisa.model.dto.BodyMeasurementDto;
 import io.github.alessiopalomba.ghisa.model.dto.MealEntryDto;
 import io.github.alessiopalomba.ghisa.model.dto.NutritionDayDto;
 import io.github.alessiopalomba.ghisa.model.dto.NutritionExportDto;
@@ -10,9 +8,7 @@ import io.github.alessiopalomba.ghisa.model.dto.NutritionGoalViewDto;
 import io.github.alessiopalomba.ghisa.service.FoodDiaryService;
 import io.github.alessiopalomba.ghisa.service.FoodService;
 import io.github.alessiopalomba.ghisa.service.NutritionGoalService;
-import io.github.alessiopalomba.ghisa.service.StoredDataService;
 import java.time.LocalDate;
-import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -34,25 +30,19 @@ public class NutritionController {
     private final NutritionGoalService goals;
     private final FoodDiaryService diary;
     private final FoodService foods;
-    private final StoredDataService storedData;
-    private final HevyStoredDataReader reader;
+    private final Measurements measurements;
 
     public NutritionController(
-            NutritionGoalService goals,
-            FoodDiaryService diary,
-            FoodService foods,
-            StoredDataService storedData,
-            HevyStoredDataReader reader) {
+            NutritionGoalService goals, FoodDiaryService diary, FoodService foods, Measurements measurements) {
         this.goals = goals;
         this.diary = diary;
         this.foods = foods;
-        this.storedData = storedData;
-        this.reader = reader;
+        this.measurements = measurements;
     }
 
     @GetMapping("/goal")
     public NutritionGoalViewDto goal() {
-        return goals.view(measurements());
+        return goals.view(measurements.all());
     }
 
     @PutMapping(path = "/goal", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -92,9 +82,5 @@ public class NutritionController {
 
     private NutritionDayDto day(LocalDate date) {
         return diary.day(date, goal().targets());
-    }
-
-    private List<BodyMeasurementDto> measurements() {
-        return reader.bodyMeasurements(storedData.resourceJson(HevyResourceKind.BODY_MEASUREMENT));
     }
 }

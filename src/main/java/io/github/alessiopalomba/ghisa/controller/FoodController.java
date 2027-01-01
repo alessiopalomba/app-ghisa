@@ -1,6 +1,5 @@
 package io.github.alessiopalomba.ghisa.controller;
 
-import io.github.alessiopalomba.ghisa.model.HevyResourceKind;
 import io.github.alessiopalomba.ghisa.model.dto.FoodDto;
 import io.github.alessiopalomba.ghisa.model.dto.NutritionDayDto;
 import io.github.alessiopalomba.ghisa.model.dto.SavedMealDto;
@@ -8,7 +7,6 @@ import io.github.alessiopalomba.ghisa.model.dto.SavedMealLogDto;
 import io.github.alessiopalomba.ghisa.service.FoodDiaryService;
 import io.github.alessiopalomba.ghisa.service.FoodService;
 import io.github.alessiopalomba.ghisa.service.NutritionGoalService;
-import io.github.alessiopalomba.ghisa.service.StoredDataService;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -31,20 +29,14 @@ public class FoodController {
     private final FoodService foods;
     private final FoodDiaryService diary;
     private final NutritionGoalService goals;
-    private final StoredDataService storedData;
-    private final HevyStoredDataReader reader;
+    private final Measurements measurements;
 
     public FoodController(
-            FoodService foods,
-            FoodDiaryService diary,
-            NutritionGoalService goals,
-            StoredDataService storedData,
-            HevyStoredDataReader reader) {
+            FoodService foods, FoodDiaryService diary, NutritionGoalService goals, Measurements measurements) {
         this.foods = foods;
         this.diary = diary;
         this.goals = goals;
-        this.storedData = storedData;
-        this.reader = reader;
+        this.measurements = measurements;
     }
 
     @GetMapping("/foods")
@@ -83,9 +75,6 @@ public class FoodController {
     public NutritionDayDto log(@PathVariable UUID id, @RequestBody byte[] body) {
         SavedMealLogDto request = NutritionRequest.body(body, SavedMealLogDto.class);
         diary.log(id, foods.meal(id).items(), request);
-        return diary.day(
-                request.date(),
-                goals.view(reader.bodyMeasurements(storedData.resourceJson(HevyResourceKind.BODY_MEASUREMENT)))
-                        .targets());
+        return diary.day(request.date(), goals.view(measurements.all()).targets());
     }
 }

@@ -33,6 +33,7 @@ public class MetricsController {
 
     private final ExerciseCatalog catalog;
     private final StoredDataService storedData;
+    private final Measurements measurements;
     private final HevyStoredDataReader reader;
     private final AllWorkouts allWorkouts;
     private final WorkoutMetricsService workoutMetrics;
@@ -43,6 +44,7 @@ public class MetricsController {
 
     public MetricsController(
             StoredDataService storedData,
+            Measurements measurements,
             HevyStoredDataReader reader,
             AllWorkouts allWorkouts,
             WorkoutMetricsService workoutMetrics,
@@ -53,6 +55,7 @@ public class MetricsController {
         this.ownRoutines = ownRoutines;
         this.catalog = catalog;
         this.storedData = storedData;
+        this.measurements = measurements;
         this.reader = reader;
         this.allWorkouts = allWorkouts;
         this.workoutMetrics = workoutMetrics;
@@ -99,7 +102,7 @@ public class MetricsController {
     /** Oldest first. */
     @GetMapping("/measurements")
     public List<BodyMeasurementDto> measurements() {
-        return reader.bodyMeasurements(storedData.resourceJson(HevyResourceKind.BODY_MEASUREMENT)).stream()
+        return measurements.all().stream()
                 .sorted(Comparator.comparing(BodyMeasurementDto::date))
                 .toList();
     }

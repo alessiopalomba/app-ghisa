@@ -121,6 +121,14 @@ describe('the morning check', () => {
     })
   })
 
+  it('shows last night as the phone measured it, and leaves the vote to the person', async () => {
+    backend({ '/api/health/summary': { nights: [{ date: today, sleepMinutes: 425 }], weight: null } })
+    show()
+
+    expect(await screen.findByText(/7 h 5 min di sonno/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sonno: 4 su 5' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
   it('says the verdict, and skips a session of today only after a second tap', async () => {
     const writes = backend({ '/api/week/checks': [check], '/api/week/agenda': agenda })
     const user = userEvent.setup()

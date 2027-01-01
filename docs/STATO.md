@@ -4,6 +4,7 @@ Ultimo aggiornamento: 2026-12-31 (fette 0 e 1 della #175 unite e installate, sch
 Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo stato attuale e fatti verificati; le ipotesi sono marcate. La storia è in `stato-storico.md`.
 
 ## Fatto (su `main`)
+- **Fase D, fetta 5 (issue #201, ADR 0041 accettata dal PM, V26), su ramo `claude/201-apple-health` (2027-01-01, non unito):** scambio con Salute di Apple tramite Comandi rapidi: chiave personale in Profilo (solo `/api/health-sync`), peso e sonno in entrata, allenamenti e pesi in uscita, coach e obiettivo cibo aggiornati, guida in `docs/salute-apple.md`. Test in locale; non provato a video, con un comando rapido vero né su iPhone. Con il login spento il telefono non passa (come il resto).
 - Sincronizzazione da Hevy, metriche, API, interfaccia web, login con Google, piano annuale, archivio, coach con Claude Code, profilo, memoria e conversazioni, tutto su Docker (ADR 0003-0027).
 - **Ciclo 1 (ADR 0028, accettata dal PM):** allenamenti registrati in Ghisa (V15), schermata «Allenati», apertura e registrazione senza rete, timer di recupero, aggiungi/sostituisci/togli esercizio. PR app-ghisa #139 e app-ghisa-ui #63, #64, #65, unite a check verdi.
 - **Ciclo 2 (issue #141, ADR 0029, accettata dal PM):** schede proprie (V16), API `/api/own-routines`, importazione da Hevy e interfaccia. PR app-ghisa #142 e app-ghisa-ui #67 unite.

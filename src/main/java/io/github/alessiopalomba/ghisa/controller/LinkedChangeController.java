@@ -1,13 +1,11 @@
 package io.github.alessiopalomba.ghisa.controller;
 
-import io.github.alessiopalomba.ghisa.model.HevyResourceKind;
 import io.github.alessiopalomba.ghisa.model.dto.LinkedApplyDto;
 import io.github.alessiopalomba.ghisa.model.dto.LinkedRequestDto;
 import io.github.alessiopalomba.ghisa.model.dto.LinkedResultDto;
 import io.github.alessiopalomba.ghisa.service.LinkedChangeService;
 import io.github.alessiopalomba.ghisa.service.OwnRoutineService;
 import io.github.alessiopalomba.ghisa.service.OwnRoutineViews;
-import io.github.alessiopalomba.ghisa.service.StoredDataService;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -22,22 +20,19 @@ public class LinkedChangeController {
 
     private final LinkedChangeService linked;
     private final OwnRoutineService ownRoutines;
-    private final StoredDataService storedData;
-    private final HevyStoredDataReader reader;
+    private final Measurements measurements;
     private final ExerciseCatalog catalog;
     private final WeekData week;
 
     public LinkedChangeController(
             LinkedChangeService linked,
             OwnRoutineService ownRoutines,
-            StoredDataService storedData,
-            HevyStoredDataReader reader,
+            Measurements measurements,
             ExerciseCatalog catalog,
             WeekData week) {
         this.linked = linked;
         this.ownRoutines = ownRoutines;
-        this.storedData = storedData;
-        this.reader = reader;
+        this.measurements = measurements;
         this.catalog = catalog;
         this.week = week;
     }
@@ -60,8 +55,6 @@ public class LinkedChangeController {
 
     private LinkedChangeService.Stored stored() {
         return new LinkedChangeService.Stored(
-                reader.bodyMeasurements(storedData.resourceJson(HevyResourceKind.BODY_MEASUREMENT)),
-                OwnRoutineViews.details(ownRoutines.list()),
-                catalog.list());
+                measurements.all(), OwnRoutineViews.details(ownRoutines.list()), catalog.list());
     }
 }

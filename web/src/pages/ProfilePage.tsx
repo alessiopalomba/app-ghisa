@@ -1,6 +1,7 @@
 import { ChevronDown, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { AppleHealth } from '../components/AppleHealth'
 import { LogoutButton, useIsAdmin } from '../components/AuthGate'
 import { ConfirmAction } from '../components/ConfirmAction'
 import { DayTimes } from '../components/DayTimes'
@@ -376,6 +377,9 @@ export function ProfilePage() {
           <HevyActions />
         </Panel>
       )}
+      <Panel title="Salute di Apple">
+        <AppleHealth />
+      </Panel>
       <Panel title="Aspetto">
         <ThemeToggle />
       </Panel>

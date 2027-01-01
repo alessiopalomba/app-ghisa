@@ -32,6 +32,8 @@ public class UserDataRepository {
             "morning_done",
             "run",
             "daily_check",
+            "health_token",
+            "health_day",
             "wake_time",
             "meal_time",
             "supplement_intake",
@@ -75,7 +77,8 @@ public class UserDataRepository {
 
     /** Whether the person has any row at all; the public exercises a reset leaves behind do not count. */
     public boolean hasData(UUID user) {
-        return TABLES.stream().anyMatch(table -> {
+        // A key for the phone is not data of the person.
+        return TABLES.stream().filter(t -> !"health_token".equals(t)).anyMatch(table -> {
             String sql = "SELECT EXISTS (SELECT 1 FROM " + table + " WHERE user_id = ?"
                     + ("hevy_resource_raw".equals(table) ? PERSONAL_RESOURCES : "") + ")";
             return jdbc.sql(sql) // NOSONAR S2077: constants of this class
@@ -116,8 +119,10 @@ public class UserDataRepository {
 
     private String rows(String table, String owner, UUID user) {
         // Postgres writes the JSON itself, so every column is there, jsonb payloads included.
-        String sql =
-                "SELECT coalesce(json_agg(t), '[]')::text FROM (SELECT * FROM " + table + " WHERE " + owner + " = ?) t";
+        // The hash of the access key is of no use to who downloads the file.
+        String columns = "health_token".equals(table) ? "user_id, created_at" : "*";
+        String sql = "SELECT coalesce(json_agg(t), '[]')::text FROM (SELECT " + columns + " FROM " + table + " WHERE "
+                + owner + " = ?) t";
         return jdbc.sql(sql) // NOSONAR S2077: names from this class only
                 .param(user)
                 .query(String.class)

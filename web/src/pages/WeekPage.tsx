@@ -564,7 +564,7 @@ export function WeekPage() {
       {!draft && stored != null && <MoveSessions program={stored} />}
       {/* Not while editing: saving the draft would write over what was applied. */}
       {!draft && stored != null && stored.length > 0 && (
-        <WeekReview title={(id) => choices.find((c) => c.id === canonical(id))?.title} />
+        <WeekReview ready={ready} title={(id) => choices.find((c) => c.id === canonical(id))?.title} />
       )}
       <div className="panel-actions setup-hide">
         <Link className="btn btn-ghost" to="/mattino">

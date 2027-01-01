@@ -12,6 +12,7 @@ import io.github.alessiopalomba.ghisa.model.dto.WeekDto;
 import io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailsDto;
 import io.github.alessiopalomba.ghisa.service.Agenda;
 import io.github.alessiopalomba.ghisa.service.DailyCheckService;
+import io.github.alessiopalomba.ghisa.service.HealthDayService;
 import io.github.alessiopalomba.ghisa.service.MorningService;
 import io.github.alessiopalomba.ghisa.service.OwnRoutineService;
 import io.github.alessiopalomba.ghisa.service.RunService;
@@ -44,6 +45,7 @@ public class WeekData {
     private final RunService runs;
     private final AllWorkouts allWorkouts;
     private final DailyCheckService checks;
+    private final HealthDayService health;
     private final OwnRoutineService ownRoutines;
     private final HevyRoutineCandidates candidates;
     private final Clock clock;
@@ -58,12 +60,14 @@ public class WeekData {
             HevyRoutineCandidates candidates,
             Clock clock,
             DailyCheckService checks,
+            HealthDayService health,
             GhisaProperties properties) {
         this.schedule = schedule;
         this.morning = morning;
         this.runs = runs;
         this.allWorkouts = allWorkouts;
         this.checks = checks;
+        this.health = health;
         this.ownRoutines = ownRoutines;
         this.candidates = candidates;
         this.clock = clock;
@@ -150,6 +154,12 @@ public class WeekData {
     }
 
     WeekDto forCoach(ZoneId at) {
-        return new WeekDto(schedule.current(), morning.routine(), runs.all(), agenda(at), checks.recent());
+        return new WeekDto(
+                schedule.current(),
+                morning.routine(),
+                runs.all(),
+                agenda(at),
+                checks.recent(),
+                health.summary(today(at)));
     }
 }
