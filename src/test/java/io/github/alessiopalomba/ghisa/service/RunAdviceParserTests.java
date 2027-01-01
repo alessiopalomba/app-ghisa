@@ -88,6 +88,11 @@ class RunAdviceParserTests {
         assertThat(under.durationSeconds()).isEqualTo(1200);
         assertThat(under.distanceMeters()).isEqualTo(3000);
         assertThat(under.answer()).isEqualTo("Ok.");
+
+        // Between the floor and the limit: neither bound replaces it.
+        RunAdviceDto between = parse("\"durationSeconds\": 2400, \"distanceMeters\": 7000", List.of(), runs);
+        assertThat(between.durationSeconds()).isEqualTo(2400);
+        assertThat(between.distanceMeters()).isEqualTo(7000);
     }
 
     @Test

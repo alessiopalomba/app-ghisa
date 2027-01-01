@@ -43,8 +43,8 @@ public final class RunAdviceParser {
         List<RunDto> recent = runs.stream()
                 .filter(r -> r.date().isAfter(today.minusDays(RECENT_DAYS)))
                 .toList();
-        int maxSeconds = (int) Math.max(FLOOR_SECONDS, Math.round(GROWTH * longest(recent, RunDto::durationSeconds)));
-        double maxMeters = Math.max(FLOOR_METERS, Math.round(GROWTH * longest(recent, RunDto::distanceMeters)));
+        int maxSeconds = (int) limit(FLOOR_SECONDS, longest(recent, RunDto::durationSeconds));
+        double maxMeters = limit(FLOOR_METERS, longest(recent, RunDto::distanceMeters));
         double seconds = positive(root.path("durationSeconds"));
         double meters = positive(root.path("distanceMeters"));
 
@@ -59,6 +59,11 @@ public final class RunAdviceParser {
                 seconds < 1 ? null : (int) Math.min(seconds, maxSeconds),
                 meters < 1 ? null : Math.min(meters, maxMeters),
                 costUsd);
+    }
+
+    /** The most a proposal may ask, given the longest recent run. */
+    private static double limit(double floor, double longest) {
+        return Math.max(floor, Math.round(GROWTH * longest));
     }
 
     private static double longest(List<RunDto> runs, Function<RunDto, Number> amount) {
