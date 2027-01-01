@@ -8,7 +8,7 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - Piano «coach personale» (#175): fasi A-D unite e installate (intervista, schede e calendario, check del mattino, proposte, resoconto, revisione settimanale, Salute di Apple con Comandi rapidi). La fase E parte solo col sì di Alessio.
 - Catalogo di 849 esercizi (ADR 0042, PR #214) unito e installato.
 - Riordino (#212, #213): web per funzionalità, stili divisi, pagine Cibo e Settimana divise (PR #221), pacchetti del backend per argomento, `backend/` e `deploy/` con `deploy/deploy.sh` (PR #219); installati. Il dettaglio è in `stato-storico.md`.
-- 2027-01-01: PR #220 (springdoc 3.3.1) e #161 (Vite 8.4.6) unite a check verdi; non ancora installate.
+- 2027-01-01, installato sul Ghisa in uso (fino alla PR #226): dipendenze (#220, #161), «il coach» (#223), pagine divise (#224), programma di partenza (#225). Copie del database fatte, `deploy/deploy.sh`, health UP, `/`, `/privacy`, `/piano/settimana`, `/profilo`, `/guida` 200, `/api/me` senza accesso 401, nessun errore nei log. Non provato a video sul Ghisa in uso né su iPhone.
 - CI: su `main` obbligatori `build`, `docker`, `dependency-review`; PIT il lunedì mattina (cron) o a mano.
 
 ## Non verificato / da fare
