@@ -45,7 +45,7 @@ Per usarlo davvero, con Docker: [docs/docker.md](docs/docker.md). **Non aprire l
 - Obiettivi, formule e integratori sono informazioni generali, verificate solo in parte: non sono consigli medici.
 - L'importazione da Hevy richiede Hevy Pro. Il coach richiede un proprio abbonamento Claude; usandolo, un riassunto dei dati va ad Anthropic.
 - Interfaccia solo in italiano.
-- Licenza [MIT](LICENSE): il codice si può riusare, con l’avviso di copyright.
+- Licenza [MIT](LICENSE): il codice si può riusare, con l’avviso di copyright. Il catalogo degli esercizi è invece © [MoveKit](https://movekit.com), CC BY 4.0: vedi [NOTICE](NOTICE).
 
 ## Per chi sviluppa
 Backend a strati controllato da test, migrazioni Flyway, Testcontainers, JaCoCo, PIT e SonarQube in CI. Comandi, configurazione e API: [docs/sviluppo.md](docs/sviluppo.md). Scelte: [docs/adr](docs/adr). Stato: [docs/STATO.md](docs/STATO.md).

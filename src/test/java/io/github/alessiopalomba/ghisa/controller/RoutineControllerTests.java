@@ -144,6 +144,15 @@ class RoutineControllerTests {
     }
 
     @Test
+    void theGuideOfALinkedHevyIdIsOurs() throws Exception {
+        JsonNode guide = JSON.readTree(
+                send("GET", "/api/exercise-templates/79D0BB3A", null, null).body());
+
+        assertThat(guide.path("id").asString()).isEqualTo("gx-barbell-bench-press");
+        assertThat(guide.path("instructions")).isNotEmpty();
+    }
+
+    @Test
     void theGuideOfAHevyExerciseHasNoText() throws Exception {
         JsonNode guide = JSON.readTree(
                 send("GET", "/api/exercise-templates/tmpl-squat", null, null).body());

@@ -9,14 +9,23 @@ import { NOT_FOUND, useApi } from '../lib/useApi'
 import { ExerciseName } from './ExerciseName'
 import { ErrorState, Loaded } from './ui'
 
+/** The source asks to be credited with its address. */
+const AUTHOR = 'https://movekit.com'
 const LICENCE = 'https://creativecommons.org/licenses/by/4.0/deed.it'
 
 /** The licence named in the text is the link; a text that does not name it gets the link after it. */
 function Attribution({ text }: { text: string }) {
-  const [before, name, after] = text.split(/(licenza CC BY 4\.0)/i)
+  const [source, name, after] = text.split(/(licenza CC BY 4\.0)/i)
+  const [before, author, between] = source!.split(/(MoveKit)/)
   return (
     <p className="mute fineprint">
       {before}
+      {author && (
+        <a className="link" href={AUTHOR} target="_blank" rel="noreferrer">
+          {author} ({AUTHOR})
+        </a>
+      )}
+      {between}
       {!name && ' '}
       <a className="link" href={LICENCE} target="_blank" rel="noreferrer">
         {name ?? 'Licenza CC BY 4.0'}

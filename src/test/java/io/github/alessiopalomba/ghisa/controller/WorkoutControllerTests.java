@@ -97,6 +97,13 @@ class WorkoutControllerTests {
     }
 
     @Test
+    void aQueuedWorkoutWithALinkedHevyIdNeedsNoHevyCatalogue() throws Exception {
+        jdbc.sql("DELETE FROM hevy_resource_raw").update();
+
+        read(save(ID, BODY.replace("t-plank", "79D0BB3A").replace("t-squat", "gx-barbell-squat")));
+    }
+
+    @Test
     void sendingItAgainReplacesTheWholeWorkout() throws Exception {
         save(ID, BODY);
         save(ID, BODY.replace("Gambe", "Gambe 2").replace("105", "110"));

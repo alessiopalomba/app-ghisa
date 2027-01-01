@@ -7,6 +7,7 @@ import io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineEditDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineFolderDto;
 import io.github.alessiopalomba.ghisa.service.ExerciseLibrary;
+import io.github.alessiopalomba.ghisa.service.HevyLinks;
 import io.github.alessiopalomba.ghisa.service.StoredDataService;
 import java.util.Comparator;
 import java.util.List;
@@ -67,8 +68,10 @@ public class RoutineController {
 
     @GetMapping("/exercise-templates/" + ID)
     public ExerciseGuideDto guide(@PathVariable("id") String id) {
+        // A workout already on the phone may still carry the Hevy id of a linked exercise.
+        String known = HevyLinks.ghisaId(id);
         return catalog.list().stream()
-                .filter(t -> t.id().equals(id))
+                .filter(t -> t.id().equals(known))
                 .findFirst()
                 .map(library::guide)
                 .orElseThrow(() -> new ResourceNotFoundException("No exercise " + id));
