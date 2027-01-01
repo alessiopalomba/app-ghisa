@@ -1,6 +1,6 @@
 package io.github.alessiopalomba.ghisa.security;
 
-import io.github.alessiopalomba.ghisa.service.HealthKeyService;
+import io.github.alessiopalomba.ghisa.service.profile.HealthKeyService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

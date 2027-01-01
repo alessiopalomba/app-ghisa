@@ -1,14 +1,14 @@
 package io.github.alessiopalomba.ghisa.controller.hevy;
 
 import io.github.alessiopalomba.ghisa.exception.HevyApiException;
-import io.github.alessiopalomba.ghisa.model.WorkoutSource;
-import io.github.alessiopalomba.ghisa.model.dto.BodyMeasurementDto;
-import io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto;
-import io.github.alessiopalomba.ghisa.model.dto.RoutineDetailsDto;
-import io.github.alessiopalomba.ghisa.model.dto.RoutineExerciseDto;
-import io.github.alessiopalomba.ghisa.model.dto.RoutineFolderDto;
-import io.github.alessiopalomba.ghisa.model.dto.SetDto;
-import io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailsDto;
+import io.github.alessiopalomba.ghisa.model.dto.exercises.ExerciseTemplateDto;
+import io.github.alessiopalomba.ghisa.model.dto.history.SetDto;
+import io.github.alessiopalomba.ghisa.model.dto.history.WorkoutDetailsDto;
+import io.github.alessiopalomba.ghisa.model.dto.profile.BodyMeasurementDto;
+import io.github.alessiopalomba.ghisa.model.dto.routines.RoutineDetailsDto;
+import io.github.alessiopalomba.ghisa.model.dto.routines.RoutineExerciseDto;
+import io.github.alessiopalomba.ghisa.model.dto.routines.RoutineFolderDto;
+import io.github.alessiopalomba.ghisa.model.history.WorkoutSource;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;

@@ -4,12 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.alessiopalomba.ghisa.exception.HevyApiException;
-import io.github.alessiopalomba.ghisa.model.dto.BodyMeasurementDto;
-import io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto;
-import io.github.alessiopalomba.ghisa.model.dto.RoutineDetailsDto;
-import io.github.alessiopalomba.ghisa.model.dto.RoutineFolderDto;
-import io.github.alessiopalomba.ghisa.model.dto.SetDto;
-import io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailsDto;
+import io.github.alessiopalomba.ghisa.model.dto.exercises.ExerciseTemplateDto;
+import io.github.alessiopalomba.ghisa.model.dto.history.SetDto;
+import io.github.alessiopalomba.ghisa.model.dto.history.WorkoutDetailsDto;
+import io.github.alessiopalomba.ghisa.model.dto.profile.BodyMeasurementDto;
+import io.github.alessiopalomba.ghisa.model.dto.routines.RoutineDetailsDto;
+import io.github.alessiopalomba.ghisa.model.dto.routines.RoutineFolderDto;
 import java.time.Instant;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;

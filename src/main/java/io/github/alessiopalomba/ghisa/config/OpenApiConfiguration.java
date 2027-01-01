@@ -20,6 +20,23 @@ class OpenApiConfiguration {
 
     private static final String DTOS = "io.github.alessiopalomba.ghisa.model.dto.";
 
+    /** The sub-packages of {@code model/dto}. */
+    private static final List<String> TOPICS = List.of(
+            "account",
+            "coach",
+            "exercises",
+            "hevy",
+            "history",
+            "metrics",
+            "nutrition",
+            "onboarding",
+            "plan",
+            "profile",
+            "routines",
+            "supplements",
+            "today",
+            "week");
+
     @Bean
     OpenApiCustomizer recordFieldsCustomizer() {
         return openApi -> openApi.getComponents().getSchemas().forEach(OpenApiConfiguration::describe);
@@ -41,10 +58,13 @@ class OpenApiConfiguration {
     }
 
     private static RecordComponent[] fields(String schemaName) {
-        try {
-            return Class.forName(DTOS + schemaName).getRecordComponents();
-        } catch (ClassNotFoundException e) {
-            throw new IllegalStateException("Schema without a DTO of the same name: " + schemaName, e);
+        for (String topic : TOPICS) {
+            try {
+                return Class.forName(DTOS + topic + "." + schemaName).getRecordComponents();
+            } catch (ClassNotFoundException e) {
+                // A DTO of another topic.
+            }
         }
+        throw new IllegalStateException("Schema without a DTO of the same name: " + schemaName);
     }
 }

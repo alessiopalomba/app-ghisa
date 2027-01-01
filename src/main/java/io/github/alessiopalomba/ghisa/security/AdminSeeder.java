@@ -2,7 +2,7 @@ package io.github.alessiopalomba.ghisa.security;
 
 import io.github.alessiopalomba.ghisa.config.GhisaProperties;
 import io.github.alessiopalomba.ghisa.config.SecurityProperties;
-import io.github.alessiopalomba.ghisa.service.AppUserService;
+import io.github.alessiopalomba.ghisa.service.account.AppUserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;

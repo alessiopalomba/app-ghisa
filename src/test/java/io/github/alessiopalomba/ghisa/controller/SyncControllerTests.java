@@ -7,7 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import io.github.alessiopalomba.ghisa.config.HevyApiProperties;
-import io.github.alessiopalomba.ghisa.service.HevySyncService;
+import io.github.alessiopalomba.ghisa.service.hevy.HevySyncService;
 import java.net.URI;
 import java.time.Instant;
 import java.util.Optional;

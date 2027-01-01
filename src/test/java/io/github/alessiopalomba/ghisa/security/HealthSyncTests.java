@@ -13,8 +13,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import io.github.alessiopalomba.ghisa.TestcontainersConfiguration;
-import io.github.alessiopalomba.ghisa.model.dto.HealthDayDto;
-import io.github.alessiopalomba.ghisa.service.HealthDayService;
+import io.github.alessiopalomba.ghisa.model.dto.profile.HealthDayDto;
+import io.github.alessiopalomba.ghisa.service.profile.HealthDayService;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;

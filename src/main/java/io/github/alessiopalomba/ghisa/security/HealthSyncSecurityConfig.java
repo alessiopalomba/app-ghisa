@@ -1,7 +1,7 @@
 package io.github.alessiopalomba.ghisa.security;
 
 import io.github.alessiopalomba.ghisa.config.SecurityProperties;
-import io.github.alessiopalomba.ghisa.service.HealthKeyService;
+import io.github.alessiopalomba.ghisa.service.profile.HealthKeyService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.UUID;

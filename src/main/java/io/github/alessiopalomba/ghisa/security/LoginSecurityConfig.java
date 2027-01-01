@@ -1,7 +1,7 @@
 package io.github.alessiopalomba.ghisa.security;
 
 import io.github.alessiopalomba.ghisa.config.SecurityProperties;
-import io.github.alessiopalomba.ghisa.service.AppUserService;
+import io.github.alessiopalomba.ghisa.service.account.AppUserService;
 import jakarta.servlet.http.HttpSessionEvent;
 import jakarta.servlet.http.HttpSessionListener;
 import java.time.Duration;

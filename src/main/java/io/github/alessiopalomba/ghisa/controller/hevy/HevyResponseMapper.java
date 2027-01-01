@@ -2,9 +2,9 @@ package io.github.alessiopalomba.ghisa.controller.hevy;
 
 import io.github.alessiopalomba.ghisa.controller.hevy.HevyPageWalker.Page;
 import io.github.alessiopalomba.ghisa.exception.HevyApiException;
-import io.github.alessiopalomba.ghisa.model.dto.HevyResourceDto;
-import io.github.alessiopalomba.ghisa.model.dto.HevyWorkoutDto;
-import io.github.alessiopalomba.ghisa.model.dto.HevyWorkoutEventDto;
+import io.github.alessiopalomba.ghisa.model.dto.hevy.HevyResourceDto;
+import io.github.alessiopalomba.ghisa.model.dto.hevy.HevyWorkoutDto;
+import io.github.alessiopalomba.ghisa.model.dto.hevy.HevyWorkoutEventDto;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
