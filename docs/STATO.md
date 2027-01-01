@@ -32,7 +32,7 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - 2027-01-01, #206, allenamento spiegato (PR aperta, ramo `claude/206-explained-workout`, solo web, nessun dato nuovo): «Come si legge», consiglio sul primo peso, riga sul riscaldamento senza numeri, domanda prima di salvare serie senza peso, valori non più tagliati (unità sotto il campo, i campi vanno a capo). Provata sull'ambiente di prova con WebKit a 390 e 320 px; non su iPhone.
 - 2027-01-01, unite: «il coach» al posto di Claude nell'app (#223) e le pagine `Interview`, `LiveWorkoutPage`, `ProgramPage`, `DailyCheck` divise (#224, scritta da Codex, 169.832 token). Collaudo sull'ambiente di prova con coach finto, 390 e 320 px, un difetto trovato e corretto; revisione senza «blocca». Non provati Safari/iPhone, coach vero, utente non amministratore.
 - `template-app`: web riordinato per funzionalità (template-app#12, scritta da Codex, 103.356 token; CI verde).
-- #212: restano oltre 150 righe `Interview` (275), `ProgramPage` (290), `LiveWorkoutSession` (190), `DailyReview` (153).
+- #212: restano oltre 150 righe `Interview` (275), `ProgramPage` (290), `LiveWorkoutSession` (234), `DailyReview` (153).
 - Resta la fetta 5 della #167 (coach ai pasti, PR #173 in bozza).
 
 ## Decisioni in attesa di Alessio
