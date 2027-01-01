@@ -63,10 +63,10 @@ export function AdvicePanel({ injury, onSaved }: { injury: Injury; onSaved: () =
       {!advice && (
         <button className="btn btn-ghost" type="button" disabled={coach.busy} onClick={ask}>
           <CoachIcon size={16} aria-hidden="true" />
-          Chiedi a Claude: stima e come riprendere
+          Chiedi al coach: stima e come riprendere
         </button>
       )}
-      <CoachWaiting coach={coach} doing="Claude sta valutando l’infortunio…" />
+      <CoachWaiting coach={coach} doing="Il coach sta valutando l’infortunio…" />
       {error && (
         <p className="state state-error" role="alert">
           {error}
@@ -82,7 +82,7 @@ export function AdvicePanel({ injury, onSaved }: { injury: Injury; onSaved: () =
           <p>{advice.rationale}</p>
           {advice.estimatedDays != null && (
             <p>
-              <strong>Stima di Claude, non medica: circa {advice.estimatedDays} giorni.</strong>{' '}
+              <strong>Stima del coach, non medica: circa {advice.estimatedDays} giorni.</strong>{' '}
               {doctorEstimate
                 ? `Resta valida quella del medico (${injury.estimatedRecoveryDays} giorni dal ${formatDate(injury.estimateSetOn!)}).`
                 : 'Molto incerta: usala solo finché non hai la visita.'}

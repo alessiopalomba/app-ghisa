@@ -240,7 +240,7 @@ describe('Cibo, resending', () => {
     const { net } = mockBackend()
     net.foodsDown = true
     open()
-    expect(screen.getByText(/non consigli medici.*va a Claude/)).toBeInTheDocument()
+    expect(screen.getByText(/non consigli medici.*servizio esterno/)).toBeInTheDocument()
     await fillByHand('Panino')
     await userEvent.click(screen.getByLabelText('Salva tra i miei alimenti'))
     await add()

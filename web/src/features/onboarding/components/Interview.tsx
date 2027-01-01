@@ -1,43 +1,25 @@
-import { ChevronDown } from 'lucide-react'
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useIsAdmin } from '../../../shared/api/AuthGate'
 import { sendJson } from '../../../shared/api/api'
 import { todayIso } from '../../../shared/format/format'
-import { INJURY_KINDS, MUSCLE_KEYS, muscleLabel } from '../../../shared/format/labels'
 import { HttpError, useApi } from '../../../shared/hooks/useApi'
 import {
-  ALLERGIES,
   type Answers,
-  BODY_AREAS,
-  BUDGETS,
-  type Choice,
-  COOKING,
-  chosenKind,
   type Draft,
   describe,
-  EQUIPMENT,
-  excess,
-  GOALS,
-  italianDate,
-  limitOf,
-  MINUTES,
-  NONE,
-  openFor,
   START,
   suggest,
-  TASTES,
-  TOOLS,
   TOPICS,
   tooLong,
   toRequest,
 } from '../../../shared/model/interview'
 import { useDraft } from '../../../shared/model/nutrition'
 import { INTERVIEW_KEY, writeFlag } from '../../../shared/model/setup'
-import { WEEKDAYS } from '../../../shared/model/week'
 import type { Profile } from '../../../shared/types/profile'
-import type { Injury, InjuryKind, Session } from '../../../shared/types/types'
+import type { Injury, Session } from '../../../shared/types/types'
 import { Loaded } from '../../../shared/ui/ui'
+import { SCREENS } from './InterviewTopics'
 import { StepAdvice } from './StepAdvice'
 
 const DOUBLE_TAP_MS = 400
@@ -45,318 +27,7 @@ const DOUBLE_TAP_MS = 400
 /** Where the reminder that the coach is not a doctor matters: the start, health, and before confirming. */
 const DISCLAIMED = [undefined, 'ache', 'allergies']
 
-const toggle = <T,>(list: T[], item: T) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item])
-
-function Pick({ pressed, onClick, children }: { pressed: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button type="button" className="chip" aria-pressed={pressed} onClick={onClick}>
-      {children}
-    </button>
-  )
-}
-
-/** What is not needed at first: folded, open if something is already there. */
-function Fold({ label, filled = false, children }: { label: string; filled?: boolean; children: ReactNode }) {
-  const [open] = useState(filled)
-  return (
-    <details open={open}>
-      <summary>
-        {label}
-        <ChevronDown className="chevron" size={16} aria-hidden="true" />
-      </summary>
-      <div className="stack">{children}</div>
-    </details>
-  )
-}
-
-/** Free text folded away; the counter shows only near the longest length. */
-function OwnWords({
-  label,
-  value,
-  onChange,
-  max,
-  summary = 'Aggiungi con parole tue',
-}: {
-  label: string
-  value: string
-  onChange: (next: string) => void
-  max: number
-  summary?: string
-}) {
-  return (
-    <Fold label={summary} filled={value !== ''}>
-      <label className="field">
-        {label}
-        <textarea className="input" rows={2} maxLength={max} value={value} onChange={(e) => onChange(e.target.value)} />
-      </label>
-      {value.length >= max * 0.8 && (
-        <span className="mute fineprint">
-          {value.length} di {max} caratteri
-        </span>
-      )}
-    </Fold>
-  )
-}
-
-/** Large choices and, under them, the user's own words. */
-function Choices({
-  legend,
-  options,
-  value,
-  onChange,
-  single = false,
-  other,
-  field,
-}: {
-  legend: string
-  options: readonly string[]
-  value: Choice
-  onChange: (next: Choice) => void
-  single?: boolean
-  /** The label of the free text; without it there is none. */
-  other?: string
-  /** The saved line these choices end up in: it has a longest length. */
-  field: Parameters<typeof excess>[0]
-}) {
-  const press = (option: string) => {
-    let picked = toggle(value.picked, option)
-    // «Nessuna» and the single choices stand alone.
-    if (picked.includes(option)) picked = single || option === NONE ? [option] : picked.filter((o) => o !== NONE)
-    onChange({ ...value, picked })
-  }
-  // Room left in the saved line after the choices and the separator.
-  const chosen = value.picked.join(', ').length
-  const room = Math.max(0, limitOf(field) - (chosen && chosen + 2))
-  const over = excess(field, value)
-  return (
-    <fieldset className="field">
-      <legend>{legend}</legend>
-      <div className="chips">
-        {options.map((option) => (
-          <Pick key={option} pressed={value.picked.includes(option)} onClick={() => press(option)}>
-            {option}
-          </Pick>
-        ))}
-      </div>
-      {other && (
-        <OwnWords
-          label={other}
-          max={room}
-          value={value.other}
-          onChange={(text) => onChange({ ...value, other: text })}
-        />
-      )}
-      {over > 0 && (
-        <p className="state state-error" role="alert">
-          Testo troppo lungo: togli {over} caratteri, oppure una scelta.
-        </p>
-      )}
-    </fieldset>
-  )
-}
-
 type Change = (patch: Partial<Answers>) => void
-
-const SCREENS: Record<string, (a: Answers, set: Change, open: Injury[]) => ReactNode> = {
-  goal: (a, set) => (
-    <Choices
-      legend="Anche più di uno"
-      options={GOALS}
-      value={a.goal}
-      onChange={(goal) => set({ goal })}
-      other="Con parole tue"
-      field="goal"
-    />
-  ),
-  days: (a, set) => (
-    <>
-      <fieldset className="field">
-        <legend>Giorni della palestra: {a.weekdays.length} a settimana</legend>
-        <div className="chips">
-          {WEEKDAYS.map((name, i) => (
-            <Pick
-              key={name}
-              pressed={a.weekdays.includes(i + 1)}
-              onClick={() => set({ weekdays: toggle(a.weekdays, i + 1).sort() })}
-            >
-              {name}
-            </Pick>
-          ))}
-        </div>
-      </fieldset>
-      <label className="field">
-        A che ora inizi di solito
-        <input className="input" type="time" value={a.time} onChange={(e) => set({ time: e.target.value })} />
-      </label>
-    </>
-  ),
-  session: (a, set) => (
-    <>
-      <fieldset className="field">
-        <legend>Minuti per seduta</legend>
-        <div className="chips">
-          {[...new Set([...MINUTES, a.minutes])].map((m) => (
-            <Pick key={m} pressed={a.minutes === m} onClick={() => set({ minutes: m })}>
-              {m} minuti
-            </Pick>
-          ))}
-        </div>
-      </fieldset>
-      <Choices
-        legend="Con cosa ti alleni"
-        options={EQUIPMENT}
-        value={a.equipment}
-        onChange={(equipment) => set({ equipment })}
-        other="Altro che hai"
-        field="equipment"
-      />
-      <OwnWords
-        summary="Aggiungi esercizi che ami o eviti"
-        label="Esercizi che ami o eviti"
-        max={1000}
-        value={a.preferences}
-        onChange={(preferences) => set({ preferences })}
-      />
-    </>
-  ),
-  ache: (a, set, open) => {
-    const ache = (patch: Partial<Answers['ache']>) => set({ ache: { ...a.ache, ...patch } })
-    return (
-      <>
-        {open.length > 0 && <p>Ho già annotato: {open.map((i) => i.bodyArea).join(', ')}.</p>}
-        <div className="chips">
-          <Pick pressed={a.ache.has === 'no'} onClick={() => ache({ has: 'no' })}>
-            {open.length > 0 ? 'Niente di nuovo' : 'No, sto bene'}
-          </Pick>
-          <Pick pressed={a.ache.has === 'yes'} onClick={() => ache({ has: 'yes' })}>
-            Sì
-          </Pick>
-        </div>
-        {a.ache.has === 'yes' && (
-          <>
-            {openFor(open, a.ache.bodyArea) && (
-              <p className="mute" role="status">
-                Ho già annotato «{openFor(open, a.ache.bodyArea)!.bodyArea}»: aggiungo lì quello che scrivi.
-              </p>
-            )}
-            <fieldset className="field">
-              <legend>Dove</legend>
-              <div className="chips">
-                {BODY_AREAS.map((area) => (
-                  <Pick
-                    key={area}
-                    pressed={!a.ache.typed && a.ache.bodyArea === area}
-                    onClick={() => ache({ bodyArea: area, typed: false })}
-                  >
-                    {area}
-                  </Pick>
-                ))}
-              </div>
-              <label className="field">
-                Oppure scrivi la zona
-                <input
-                  className="input"
-                  placeholder="es. spalla destra"
-                  maxLength={80}
-                  value={a.ache.typed ? a.ache.bodyArea : ''}
-                  onChange={(e) => ache({ bodyArea: e.target.value, typed: true })}
-                />
-              </label>
-            </fieldset>
-            <fieldset className="field">
-              <legend>Di che tipo</legend>
-              <div className="chips">
-                {Object.entries(INJURY_KINDS).map(([value, label]) => (
-                  <Pick
-                    key={value}
-                    pressed={chosenKind(a.ache, open) === value}
-                    onClick={() => ache({ kind: value as InjuryKind })}
-                  >
-                    {label}
-                  </Pick>
-                ))}
-              </div>
-            </fieldset>
-            <OwnWords
-              label="Come stai ora"
-              max={1000}
-              value={a.ache.currentCondition}
-              onChange={(currentCondition) => ache({ currentCondition })}
-            />
-            <Fold label={`Da quando: ${a.ache.startedOn === todayIso() ? 'oggi' : italianDate(a.ache.startedOn)}`}>
-              <label className="field">
-                Da quando
-                <input
-                  className="input"
-                  type="date"
-                  max={todayIso()}
-                  value={a.ache.startedOn}
-                  onChange={(e) =>
-                    ache({ startedOn: e.target.value && e.target.value < todayIso() ? e.target.value : todayIso() })
-                  }
-                />
-              </label>
-            </Fold>
-            <Fold label="Muscoli coinvolti (facoltativo)" filled={a.ache.muscleGroups.length > 0}>
-              <div className="chips">
-                {MUSCLE_KEYS.map((key) => (
-                  <Pick
-                    key={key}
-                    pressed={a.ache.muscleGroups.includes(key)}
-                    onClick={() => ache({ muscleGroups: toggle(a.ache.muscleGroups, key) })}
-                  >
-                    {muscleLabel(key)}
-                  </Pick>
-                ))}
-              </div>
-            </Fold>
-          </>
-        )}
-      </>
-    )
-  },
-  allergies: (a, set) => (
-    <Choices
-      legend="Scegli quelle che ti riguardano"
-      options={ALLERGIES}
-      value={a.allergies}
-      onChange={(allergies) => set({ allergies })}
-      other="Altro, o dettagli"
-      field="allergies"
-    />
-  ),
-  kitchen: (a, set) => (
-    <>
-      <Choices
-        legend="Cosa hai, e quanto tempo"
-        options={[...TOOLS, ...COOKING]}
-        value={a.kitchen}
-        onChange={(kitchen) => set({ kitchen })}
-        other="Altro sulla tua cucina"
-        field="kitchen"
-      />
-      <Choices
-        legend="Spesa per mangiare"
-        options={BUDGETS}
-        value={a.budget}
-        onChange={(budget) => set({ budget })}
-        single
-        other="Una cifra o altro"
-        field="budget"
-      />
-    </>
-  ),
-  tastes: (a, set) => (
-    <Choices
-      legend="Scegli, se ti riconosci"
-      options={TASTES}
-      value={a.foodTastes}
-      onChange={(foodTastes) => set({ foodTastes })}
-      other="Piatti che ami e cose che non mangi"
-      field="foodTastes"
-    />
-  ),
-}
 
 function Screens({
   profile,
@@ -510,7 +181,7 @@ function Screens({
             Non salvo niente finché non tocchi «Conferma» alla fine: fino ad allora le risposte restano su questo
             telefono
             {admin
-              ? ', a meno che tu non tocchi «Chiedi al coach»: allora quelle date fin lì vanno subito a Claude, con quello che il coach ha già di te: profilo, note, infortuni, piano, settimana e orari. Dopo «Conferma» le invio insieme alle tue domande.'
+              ? ', a meno che tu non tocchi «Chiedi al coach»: allora quelle date fin lì vanno subito al coach, un servizio esterno (vedi Privacy), con quello che il coach ha già di te: profilo, note, infortuni, piano, settimana e orari. Dopo «Conferma» le invio insieme alle tue domande.'
               : '. Dopo, restano in Ghisa.'}
           </p>
         </>

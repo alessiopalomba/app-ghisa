@@ -115,7 +115,7 @@ final class ContextSections {
         }
         return (i.estimateSource() == io.github.alessiopalomba.ghisa.model.profile.EstimateSource.DOCTOR
                         ? "Stima del medico: "
-                        : "Stima di Claude (non medica): ")
+                        : "Stima del coach (non medica): ")
                 + i.estimatedRecoveryDays() + " giorni dal " + i.estimateSetOn() + ", rientro previsto "
                 + i.expectedReturnOn() + ".";
     }

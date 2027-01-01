@@ -153,7 +153,7 @@ describe('plan page', () => {
       </MemoryRouter>,
     )
 
-    await user.click(await screen.findByRole('button', { name: 'Chiedi a Claude' }))
+    await user.click(await screen.findByRole('button', { name: 'Chiedi al coach' }))
 
     expect(await screen.findByText('Blocchi con scarico.')).toBeInTheDocument()
     expect(calls.find((c) => c.url === '/api/plan-proposals')?.body).toEqual({
@@ -189,7 +189,7 @@ describe('plan page', () => {
       </MemoryRouter>,
     )
 
-    await user.click(await screen.findByRole('button', { name: 'Chiedi a Claude' }))
+    await user.click(await screen.findByRole('button', { name: 'Chiedi al coach' }))
     await screen.findByText('Blocchi con scarico.')
     await user.clear(screen.getByLabelText('Settimane fase 2'))
     await user.type(screen.getByLabelText('Settimane fase 2'), '12')
@@ -238,7 +238,7 @@ describe('plan page', () => {
     await user.click(await screen.findByRole('button', { name: 'Un piano nuovo' }))
 
     expect(screen.getByText(/finisce nello storico/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Chiedi a Claude' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Chiedi al coach' })).toBeInTheDocument()
     expect(calls.some((c) => c.url === '/api/plans' && c.method === 'POST')).toBe(false)
   })
 

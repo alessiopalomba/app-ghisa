@@ -54,11 +54,11 @@ final class InjurySignals {
         }
         boolean overdue = injury.daysLeft() != null && injury.daysLeft() < 0;
         if (injury.estimatedRecoveryDays() == null) {
-            detail.append("Nessuna stima dei tempi: chiedila al medico o a Claude.");
+            detail.append("Nessuna stima dei tempi: chiedila al medico o al coach.");
         } else {
             String who = injury.estimateSource() == EstimateSource.DOCTOR
                     ? "Stima del medico"
-                    : "Stima di Claude, non medica";
+                    : "Stima del coach, non medica";
             detail.append(who)
                     .append(": ")
                     .append(injury.estimatedRecoveryDays())

@@ -32,14 +32,15 @@ public class CommandRunner {
         try {
             process = builder.start();
         } catch (IOException e) {
-            throw new ClaudeUnavailableException("Non riesco ad avviare Claude Code: è installato e nel PATH?");
+            throw new ClaudeUnavailableException(
+                    "Non riesco ad avviare il coach: il suo programma sul server è installato e nel PATH?");
         }
         CompletableFuture.runAsync(() -> feed(process, stdin));
         CompletableFuture<byte[]> output = CompletableFuture.supplyAsync(() -> readLimited(process.getInputStream()));
         try {
             if (!process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS)) {
                 process.destroyForcibly();
-                throw new ClaudeUnavailableException("Claude non ha risposto in tempo: riprova.");
+                throw new ClaudeUnavailableException("Il coach non ha risposto in tempo: riprova.");
             }
             return new Result(process.exitValue(), new String(output.get(5, TimeUnit.SECONDS), StandardCharsets.UTF_8));
         } catch (InterruptedException e) {
@@ -48,10 +49,10 @@ public class CommandRunner {
             throw new ClaudeUnavailableException("Richiesta interrotta.");
         } catch (ExecutionException e) {
             process.destroyForcibly();
-            throw new ClaudeUnavailableException("La risposta di Claude è troppo lunga.");
+            throw new ClaudeUnavailableException("La risposta del coach è troppo lunga.");
         } catch (java.util.concurrent.TimeoutException e) {
             process.destroyForcibly();
-            throw new ClaudeUnavailableException("Non riesco a leggere la risposta di Claude.");
+            throw new ClaudeUnavailableException("Non riesco a leggere la risposta del coach.");
         }
     }
 

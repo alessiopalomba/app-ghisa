@@ -76,7 +76,7 @@ describe('estimateLine', () => {
     )
   })
   it("labels Claude's estimate as not medical", () => {
-    expect(estimateLine(injury({ estimateSource: 'CLAUDE' }))).toContain('Stima di Claude, non medica')
+    expect(estimateLine(injury({ estimateSource: 'CLAUDE' }))).toContain('Stima del coach, non medica')
   })
   it('sends the user back to the doctor when the date has passed', () => {
     expect(estimateLine(injury({ daysLeft: -3 }))).toContain('data passata da 3 giorni: fai il punto con il medico')

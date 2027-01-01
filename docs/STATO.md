@@ -27,7 +27,8 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - **Minori aperti:** app-ghisa#151, app-ghisa-ui#77, #181. Sonar: 1 segnalazione (`NoteProposal.java`, S8786), ultima lettura non ripetuta oggi.
 
 ## In corso
-- #212: restano da dividere `Interview`, `LiveWorkoutPage`, `ProgramPage`, `DailyCheck` (ramo `claude/212-large-pages`, Codex). Poi: ordine in `template-app`, guida «Preparami tutto», #206, #211.
+- #212, ramo `claude/212-large-pages` (scritto da Codex, 169.832 token; non unito): divise `Interview`, `LiveWorkoutPage`, `ProgramPage`, `DailyCheck`; restano oltre 150 righe `Interview` (275), `ProgramPage` (290), `LiveWorkoutSession` (190), `DailyReview` (153). Poi: ordine in `template-app`, guida «Preparami tutto», #206, #211.
+- #206, punto 4 (PR #223, non unita): nell'app si dice «il coach»; il destinatario (Claude, di Anthropic) resta scritto in `/privacy`. Nel ramo della divisione sono allineati anche i testi di `Interview` e del nuovo programma. Non provato a video.
 - Resta la fetta 5 della #167 (coach ai pasti, PR #173 in bozza).
 
 ## Decisioni in attesa di Alessio

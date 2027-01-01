@@ -2,7 +2,7 @@ import { Check } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { sendJson } from '../../../shared/api/api'
-import { CoachWaiting, useCoach } from '../../../shared/feedback/CoachWaiting'
+import { useCoach } from '../../../shared/feedback/CoachWaiting'
 import { bringIntoView } from '../../../shared/feedback/Save'
 import { confirmLeave } from '../../../shared/hooks/unsaved'
 import { HttpError, NOT_FOUND, useApi } from '../../../shared/hooks/useApi'
@@ -11,7 +11,7 @@ import { useDraft } from '../../../shared/model/nutrition'
 import { ownExercises, toOwnBody } from '../../../shared/model/ownRoutine'
 import { archivedByAdvance } from '../../../shared/model/phaseRoutines'
 import { exerciseErrors } from '../../../shared/model/routineEdit'
-import { hhmm, WEEKDAYS, zoned } from '../../../shared/model/week'
+import { hhmm, zoned } from '../../../shared/model/week'
 import type { Profile } from '../../../shared/types/profile'
 import type {
   ExerciseTemplate,
@@ -21,24 +21,11 @@ import type {
   RoutineEdit,
   Session,
 } from '../../../shared/types/types'
-import { CoachIcon } from '../../../shared/ui/icons'
-import { Chips, Loaded, PageTitle, Panel } from '../../../shared/ui/ui'
-import { RoutineEditor } from '../components/RoutineEditor'
-
-const DAY_OPTIONS = [1, 2, 3, 4, 5, 6]
-
-/** The proposal under review: kept on the phone until confirmed or replaced. */
-interface Review {
-  data: ProgramProposal
-  routineIds: string[]
-  folderTitle: string
-  drafts: Record<number, RoutineEdit>
-  /** What the user chose about the calendar; missing = the suggested value. */
-  calendar?: boolean
-  weekdays?: number[]
-  time?: string
-  weeks?: string
-}
+import { PageTitle } from '../../../shared/ui/ui'
+import { ProgramCalendarConfirm } from '../components/ProgramCalendarConfirm'
+import { ProgramProposalEditor } from '../components/ProgramProposalEditor'
+import { ProgramRequest } from '../components/ProgramRequest'
+import type { Review } from '../components/ProgramTypes'
 
 /**
  * Ask Claude for a program (one routine per training day), edit each day, then confirm once: routines, phase and
@@ -221,7 +208,7 @@ export function ProgramPage() {
   return (
     <>
       <PageTitle
-        title="Nuovo programma con Claude"
+        title="Nuovo programma con il coach"
         subtitle="Un allenamento per ogni giorno: li rivedi e con una sola conferma vanno in schede, piano e calendario"
       />
       {target && !saved && (
@@ -253,189 +240,49 @@ export function ProgramPage() {
           </div>
         </div>
       )}
-      <Panel title="Il tuo allenamento">
-        <form className="form" ref={form} onSubmit={ask}>
-          <div className="field">
-            Quanti giorni a settimana ti alleni?
-            <Chips
-              label="Giorni a settimana"
-              options={DAY_OPTIONS.map((n) => ({
-                value: String(n),
-                label: String(n),
-              }))}
-              value={String(days)}
-              onChange={(v) => setDays(Number(v))}
-            />
-          </div>
-          <label className="field">
-            Obiettivo (facoltativo)
-            <input
-              className="input"
-              maxLength={200}
-              value={goal}
-              placeholder="Per esempio: massa, ricomposizione, rientro dall'infortunio"
-              onChange={(e) => setGoal(e.target.value)}
-            />
-          </label>
-          <label className="field">
-            Altre indicazioni (facoltativo)
-            <textarea
-              className="input"
-              rows={2}
-              maxLength={1000}
-              value={request}
-              onChange={(e) => setRequest(e.target.value)}
-            />
-          </label>
-          <div className="form-actions">
-            <button className="btn" type="submit" disabled={coach.busy}>
-              <CoachIcon size={16} aria-hidden="true" />
-              {review ? 'Chiedi un altro programma' : 'Chiedi a Claude'}
-            </button>
-            <Link className="btn btn-ghost" to="/schede">
-              Torna alle schede
-            </Link>
-          </div>
-        </form>
-      </Panel>
-      <CoachWaiting
+      <ProgramRequest
+        form={form}
+        days={days}
+        setDays={setDays}
+        goal={goal}
+        setGoal={setGoal}
+        request={request}
+        setRequest={setRequest}
         coach={coach}
-        doing="Claude sta preparando il programma…"
-        // What the form says now, not what was sent before.
-        onRetry={() => form.current?.requestSubmit()}
+        review={review}
+        ask={ask}
       />
       {review && program && (
         <>
-          <div className="into-view" ref={draftTop}>
-            <Panel title={program.title}>
-              <p>{program.rationale}</p>
-              <p className="mute fineprint">
-                È una bozza di un assistente, non un consiglio medico: controllala, soprattutto se hai un infortunio.
-                Nulla è salvato finché non confermi in fondo.
-              </p>
-              <label className="field">
-                Nome del programma (diventa la cartella)
-                <input
-                  className="input"
-                  maxLength={100}
-                  value={review.folderTitle}
-                  onChange={(e) => change({ folderTitle: e.target.value })}
-                />
-              </label>
-              {count !== days && (
-                <p className="state" role="status">
-                  Claude ha proposto {count} giorni invece di {days}.
-                </p>
-              )}
-              <Chips label="Giorno" options={dayOptions} value={String(shown)} onChange={(v) => setShown(Number(v))} />
-            </Panel>
-          </div>
-          <Loaded state={templates}>
-            {(list) =>
-              program.days.map((day, i) => (
-                <div key={review.routineIds[i]} className="stack" hidden={shown !== i}>
-                  {day.unmatched.length > 0 && (
-                    <p className="state" role="status">
-                      Esercizi nominati da Claude che non trovo e ho lasciato fuori: {day.unmatched.join(', ')}.
-                    </p>
-                  )}
-                  <RoutineEditor
-                    mode="create"
-                    templates={list}
-                    hideActions
-                    onSaved={() => undefined}
-                    onChange={(draft) =>
-                      change({
-                        drafts: { ...latest.current?.drafts, [i]: draft },
-                      })
-                    }
-                    original={original(i)}
-                    resume={review.drafts[i]}
-                  />
-                </div>
-              ))
-            }
-          </Loaded>
-          <Panel title="Calendario e conferma">
-            <div className="form">
-              {noPlan && (
-                <label className="field">
-                  Quante settimane dura questa fase (da 1 a 12)
-                  <input
-                    className="input input-small"
-                    inputMode="numeric"
-                    value={weeks}
-                    onChange={(e) => change({ weeks: e.target.value })}
-                  />
-                </label>
-              )}
-              <label className="check">
-                <input type="checkbox" checked={calendar} onChange={(e) => change({ calendar: e.target.checked })} />
-                Metti le schede in calendario
-              </label>
-              {calendar && (
-                <>
-                  <div className="field">
-                    In quali giorni (almeno {count})
-                    <div className="chips" role="group" aria-label="Giorni in calendario">
-                      {WEEKDAYS.map((name, i) => (
-                        <button
-                          key={name}
-                          type="button"
-                          className="chip"
-                          aria-label={name}
-                          aria-pressed={weekdays.includes(i + 1)}
-                          onClick={() =>
-                            change({
-                              weekdays: weekdays.includes(i + 1)
-                                ? weekdays.filter((d) => d !== i + 1)
-                                : [...weekdays, i + 1],
-                            })
-                          }
-                        >
-                          {name.slice(0, 3)}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <label className="field">
-                    Orario di inizio
-                    <input
-                      className="input"
-                      type="time"
-                      value={time}
-                      onChange={(e) => change({ time: e.target.value })}
-                    />
-                  </label>
-                  {planned > 0 && (
-                    <p className="state" role="status">
-                      Le schede prendono il posto delle sedute di forza ora in calendario ({planned}). Corse e mattina
-                      restano.
-                    </p>
-                  )}
-                </>
-              )}
-              {closing && !calendar && (
-                <p className="mute">Giorni e orari restano: le sedute con le vecchie schede passano a quelle nuove.</p>
-              )}
-              <p className="mute">Le settimane della fase contano dal primo allenamento fatto.</p>
-              {causes.map((cause) => (
-                <p key={cause} className="state state-error">
-                  {cause}
-                </p>
-              ))}
-              <div className="form-actions">
-                <button className="btn" type="button" disabled={saving || causes.length > 0} onClick={confirm}>
-                  {saving ? 'Sto salvando…' : `Conferma e ${closing ? 'cambia fase' : `salva ${count} schede`}`}
-                </button>
-              </div>
-              {error && (
-                <p className="state state-error into-view" role="alert" tabIndex={-1} ref={bringIntoView}>
-                  {error}
-                </p>
-              )}
-            </div>
-          </Panel>
+          <ProgramProposalEditor
+            program={program}
+            review={review}
+            count={count}
+            days={days}
+            dayOptions={dayOptions}
+            shown={shown}
+            setShown={setShown}
+            draftTop={draftTop}
+            templates={templates}
+            change={change}
+            original={original}
+            latest={latest}
+          />
+          <ProgramCalendarConfirm
+            noPlan={noPlan}
+            weeks={weeks}
+            calendar={calendar}
+            weekdays={weekdays}
+            time={time}
+            count={count}
+            planned={planned}
+            closing={closing}
+            causes={causes}
+            saving={saving}
+            error={error}
+            change={change}
+            confirm={confirm}
+          />
         </>
       )}
     </>

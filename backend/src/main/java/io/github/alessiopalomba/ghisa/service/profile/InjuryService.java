@@ -72,7 +72,7 @@ public class InjuryService {
                 .orElseThrow(() -> new ResourceNotFoundException("No injury " + id));
         if (injury.estimateSource() == EstimateSource.DOCTOR && input.estimateSource() == EstimateSource.CLAUDE) {
             throw new InvalidRequestException(
-                    "La stima del medico non viene sostituita da quella di Claude: cambiala a mano.");
+                    "La stima del medico non viene sostituita da quella del coach: cambiala a mano.");
         }
         injury.apply(input, today, clock.instant());
         return toDto(injury, today);

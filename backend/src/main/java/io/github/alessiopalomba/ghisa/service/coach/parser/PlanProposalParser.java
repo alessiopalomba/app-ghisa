@@ -23,7 +23,7 @@ public final class PlanProposalParser {
         JsonNode root = ClaudeJson.object(answer);
         String title = root.path("title").asString("").strip();
         if (title.isEmpty() || !root.path("phases").isArray()) {
-            throw new ClaudeUnavailableException("Claude ha dato una risposta incompleta: riprova.");
+            throw new ClaudeUnavailableException("Il coach ha dato una risposta incompleta: riprova.");
         }
         List<PhaseInputDto> phases = new ArrayList<>();
         int total = 0;
@@ -46,7 +46,7 @@ public final class PlanProposalParser {
             }
         }
         if (phases.isEmpty()) {
-            throw new ClaudeUnavailableException("Claude non ha proposto fasi utilizzabili: riprova.");
+            throw new ClaudeUnavailableException("Il coach non ha proposto fasi utilizzabili: riprova.");
         }
         return new PlanProposalDto(
                 ClaudeJson.cut(title, RoutineProposalParser.MAX_TITLE),
