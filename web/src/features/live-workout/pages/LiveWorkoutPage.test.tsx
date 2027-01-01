@@ -313,6 +313,24 @@ describe('workout screen', () => {
     expect(later.closest('details')).toHaveAttribute('open')
   })
 
+  it('explains «s» and «m» only when the workout has those fields', async () => {
+    backend()
+    const first = open()
+    await screen.findByText('Come si legge')
+    expect(screen.queryByText(/^Secondi:/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Metri:/)).not.toBeInTheDocument()
+    first.unmount()
+
+    saveActive(null)
+    const templates = answers['/api/exercise-templates']
+    answers['/api/exercise-templates'] = [{ id: 'T1', title: 'Bench Press', type: 'distance_duration' }]
+    backend()
+    open()
+    expect(await screen.findByText(/^Secondi:/)).toBeInTheDocument()
+    expect(screen.getByText(/^Metri:/)).toBeInTheDocument()
+    answers['/api/exercise-templates'] = templates
+  })
+
   it('says how to choose the first weight only without a previous one', async () => {
     backend()
     const first = open()
@@ -344,7 +362,8 @@ describe('workout screen', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Serie 1 fatta' }))
     await userEvent.click(screen.getByRole('button', { name: 'Serie 2 fatta' }))
     await userEvent.click(screen.getByRole('button', { name: 'Termina allenamento' }))
-    expect(screen.getByText('Serie spuntate senza peso o con 0 kg: 2. Termino?')).toBeInTheDocument()
+    expect(screen.getByText(/Senza peso o con 0 kg: .+ serie 1, .+ serie 2\. Termino\?/)).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Sì, termina' })).not.toHaveClass('btn-danger')
     expect(readOutbox()).toHaveLength(0)
     expect(puts(fake)).toHaveLength(0)
     await userEvent.click(screen.getByRole('button', { name: 'Sì, termina' }))

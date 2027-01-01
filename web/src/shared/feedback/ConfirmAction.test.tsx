@@ -42,6 +42,19 @@ describe('confirm action', () => {
     clock.mockRestore()
   })
 
+  it('moves the focus to the question, and back to the button on «Annulla»', async () => {
+    const { fetchMock } = setup()
+    screen.getByRole('button', { name: 'Cancella' }).focus()
+
+    await userEvent.keyboard('{Enter}')
+    expect(screen.getByText("Cancello l'infortunio.")).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    expect(fetchMock).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Annulla' }))
+
+    expect(screen.getByRole('button', { name: 'Cancella' })).toHaveFocus()
+  })
+
   it('does nothing until the second tap, and says what it will do', async () => {
     const { fetchMock } = setup()
 

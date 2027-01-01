@@ -16,13 +16,30 @@ interface Props {
   onDone?: () => void
   /** Asked before doing it; false stops. */
   guard?: () => boolean
+  /** The action saves instead of destroying: the confirm button is not red (as with POST). */
+  safe?: boolean
 }
+
+// Stable, so it runs only when the question appears. The question, not a button: a second Enter must not answer.
+const takeFocus = (question: HTMLElement | null) => question?.focus()
 
 /** Longer than the gap of a double tap, shorter than reading the question. */
 const DOUBLE_TAP_MS = 500
 
 /** A button that asks first: it says what will happen, and only the second tap does it. Used for deleting and hiding. */
-export function ConfirmAction({ method, path, action, label, icon: Icon, question, confirm, onDone, guard }: Props) {
+export function ConfirmAction({
+  method,
+  path,
+  action,
+  label,
+  icon: Icon,
+  question,
+  confirm,
+  onDone,
+  guard,
+  safe,
+}: Props) {
+  const cancelled = useRef(false)
   const [step, setStep] = useState<'idle' | 'confirm' | 'busy'>('idle')
   const [error, setError] = useState<string | null>(null)
   const askedAt = useRef(0)
@@ -54,6 +71,12 @@ export function ConfirmAction({ method, path, action, label, icon: Icon, questio
         <button
           className="btn btn-ghost"
           type="button"
+          ref={(button) => {
+            // After «Annulla» the focus comes back here.
+            if (!button || !cancelled.current) return
+            cancelled.current = false
+            button.focus()
+          }}
           onClick={() => {
             setError(null)
             askedAt.current = performance.now()
@@ -65,16 +88,23 @@ export function ConfirmAction({ method, path, action, label, icon: Icon, questio
         </button>
       )}
       {step !== 'idle' && (
-        <p className="state" role="status">
+        <p className="state" role="status" tabIndex={-1} ref={takeFocus}>
           {question}
         </p>
       )}
       {step === 'confirm' && (
         <div className="form-actions">
-          <button className={method === 'POST' ? 'btn' : 'btn btn-danger'} type="button" onClick={run}>
+          <button className={safe || method === 'POST' ? 'btn' : 'btn btn-danger'} type="button" onClick={run}>
             {confirm}
           </button>
-          <button className="btn btn-ghost" type="button" onClick={() => setStep('idle')}>
+          <button
+            className="btn btn-ghost"
+            type="button"
+            onClick={() => {
+              cancelled.current = true
+              setStep('idle')
+            }}
+          >
             Annulla
           </button>
         </div>

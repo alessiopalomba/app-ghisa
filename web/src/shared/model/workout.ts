@@ -232,12 +232,11 @@ export function firstWeightAdvice({ kind, sets }: LiveExercise): string | null {
     : 'Primo peso: parti leggero, con un peso che controlli bene fino alla fine della serie. Se è troppo, abbassalo.'
 }
 
-/** Ticked sets that would be saved with no weight or 0. */
-export const countMissingWeights = (workout: LiveWorkout) =>
+/** Ticked sets that would be saved with no weight or 0: which exercise, and which of its sets. */
+export const missingWeights = (workout: LiveWorkout) =>
   workout.exercises
     .filter((e) => liftsWeight(e.kind))
-    .flatMap((e) => e.sets)
-    .filter((s) => s.completedAt && !s.weightKg).length
+    .flatMap((e) => e.sets.flatMap((s, i) => (s.completedAt && !s.weightKg ? [{ title: e.title, number: i + 1 }] : [])))
 
 export function countSets(workout: LiveWorkout): { done: number; total: number } {
   const all = workout.exercises.flatMap((e) => e.sets)
