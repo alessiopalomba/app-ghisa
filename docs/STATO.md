@@ -1,6 +1,6 @@
 # Stato del progetto app-ghisa
 
-Ultimo aggiornamento: 2027-01-01 («allenamento spiegato» in PR, non ancora su `main`; schema V26).
+Ultimo aggiornamento: 2027-01-01 («allenamento spiegato» unito e installato; schema V26).
 Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo stato attuale e fatti verificati; le ipotesi sono marcate. La storia è in `stato-storico.md`.
 
 ## Fatto (su `main`)
@@ -11,6 +11,7 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - 2027-01-01, installato sul Ghisa in uso (fino alla PR #226): dipendenze (#220, #161), «il coach» (#223), pagine divise (#224), programma di partenza (#225). Copie del database fatte, `deploy/deploy.sh`, health UP, `/`, `/privacy`, `/piano/settimana`, `/profilo`, `/guida` 200, `/api/me` senza accesso 401, nessun errore nei log. Non provato a video sul Ghisa in uso né su iPhone.
 - 2027-01-01, «Prepara tutto» (#206, PR #228) unito e installato: passo 4 della guida con anteprima e una conferma (coach per l’amministratore, programma base per gli altri o se il coach fallisce). Collaudo, grafica e revisione fatti (ambiente di prova, WebKit 390 e 320 px; dopo le correzioni solo i controlli dello sviluppatore). Copia cifrata e del deploy fatte, health UP, `/`, `/guida/allenamento`, `/piano/settimana`, `/profilo`, `/guida` 200, `/api/me` senza accesso 401, nessun errore nei log. Non provati iPhone, coach vero, utente vero non amministratore.
 - CI: su `main` obbligatori `build`, `docker`, `dependency-review`; PIT il lunedì mattina (cron) o a mano.
+- 2027-01-01, allenamento spiegato (#206, PR #230) unito e installato, solo web: «Come si legge», consiglio sul primo peso, riga sul riscaldamento, domanda che nomina le serie senza peso, valori non più tagliati. Collaudo, grafica e revisione fatti (dopo le ultime correzioni solo i controlli dello sviluppatore e la CI; quality gate Sonar OK prima dell’ultimo commit di soli documenti). Copie del database fatte, health UP, `/`, `/privacy`, `/piano/settimana`, `/guida`, `/allenati` 200, `/api/me` senza accesso 401, nessun errore nei log. Non provato su iPhone né a video sul Ghisa in uso.
 
 ## Non verificato / da fare
 - **Ritorno alla versione precedente (#184):** provato nell’ambiente di prova con il codice (non con le immagini Docker), funziona. La versione precedente, con la chiave di Hevy, reimporta tutto dopo un azzeramento: dopo un azzeramento non tornare indietro con la chiave impostata.
@@ -29,7 +30,6 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 
 ## In corso
 - #206: restano gli altri difetti della prova da neofita. Di «Prepara tutto»: gli infortuni si mostrano ma non filtrano gli esercizi; gli attrezzi scritti solo a parole non contano; note a bassa priorità in #181.
-- 2027-01-01, #206, allenamento spiegato (PR aperta, ramo `claude/206-explained-workout`, solo web, nessun dato nuovo): «Come si legge», consiglio sul primo peso, riga sul riscaldamento senza numeri, domanda prima di salvare serie senza peso, valori non più tagliati (unità sotto il campo, i campi vanno a capo). Provata sull'ambiente di prova con WebKit a 390 e 320 px; non su iPhone.
 - 2027-01-01, unite: «il coach» al posto di Claude nell'app (#223) e le pagine `Interview`, `LiveWorkoutPage`, `ProgramPage`, `DailyCheck` divise (#224, scritta da Codex, 169.832 token). Collaudo sull'ambiente di prova con coach finto, 390 e 320 px, un difetto trovato e corretto; revisione senza «blocca». Non provati Safari/iPhone, coach vero, utente non amministratore.
 - `template-app`: web riordinato per funzionalità (template-app#12, scritta da Codex, 103.356 token; CI verde).
 - #212: restano oltre 150 righe `Interview` (275), `ProgramPage` (290), `LiveWorkoutSession` (234), `DailyReview` (153).
