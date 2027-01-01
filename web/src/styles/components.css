@@ -283,6 +283,21 @@
   gap: 16px;
   max-width: 720px;
 }
+.goal-choice {
+  display: grid;
+  gap: 8px;
+}
+.goal-choice p {
+  margin: 0;
+}
+/* A long option must not widen the card on a narrow phone. */
+.form > .field {
+  min-width: 0;
+}
+.field select.input {
+  min-width: 0;
+  width: 100%;
+}
 .form-row {
   display: grid;
   gap: 16px;

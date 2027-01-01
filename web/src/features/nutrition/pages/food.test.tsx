@@ -356,13 +356,13 @@ it('asks which wins when the goal changed after a draft was left', async () => {
   expect(screen.getByRole('button', { name: "Salva l'obiettivo" })).toBeDisabled()
 })
 
-function goalBackend(goal: unknown, words: string | null) {
+function goalBackend(goal: unknown, words: string | null, missing: string[] = []) {
   vi.stubGlobal(
     'fetch',
     vi.fn((path: string) =>
       Promise.resolve(
         new Response(
-          JSON.stringify(path === '/api/profile' ? { goal: words } : { goal, targets: null, missing: [], notes: [] }),
+          JSON.stringify(path === '/api/profile' ? { goal: words } : { goal, targets: null, missing, notes: [] }),
         ),
       ),
     ),
@@ -398,4 +398,13 @@ it('preselects nothing when the words say both, and a saved goal wins over them'
   goalBackend({ goal: 'BULK', activityFactor: 1.55, weightKg: 80 }, 'Perdere grasso')
   expect(await screen.findByText('Massa')).toBeInTheDocument()
   expect(screen.queryByText('Definizione')).not.toBeInTheDocument()
+})
+
+it('does not call the goal missing when it is already preselected', async () => {
+  goalBackend(null, 'Perdere grasso', ['goal', 'activityFactor'])
+  expect(await screen.findByText('Per calcolarli manca: quanto ti muovi.')).toBeInTheDocument()
+  cleanup()
+  clearApiCache()
+  goalBackend(null, 'Perdere grasso', ['goal'])
+  expect(await screen.findByText(/Tocca «Salva l'obiettivo» per calcolarli/)).toBeInTheDocument()
 })

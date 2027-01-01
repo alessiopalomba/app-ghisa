@@ -70,7 +70,7 @@ function toForm(goal: GoalInput | null): Form {
   }
 }
 
-function GoalForm({ saved }: { saved: GoalInput | null }) {
+function GoalForm({ saved, suggested }: { saved: GoalInput | null; suggested: GoalType | '' }) {
   // What is typed stays on the phone with the data it started from.
   const [kept, keep, clear] = useDraft<{ form: Form; base: string } | Form | null>('goal', null)
   const [error, setError] = useState<string | null>(null)
@@ -84,10 +84,8 @@ function GoalForm({ saved }: { saved: GoalInput | null }) {
   const base = JSON.stringify(stored)
   // A draft of the earlier version has no base: the user says which wins.
   const draft = kept && ('form' in kept ? kept : { form: kept, base: '' })
-  // Nothing saved: what was already said about the goal is preselected, and saved only on the button.
-  const profile = useApi<Profile>('/api/profile')
-  const suggested = stored.goal ? '' : dietFor(profile.status === 'ok' ? profile.data.goal : null)
-  const start = suggested ? { ...stored, goal: suggested } : stored
+  const proposed = stored.goal ? '' : suggested
+  const start = proposed ? { ...stored, goal: proposed } : stored
   const form = draft?.form ?? start
   const dirty = (Object.keys(start) as (keyof Form)[]).some((key) => form[key] !== start[key])
   const stale = dirty && draft != null && draft.base !== base
@@ -150,10 +148,12 @@ function GoalForm({ saved }: { saved: GoalInput | null }) {
   return (
     <form className="form reveal" ref={saved ? reveal : undefined} onSubmit={submit}>
       {stale && <StaleDraft onDrop={() => clear()} onKeep={() => keep({ form, base })} />}
-      <Chips label="Obiettivo" options={GOALS} value={form.goal as GoalType} onChange={(goal) => set({ goal })} />
-      {suggested && form.goal === suggested && (
-        <p className="mute fineprint">Scelto da quello che hai già detto: cambialo se vuoi.</p>
-      )}
+      <div className="goal-choice">
+        <Chips label="Obiettivo" options={GOALS} value={form.goal as GoalType} onChange={(goal) => set({ goal })} />
+        {proposed && form.goal === proposed && (
+          <p className="mute fineprint">Scelto da quello che hai già detto: cambialo se vuoi.</p>
+        )}
+      </div>
       <label className="field">
         Quanto ti muovi
         <select
@@ -230,47 +230,58 @@ function GoalForm({ saved }: { saved: GoalInput | null }) {
 
 export function NutritionGoalPage() {
   const view = useApi<GoalView>('/api/nutrition/goal')
+  // Nothing saved: what was already said about the goal is preselected, and saved only on the button.
+  const profile = useApi<Profile>('/api/profile')
+  const suggested = dietFor(profile.status === 'ok' ? profile.data.goal : null)
   return (
     <>
       <PageTitle title="Obiettivo calorie" subtitle="Quanto mangiare in un giorno" />
       <Guidance />
       <Loaded state={view}>
-        {({ goal, targets, missing, notes }) => (
-          <>
-            <Panel title="I tuoi numeri">
-              {targets && (
-                <ul className="plain-list">
-                  {MACROS.map(({ key, label, unit }) => (
-                    <li key={key}>
-                      {label}:{' '}
-                      <strong>
-                        {formatInteger(targets[key])} {unit}
-                      </strong>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {missing.length > 0 && (
-                <>
-                  <p>Per calcolarli manca: {missing.map((key) => MISSING[key] ?? key).join(', ')}.</p>
-                  {missing.some((key) => IN_PROFILE.includes(key)) && (
-                    <Link className="btn btn-ghost setup-hide" to="/profilo">
-                      Completa il Profilo
-                    </Link>
-                  )}
-                </>
-              )}
-              {notes.map((note) => (
-                <p className="mute" key={note}>
-                  {note}
-                </p>
-              ))}
-            </Panel>
-            <Panel title="Cosa vuoi fare">
-              <GoalForm saved={goal} />
-            </Panel>
-          </>
-        )}
+        {({ goal, targets, missing, notes }) => {
+          // A preselected goal is not missing: it only has to be saved.
+          const lacking = goal || !suggested ? missing : missing.filter((key) => key !== 'goal')
+          return (
+            <>
+              <Panel title="I tuoi numeri">
+                {targets && (
+                  <ul className="plain-list">
+                    {MACROS.map(({ key, label, unit }) => (
+                      <li key={key}>
+                        {label}:{' '}
+                        <strong>
+                          {formatInteger(targets[key])} {unit}
+                        </strong>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {missing.length > 0 && (
+                  <>
+                    <p>
+                      {lacking.length > 0
+                        ? `Per calcolarli manca: ${lacking.map((key) => MISSING[key] ?? key).join(', ')}.`
+                        : "Tocca «Salva l'obiettivo» per calcolarli."}
+                    </p>
+                    {missing.some((key) => IN_PROFILE.includes(key)) && (
+                      <Link className="btn btn-ghost setup-hide" to="/profilo">
+                        Completa il Profilo
+                      </Link>
+                    )}
+                  </>
+                )}
+                {notes.map((note) => (
+                  <p className="mute" key={note}>
+                    {note}
+                  </p>
+                ))}
+              </Panel>
+              <Panel title="Cosa vuoi fare">
+                <GoalForm saved={goal} suggested={suggested} />
+              </Panel>
+            </>
+          )
+        }}
       </Loaded>
     </>
   )
