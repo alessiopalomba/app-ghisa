@@ -1,33 +1,60 @@
 #!/usr/bin/env bash
 # Releases what is in this folder's checkout, keeping a way back. Run from Git Bash or Linux.
 #   deploy.sh              build, stop, copy the data, start, check; if the check fails, go back
-#   deploy.sh backup       copy the data into deploy/backups/
+#   deploy.sh backup       copy the data into the backup folder
 #   deploy.sh restore FILE replace the data with a copy (the current data is copied first)
 #   deploy.sh rollback     swap with the version before the last one (data untouched); again to undo
 # Images are tagged "good" only after a successful start, and "previous" is the good one before it.
 # Settings are the .env at the root of the repository; this script only passes its path to compose.
 # The database is the one of platform-infra: this script never starts or stops its container.
+# Copies go to ~/ghisa-backups (BACKUP_DIR changes it), outside the checkout: git clean cannot delete them.
+# One run at a time. A deploy that did not finish is remembered in ~/.ghisa/deploy/, with its copy.
 set -euo pipefail
 export MSYS_NO_PATHCONV=1   # Git Bash: do not rewrite the paths inside the containers
-umask 077                   # the copies hold personal data, not encrypted
+umask 077                   # the copies hold personal data, not encrypted (on Windows the home folder protects them)
 
 CALLER="$PWD"
 cd "$(dirname "$0")"
-BACKUPS="${BACKUP_DIR:-backups}"
+BACKUPS="${BACKUP_DIR:-$HOME/ghisa-backups}"
+[[ "$BACKUPS" == /* || "$BACKUPS" == ?:* ]] || BACKUPS="$PWD/$BACKUPS"
 KEEP=30
 DB_CONTAINER="${GHISA_DB_CONTAINER:-platform-postgres-1}"
 PROJECT="${GHISA_PROJECT:-app-ghisa}"
 export GHISA_PROJECT="$PROJECT"
 export GHISA_SETTINGS_FILE="${GHISA_SETTINGS_FILE:-../.env}"
 SERVICES="backend web"
+STATE="$HOME/.ghisa/deploy/$PROJECT"
+PENDING="$STATE/pending"   # schema and copy from before a deploy that is not finished
+STOPPED=""                # set while the app is down because of this run
+HINT=""                   # what to tell if the run ends while the data could not be put back
 
 compose() { docker compose --env-file "$GHISA_SETTINGS_FILE" -f compose.yaml "$@"; }
 # Queries inside the app's database run as its own user; creating and swapping databases needs the superuser.
 psql_app() { docker exec "$DB_CONTAINER" psql -v ON_ERROR_STOP=1 -U ghisa -d ghisa -Atc "$1"; }
 psql_admin() { docker exec "$DB_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d postgres -Atc "$1"; }
-start() { compose up -d --no-build --wait --wait-timeout 300; }
-stop_app() { compose stop web backend >/dev/null; }
+start() { compose up -d --no-build --wait --wait-timeout 300 && STOPPED=""; }
+stop_app() { STOPPED=1; compose stop web backend >/dev/null; }
 fail() { echo "error: $1" >&2; exit 1; }
+
+on_exit() {
+    local status=$?
+    set +e
+    if [[ -n "$HINT" && $status -ne 0 ]]; then
+        echo "$HINT" >&2
+    elif [[ -n "$STOPPED" ]]; then
+        # Interrupted or failed halfway: the containers that exist are started again.
+        compose start backend web >/dev/null 2>&1 || echo "the app is stopped: run deploy.sh again" >&2
+    fi
+    rmdir "$STATE/lock"
+}
+
+# Two runs at once could swap the databases under each other.
+lock() {
+    mkdir -p "$STATE"
+    mkdir "$STATE/lock" 2>/dev/null || fail "another deploy.sh is running (if none is, remove $STATE/lock)"
+    trap on_exit EXIT
+    trap 'exit 130' INT TERM HUP
+}
 
 database() {
     docker exec "$DB_CONTAINER" pg_isready -q -h 127.0.0.1 -U postgres ||
@@ -52,9 +79,10 @@ backup() {
     file="$BACKUPS/$(date +%Y%m%d-%H%M%S)-$$-$RANDOM.dump"
     docker exec "$DB_CONTAINER" pg_dump -U postgres -d ghisa -Fc >"$file.part" ||
         { rm -f "$file.part"; fail "copy failed"; }
-    docker exec -i "$DB_CONTAINER" pg_restore --list <"$file.part" >/dev/null ||
+    # Reads the whole copy: listing its contents would accept a truncated one.
+    docker exec -i "$DB_CONTAINER" pg_restore -f /dev/null <"$file.part" ||
         { rm -f "$file.part"; fail "copy unreadable"; }
-    mv "$file.part" "$file"
+    mv "$file.part" "$file" || fail "cannot save the copy $file"
     echo "$file"
 }
 
@@ -106,16 +134,17 @@ start_good() {
     start
 }
 
-# For a failure after the app was stopped.
+# For a failure after the app was stopped. Going back from a failed deploy it stays stopped: see HINT.
 restart_and_fail() {
-    if has good; then start_good; else compose start backend web; fi
+    [[ -z "$HINT" ]] || fail "$1"
+    if has good; then start_good; else compose start backend web && STOPPED=""; fi
     fail "$1"
 }
 
 # Loads the copy aside while the app runs; then stops the app, copies the current data and swaps the two
 # databases in one transaction, so there is never a moment without one. The app is left stopped.
 restore() {
-    local safety
+    local safety exists
     psql_admin "DROP DATABASE IF EXISTS ghisa_incoming" >/dev/null
     psql_admin "DROP DATABASE IF EXISTS ghisa_replaced" >/dev/null
     psql_admin "CREATE DATABASE ghisa_incoming OWNER ghisa" >/dev/null
@@ -124,6 +153,13 @@ restore() {
     docker exec -i "$DB_CONTAINER" pg_restore -U ghisa -d ghisa_incoming --no-owner --exit-on-error <"$1" ||
         { psql_admin "DROP DATABASE ghisa_incoming" >/dev/null; fail "restore failed: the data was not touched"; }
     stop_app
+    exists="$(psql_admin "SELECT 1 FROM pg_database WHERE datname = 'ghisa'")" ||
+        restart_and_fail "cannot read the database: nothing was changed"
+    # Lost database: there is nothing to copy or to put aside.
+    if [[ -z "$exists" ]]; then
+        psql_admin "ALTER DATABASE ghisa_incoming RENAME TO ghisa" >/dev/null || fail "cannot rename ghisa_incoming"
+        return
+    fi
     safety="$(backup)" || restart_and_fail "no copy of the current data: nothing was changed"
     echo "current data copied to $safety"
     psql_admin "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'ghisa'" >/dev/null
@@ -135,16 +171,30 @@ restore() {
 deploy() {
     database
     adopt_running
-    local before after copy=""
-    before="$(schema)"
-    compose build || fail "build failed: what was running is still running"
+    local before="" after copy="" now
+    # A deploy that did not finish may have migrated the data: going back means going back to before it.
+    if [[ -f "$PENDING" ]]; then
+        { read -r before && read -r copy; } <"$PENDING" || fail "unreadable $PENDING"
+        [[ -f "$copy" ]] || fail "an earlier deploy did not finish and its copy $copy is gone: check the data, delete $PENDING"
+        echo "an earlier deploy did not finish: going back would restore $copy"
+    else
+        before="$(schema)"
+    fi
+    if ! compose build; then
+        # Half a build may have replaced one image.
+        if has good; then tag good latest; fi
+        fail "build failed: what was running is still running"
+    fi
     # No writes between the copy and the new version, or going back would lose them.
     stop_app
-    if [[ "$before" != none ]]; then
-        copy="$(backup)" || { has good && start_good; fail "no copy, no deploy"; }
-        echo "data copied to $copy"
+    if [[ "$before" != none || -n "$copy" ]]; then
+        now="$(backup)" || { has good && start_good; fail "no copy, no deploy"; }
+        echo "data copied to $now"
+        copy="${copy:-$now}"
+        printf '%s\n' "$before" "$copy" >"$PENDING"
     fi
     if start; then
+        rm -f "$PENDING"
         promote
         rotate
         echo "deployed: http://127.0.0.1:${GHISA_WEB_PORT:-5173}"
@@ -153,15 +203,18 @@ deploy() {
 
     compose logs --tail 40 backend web >&2
     stop_app
-    has good || fail "the new version does not start and there is no previous one"
+    has good || { STOPPED=""; fail "the new version does not start and there is no previous one${copy:+; data copy in $copy}"; }
     echo "the new version does not start: going back" >&2
     # A migration of the new version would stay: put the data back as it was.
     after="$(schema)" || after=unknown
     if [[ -n "$copy" && "$after" != "$before" ]]; then
         echo "the database changed: restoring $copy" >&2
+        HINT="the app is stopped and the data was NOT put back (still migrated): run deploy/deploy.sh restore $copy"
         restore "$copy"
+        HINT=""
     fi
     start_good || fail "the previous version does not start either: data copy in $copy"
+    rm -f "$PENDING"
     fail "deploy failed: the previous version is running again"
 }
 
@@ -192,8 +245,12 @@ rollback() {
 [[ -f "$GHISA_SETTINGS_FILE" ]] || fail "no .env at the root of the repository (see .env.example)"
 
 case "${1:-deploy}" in
-    deploy) deploy ;;
+    deploy)
+        lock
+        deploy
+        ;;
     backup)
+        lock
         database
         file="$(backup)"
         rotate
@@ -205,11 +262,17 @@ case "${1:-deploy}" in
         file="$2"
         [[ "$file" == /* || "$file" == ?:* || ! -f "$CALLER/$file" ]] || file="$CALLER/$file"
         [[ -f "$file" ]] || fail "no such file: $2"
+        lock
         database
         restore "$file"
-        start
+        # Not "latest": it may be a build that was never proven.
+        if has good; then start_good; else start; fi
+        rm -f "$PENDING"
         echo "restored $2"
         ;;
-    rollback) rollback ;;
+    rollback)
+        lock
+        rollback
+        ;;
     *) fail "usage: deploy.sh [backup | restore FILE | rollback]" ;;
 esac

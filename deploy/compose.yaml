@@ -47,6 +47,8 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+      # The web starts before the backend is ready: do not count failures for as long as the backend has.
+      start_period: 180s
 
 networks:
   # The network of platform-infra's compose, where the database answers as "postgres".
