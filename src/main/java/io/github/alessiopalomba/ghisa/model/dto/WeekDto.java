@@ -8,4 +8,5 @@ public record WeekDto(
         MorningDto morning,
         List<RunDto> runs,
         AgendaDto agenda,
-        List<DailyCheckDto> checks) {}
+        List<DailyCheckDto> checks,
+        HealthSummaryDto health) {}

@@ -608,6 +608,108 @@
         "required" : [ "carbs", "fat", "id", "kcal", "name", "protein" ],
         "type" : "object"
       },
+      "HealthDayDto" : {
+        "properties" : {
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "sleepMinutes" : {
+            "anyOf" : [ {
+              "format" : "int32",
+              "type" : "integer"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "weightKg" : {
+            "anyOf" : [ {
+              "format" : "double",
+              "type" : "number"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "date", "sleepMinutes", "weightKg" ],
+        "type" : "object"
+      },
+      "HealthExportDto" : {
+        "properties" : {
+          "weights" : {
+            "items" : {
+              "$ref" : "#/components/schemas/HealthDayDto"
+            },
+            "type" : "array"
+          },
+          "workouts" : {
+            "items" : {
+              "$ref" : "#/components/schemas/HealthWorkoutDto"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "weights", "workouts" ],
+        "type" : "object"
+      },
+      "HealthKeyDto" : {
+        "properties" : {
+          "createdAt" : {
+            "anyOf" : [ {
+              "format" : "date-time",
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "createdAt" ],
+        "type" : "object"
+      },
+      "HealthSummaryDto" : {
+        "properties" : {
+          "nights" : {
+            "items" : {
+              "$ref" : "#/components/schemas/HealthDayDto"
+            },
+            "type" : "array"
+          },
+          "weight" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/HealthDayDto"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "nights", "weight" ],
+        "type" : "object"
+      },
+      "HealthSyncResultDto" : {
+        "properties" : {
+          "saved" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "saved" ],
+        "type" : "object"
+      },
+      "HealthWorkoutDto" : {
+        "properties" : {
+          "end" : {
+            "type" : "string"
+          },
+          "start" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "end", "start", "title" ],
+        "type" : "object"
+      },
       "InjuryAdviceDto" : {
         "properties" : {
           "avoid" : {
@@ -1196,6 +1298,15 @@
           }
         },
         "required" : [ "muscleGroup", "sets", "volumeKg", "weekStart" ],
+        "type" : "object"
+      },
+      "NewHealthKeyDto" : {
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "key" ],
         "type" : "object"
       },
       "NutritionDayDto" : {
@@ -3256,7 +3367,7 @@
     },
     "/api/account/export" : {
       "get" : {
-        "operationId" : "export_4",
+        "operationId" : "export_5",
         "responses" : {
           "200" : {
             "content" : {
@@ -3815,6 +3926,120 @@
         "tags" : [ "metrics-controller" ]
       }
     },
+    "/api/health-sync" : {
+      "get" : {
+        "operationId" : "export",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "since",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthExportDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "health-sync-controller" ]
+      },
+      "post" : {
+        "operationId" : "receive",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "format" : "byte",
+                "type" : "string"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthSyncResultDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "health-sync-controller" ]
+      }
+    },
+    "/api/health/key" : {
+      "delete" : {
+        "operationId" : "revoke",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "health-key-controller" ]
+      },
+      "get" : {
+        "operationId" : "key",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthKeyDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "health-key-controller" ]
+      },
+      "post" : {
+        "operationId" : "create_2",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NewHealthKeyDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "health-key-controller" ]
+      }
+    },
+    "/api/health/summary" : {
+      "get" : {
+        "operationId" : "summary_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthSummaryDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "health-key-controller" ]
+      }
+    },
     "/api/injuries" : {
       "get" : {
         "operationId" : "list",
@@ -4257,7 +4482,7 @@
     },
     "/api/nutrition/export" : {
       "get" : {
-        "operationId" : "export_3",
+        "operationId" : "export_4",
         "responses" : {
           "200" : {
             "content" : {
@@ -5438,7 +5663,7 @@
     },
     "/api/supplements/export" : {
       "get" : {
-        "operationId" : "export_2",
+        "operationId" : "export_3",
         "responses" : {
           "200" : {
             "content" : {
@@ -5813,7 +6038,7 @@
     },
     "/api/week/export" : {
       "get" : {
-        "operationId" : "export_1",
+        "operationId" : "export_2",
         "responses" : {
           "200" : {
             "content" : {
@@ -6099,7 +6324,7 @@
     },
     "/api/workouts/export" : {
       "get" : {
-        "operationId" : "export",
+        "operationId" : "export_1",
         "responses" : {
           "200" : {
             "content" : {

@@ -3229,6 +3229,23 @@ html:has(.linked-sheet) body {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+/* The gap alone spaces them. */
+.debrief-answer > *,
+.review-answer > *,
+.health-guide > * {
+  margin-block: 0;
+}
+.health-guide {
+  overflow-wrap: anywhere;
+}
+.copy-value {
+  display: block;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.health-guide li + li {
+  margin-top: 8px;
+}
 /* A long routine name must not widen the program form. */
 .week-page form.stack {
   display: grid;

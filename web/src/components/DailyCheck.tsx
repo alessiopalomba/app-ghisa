@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { sendJson } from '../lib/api'
 import { dayKey } from '../lib/calendar'
-import type { AgendaItem, DailyCheck, TodayAction, TodayAdvice, Verdict } from '../lib/types'
+import type { AgendaItem, DailyCheck, HealthSummary, TodayAction, TodayAdvice, Verdict } from '../lib/types'
 import { useApi } from '../lib/useApi'
 import { useKeptFocus } from '../lib/useKeptFocus'
 import { dayName, hhmm, sessionName, zoned } from '../lib/week'
@@ -329,6 +329,9 @@ export function DailyCheckCard() {
   const today = useToday()
   const id = `check-${today}`
   const queued = useOutbox().find((p) => p.id === id && p.owner === owner)
+  // Shown beside the vote, never in place of it: how it felt is the person's to say.
+  const health = useApi<HealthSummary>('/api/health/summary')
+  const night = health.status === 'ok' ? health.data?.nights?.find((n) => n.date === today)?.sleepMinutes : null
   const planned = (useAgenda() ?? []).filter((i) => i.date === today && i.session.kind !== 'REST')
   // Between the send and the reload neither the queue nor the answer has what was just saved.
   const [kept, setSaved] = useState<{ day: string; values: Values } | null>(null)
@@ -399,6 +402,11 @@ export function DailyCheckCard() {
   return (
     <Panel title="Come stai oggi?">
       <div className="stack check-card" {...box}>
+        {night != null && (
+          <p className="mute">
+            Stanotte, secondo Salute: {Math.floor(night / 60)} h {night % 60} min di sonno.
+          </p>
+        )}
         {body}
         {/* A check still on the phone is not known to the coach yet. */}
         {admin && current && !waiting && !editing && (

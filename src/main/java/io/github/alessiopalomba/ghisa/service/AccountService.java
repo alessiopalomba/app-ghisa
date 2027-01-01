@@ -41,6 +41,7 @@ public class AccountService {
         if (!CONFIRM_RESET.equals(confirm)) {
             throw new InvalidRequestException("Per confermare scrivi " + CONFIRM_RESET);
         }
+        data.lockUntilCommit(currentUser.id());
         data.deleteDataOf(currentUser.id());
     }
 
@@ -66,6 +67,7 @@ public class AccountService {
             throw new InvalidRequestException(
                     "L'account dell'amministratore non si può cancellare: possiede i dati " + "importati da Hevy.");
         }
+        data.lockUntilCommit(id);
         data.deleteEverythingOf(id);
     }
 }

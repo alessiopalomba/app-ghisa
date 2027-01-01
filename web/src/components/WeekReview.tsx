@@ -210,15 +210,17 @@ function Summary() {
 }
 
 /** «Rivedi la settimana», on the program page; «Oggi» links here on Sunday and Monday. */
-export function WeekReview({ title }: { title: Title }) {
+export function WeekReview({ title, ready = true }: { title: Title; ready?: boolean }) {
   const admin = useIsAdmin()
   const { hash } = useLocation()
   const root = useRef<HTMLElement>(null)
+  // What loads above pushes the panel down: go to it again once everything is there.
+  const loaded = useAgenda() != null && ready
   useEffect(() => {
     if (hash !== '#rivedi') return
     root.current?.scrollIntoView?.({ block: 'start' })
     root.current?.focus({ preventScroll: true })
-  }, [hash])
+  }, [hash, loaded])
   return (
     <section className="panel into-view" id="rivedi" ref={root} tabIndex={-1} aria-labelledby="rivedi-title">
       <div className="panel-head">

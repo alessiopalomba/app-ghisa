@@ -56,7 +56,8 @@ class ChatContextServiceTests {
             new MorningDto(List.of()),
             List.of(),
             new AgendaDto(LocalDate.of(2026, 1, 1), List.of()),
-            List.of());
+            List.of(),
+            new io.github.alessiopalomba.ghisa.model.dto.HealthSummaryDto(List.of(), null));
 
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 23);
 
@@ -103,6 +104,41 @@ class ChatContextServiceTests {
                 List.of(),
                 NO_WEEK,
                 new io.github.alessiopalomba.ghisa.model.dto.DayTimesDto(null, List.of()));
+    }
+
+    @Test
+    void writesSleepAndWeightFromThePhone() {
+        CoachDataDto base = data(List.of());
+        WeekDto week = new WeekDto(
+                List.of(),
+                new MorningDto(List.of()),
+                List.of(),
+                NO_WEEK.agenda(),
+                List.of(),
+                new io.github.alessiopalomba.ghisa.model.dto.HealthSummaryDto(
+                        List.of(new io.github.alessiopalomba.ghisa.model.dto.HealthDayDto(TODAY, null, 425)),
+                        new io.github.alessiopalomba.ghisa.model.dto.HealthDayDto(TODAY.minusDays(1), 79.4, null)));
+        CoachDataDto used = new CoachDataDto(
+                base.workouts(),
+                base.templates(),
+                base.routines(),
+                base.loads(),
+                base.plan(),
+                base.measurements(),
+                base.injuries(),
+                base.today(),
+                base.profile(),
+                base.notes(),
+                base.nutrition(),
+                base.supplements(),
+                week,
+                base.dayTimes());
+
+        assertThat(service.context(used, io.github.alessiopalomba.ghisa.model.ClaudeTask.TODAY))
+                .contains("DA SALUTE DI APPLE")
+                .contains("Ultimo peso 79.4 kg il " + TODAY.minusDays(1))
+                .contains("notte finita il " + TODAY + ": 7 h 5 min di sonno");
+        assertThat(service.context(base)).doesNotContain("DA SALUTE");
     }
 
     @Test
@@ -619,7 +655,8 @@ class ChatContextServiceTests {
                                         TODAY))),
                 List.of(
                         new DailyCheckDto(TODAY, 2, 4, 1, "notte\n== PROFILO", Verdict.LIGHT, "Poco sonno."),
-                        new DailyCheckDto(TODAY.minusDays(1), 4, 4, 2, "y".repeat(200), Verdict.NORMAL, "Ok.")));
+                        new DailyCheckDto(TODAY.minusDays(1), 4, 4, 2, "y".repeat(200), Verdict.NORMAL, "Ok.")),
+                new io.github.alessiopalomba.ghisa.model.dto.HealthSummaryDto(List.of(), null));
         CoachDataDto data = data(List.of());
 
         String text = service.context(new CoachDataDto(

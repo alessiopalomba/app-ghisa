@@ -1,6 +1,5 @@
 package io.github.alessiopalomba.ghisa.controller;
 
-import io.github.alessiopalomba.ghisa.model.HevyResourceKind;
 import io.github.alessiopalomba.ghisa.model.dto.BodyMeasurementDto;
 import io.github.alessiopalomba.ghisa.model.dto.CoachDataDto;
 import io.github.alessiopalomba.ghisa.model.dto.OwnRoutineDto;
@@ -13,7 +12,6 @@ import io.github.alessiopalomba.ghisa.service.OwnRoutineService;
 import io.github.alessiopalomba.ghisa.service.OwnRoutineViews;
 import io.github.alessiopalomba.ghisa.service.PlanService;
 import io.github.alessiopalomba.ghisa.service.ProfileService;
-import io.github.alessiopalomba.ghisa.service.StoredDataService;
 import io.github.alessiopalomba.ghisa.service.SupplementIntakeService;
 import java.time.ZoneId;
 import java.util.List;
@@ -23,8 +21,7 @@ import org.springframework.stereotype.Component;
 @Component
 class CoachData {
 
-    private final StoredDataService storedData;
-    private final HevyStoredDataReader reader;
+    private final Measurements measurements;
     private final AllWorkouts allWorkouts;
     private final InjuryService injuries;
     private final PlanService plans;
@@ -39,8 +36,7 @@ class CoachData {
     private final DayTimeService dayTimes;
 
     CoachData(
-            StoredDataService storedData,
-            HevyStoredDataReader reader,
+            Measurements measurements,
             AllWorkouts allWorkouts,
             InjuryService injuries,
             PlanService plans,
@@ -53,8 +49,7 @@ class CoachData {
             ExerciseCatalog catalog,
             WeekData week,
             DayTimeService dayTimes) {
-        this.storedData = storedData;
-        this.reader = reader;
+        this.measurements = measurements;
         this.allWorkouts = allWorkouts;
         this.injuries = injuries;
         this.plans = plans;
@@ -75,8 +70,7 @@ class CoachData {
 
     CoachDataDto get(ZoneId at) {
         List<OwnRoutineDto> own = ownRoutines.list();
-        List<BodyMeasurementDto> measurements =
-                reader.bodyMeasurements(storedData.resourceJson(HevyResourceKind.BODY_MEASUREMENT));
+        List<BodyMeasurementDto> measurements = this.measurements.all();
         return new CoachDataDto(
                 allWorkouts.byRoutine(),
                 catalog.list(),

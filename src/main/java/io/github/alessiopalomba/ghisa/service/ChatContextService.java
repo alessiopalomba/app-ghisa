@@ -60,6 +60,7 @@ public class ChatContextService {
         text.append(DayTimeSection.of(data.dayTimes()));
         text.append("\n== INFORTUNI\n").append(ContextSections.injuries(data.injuries()));
         text.append(CheckSection.of(data.week().checks(), data.today()));
+        text.append(HealthSection.of(data.week().health()));
         text.append("\n== PIANO ANNUALE\n").append(PlanSection.plan(data.plan()));
         text.append(WeekSection.of(data.week()));
         // A question about one interview screen needs who this is, not the training history.

@@ -30,6 +30,13 @@ export function PrivacyPage() {
           </li>
         </ul>
       </Panel>
+      <Panel title="Salute di Apple">
+        <p>
+          È spento finché non crei la chiave in Profilo. Poi un comando rapido del tuo iPhone può mandare a Ghisa peso e
+          minuti di sonno, e leggere i tuoi allenamenti finiti e il peso. Della chiave Ghisa tiene solo
+          un&apos;impronta; puoi revocarla quando vuoi. Per l&apos;amministratore, peso e sonno arrivano anche al coach.
+        </p>
+      </Panel>
       <Panel title="Dove stanno">
         <p>
           In un database sul computer di chi gestisce questa installazione di Ghisa. L&apos;amministratore ha accesso a
