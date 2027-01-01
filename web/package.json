@@ -10,7 +10,7 @@
     "lint": "biome ci .",
     "format": "biome check --write .",
     "test": "vitest run --coverage",
-    "api:types": "openapi-typescript ../openapi.json -o src/lib/schema.d.ts"
+    "api:types": "openapi-typescript ../openapi.json -o src/shared/types/schema.d.ts"
   },
   "dependencies": {
     "lucide-react": "^1.96.0",

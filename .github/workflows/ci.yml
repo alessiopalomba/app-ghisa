@@ -56,7 +56,7 @@ jobs:
       # openapi.json matches the code (OpenApiContractTests, in mvn verify); here the web types match openapi.json.
       - name: API types match openapi.json
         working-directory: web
-        run: npm run api:types && git diff --exit-code src/lib/schema.d.ts
+        run: npm run api:types && git diff --exit-code src/shared/types/schema.d.ts
       - uses: actions/setup-java@v6
         with:
           distribution: temurin

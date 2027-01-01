@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
-  "files": { "includes": ["**", "!dist", "!coverage", "!src/lib/schema.d.ts"] },
+  "files": { "includes": ["**", "!dist", "!coverage", "!src/shared/types/schema.d.ts"] },
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },
   "javascript": { "formatter": { "quoteStyle": "single", "semicolons": "asNeeded" } },
   // The configuration of template-app, plus the rules below: each one asks for changes of substance.
