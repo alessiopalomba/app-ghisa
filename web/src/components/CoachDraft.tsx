@@ -5,6 +5,10 @@ import { CoachWaiting, useCoach } from './CoachWaiting'
 
 interface Props<T> {
   path: string
+  /** The button, in the words of the page. */
+  label: string
+  /** What «Usa la proposta» writes over. */
+  replaces: string
   /** Said while waiting. */
   doing: string
   /** A hint of what can be asked. */
@@ -20,7 +24,7 @@ interface Props<T> {
   children?: (advice: T) => ReactNode
 }
 
-/** «Chiedi al coach» above a form (#201): the answer is a draft for it, nothing is saved from here. */
+/** A request to the coach above a form (#201): the answer is a draft for it, nothing is saved from here. */
 function Ask<T extends { answer: string }>(props: Props<T>) {
   const coach = useCoach()
   const [request, setRequest] = useState('')
@@ -42,6 +46,7 @@ function Ask<T extends { answer: string }>(props: Props<T>) {
     setChoice('filled')
   }
   const ask = () => {
+    asked.current = true
     setAdvice(null)
     setChoice(null)
     const body = { request: request.trim() || null }
@@ -60,12 +65,23 @@ function Ask<T extends { answer: string }>(props: Props<T>) {
   useEffect(() => {
     if (advice) box.current?.scrollIntoView?.({ block: 'nearest' })
   }, [advice])
-  // The buttons that had the focus are gone once chosen.
+  // A disabled or removed button drops the focus on the page: it goes to what took its place.
+  const asked = useRef(false)
+  const button = useRef<HTMLButtonElement>(null)
+  const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (choice === 'ignored') box.current?.focus({ preventScroll: true })
-  }, [choice])
+    const at = document.activeElement
+    if (!asked.current || (at !== document.body && at !== button.current)) return
+    const waiting = coach.busy || coach.error ? root.current?.querySelector<HTMLElement>('.coach-box') : null
+    ;(waiting ?? (advice ? box.current : null))?.focus({ preventScroll: true })
+  }, [coach.busy, coach.error, advice])
+  // The two buttons are gone once one is tapped.
+  const choose = (then: () => void) => {
+    box.current?.focus({ preventScroll: true })
+    then()
+  }
   return (
-    <div className="stack coach-draft">
+    <div className="stack coach-draft" ref={root}>
       <form
         className="stack"
         onSubmit={(e) => {
@@ -83,8 +99,8 @@ function Ask<T extends { answer: string }>(props: Props<T>) {
             onChange={(e) => setRequest(e.target.value)}
           />
         </label>
-        <button className="btn btn-ghost advice-ask" type="submit" disabled={coach.busy}>
-          Chiedi al coach
+        <button className="btn btn-ghost advice-ask" type="submit" disabled={coach.busy} ref={button}>
+          {props.label}
         </button>
       </form>
       <CoachWaiting coach={coach} doing={props.doing} />
@@ -98,20 +114,21 @@ function Ask<T extends { answer: string }>(props: Props<T>) {
       >
         {advice && (
           <>
-            <p>{advice.answer}</p>
+            {/* Before the answer: a long one would push the buttons off the screen. */}
             {choice === 'ask' && (
               <>
-                <p>Hai già scritto qualcosa che non è salvato: la proposta lo sostituisce.</p>
+                <p>Hai già scritto qualcosa che non è salvato: la proposta {props.replaces}.</p>
                 <div className="coach-advice-actions">
-                  <button className="btn" type="button" onClick={() => put(advice)}>
+                  <button className="btn" type="button" onClick={() => choose(() => put(advice))}>
                     Usa la proposta
                   </button>
-                  <button className="btn btn-ghost" type="button" onClick={() => setChoice('ignored')}>
+                  <button className="btn btn-ghost" type="button" onClick={() => choose(() => setChoice('ignored'))}>
                     Ignora
                   </button>
                 </div>
               </>
             )}
+            <p>{advice.answer}</p>
             {choice === 'filled' && <p role="status">{props.filled}</p>}
             {props.children?.(advice)}
             <p className="mute fineprint">Consiglio generale: non sono un medico né un professionista.</p>

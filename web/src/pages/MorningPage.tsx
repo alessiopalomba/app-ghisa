@@ -135,6 +135,8 @@ export function MorningPage() {
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // A form the coach opened does not take the screen: its answer is read first.
+  const [fromCoach, setFromCoach] = useState(false)
   const change = (next: Draft[]) => {
     setSaved(false)
     keep(next)
@@ -172,12 +174,15 @@ export function MorningPage() {
       <SaveStatus saved={saved && 'Routine salvata.'} />
       <CoachDraft<MorningAdvice>
         path="/api/coach/morning"
+        label="Proponi una routine"
+        replaces="sostituisce gli esercizi del modulo"
         doing="Il coach prepara la routine…"
         example="es. ho solo 5 minuti"
         proposes={(a) => a.exercises.length > 0}
         typed={typed}
         fill={(a) => {
           setError(null)
+          setFromCoach(true)
           change(a.exercises.map(toDraft))
         }}
         filled="Proposta inserita nel modulo: cambiala se vuoi, poi tocca «Salva»."
@@ -187,7 +192,7 @@ export function MorningPage() {
           draft ? (
             <form
               className="stack"
-              ref={reveal}
+              ref={fromCoach ? undefined : reveal}
               onSubmit={(e) => {
                 e.preventDefault()
                 save()
@@ -271,7 +276,10 @@ export function MorningPage() {
                   <button
                     className="btn btn-ghost"
                     type="button"
-                    onClick={() => change(exercises.length === 0 ? [blank()] : exercises.map(toDraft))}
+                    onClick={() => {
+                      setFromCoach(false)
+                      change(exercises.length === 0 ? [blank()] : exercises.map(toDraft))
+                    }}
                   >
                     {exercises.length === 0 ? (
                       <Plus size={16} aria-hidden="true" />

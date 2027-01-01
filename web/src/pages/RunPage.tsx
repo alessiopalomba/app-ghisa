@@ -74,11 +74,11 @@ function SkipToday() {
       )
   }
   return (
-    <div className="coach-advice-actions">
-      <SaveStatus saving={state.busy} error={state.error} />
+    <div className="skip-today">
       <button className="btn" type="button" disabled={state.busy} onClick={skip}>
         Salta la corsa di oggi
       </button>
+      <SaveStatus saving={state.busy} error={state.error} />
     </div>
   )
 }
@@ -158,6 +158,8 @@ export function RunPage() {
       <PageTitle title="Corsa" subtitle="Scrivi com'è andata" />
       <CoachDraft<RunAdvice>
         path={zoned('/api/coach/run')}
+        label="Proponi una corsa"
+        replaces="sostituisce giorno, tipo, minuti e chilometri; sforzo e note restano"
         doing="Il coach guarda le tue corse…"
         example="es. ho solo 30 minuti"
         proposes={(a) => !a.rest && (a.kind != null || a.durationSeconds != null || a.distanceMeters != null)}

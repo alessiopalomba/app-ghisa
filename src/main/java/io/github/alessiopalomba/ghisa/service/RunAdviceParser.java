@@ -70,9 +70,9 @@ public final class RunAdviceParser {
                 .orElse(0);
     }
 
-    /** 0 for anything that is not a positive number. */
+    /** 0 for anything that is not a number; below 1 counts as none. */
     private static double positive(JsonNode node) {
         // With a default: a number too big for a double would otherwise throw.
-        return node.isNumber() ? Math.max(0, node.asDouble(0)) : 0;
+        return node.isNumber() ? node.asDouble(0) : 0;
     }
 }

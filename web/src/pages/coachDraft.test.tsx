@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -48,7 +48,7 @@ function backend(answers: Record<string, unknown>, down: string[] = []) {
 
 const show = (page: React.ReactNode) => render(<MemoryRouter>{page}</MemoryRouter>)
 const ask = (user: ReturnType<typeof userEvent.setup>) =>
-  user.click(screen.getByRole('button', { name: 'Chiedi al coach' }))
+  user.click(screen.getByRole('button', { name: /^Proponi una (routine|corsa)$/ }))
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -81,6 +81,26 @@ describe('the coach on the morning routine', () => {
     ])
   })
 
+  it('keeps the keyboard on the answer, above the form it opened', async () => {
+    const scrolled: Element[] = []
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this)
+    }
+    backend({ '/api/week/morning': routine, '/api/coach/morning': morningAdvice })
+    const user = userEvent.setup()
+    show(<MorningPage />)
+    await screen.findByRole('button', { name: 'Modifica' })
+
+    screen.getByRole('button', { name: 'Proponi una routine' }).focus()
+    await user.keyboard('{Enter}')
+    await screen.findByDisplayValue('Gatto')
+
+    const answer = screen.getByRole('region', { name: 'Risposta del coach' })
+    await waitFor(() => expect(answer).toHaveFocus())
+    expect(scrolled.at(-1)).toBe(answer)
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+  })
+
   it('replaces what was typed only when told to', async () => {
     backend({
       '/api/week/morning': routine,
@@ -97,8 +117,11 @@ describe('the coach on the morning routine', () => {
 
     const use = await screen.findByRole('button', { name: 'Usa la proposta' })
     expect(screen.getByDisplayValue('Mio')).toBeInTheDocument()
+    // The buttons come first: a long answer must not push them off the screen.
+    expect(use.compareDocumentPosition(screen.getByText(morningAdvice.answer))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     await user.click(use)
     expect(screen.getByDisplayValue('Gatto')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Risposta del coach' })).toHaveFocus()
   })
 
   it('leaves the form as it is with no exercises or without network', async () => {
@@ -243,6 +266,6 @@ describe('the coach on a run', () => {
     )
 
     await screen.findByRole('button', { name: 'Salva la corsa' })
-    expect(screen.queryByRole('button', { name: 'Chiedi al coach' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Proponi/ })).not.toBeInTheDocument()
   })
 })
