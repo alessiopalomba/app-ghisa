@@ -1,16 +1,15 @@
 import { Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { sendJson } from '../../../shared/api/api'
 import { ConfirmAction } from '../../../shared/feedback/ConfirmAction'
 import { formatInteger, formatNumber } from '../../../shared/format/format'
 import { useApi } from '../../../shared/hooks/useApi'
-import { type Day, type Entry } from '../../../shared/model/nutrition'
+import type { Day, Entry } from '../../../shared/model/nutrition'
 import { SupplementDayPanel } from '../../../shared/ui/SupplementDayPanel'
 import { Loaded, Panel } from '../../../shared/ui/ui'
-import { sendJson } from '../../../shared/api/api'
 import { API, messageOf } from '../api'
 import { mealOptions } from '../model/foodRules'
 import { Totals } from './FoodTotals'
-
 
 /** Keeps the portions of one meal of the day, to log them again with one tap. */
 function SaveMeal({ label, entries }: { label: string; entries: Entry[] }) {

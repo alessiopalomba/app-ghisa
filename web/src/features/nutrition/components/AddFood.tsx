@@ -1,5 +1,6 @@
 import { Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { sendJson } from '../../../shared/api/api'
 import { ConfirmAction } from '../../../shared/feedback/ConfirmAction'
 import { SaveStatus } from '../../../shared/feedback/Save'
 import { formatInteger, formatNumber } from '../../../shared/format/format'
@@ -13,7 +14,6 @@ import {
   portionOf,
   useDraft,
 } from '../../../shared/model/nutrition'
-import { sendJson } from '../../../shared/api/api'
 import { API, isRefused, messageOf } from '../api'
 import { FoodNumberInput } from './FoodNumberInput'
 

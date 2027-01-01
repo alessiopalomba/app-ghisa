@@ -1,10 +1,10 @@
 import { Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { sendJson } from '../../../shared/api/api'
 import { ConfirmAction } from '../../../shared/feedback/ConfirmAction'
 import { formatInteger } from '../../../shared/format/format'
 import { useApi } from '../../../shared/hooks/useApi'
 import { MEALS, type MealType, type SavedMeal, useDraft } from '../../../shared/model/nutrition'
-import { sendJson } from '../../../shared/api/api'
 import { API, messageOf } from '../api'
 
 /** One tap logs a saved meal. A resend after a failure keeps its requestId, so the backend does not log it twice. */

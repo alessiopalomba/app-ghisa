@@ -1,8 +1,8 @@
 import { Copy } from 'lucide-react'
 import { useState } from 'react'
+import { sendJson } from '../../../shared/api/api'
 import { todayIso } from '../../../shared/format/format'
 import { type Day, shiftDate } from '../../../shared/model/nutrition'
-import { sendJson } from '../../../shared/api/api'
 import { API, messageOf } from '../api'
 
 export function CopyPrevious({ date }: { date: string }) {
