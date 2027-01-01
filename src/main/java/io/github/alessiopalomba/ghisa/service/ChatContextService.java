@@ -59,6 +59,7 @@ public class ChatContextService {
                                         .collect(Collectors.joining()));
         text.append(DayTimeSection.of(data.dayTimes()));
         text.append("\n== INFORTUNI\n").append(ContextSections.injuries(data.injuries()));
+        text.append(CheckSection.of(data.week().checks(), data.today()));
         text.append("\n== PIANO ANNUALE\n").append(PlanSection.plan(data.plan()));
         text.append(WeekSection.of(data.week()));
         // A question about one interview screen needs who this is, not the training history.
@@ -80,7 +81,10 @@ public class ChatContextService {
         text.append("\n== SCHEDE (serie x ripetizioni @ carico)\n")
                 .append(ContextSections.routines(data.routines(), data.loads()));
         // A draft routine or run needs the training, not food and measurements.
-        if (task != ClaudeTask.INJURY_ADVICE && task != ClaudeTask.MORNING && task != ClaudeTask.RUN) {
+        if (task != ClaudeTask.INJURY_ADVICE
+                && task != ClaudeTask.MORNING
+                && task != ClaudeTask.RUN
+                && task != ClaudeTask.TODAY) {
             text.append(NutritionSection.of(data.nutrition()));
             text.append(SupplementSection.of(data.supplements()));
             text.append("\n== MISURE CORPOREE\n").append(ContextSections.measurements(data.measurements()));

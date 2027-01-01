@@ -338,6 +338,7 @@ class DataSeparationTests {
             "/api/interview/advice",
             "/api/coach/morning",
             "/api/coach/run",
+            "/api/coach/today",
             "/api/routine-proposals",
             "/api/program-proposals",
             "/api/plan-proposals",

@@ -297,6 +297,41 @@ svg {
   outline-offset: 2px;
 }
 
+/* «Come stai oggi?»: five big targets a row, also at 320 px. */
+.check-card,
+.check-review,
+.check-form,
+.check-skip {
+  gap: 12px;
+  min-width: 0;
+}
+.check-field {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.check-scale {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.check-scale .chip {
+  min-width: 0;
+  min-height: 52px;
+  padding: 0;
+  font-size: 18px;
+}
+.check-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+}
+.check-values {
+  overflow-wrap: anywhere;
+}
+
 .search {
   height: 44px;
   width: min(100%, 420px);

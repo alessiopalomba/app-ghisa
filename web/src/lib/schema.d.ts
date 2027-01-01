@@ -164,6 +164,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/coach/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["today"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/conversations": {
         parameters: {
             query?: never;
@@ -1188,6 +1204,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/week/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["checks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/week/checks/{date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveCheck"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/week/days/{date}/{id}": {
         parameters: {
             query?: never;
@@ -1502,6 +1550,20 @@ export interface components {
             title: string;
             /** Format: date-time */
             updatedAt: string;
+        };
+        DailyCheckDto: {
+            /** Format: date */
+            date: string;
+            /** Format: int32 */
+            energy: number;
+            note: string | null;
+            reason: string;
+            /** Format: int32 */
+            sleep: number;
+            /** Format: int32 */
+            soreness: number;
+            /** @enum {string} */
+            verdict: "NORMAL" | "LIGHT" | "REST";
         };
         DayTimesDto: {
             meals: components["schemas"]["MealTimeDto"][];
@@ -2177,6 +2239,23 @@ export interface components {
         SyncStatusDto: {
             imported: boolean;
         };
+        TodayActionDto: {
+            /** @enum {string} */
+            action: "SKIP" | "MOVE";
+            /** Format: date */
+            date: string;
+            /** Format: uuid */
+            sessionId: string;
+            to: string | null;
+        };
+        TodayAdviceDto: {
+            actions: components["schemas"]["TodayActionDto"][];
+            answer: string;
+            /** Format: double */
+            costUsd: number;
+            /** @enum {string} */
+            verdict: "NORMAL" | "LIGHT" | "REST";
+        };
         WeekExportDto: {
             choices: components["schemas"]["SessionChoiceDto"][];
             morning: components["schemas"]["MorningDto"];
@@ -2461,6 +2540,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RunAdviceDto"];
+                };
+            };
+        };
+    };
+    today: {
+        parameters: {
+            query?: {
+                zone?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TodayAdviceDto"];
                 };
             };
         };
@@ -4205,6 +4310,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AgendaDto"];
+                };
+            };
+        };
+    };
+    checks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DailyCheckDto"][];
+                };
+            };
+        };
+    };
+    saveCheck: {
+        parameters: {
+            query?: {
+                zone?: string;
+            };
+            header?: never;
+            path: {
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DailyCheckDto"];
                 };
             };
         };

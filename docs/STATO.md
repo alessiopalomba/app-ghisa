@@ -19,6 +19,8 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 
 - **Fase D, fetta 1 (issue #201), backend e web, su ramo `claude/201-coach-morning-run` (2027-01-01, non unito):** `POST /api/coach/morning` e `/api/coach/run` (bozze, niente salvato, solo amministratore). Limiti della corsa nel codice (con un infortunio non risolto solo corsa lenta; al massimo 1,2 volte la corsa più lunga di 28 giorni, minimo 30 min e 5 km): sono una nostra ipotesi, non verificata su fonti. Web: «Chiedi al coach» in «Routine del mattino» e «Corsa» (la bozza riempie il modulo; se è già scritto serve «Usa la proposta»; con «riposa» si salta la corsa di oggi). Test, lint e build web verdi in locale; non provato a video (390/320 px), su telefono né con Claude vero.
 
+- **Fase D, fetta 2 (issue #201, ADR 0040 accettata dal PM, V25), PR aperta (2027-01-01):** «Come stai oggi?» in Oggi (sonno, energia, dolori, nota; salvato anche senza rete) con verdetto a regole fisse (nostra ipotesi, non verificata su fonti), «Salta» per le sedute di oggi, e per l'amministratore «Rivedi la giornata» (`POST /api/coach/today`, proposte applicate solo con «Applica»). Il coach riceve gli ultimi 7 check. Non provato a video (320/390 px), su telefono né con Claude vero.
+
 ## Verificato nel ciclo 1
 - Collaudo su ambiente di prova (dati inventati, 390 px): i difetti gravi e medi trovati sono corretti (scritture contemporanee, date e durata sbagliate, serie perse con «Sostituisci»). Revisione finale: nessun «blocca».
 - Allenamento senza rete (backend e interfaccia spenti, `vite preview`): si inizia, si termina, resta in coda e arriva una volta sola.

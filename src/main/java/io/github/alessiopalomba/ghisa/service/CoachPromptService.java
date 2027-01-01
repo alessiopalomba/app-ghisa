@@ -2,6 +2,7 @@ package io.github.alessiopalomba.ghisa.service;
 
 import io.github.alessiopalomba.ghisa.exception.InvalidRequestException;
 import io.github.alessiopalomba.ghisa.model.EstimateSource;
+import io.github.alessiopalomba.ghisa.model.dto.AgendaItemDto;
 import io.github.alessiopalomba.ghisa.model.dto.ChatMessageDto;
 import io.github.alessiopalomba.ghisa.model.dto.InjuryDto;
 import io.github.alessiopalomba.ghisa.model.dto.PlanProposalRequestDto;
@@ -116,6 +117,26 @@ public class CoachPromptService {
                 + "o dopo e senza blocchi di codice, con questi campi: answer (stringa: 2-4 frasi, di' quando correre e perché), "
                 + "rest (true se oggi è meglio riposare), kind (uno tra EASY, INTERVALS, TEMPO, LONG, OTHER, oppure null), "
                 + "durationSeconds (intero oppure null) e distanceMeters (numero oppure null).";
+    }
+
+    /** Asks for a look at today and its changes, which {@link TodayAdviceParser} checks. */
+    public String todayPrompt(String context, String request, List<AgendaItemDto> pending) {
+        String sessions = pending.isEmpty()
+                ? "nessuna\n"
+                : pending.stream()
+                        .map(i -> "- sessionId " + i.session().id() + ": "
+                                + i.session().kind() + " "
+                                + (i.title() == null ? "" : i.title() + " ")
+                                + "alle " + i.session().time() + (i.recovery() ? " (recupero)" : "") + "\n")
+                        .collect(Collectors.joining());
+        return context + "\n== DA FARE OGGI\n" + sessions
+                + "\n== COMPITO\nRivedi la giornata di oggi in base a come sta "
+                + "l'utente, al programma e agli allenamenti recenti." + asked(request)
+                + " Rispondi SOLO con un oggetto JSON, senza testo prima o dopo e senza blocchi di codice, con questi campi: "
+                + "answer (stringa: 2-4 frasi su come affrontare oggi e perché), verdict (uno tra NORMAL, LIGHT, REST: mai "
+                + "meno prudente di quello delle regole fisse) e actions (lista, anche vuota, solo per le sedute di DA FARE "
+                + "OGGI), ciascuna con sessionId, action (SKIP o MOVE) e to (solo per MOVE: data AAAA-MM-GG entro i prossimi "
+                + TodayAdviceParser.MOVE_DAYS + " giorni).";
     }
 
     private static String asked(String request) {

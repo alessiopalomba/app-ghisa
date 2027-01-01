@@ -24,4 +24,5 @@ public record LimitProperties(
         @DefaultValue("2000") int scheduleRows,
         @DefaultValue("5000") int sessionChoices,
         @DefaultValue("5000") int morningDays,
-        @DefaultValue("5000") int runs) {}
+        @DefaultValue("5000") int runs,
+        @DefaultValue("5000") int dailyChecks) {}

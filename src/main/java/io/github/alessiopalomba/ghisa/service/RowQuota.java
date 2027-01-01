@@ -32,7 +32,8 @@ public class RowQuota {
         SCHEDULE("weekly_session", "modifiche al programma settimanale", LimitProperties::scheduleRows),
         CHOICES("session_choice", "giorni segnati nel programma", LimitProperties::sessionChoices),
         MORNING_DAYS("morning_done", "giorni della routine del mattino", LimitProperties::morningDays),
-        RUNS("run", "corse", LimitProperties::runs);
+        RUNS("run", "corse", LimitProperties::runs),
+        DAILY_CHECKS("daily_check", "check del mattino", LimitProperties::dailyChecks);
 
         private final String table;
         private final String name;

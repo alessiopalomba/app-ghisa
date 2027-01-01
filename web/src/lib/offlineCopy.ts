@@ -4,7 +4,7 @@
  */
 const PREFIX = 'ghisa.copy:'
 const KEPT =
-  /^\/api\/(me|own-routines(\/(archived|pending))?|routines(\/[^/]+)?|exercise-templates|last-sets|routine-folders|routine-archive|plans\/active|workouts|week\/(schedule|morning|morning\/days|runs|agenda\?zone=[^&]+))$/
+  /^\/api\/(me|own-routines(\/(archived|pending))?|routines(\/[^/]+)?|exercise-templates|last-sets|routine-folders|routine-archive|plans\/active|workouts|week\/(schedule|morning|morning\/days|runs|checks|agenda\?zone=[^&]+))$/
 
 export const isKept = (path: string) => KEPT.test(path)
 
