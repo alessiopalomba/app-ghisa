@@ -93,7 +93,9 @@ class DataSeparationTests {
     @Test
     void theSameDiaryIdBelongsToEachPersonSeparately() throws Exception {
         String path = "/api/nutrition/entries/00000000-0000-0000-0000-000000000030";
-        String entry = "{\"date\":\"2026-11-09\",\"meal\":\"SNACK\",\"name\":\"prova\",\"grams\":10,"
+        // Relative to today: /eaten only looks back 60 days.
+        var day = java.time.LocalDate.now().minusDays(1);
+        String entry = "{\"date\":\"" + day + "\",\"meal\":\"SNACK\",\"name\":\"prova\",\"grams\":10,"
                 + "\"kcal\":1,\"protein\":0,\"carbs\":0,\"fat\":0}";
         mvc.perform(put(path)
                         .header("Host", "localhost")
@@ -103,7 +105,9 @@ class DataSeparationTests {
                         .content(entry))
                 .andExpect(status().isOk());
 
-        mvc.perform(get("/api/nutrition/days/2026-11-09")
+        mvc.perform(get("/api/nutrition/eaten").header("Host", "localhost").with(as(ALICE, "ADMIN")))
+                .andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(get("/api/nutrition/days/" + day)
                         .header("Host", "localhost")
                         .with(as(BOB, "USER")))
                 .andExpect(status().isOk())
