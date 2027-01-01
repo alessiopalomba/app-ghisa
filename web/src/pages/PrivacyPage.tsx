@@ -44,8 +44,8 @@ export function PrivacyPage() {
         </p>
         <p>
           Nel browser del telefono restano copie per usare l&apos;app senza rete: allenamento in corso, allenamenti da
-          inviare, schede e bozze. Uscendo dall&apos;account le tue vengono cancellate; su un telefono condiviso gli
-          allenamenti non ancora inviati di un altro account restano.
+          inviare, schede, check del mattino e bozze. Uscendo dall&apos;account le tue vengono cancellate; su un
+          telefono condiviso gli allenamenti e i check non ancora inviati di un altro account restano.
         </p>
         <p>
           Ghisa usa due cookie tecnici: uno per tenerti dentro (la sessione, al massimo 14 giorni senza usarla) e uno
@@ -58,8 +58,10 @@ export function PrivacyPage() {
           Nell&apos;intervista iniziale, se l&apos;amministratore tocca «Chiedi al coach», le risposte date fino a quel
           momento, anche nelle schermate precedenti (pure su fastidi e allergie), vanno a Claude prima di «Conferma» e
           senza essere salvate, insieme a ciò che il coach ha già: profilo, cose da ricordare, infortuni, piano a fasi,
-          settimana e orari di sveglia e pasti. I dati degli altri account non vengono mai inviati né a Claude né a
-          Hevy. L&apos;elenco degli esercizi che vedi viene dal catalogo di Hevy scaricato dall&apos;amministratore.
+          settimana, orari di sveglia e pasti, gli ultimi check del mattino (nota compresa), peso e ore di sonno. Le
+          stesse cose accompagnano ogni altra richiesta al coach. I dati degli altri account non vengono mai inviati né
+          a Claude né a Hevy. L&apos;elenco degli esercizi che vedi viene dal catalogo di Hevy scaricato
+          dall&apos;amministratore.
         </p>
       </Panel>
       <Panel title="Scaricare i tuoi dati o ricominciare">
