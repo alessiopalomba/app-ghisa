@@ -1,0 +1,148 @@
+@media (max-width: 720px) {
+  /* Same rhythm as the page around it. */
+  .coach-draft,
+  .coach-draft > form {
+    gap: 16px;
+  }
+}
+fieldset.week-edit {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.week-edit > .btn {
+  margin-top: 12px;
+}
+/* The week is one column, read and edited: Monday to Sunday, today marked by the section colour. */
+.week-page {
+  display: grid;
+  gap: 16px;
+  max-width: 640px;
+}
+.read-view.week-read {
+  grid-template-columns: 1fr;
+}
+.week-read > [data-today],
+.week-day[data-today] {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.week-read > [data-today] {
+  padding-left: 12px;
+}
+.week-day {
+  margin: 0;
+  padding-block: 10px;
+}
+.week-day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.week-day-head h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.week-session {
+  border-top: 1px solid var(--hairline);
+}
+.week-session > .form-row {
+  padding-bottom: 4px;
+}
+.week-fold {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 600 17px var(--font);
+  text-align: left;
+  scroll-margin-block: 90px 160px;
+}
+.week-fold:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.week-fold[aria-expanded="true"] .chevron {
+  transform: rotate(180deg);
+}
+.week-edit > .btn {
+  margin-bottom: 8px;
+}
+.week-steps {
+  margin: 0;
+  padding-left: 1.4em;
+}
+.week-steps li {
+  padding: 8px 0;
+}
+.week-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.week-read {
+  grid-template-columns: 1fr;
+}
+fieldset.panel.week-edit {
+  padding: 16px;
+}
+.skip-today {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.skip-today .btn {
+  min-height: 48px;
+}
+/* A long routine name must not widen the program form. */
+.week-page form.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.week-page form.stack > *,
+.week-page .week-session,
+.week-page .form-row,
+.week-page .field {
+  min-width: 0;
+}
+.week-page form.stack select {
+  width: 100%;
+  max-width: 100%;
+}
+/* Each «Sposta» on the line of its own session. */
+.move-list > li {
+  padding: 8px 0;
+  border-top: 1px solid var(--hairline);
+}
+.move-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.move-row > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.move-row > .btn {
+  flex: none;
+  width: auto;
+}

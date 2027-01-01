@@ -1,0 +1,968 @@
+/* Signals and injuries: one soft card each, an icon badge in the colour of the level. */
+.signals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+}
+.signal {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 24px;
+  background: var(--card);
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+}
+.signal h3 {
+  font-size: 24px;
+  line-height: 1.14;
+  letter-spacing: -0.02em;
+}
+.signal p {
+  margin: 0;
+}
+.signal-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.badge {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  background: var(--info-tint);
+  color: var(--info);
+}
+.signal-tag {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mute);
+}
+.chat {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.chat:empty {
+  display: none;
+}
+.bubble {
+  max-width: 760px;
+  padding: 12px 18px;
+  border-radius: 22px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+.bubble p {
+  margin: 2px 0 0;
+  white-space: pre-wrap;
+}
+.bubble-user {
+  align-self: flex-end;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: none;
+}
+.bubble-user .signal-tag {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+/* No box of its own: inside one as short as the button, the sticky wait could not rise above the tab bar. */
+.advice {
+  display: contents;
+}
+.advice > :not(button) {
+  width: 100%;
+}
+
+/* Waiting for Claude, or its failure: in the place of the answer. The wait is held between the bars; the failure stays in
+   the flow, where it covers nothing. In px, not rem: with large text the box must not take over the screen. The ring
+   turns only where motion is welcome. */
+.coach-box {
+  position: sticky;
+  top: calc(var(--bar, 56px) + env(safe-area-inset-top) + 8px);
+  bottom: calc(var(--tabbar, 0px) + env(safe-area-inset-bottom) + 8px);
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 96px;
+  padding: 12px 20px;
+  background: var(--card);
+  border: 1px solid var(--soft);
+  border-radius: 20px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+}
+.coach-box p {
+  margin: 0;
+}
+.coach-failed {
+  position: static;
+  /* As a flex item it would still be drawn over the input of the chat. */
+  z-index: auto;
+  scroll-margin-top: calc(var(--bar, 56px) + env(safe-area-inset-top) + 8px);
+  scroll-margin-bottom: calc(var(--tabbar, 0px) + env(safe-area-inset-bottom) + 8px);
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  color: var(--bad);
+}
+.coach-spinner {
+  flex: none;
+  color: var(--accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .coach-spinner {
+    animation: coach-turn 1s linear infinite;
+  }
+  @keyframes coach-turn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .signal {
+    transition:
+      transform 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+  .signal:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* A card inside a panel sits one step back, so the two do not merge; a lone button does not stretch across the page. */
+.panel .signal {
+  background: var(--canvas);
+  box-shadow: none;
+}
+.add-exercise {
+  display: grid;
+  gap: 12px;
+  max-width: 720px;
+}
+
+/* Exercise names: Italian first, the English title small beside it in the accent colour. */
+.ex-name {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+.ex-en {
+  font-size: max(12px, 0.72em);
+  font-weight: 500;
+  color: var(--accent-link);
+  letter-spacing: 0;
+}
+
+/* Login page (ADR 0021) */
+.gate {
+  min-height: 100vh;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 20px;
+  padding: 24px;
+  text-align: center;
+}
+.gate .brand {
+  font-size: 34px;
+  margin: 0;
+}
+.gate p {
+  margin: 0;
+  color: var(--mute);
+}
+.gate .btn {
+  text-decoration: none;
+}
+.gate .gate-error {
+  max-width: 420px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--bad-tint);
+  color: var(--bad);
+}
+.gate .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.gate-note {
+  padding: 48px 24px;
+  text-align: center;
+}
+@media (max-width: 720px) {
+  .signals {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .signal {
+    padding: 18px;
+    border-radius: 20px;
+  }
+  .signal h3 {
+    font-size: 20px;
+  }
+  .bubble {
+    max-width: 100%;
+  }
+  .routine .panel-head h2 {
+    flex-basis: 100%;
+  }
+}
+.signal .link {
+  padding: 10px 0;
+}
+.chip[aria-pressed="true"],
+.chip[aria-current="page"],
+.bubble-user {
+  background: linear-gradient(120deg, var(--hue), var(--hue-2));
+  color: #fff;
+  border-color: transparent;
+}
+
+/* Workout screen: one row per set, the big tick is the only thing to hit between sets. */
+.live-sets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.live-set {
+  padding: 0 8px 8px;
+  border-radius: 16px;
+  border: 1px solid var(--soft);
+}
+.live-set[data-done] {
+  background: var(--good-tint);
+  border-color: var(--good);
+}
+.live-before {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-weight: 400;
+  list-style: none;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.live-before::-webkit-details-marker {
+  display: none;
+}
+.live-before .mute {
+  padding-bottom: 4px;
+  margin-left: auto;
+}
+.live-more[open] > summary > svg {
+  transform: rotate(180deg);
+}
+.live-extra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.live-extra label {
+  display: grid;
+  flex: 2 1 110px;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--mute);
+}
+.live-extra label:first-child {
+  flex: 3 1 170px;
+}
+.live-extra .input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  font-size: 16px;
+}
+.live-values {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.live-value {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--mute);
+}
+.live-value .input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 56px;
+  padding: 8px;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.live-tick {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 64px;
+  height: 56px;
+  margin-left: auto;
+  border: 2px solid var(--hairline);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--mute);
+  cursor: pointer;
+}
+.live-tick[aria-pressed="true"] {
+  background: var(--good);
+  border-color: var(--good);
+  color: var(--card);
+}
+.live-tick:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.live-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.live-actions .btn {
+  flex: 1 1 auto;
+  padding: 0 12px;
+  font-size: 15px;
+}
+/* The rest stays in sight above the tab bar while scrolling to the next set. */
+.rest {
+  position: sticky;
+  bottom: calc(var(--tabbar, 0px) + env(safe-area-inset-bottom) + 8px);
+  z-index: 15;
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 10px 12px;
+  border-radius: 20px;
+  background: var(--tile);
+  color: var(--on-tile);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+.rest .btn.btn-ghost {
+  min-width: 56px;
+  padding: 0 12px;
+  color: inherit;
+  border-color: rgba(255, 255, 255, 0.5);
+}
+.rest small {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  opacity: 0.8;
+}
+.rest[data-over] {
+  background: var(--good);
+  color: var(--card);
+}
+.live-value .input[aria-invalid="true"] {
+  border-color: var(--bad);
+}
+.live-error {
+  margin: 6px 0 0;
+  color: var(--bad);
+  font-size: 14px;
+}
+.live-tick:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.food-values {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1fr 1fr;
+}
+.food-values .input {
+  min-width: 0;
+  width: 100%;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+}
+.check input {
+  width: 24px;
+  height: 24px;
+}
+
+/* Supplements. */
+.supplements {
+  gap: 12px;
+}
+.take {
+  width: 100%;
+  height: auto;
+  min-height: 48px;
+  padding-block: 8px;
+  white-space: normal;
+  justify-content: flex-start;
+  text-align: left;
+}
+.take span,
+.take small {
+  display: block;
+}
+.take small {
+  font-weight: 400;
+}
+.btn-ghost.take[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--hue) 16%, transparent);
+  border-color: var(--hue-ink);
+}
+.take svg {
+  flex: none;
+}
+.dose-warning {
+  margin-top: 8px;
+  padding: 12px 16px;
+  border-radius: 14px;
+}
+
+/* The rest timer does not cover a question waiting for an answer. */
+.main:has(.confirming, .live-ask) .rest {
+  position: static;
+}
+
+/* Saved data as text, and the status of a form (components/Save). */
+.read-view {
+  display: grid;
+  gap: 12px 16px;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  margin: 0;
+}
+.read-view dt {
+  font-size: 13px;
+  color: var(--mute);
+}
+.read-view dd {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.save-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.save-dirty::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  flex: none;
+}
+.save-done {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(var(--tabbar, 0px) + env(safe-area-inset-bottom) + 12px);
+  z-index: 25;
+  max-width: 420px;
+  margin-inline: auto;
+  padding: 12px 16px;
+  border: 1px solid var(--good);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+  color: var(--good);
+  pointer-events: none;
+  animation: toast-away 0s 4s forwards;
+}
+@keyframes toast-away {
+  to {
+    visibility: hidden;
+  }
+}
+/* Fixed above the tab bar while its form is on screen; sticky, so the keyboard and the page never fight it. */
+.save-bar {
+  position: sticky;
+  bottom: calc(var(--tabbar, 0px) + env(safe-area-inset-bottom) + 8px);
+  z-index: 15;
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--soft);
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+}
+.save-bar .form-actions {
+  gap: 8px;
+}
+.save-bar .form-actions .btn {
+  flex: 1 1 0;
+  padding-inline: 12px;
+}
+.save-bar .state {
+  margin: 0;
+  padding-block: 8px;
+  font-size: 15px;
+}
+.live-set {
+  scroll-margin-block: 160px;
+}
+.live-error {
+  scroll-margin-block: 160px 260px;
+}
+
+/* Weekly program (ADR 0033). On "Oggi" the time is the spine of the day: one column of clock times, what to do beside. */
+.today-sessions,
+.morning-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.today-session {
+  display: grid;
+  grid-template-columns: 3.6em minmax(0, 1fr);
+  gap: 6px 12px;
+  padding: 12px 0;
+}
+.today-session + .today-session {
+  border-top: 1px solid var(--hairline);
+}
+.today-session time {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.today-session p {
+  margin: 0;
+}
+.today-session[data-status="DONE"] time,
+.today-session[data-status="SKIPPED"] time {
+  color: var(--mute);
+  font-weight: 500;
+}
+.today-session[data-status="SKIPPED"] strong {
+  text-decoration: line-through;
+}
+.today-session .form-actions {
+  grid-column: 1 / -1;
+  gap: 8px;
+}
+.today-session .form-actions:empty {
+  display: none;
+}
+/* One row of buttons under each session: three stacked ones would push the next hour off the screen. */
+.today-session .form-actions .btn {
+  flex: 1 1 auto;
+  white-space: nowrap;
+  min-height: 44px;
+  padding-inline: 8px;
+}
+.today-done {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.today-ask p {
+  margin: 0 0 10px;
+}
+.today-next {
+  margin: 0 0 10px;
+}
+
+/* ---------- Navigation: the views of a section, the way back, «Chiedi» and the closed routines. ---------- */
+.ask {
+  min-height: 44px;
+  margin-left: auto;
+  padding-inline: 14px;
+  text-decoration: none;
+}
+/* A whole panel that opens another section. */
+.food-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+.food-link strong,
+.food-link span span {
+  display: block;
+}
+.link-button {
+  justify-self: start;
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.today-session .link-button {
+  color: var(--hue-ink);
+}
+
+/* ---------- Guided setup (ADR 0034): the whole screen, one topic at a time. ---------- */
+.main.setup {
+  --tabbar: 0px;
+  max-width: 640px;
+  padding-top: calc(env(safe-area-inset-top) + 12px);
+}
+/* The confirmation on top: at the bottom it would cover «Avanti». */
+:root:has(.main.setup) .save-done {
+  top: calc(env(safe-area-inset-top) + 8px);
+  bottom: auto;
+}
+.main.setup :focus-visible {
+  outline-color: var(--hue-ink);
+}
+.setup-head h1:focus {
+  outline: none;
+}
+/* In a grid the gap already spaces the lines: no margins on top of it. */
+.main.setup .form > p {
+  margin: 0;
+}
+.setup-head h1 {
+  margin: 8px 0;
+  font-size: 30px;
+  letter-spacing: -0.02em;
+  scroll-margin-top: 16px;
+}
+.setup-head p {
+  margin: 0 0 4px;
+}
+.setup-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.setup-bar .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  white-space: nowrap;
+}
+.setup-nav {
+  display: flex;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hairline);
+}
+.setup-nav .btn {
+  flex: 1;
+  min-height: 48px;
+  padding-inline: 12px;
+  white-space: nowrap;
+}
+.setup-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.setup-row a,
+.setup-list a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  color: inherit;
+  text-decoration: none;
+}
+.setup-row a {
+  flex: 1;
+  justify-content: space-between;
+}
+.setup-row .icon-btn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+.setup-row strong,
+.setup-row a span span,
+.setup-list strong,
+.setup-list a span span {
+  display: block;
+}
+.setup-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.setup-list li + li {
+  margin-top: 10px;
+}
+.setup-list svg {
+  flex: none;
+}
+.setup-ok {
+  color: var(--good);
+}
+
+/* "Cambia anche questo" (ADR 0035): a sheet from the bottom on the phone, a card in the middle elsewhere. */
+.linked-sheet {
+  box-sizing: border-box;
+  width: min(100%, 520px);
+  max-width: 100%;
+  max-height: 85dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: auto auto 0;
+  padding: 20px 16px calc(16px + env(safe-area-inset-bottom));
+  border: 0;
+  border-radius: 20px 20px 0 0;
+  background: var(--card);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.linked-sheet::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+.linked-sheet h2 {
+  margin: 0;
+  outline: none;
+}
+.linked-sheet ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+@media (min-width: 700px) {
+  .linked-sheet {
+    margin: auto;
+    padding-bottom: 20px;
+    border-radius: 20px;
+  }
+}
+html:has(.linked-sheet),
+html:has(.linked-sheet) body {
+  overflow: hidden;
+}
+
+/* ---------- Coach interview (ADR 0037): two columns of large choices. ---------- */
+.interview .chips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.interview .chip {
+  min-height: 56px;
+  height: auto;
+  padding: 8px 12px;
+  border-radius: 14px;
+  font-size: 16px;
+  text-align: center;
+}
+.interview summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--hue-ink);
+  cursor: pointer;
+}
+.interview .stack > p,
+.interview > p {
+  margin: 0;
+}
+.main.setup .chip[aria-pressed="true"] {
+  background: linear-gradient(120deg, color-mix(in srgb, var(--hue) 88%, #000), var(--hue-2));
+}
+.interview .advice-ask {
+  min-height: 48px;
+}
+/* The waiting box sticks above the buttons of the interview, and the answer scrolls clear of them. */
+.interview .coach-box {
+  bottom: calc(env(safe-area-inset-bottom) + 76px);
+}
+.interview .coach-failed {
+  scroll-margin-bottom: calc(env(safe-area-inset-bottom) + 76px);
+}
+.coach-advice {
+  scroll-margin-top: calc(var(--bar, 56px) + env(safe-area-inset-top) + 8px);
+  scroll-margin-bottom: calc(env(safe-area-inset-bottom) + 76px);
+  padding: 16px 20px;
+  background: var(--card);
+  border: 1px solid var(--soft);
+  border-radius: 20px;
+}
+.coach-advice p {
+  max-width: 75ch;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0 0 8px;
+}
+.coach-advice p:last-child {
+  margin: 0;
+}
+.coach-advice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.coach-advice-actions .btn {
+  flex: 1 1 170px;
+  min-height: 48px;
+}
+/* «Avanti» stays on screen, whatever the length of the question. */
+.interview .setup-nav {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding-bottom: calc(env(safe-area-inset-bottom) + 8px);
+  background: var(--canvas);
+}
+@media (max-width: 359px) {
+  .interview .setup-head h1 {
+    font-size: 25px;
+  }
+}
+
+.tabbar a.active,
+.nav-links a.active,
+.ask {
+  --icon-accent: #f4511e;
+}
+.debrief,
+.debrief-answer,
+.review,
+.review-answer {
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* The gap alone spaces them. */
+.debrief-answer > *,
+.review-answer > *,
+.health-guide > * {
+  margin-block: 0;
+}
+
+/* Exercise picker: on a phone the name takes the line and the two buttons go below it. */
+.picker-rows li {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.picker-rows li > :first-child {
+  flex: 1 1 220px;
+}
+.picker-rows .row-actions {
+  flex-wrap: wrap;
+}
+.picker-rows .btn {
+  padding: 0 8px;
+}
+
+/* «Come si fa»: the sheet of linked.ts, with the text of one exercise. */
+.guide-btn {
+  justify-self: start;
+  align-self: flex-start;
+}
+/* In a list whose link covers the whole row, the button stays above it. */
+.list-rows .guide-btn {
+  position: relative;
+  z-index: 1;
+}
+.guide-sheet h2 {
+  margin-bottom: 12px;
+}
+.guide-sheet ol {
+  padding-left: 24px;
+  display: grid;
+  gap: 8px;
+}
+/* «Chiudi» stays in reach, and the text does not show below it. */
+.guide-sheet {
+  padding-bottom: 0;
+}
+.guide-foot {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 0 calc(16px + env(safe-area-inset-bottom));
+  background: var(--card);
+}
+.guide-foot .btn {
+  width: 100%;
+}
+
+/* The picker covers the whole screen: name and muscle stay on top, only the results scroll. */
+.linked-sheet.picker-sheet[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 720px;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 0;
+  padding: calc(12px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 0
+    max(16px, env(safe-area-inset-left));
+}
+.picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.picker-sheet .picker-head h2 {
+  font-size: 18px;
+}
+.picker-results {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+}
+.picker-results p {
+  margin: 0;
+}
+.picker-muscle {
+  display: block;
+}
+.picker-more {
+  width: 100%;
+  margin-top: 12px;
+}
+.guide-sheet .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.panel:has(.live-sets) {
+  scroll-margin-top: calc(var(--bar, 56px) + env(safe-area-inset-top) + 88px);
+}

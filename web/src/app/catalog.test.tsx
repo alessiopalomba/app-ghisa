@@ -233,7 +233,7 @@ describe('«Come si fa» in the exercise list', () => {
   // jsdom has no layout: the rule is read from the file (the stylesheet is not loaded in tests).
   it('is above the link that covers the row', async () => {
     const fs = await vi.importActual<{ readFileSync: (path: string, encoding: 'utf8') => string }>('node:fs')
-    const styles = fs.readFileSync('src/styles.css', 'utf8')
+    const styles = fs.readFileSync('src/shared/shared.css', 'utf8')
     const rule = /\.list-rows \.guide-btn \{\s*position: relative;\s*z-index: 1;/
     expect(styles).toMatch(rule)
   })

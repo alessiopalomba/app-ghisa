@@ -14,13 +14,16 @@ React, TypeScript, Vite. The rules of the project are in `../CLAUDE.md` and `../
 
 ```
 app/        main, App, layout/ (bars and shell), routes/ (pages that put several features together)
-features/   one folder each: pages/, components/, hooks/, model/ (rules without React)
+features/   one folder each: pages/, components/, hooks/, model/ (rules without React), <feature>.css
 shared/     ui/, feedback/, api/, hooks/, offline/, format/, model/ (rules used by several features), types/
+styles/     tokens.css, base.css, components.css (global rules)
 testing/    test setup and the layout check
-styles.css
 ```
 
 - Imports go `shared` -> `features` -> `app`, and a feature never imports another. What two features need moves to
   `shared`; a page made of several features goes in `app/routes`.
+- Stylesheets: `app/styles.css` is the only list of them and its order is the cascade (styles, shared, features,
+  app). A feature's rules go in its file, rules several features use in `shared/shared.css`, the bars and the shell
+  in `app/app.css`. A rule that must override one of a later file belongs in that file.
 - No `index.ts` re-exporting a folder. Tests sit next to what they test; tests are exempt from the import direction.
 - `testing/dependencies.test.ts` checks these rules.

@@ -1,0 +1,266 @@
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 56px;
+  padding: 0 24px;
+  background: var(--glass);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--soft);
+}
+.nav-links {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nav-links a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 9999px;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--mute);
+}
+.nav-links a:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.nav-links a.active {
+  background: var(--accent-tint);
+  color: var(--accent-link);
+}
+
+/* Tab bar: only on the phone (see the media query at the end). */
+.tabbar {
+  display: none;
+}
+@media (max-width: 720px) {
+  .nav {
+    height: calc(var(--bar) + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+    gap: 4px;
+  }
+  .nav-links {
+    display: none;
+  }
+
+  .tabbar {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    height: calc(var(--tabbar) + env(safe-area-inset-bottom));
+    background: var(--glass);
+    border-top: 1px solid var(--soft);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+  }
+  .tabbar a {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--mute);
+    font: 500 10px / 1.2 var(--font);
+    letter-spacing: 0.01em;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .tabbar a.active {
+    color: var(--accent-link);
+  }
+  .tabbar span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 720px) and (prefers-reduced-motion: no-preference) {
+  .tabbar a {
+    transition: color 0.15s;
+  }
+}
+
+/* Not found, crash and offline notices. */
+.notice h2 {
+  margin: 0 0 8px;
+}
+.notice .form-actions {
+  margin-top: 16px;
+}
+.offline-banner {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: var(--bad-tint);
+  color: var(--bad);
+  font-size: 14px;
+}
+.offline-banner span {
+  flex: 1;
+}
+.offline-banner button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid currentColor;
+  border-radius: 9999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.nav-links a.active {
+  background: color-mix(in srgb, var(--hue) 14%, transparent);
+  color: var(--hue-ink);
+}
+.tabbar a.active {
+  color: var(--hue-ink);
+}
+.send-status {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.send-status p {
+  margin: 0;
+}
+.views .chip {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+/* One row of views also at 320 px. */
+.views {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+.views .chip {
+  flex: 1 1 auto;
+  justify-content: center;
+  padding-inline: 6px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+@media (min-width: 721px) {
+  .views .chip {
+    flex: none;
+    padding-inline: 16px;
+  }
+}
+.back-link.stuck {
+  position: sticky;
+  top: calc(var(--bar, 56px) + env(safe-area-inset-top) + 4px);
+  z-index: 9;
+  padding: 0 14px 0 8px;
+  border-radius: 9999px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+/* One segment for each step, tall enough to tap: filled when done, ink around the one on screen. */
+.setup-progress {
+  display: flex;
+}
+.setup-progress button {
+  flex: 1;
+  height: 44px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.setup-progress button::before {
+  content: "";
+  display: block;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--hairline);
+}
+.setup-progress button[data-done]::before {
+  background: var(--hue);
+}
+.setup-progress button[aria-current="step"]::before {
+  height: 14px;
+  border: 3px solid var(--ink);
+}
+.setup-body .page-title,
+.setup-body .setup-hide {
+  display: none;
+}
+.setup-part {
+  margin: 0;
+  font-size: 22px;
+}
+.linked-item {
+  display: grid;
+  gap: 8px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+.linked-item h3,
+.linked-item p {
+  margin: 0;
+}
+.linked-values {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.linked-item .btn {
+  flex: 1 1 auto;
+}
+/* The long label wraps on narrow phones instead of pushing the sheet wider. */
+.linked-coach {
+  height: auto;
+  min-height: 44px;
+  padding-block: 8px;
+  white-space: normal;
+}
+.linked-close {
+  width: 100%;
+  margin-top: 16px;
+}
+
+/* One line for the old value and one for the new: on a narrow phone a single line cannot be read. */
+.linked-values > span,
+.linked-values > strong {
+  display: block;
+}
+
+/* Logo with the name, and the orange part of our own icons where you are. */
+.logo {
+  height: 1.6rem;
+  width: auto;
+  flex: none;
+  color: var(--ink);
+}
+
+@media (max-width: 720px) {
+  /* It takes the room left of the coach button, the drawing staying on the left. */
+  .nav .logo {
+    flex: 1;
+  }
+}

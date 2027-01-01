@@ -1,0 +1,40 @@
+.coach-principles {
+  margin: 0;
+  padding-left: 20px;
+}
+.coach-principles li {
+  margin-bottom: 12px;
+}
+.coach-principles a {
+  display: block;
+  min-height: 44px;
+  padding-top: 6px;
+}
+.interview-summary {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.interview-summary li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+.interview-summary .btn {
+  flex: none;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.interview-summary li > span {
+  flex: 1 1 8em;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.interview-summary strong,
+.interview-summary li > span span {
+  display: block;
+}

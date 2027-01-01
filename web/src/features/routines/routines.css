@@ -1,0 +1,229 @@
+/* Routine editor */
+.exercise-editor {
+  display: grid;
+  gap: 16px;
+}
+.exercise-editor h3 {
+  margin: 0;
+  font-size: 18px;
+}
+.input-num {
+  width: 88px;
+}
+.exercise-editor h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.ex-index {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: var(--accent-tint);
+  color: var(--accent-link);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  align-self: center;
+}
+
+/* A Hevy folder on the Schede page: a heading, then its routines in the usual column. */
+.folder-group {
+  gap: 16px;
+}
+.folder-group + .folder-group {
+  margin-top: 16px;
+}
+.folder-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 22px;
+  letter-spacing: -0.015em;
+  padding-top: 8px;
+}
+.folder-title .mute {
+  font-size: 14px;
+  font-weight: 500;
+}
+/* «Archivia la cartella» as wide as its words; full width on the phone (media query at the end). */
+.folder-group > .stack > .btn {
+  align-self: flex-start;
+}
+@media (max-width: 720px) {
+  .folder-title {
+    font-size: 20px;
+  }
+  .folder-group > .stack > .btn {
+    align-self: stretch;
+  }
+  /* A routine's exercises: the name on its own line, then sets and rest side by side, instead of three lines per exercise. */
+  .table-compact tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 16px;
+  }
+  .table-compact td:first-child {
+    display: none;
+  }
+  .table-compact td:nth-child(2) {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    text-align: left;
+    font-weight: 600;
+    padding-bottom: 0;
+  }
+  .table-compact td:nth-child(2)::before {
+    display: none;
+  }
+  .table-compact td.num {
+    flex: 0 0 auto;
+    gap: 6px;
+  }
+  .table-compact td:nth-child(5) {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    text-align: left;
+  }
+  .input-num {
+    width: 100%;
+    max-width: 132px;
+  }
+}
+.save-bar .form-actions .btn-wide {
+  flex-basis: 100%;
+}
+/* Routine editor: an exercise folds to its name; a set is one line. */
+.exercise-editor .panel-head {
+  flex-wrap: wrap;
+}
+.exercise-editor h3 {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.ex-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ex-title {
+  flex: 1;
+  min-width: 0;
+}
+.ex-title small {
+  display: block;
+  font-weight: 400;
+  font-size: 14px;
+}
+.ex-toggle[aria-expanded="true"] .chevron {
+  transform: rotate(180deg);
+}
+.set-head,
+.set-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 4px;
+}
+.set-head {
+  font-size: 13px;
+  color: var(--mute);
+}
+.set-head span:last-child {
+  text-align: center;
+}
+.set-lines {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.set-line .input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding-inline: 6px;
+  font-size: 16px;
+}
+.set-line select.input {
+  padding: 0 14px 0 8px;
+  font-size: 15px;
+  background-position:
+    calc(100% - 10px) 50%,
+    calc(100% - 5px) 50%;
+  text-overflow: ellipsis;
+}
+.set-values {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+/* No arrows in the narrow fields: the iPhone has none, and they eat the digits. */
+.set-line input[type="number"] {
+  appearance: textfield;
+}
+.set-line input[type="number"]::-webkit-inner-spin-button {
+  display: none;
+}
+.rep-target {
+  display: block;
+  white-space: nowrap;
+}
+.rep-range {
+  display: flex;
+  flex: 2 1 104px;
+  align-items: center;
+  gap: 4px;
+}
+.set-values .input {
+  flex: 1 1 44px;
+  min-width: 44px;
+  max-width: none;
+  text-align: center;
+}
+.set-line .btn.btn-icon {
+  width: 44px;
+  min-height: 44px;
+}
+.routine-closed > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  list-style: none;
+  cursor: pointer;
+}
+.routine-closed > summary::-webkit-details-marker {
+  display: none;
+}
+.routine-closed > summary h2 {
+  font-size: 19px;
+}
+.routine-closed[open] > summary {
+  margin-bottom: 12px;
+}
+.routine-closed[open] > summary .chevron {
+  transform: rotate(180deg);
+}
+/* A box scrolled to stops below what stays on top: the floating «Indietro», or the workout's own header. */
+.exercise-editor {
+  scroll-margin-top: calc(var(--bar, 56px) + env(safe-area-inset-top) + 56px);
+}

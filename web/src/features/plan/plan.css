@@ -1,0 +1,80 @@
+/* Plan page (ADR 0020) */
+.phase-timeline,
+.phase-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.phase-card {
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  padding: 16px;
+  background: var(--card);
+  display: grid;
+  gap: 6px;
+}
+.phase-card p {
+  margin: 0;
+}
+.phase-card .btn {
+  justify-self: start;
+  margin-top: 6px;
+}
+.phase-card .link {
+  justify-self: start;
+}
+.phase-current {
+  border-color: var(--ink);
+}
+.phase-ended {
+  opacity: 0.6;
+}
+.phase-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.phase-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.phase-row .input {
+  flex: 1 1 200px;
+}
+.phase-row .input-small {
+  flex: 0 0 72px;
+}
+.phase-notes {
+  flex-basis: 100%;
+  margin: 0;
+}
+.chip-static {
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 9999px;
+  background: var(--hairline);
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Buttons at the foot of a panel: spaced like the rest instead of stuck to the one above. */
+.plan-actions {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+}
+.plan-actions .form-actions {
+  margin: 0;
+}
+.new-plan {
+  margin-top: 16px;
+}
+.phase-timeline + .more {
+  margin-top: 16px;
+}

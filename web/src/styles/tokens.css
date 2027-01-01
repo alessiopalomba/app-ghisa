@@ -1,0 +1,119 @@
+/* Apple-inspired style (design-md/apple): system font, soft cards on a parchment canvas, glass navigation bar, pill controls.
+   Two themes from the same variables: index.html sets data-theme on <html> before the first paint.
+   Colour is signal: blue = action, red = look at it, green = going well. Series colours are the dataviz palette,
+   validated on the light card (#fff) and on the dark card (#1c1c1e). */
+:root {
+  color-scheme: light;
+  --canvas: #f5f5f7;
+  --card: #ffffff;
+  --field: #ffffff;
+  --tile: #1d1d1f;
+  --on-tile: #f5f5f7;
+  --ink: #1d1d1f;
+  --mute: #6e6e73;
+  --hairline: #d2d2d7;
+  --soft: #e8e8ed;
+  --hover: #f0f0f3;
+  --accent: #0071e3;
+  --accent-link: #0066cc;
+  --on-accent: #ffffff;
+  --accent-tint: rgba(0, 113, 227, 0.12);
+  --bad: #d70015;
+  --bad-tint: #fff1f0;
+  --good: #1d7a34;
+  --good-tint: #eaf7ee;
+  --info: #0066cc;
+  --info-tint: #eef4fc;
+  --glass: rgba(255, 255, 255, 0.72);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.04);
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-7: #6a4ce2;
+  --other: #9e9ea0;
+  --font:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Segoe UI Variable Text", "Segoe UI",
+    system-ui, sans-serif;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #000000;
+  --card: #1c1c1e;
+  --field: #2c2c2e;
+  --tile: #2c2c2e;
+  --on-tile: #f5f5f7;
+  --ink: #f5f5f7;
+  --mute: #a1a1a6;
+  --hairline: #48484a;
+  --soft: #2c2c2e;
+  --hover: #262628;
+  --accent: #0071e3;
+  --accent-link: #2997ff;
+  --on-accent: #ffffff;
+  --accent-tint: rgba(41, 151, 255, 0.18);
+  --bad: #ff6961;
+  --bad-tint: rgba(255, 69, 58, 0.14);
+  --good: #30d158;
+  --good-tint: rgba(48, 209, 88, 0.14);
+  --info: #2997ff;
+  --info-tint: rgba(41, 151, 255, 0.14);
+  --glass: rgba(28, 28, 30, 0.72);
+  --shadow: none;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --series-7: #9887ef;
+  --other: #8e8e93;
+}
+
+/* ---------- Phone (iPhone 13: 390 pt). Same pages, laid out like an iOS app. ---------- */
+@media (max-width: 720px) {
+  :root {
+    --tabbar: 52px;
+    --bar: 56px;
+  }
+}
+
+/* Calendar: the month in Piano and the week in Oggi. Phase colours are tints, so they read on both themes. */
+:root {
+  --k-ACCUMULATION: 10, 132, 255;
+  --k-INTENSIFICATION: 255, 159, 10;
+  --k-DELOAD: 48, 209, 88;
+  --k-RETURN: 191, 90, 242;
+  --k-OTHER: 142, 142, 147;
+}
+
+/* ---------- A colour per section (App sets data-section on <html>). --hue and --hue-2 are dark enough for white text;
+   --hue-ink is the same colour as text, darker on light pages and lighter on dark ones. Red and green keep their meaning. ---------- */
+:root {
+  --hue: #d9480f;
+  --hue-2: #e0245e;
+}
+:root[data-section="/panoramica"] {
+  --hue: #7c3aed;
+  --hue-2: #c026d3;
+}
+:root[data-section="/schede"] {
+  --hue: #0f766e;
+  --hue-2: #0369a1;
+}
+:root[data-section="/cibo"] {
+  --hue: #3f6212;
+  --hue-2: #15803d;
+}
+:root[data-section="/profilo"] {
+  --hue: #475569;
+  --hue-2: #4f46e5;
+}
+:root {
+  --hue-ink: color-mix(in srgb, var(--hue) 85%, #000);
+}
+:root[data-theme="dark"] {
+  --hue-ink: color-mix(in srgb, var(--hue) 55%, #fff);
+}

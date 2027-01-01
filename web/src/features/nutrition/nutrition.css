@@ -1,0 +1,77 @@
+.progress-fill {
+  height: 100%;
+  border-radius: 9999px;
+  background: var(--ink);
+}
+
+.progress-fill {
+  background: linear-gradient(90deg, var(--hue), var(--hue-2));
+}
+
+/* Food diary (ADR 0030): the day between two arrows, one bar per macro, big fields. */
+.day-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.day-nav h2 {
+  font-size: 22px;
+}
+.day-nav h2::first-letter {
+  text-transform: uppercase;
+}
+.macros {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.macros li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+}
+.macros .progress {
+  grid-column: 1 / -1;
+  height: 10px;
+}
+.macro-value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.progress-fill.over {
+  background: var(--bad);
+}
+.food-rows {
+  margin-bottom: 16px;
+}
+.food-rows li {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.food-rows small {
+  display: block;
+}
+.saved-meals {
+  gap: 12px;
+}
+.saved-meals h3 {
+  font-size: 17px;
+}
+.saved-meal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.saved-meal > .btn {
+  flex: 1 1 12rem;
+}
+.meal-form {
+  scroll-margin-top: calc(var(--bar, 56px) + env(safe-area-inset-top) + 8px);
+}
+.to-meal {
+  margin-bottom: 12px;
+}
