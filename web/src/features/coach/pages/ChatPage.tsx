@@ -2,8 +2,9 @@ import { Send, SquarePen } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { sendJson } from '../../../shared/api/api'
 import { CoachWaiting, useCoach } from '../../../shared/feedback/CoachWaiting'
+import { useApi } from '../../../shared/hooks/useApi'
 import { useDraft } from '../../../shared/model/nutrition'
-import type { ChatMessage, ChatReply } from '../../../shared/types/types'
+import type { ChatMessage, ChatReply, Injury } from '../../../shared/types/types'
 import { PageTitle } from '../../../shared/ui/ui'
 import { NoteOffer } from '../components/NoteOffer'
 import { SavedChats } from '../components/SavedChats'
@@ -11,9 +12,13 @@ import { loadChat, loadChatId, saveChat } from '../model/chatMemory'
 
 export const STARTERS = [
   'Come sto andando e cosa dovrei migliorare?',
+  'Quali esercizi sono fermi da troppo?',
+  'Proponimi una settimana di allenamento.',
+]
+/** Added only while an injury is open: else they would talk about one the user does not have. */
+export const INJURY_STARTERS = [
   "Come riprendo dopo l'infortunio?",
   "Proponimi una settimana di allenamento che tenga conto dell'infortunio.",
-  'Quali esercizi sono fermi da troppo?',
 ]
 
 /** The last 20 messages are all the backend accepts: older ones are dropped from what is sent, not from the screen. */
@@ -27,6 +32,11 @@ export function ChatPage() {
   const [text, setText] = useDraft('chat', '')
   const coach = useCoach()
   const { busy } = coach
+  const injuries = useApi<Injury[]>('/api/injuries')
+  const injured =
+    injuries.status === 'ok' && Array.isArray(injuries.data) && injuries.data.some((i) => i.status !== 'RESOLVED')
+  // At the end, so that none moves under the finger when the list arrives.
+  const starters = injured ? [...STARTERS, ...INJURY_STARTERS] : STARTERS
   const [note, setNote] = useState<string | null>(null)
   const end = useRef<HTMLDivElement>(null)
 
@@ -65,7 +75,7 @@ export function ChatPage() {
       </p>
       {history.length === 0 && (
         <div className="chips" role="group" aria-label="Domande di partenza">
-          {STARTERS.map((starter) => (
+          {starters.map((starter) => (
             <button key={starter} type="button" className="chip" onClick={() => send(starter)}>
               {starter}
             </button>

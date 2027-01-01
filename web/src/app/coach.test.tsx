@@ -96,7 +96,7 @@ describe('Chiedi al coach', () => {
 
   it('sends a starter question with the conversation and shows the reply', async () => {
     const calls = mockBackend(
-      {},
+      { '/api/injuries': [{ status: 'ACTIVE' }] },
       { 'POST /api/chat': { status: 200, body: { reply: 'Riposa e ricomincia piano.', costUsd: 0.03 } } },
     )
     render(
@@ -105,17 +105,18 @@ describe('Chiedi al coach', () => {
       </MemoryRouter>,
     )
 
-    await userEvent.click(screen.getByRole('button', { name: /Come riprendo dopo/ }))
+    await userEvent.click(await screen.findByRole('button', { name: /Come riprendo dopo/ }))
 
     expect(await screen.findByText('Riposa e ricomincia piano.')).toBeInTheDocument()
-    expect(JSON.parse(calls[0].body!)).toEqual({
+    const sent = () => calls.filter((c) => c.method !== 'GET')
+    expect(JSON.parse(sent()[0].body!)).toEqual({
       messages: [{ role: 'user', content: expect.stringContaining('Come riprendo') }],
       conversationId: null,
     })
     await userEvent.type(screen.getByLabelText('Il tuo messaggio'), 'e il carico?')
     await userEvent.click(screen.getByRole('button', { name: 'Invia' }))
-    await waitFor(() => expect(calls).toHaveLength(2))
-    expect(JSON.parse(calls[1].body!).messages.map((m: { role: string }) => m.role)).toEqual([
+    await waitFor(() => expect(sent()).toHaveLength(2))
+    expect(JSON.parse(sent()[1].body!).messages.map((m: { role: string }) => m.role)).toEqual([
       'user',
       'assistant',
       'user',
@@ -152,7 +153,7 @@ describe('Chiedi al coach', () => {
       </MemoryRouter>,
     )
     expect(screen.getByRole('button', { name: 'Invia' })).toBeDisabled()
-    expect(calls).toHaveLength(0)
+    expect(calls.filter((c) => c.method !== 'GET')).toHaveLength(0)
   })
 })
 

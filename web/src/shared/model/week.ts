@@ -63,6 +63,17 @@ export const runText = (run: Run) =>
     .filter(Boolean)
     .join(' · ')
 
+/** The first strength session or run still to do from `from` on, or undefined. */
+export const nextWorkout = (items: AgendaItem[], from: string): AgendaItem | undefined =>
+  items
+    .filter(
+      (i) => (i.session.kind === 'ROUTINE' || i.session.kind === 'RUN') && i.status === 'PENDING' && i.date >= from,
+    )
+    .sort((a, b) => a.date.localeCompare(b.date) || a.session.time.localeCompare(b.session.time))[0]
+
+export const nextWorkoutText = (item: AgendaItem) =>
+  `Prossimo allenamento: ${dayName(item.date)}, «${sessionName(item.session, item.title)}».`
+
 const morningDay = (path: string) => /^\/api\/week\/morning\/days\/([0-9-]+)/.exec(path)?.[1]
 
 /** What still waits on the phone counts as done, so that without network the page does not ask for it again. */

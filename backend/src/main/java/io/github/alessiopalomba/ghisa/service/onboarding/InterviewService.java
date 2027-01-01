@@ -10,8 +10,8 @@ import io.github.alessiopalomba.ghisa.security.CurrentUser;
 import io.github.alessiopalomba.ghisa.service.profile.InjuryService;
 import io.github.alessiopalomba.ghisa.service.profile.ProfileService;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -68,7 +68,8 @@ public class InterviewService {
                 open.description(),
                 appended(open.currentCondition(), told.currentCondition()),
                 open.status(),
-                List.copyOf(muscles),
+                // Not List.copyOf: a null sent by the client is for the validator to refuse, not a crash.
+                new ArrayList<>(muscles),
                 since,
                 open.estimatedRecoveryDays(),
                 open.estimateSource());

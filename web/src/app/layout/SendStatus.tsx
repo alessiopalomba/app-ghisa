@@ -1,5 +1,6 @@
 import { Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useMe } from '../../shared/api/AuthGate'
 import { ConfirmAction } from '../../shared/feedback/ConfirmAction'
 import { formatDate } from '../../shared/format/format'
@@ -18,6 +19,8 @@ function waitingText(waiting: { path?: string }[]): string {
 /** Sends what is queued (at start, when the network or the app comes back, every half minute) and says where it stands. */
 export function SendStatus() {
   const owner = useMe()?.email ?? null
+  // The card after a workout already says how it went.
+  const justFinished = !!(useLocation().state as { finished?: unknown } | null)?.finished
   const outbox = useOutbox().filter((p) => p.owner === owner) // another account's stay on the phone, unseen
   const waiting = outbox.filter((p) => !p.error).length
   const [result, setResult] = useState<SendResult>({ sent: 0, workouts: 0, needsLogin: false })
@@ -64,7 +67,7 @@ export function SendStatus() {
         </div>
       )}
       {/* Runs and the morning routine say it on their own page: one message is enough. */}
-      {waiting === 0 && result.workouts > 0 && (
+      {waiting === 0 && result.workouts > 0 && !justFinished && (
         <p className="state state-ok" role="status">
           Allenamento inviato.
         </p>

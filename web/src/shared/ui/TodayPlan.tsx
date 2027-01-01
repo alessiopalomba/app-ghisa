@@ -6,7 +6,17 @@ import { sendJson } from '../api/api'
 import { SaveStatus } from '../feedback/Save'
 import { useApi } from '../hooks/useApi'
 import { dayKey } from '../model/calendar'
-import { AGENDA, amounts, dayName, hhmm, sessionName, withQueued, zoned } from '../model/week'
+import {
+  AGENDA,
+  amounts,
+  dayName,
+  hhmm,
+  nextWorkout,
+  nextWorkoutText,
+  sessionName,
+  withQueued,
+  zoned,
+} from '../model/week'
 import { type Pending, queuePut, readOutbox, saveOutbox, useOutbox } from '../offline/workoutStore'
 import type { Agenda, AgendaItem } from '../types/types'
 import { WeekIcon } from './icons'
@@ -257,6 +267,10 @@ export function TodayPlan() {
   const planned = all.some((i) => i.session.kind === 'ROUTINE')
   const finished =
     ofDay.some((i) => i.status === 'DONE') && ofDay.every((i) => i.status !== 'PENDING' || i.session.kind === 'REST')
+  // A day without training says when the next one is.
+  const coming = ofDay.some((i) => i.session.kind === 'ROUTINE' || i.session.kind === 'RUN')
+    ? undefined
+    : nextWorkout(all, today)
   return (
     <>
       {asked.length > 0 && (
@@ -303,6 +317,7 @@ export function TodayPlan() {
           ) : (
             planned && <p className="mute">Oggi non c'è niente in programma.</p>
           )}
+          {coming && <p>{nextWorkoutText(coming)}</p>}
           {!planned && <Suggestion primary={!underWay && !question && !first} />}
           {items?.length === 0 && (
             <Link className="btn btn-ghost" to="/piano/settimana">

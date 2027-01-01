@@ -246,6 +246,14 @@ export function countSets(workout: LiveWorkout): { done: number; total: number }
 const ticksOf = (workout: LiveWorkout) =>
   workout.exercises.flatMap((e) => e.sets).flatMap((s) => (s.completedAt ? [Date.parse(s.completedAt)] : []))
 
+/** What «Oggi» says about the workout just ended; passed in the navigation state. */
+export interface Finished {
+  id: string
+  title: string
+  sets: number
+  exercises: number
+}
+
 /** The workout starts at the first tick, not when the screen was opened; null before it. */
 export function startOf(workout: LiveWorkout): Date | null {
   const ticks = ticksOf(workout)

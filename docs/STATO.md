@@ -29,6 +29,7 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - **Minori aperti:** app-ghisa#151, app-ghisa-ui#77, #181. Sonar: 1 segnalazione (`NoteProposal.java`, S8786), ultima lettura non ripetuta oggi. Allenamento: per un esercizio di tipo sconosciuto non si chiede il peso mancante.
 
 ## In corso
+- 2027-01-01, #206 «cosa viene dopo» (PR aperta, non installata): il programma della settimana mostra la scheda che tocca davvero (rotazione, ADR 0033 invariata); giorno senza allenamento con il prossimo; dopo l’allenamento «Ben fatto!» con serie fatte, prossimo allenamento e, per l’amministratore, dove chiedere il commento; domande sull’infortunio solo se ce n’è uno aperto; `muscleGroups: [null]` risponde 400. Il contesto del coach non cambia (nessun dato nuovo). Non provato su iPhone.
 - #206: restano gli altri difetti della prova da neofita. Di «Prepara tutto»: gli infortuni si mostrano ma non filtrano gli esercizi; gli attrezzi scritti solo a parole non contano; note a bassa priorità in #181.
 - 2027-01-01, unite: «il coach» al posto di Claude nell'app (#223) e le pagine `Interview`, `LiveWorkoutPage`, `ProgramPage`, `DailyCheck` divise (#224, scritta da Codex, 169.832 token). Collaudo sull'ambiente di prova con coach finto, 390 e 320 px, un difetto trovato e corretto; revisione senza «blocca». Non provati Safari/iPhone, coach vero, utente non amministratore.
 - `template-app`: web riordinato per funzionalità (template-app#12, scritta da Codex, 103.356 token; CI verde).

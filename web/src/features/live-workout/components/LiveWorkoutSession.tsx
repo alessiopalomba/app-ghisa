@@ -11,6 +11,7 @@ import {
   addLiveSet,
   changeSet,
   countSets,
+  type Finished,
   firstWeightAdvice,
   isInvalid,
   type LiveSet,
@@ -91,11 +92,16 @@ export function Live({ workout }: { workout: LiveWorkout }) {
     void keepGuides(ids.split(','))
   }, [ids])
   const { done, total } = countSets(workout)
-  const leave = () => navigate('/', { replace: true })
+  const leave = (finished?: Finished) => navigate('/', { replace: true, state: finished && { finished } })
   const finish = () => {
     if (!finishWorkout(workout, owner, new Date())) return setFailed(true)
     markHowtoSeen()
-    leave()
+    leave({
+      id: workout.id,
+      title: workout.title,
+      sets: done,
+      exercises: workout.exercises.filter((e) => e.sets.some((s) => s.completedAt)).length,
+    })
   }
   const start = startOf(workout)
   const started = start

@@ -68,6 +68,27 @@ const show = (page: React.ReactNode, at = '/') => render(<MemoryRouter initialEn
 afterEach(() => vi.unstubAllGlobals())
 
 describe('the week page', () => {
+  it('shows on a day the routine the next seven days give it, not the one written there', async () => {
+    const weekday = ((new Date().getDay() + 6) % 7) + 1
+    // A mid-week start: the rotation begins with the first routine of the week, not with today's.
+    const written = session({ weekday, routineId: 'r-2' })
+    backend({
+      '/api/week/schedule': { sessions: [written] },
+      '/api/own-routines': [
+        { id: 'r-1', title: 'Spinta', sourceHevyId: null, exercises: [] },
+        { id: 'r-2', title: 'Tirata', sourceHevyId: null, exercises: [] },
+      ],
+      '/api/week/agenda': { today, items: [item({ session: session({ weekday }) })] },
+    })
+    show(<WeekPage />)
+
+    const grid = await screen.findByText(/Le schede vanno a rotazione/)
+    const days = grid.parentElement!.querySelector('dl')!
+    await waitFor(() => expect(within(days).getByRole('button', { name: /Spinta/ })).toBeInTheDocument())
+    expect(within(days).queryByRole('button', { name: /Tirata/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /^Sposta: Spinta/ })).toBeInTheDocument()
+  })
+
   const planned = { sessions: [session({ weekday: 2 })] }
 
   it('says it holds every week, and opens the row tapped', async () => {

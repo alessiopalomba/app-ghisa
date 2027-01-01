@@ -82,7 +82,8 @@ describe('today suggestion', () => {
         <Suggestion primary />
       </MemoryRouter>,
     )
-    expect(await screen.findByRole('link', { name: 'Crea la prima scheda' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Prepara tutto' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Crea una scheda a mano' })).toHaveAttribute('href', '/schede/mie/nuova')
   })
 
   it('says the phase in one line and offers its routine done longest ago', async () => {

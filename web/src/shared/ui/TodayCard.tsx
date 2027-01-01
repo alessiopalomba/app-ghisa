@@ -30,6 +30,15 @@ function Start({ routine, primary }: { routine: RoutinePlan; primary: boolean })
   )
 }
 
+/** The guided step that makes routines, plan and calendar in one go. */
+function PrepareLink({ primary }: { primary: boolean }) {
+  return (
+    <Link className={primary ? 'btn' : 'btn btn-ghost'} to="/guida/allenamento">
+      Prepara tutto
+    </Link>
+  )
+}
+
 const list = <T,>(state: { status: string; data?: T[] }): T[] =>
   state.status === 'ok' && Array.isArray(state.data) ? state.data : []
 
@@ -41,7 +50,13 @@ function QuickStart({ primary }: { primary: boolean }) {
   // Wait for all, or the suggestion would change under the finger.
   if ([workouts, own, pending].some((s) => s.status === 'loading')) return null
   const next = leastRecent([...asPlans(list(own)).plans, ...pendingRoutines(pending).used], list(workouts))
-  if (next) return <Start routine={next} primary={primary} />
+  if (next)
+    return (
+      <>
+        <Start routine={next} primary={primary} />
+        <PrepareLink primary={false} />
+      </>
+    )
   // No routine yet: the way in. Not when the list just could not be read.
   if (own.status !== 'ok') return null
   if (pendingRoutines(pending).all.length > 0)
@@ -55,9 +70,10 @@ function QuickStart({ primary }: { primary: boolean }) {
     )
   return (
     <>
-      <p>Non hai ancora schede: creane una e da qui la avvii con un tocco.</p>
-      <Link className={primary ? 'btn' : 'btn btn-ghost'} to="/schede/mie/nuova">
-        Crea la prima scheda
+      <p>Non hai ancora schede: Ghisa le prepara per te e da qui le avvii con un tocco.</p>
+      <PrepareLink primary={primary} />
+      <Link className="btn btn-ghost" to="/schede/mie/nuova">
+        Crea una scheda a mano
       </Link>
     </>
   )
