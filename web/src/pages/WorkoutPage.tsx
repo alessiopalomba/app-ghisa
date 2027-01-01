@@ -1,10 +1,12 @@
 import { Pencil, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useIsAdmin } from '../components/AuthGate'
 import { ConfirmAction } from '../components/ConfirmAction'
 import { ExerciseName } from '../components/ExerciseName'
 import { SaveStatus } from '../components/Save'
 import { Kpi, Loaded, PageTitle, Panel } from '../components/ui'
+import { NOT_SENT, useUnsent, WorkoutDebrief } from '../components/WorkoutDebrief'
 import { formatDate, formatDuration, formatSet, formatVolume } from '../lib/format'
 import { setTypeLabel } from '../lib/labels'
 import { dropDraft, hasDraft } from '../lib/nutrition'
@@ -17,6 +19,8 @@ export function WorkoutPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const detail = useApi<WorkoutDetail>(`/api/workouts/${id}`)
+  const admin = useIsAdmin()
+  const unsent = useUnsent(id!)
   const [editing, setEditing] = useState<Awaited<ReturnType<typeof loadForEdit>> | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [opening, setOpening] = useState(false)
@@ -41,6 +45,18 @@ export function WorkoutPage() {
     }
     return <WorkoutEditor {...editing} onClose={close} />
   }
+  if (unsent && detail.status === 'error')
+    return (
+      <>
+        <PageTitle title="Allenamento" />
+        <p className="state" role="status">
+          {NOT_SENT}
+        </p>
+        <Link className="btn" to="/allenamenti">
+          Torna agli allenamenti
+        </Link>
+      </>
+    )
   return (
     <Loaded
       state={detail}
@@ -57,6 +73,7 @@ export function WorkoutPage() {
             <Kpi label="Serie" value={String(summary.sets)} />
             <Kpi label="Volume" value={formatVolume(summary.volumeKg)} hint="solo serie di lavoro" />
           </div>
+          {admin && <WorkoutDebrief key={summary.id} workoutId={summary.id} />}
           {groupByExercise(sets).map((group) => (
             <Panel
               key={group.index}

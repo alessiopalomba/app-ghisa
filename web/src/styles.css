@@ -3221,6 +3221,12 @@ html:has(.linked-sheet) body {
   scroll-margin-top: calc(var(--bar, 56px) + env(safe-area-inset-top) + 64px);
   scroll-margin-bottom: calc(var(--tabbar, 0px) + env(safe-area-inset-bottom) + 16px);
 }
+.debrief,
+.debrief-answer {
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 /* A long routine name must not widen the program form. */
 .week-page form.stack {
   display: grid;

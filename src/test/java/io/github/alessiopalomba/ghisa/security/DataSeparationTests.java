@@ -247,6 +247,13 @@ class DataSeparationTests {
                 .andExpect(status().isOk());
 
         mvc.perform(get(url).header("Host", "localhost").with(as(BOB, "USER"))).andExpect(status().isNotFound());
+        mvc.perform(post("/api/coach/debrief/" + url.substring(url.lastIndexOf('/') + 1))
+                        .header("Host", "localhost")
+                        .with(as(BOB, "ADMIN"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isNotFound());
         for (String list : new String[] {"/api/workouts", "/api/workouts/export", "/api/last-sets"}) {
             mvc.perform(get(list).header("Host", "localhost").with(as(BOB, "USER")))
                     .andExpect(status().isOk())
@@ -339,6 +346,7 @@ class DataSeparationTests {
             "/api/coach/morning",
             "/api/coach/run",
             "/api/coach/today",
+            "/api/coach/debrief/" + UUID.randomUUID(),
             "/api/routine-proposals",
             "/api/program-proposals",
             "/api/plan-proposals",

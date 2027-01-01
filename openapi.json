@@ -418,6 +418,28 @@
         "required" : [ "meals", "wakeTime" ],
         "type" : "object"
       },
+      "DebriefDto" : {
+        "properties" : {
+          "answer" : {
+            "type" : "string"
+          },
+          "costUsd" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "food" : {
+            "type" : "string"
+          },
+          "supplements" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SupplementAdviceDto"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "answer", "costUsd", "food", "supplements" ],
+        "type" : "object"
+      },
       "ExerciseDetailDto" : {
         "properties" : {
           "history" : {
@@ -2738,6 +2760,18 @@
         "required" : [ "daysSinceLastWorkout", "lastWorkoutOn", "signals", "today" ],
         "type" : "object"
       },
+      "SupplementAdviceDto" : {
+        "properties" : {
+          "advice" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "advice", "name" ],
+        "type" : "object"
+      },
       "SupplementDayDto" : {
         "properties" : {
           "date" : {
@@ -3272,6 +3306,49 @@
           }
         },
         "tags" : [ "coach-note-controller" ]
+      }
+    },
+    "/api/coach/debrief/{workoutId}" : {
+      "post" : {
+        "operationId" : "debrief",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workoutId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "zone",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CoachRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DebriefDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "coach-draft-controller" ]
       }
     },
     "/api/coach/knowledge" : {

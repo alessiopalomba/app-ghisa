@@ -9,6 +9,7 @@ import io.github.alessiopalomba.ghisa.model.dto.PlanProposalRequestDto;
 import io.github.alessiopalomba.ghisa.model.dto.PrincipleDto;
 import io.github.alessiopalomba.ghisa.model.dto.ProgramProposalRequestDto;
 import io.github.alessiopalomba.ghisa.model.dto.StepAdviceRequestDto;
+import io.github.alessiopalomba.ghisa.model.dto.SupplementSummaryDto;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
@@ -137,6 +138,28 @@ public class CoachPromptService {
                 + "meno prudente di quello delle regole fisse) e actions (lista, anche vuota, solo per le sedute di DA FARE "
                 + "OGGI), ciascuna con sessionId, action (SKIP o MOVE) e to (solo per MOVE: data AAAA-MM-GG entro i prossimi "
                 + TodayAdviceParser.MOVE_DAYS + " giorni).";
+    }
+
+    /** Asks how a workout went and what to have now, which {@link DebriefParser} checks. */
+    public String debriefPrompt(
+            String context,
+            String request,
+            String comparison,
+            List<SupplementSummaryDto> supplements,
+            String allergies) {
+        String registered = supplements.stream().map(SupplementSummaryDto::name).collect(Collectors.joining("; "));
+        return context + "\n" + comparison
+                + "\n== INTEGRATORI REGISTRATI\n" + (registered.isEmpty() ? "nessuno" : registered)
+                + "\n== ALLERGIE\n"
+                + (allergies == null || allergies.isBlank()
+                        ? "nessuna indicata"
+                        : allergies + " (non proporre nulla che le contenga)")
+                + "\n== COMPITO\nL'utente ha finito questo allenamento." + asked(request)
+                + " Rispondi SOLO con un oggetto JSON, senza testo prima o dopo e senza blocchi di codice, con questi campi: "
+                + "answer (stringa: 2-4 frasi su com'è andata rispetto alle volte precedenti della stessa scheda), "
+                + "food (stringa: 1-3 frasi su cosa mangiare adesso, senza obiettivi di dieta o di peso oltre a quelli "
+                + "dell'app) e supplements (lista, anche vuota, solo tra gli INTEGRATORI REGISTRATI, mai altri), ciascuno "
+                + "con name (come scritto sopra) e advice (una frase su quando prenderlo, senza numeri né dosi).";
     }
 
     private static String asked(String request) {
