@@ -2,16 +2,45 @@ import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { GuideButton } from '../components/ExerciseGuide'
 import { ExerciseName } from '../components/ExerciseName'
-import { searchText } from '../lib/exerciseNames'
+import { FUNDAMENTALS } from '../lib/basicExercises'
+import { italianName, searchText } from '../lib/exerciseNames'
 import { muscleLabel } from '../lib/labels'
 import type { ExerciseTemplate } from '../lib/types'
 
 const MAX_SHOWN = 30
 
-/** What the search box matches: the title (Hevy's also in Italian) and the other names. */
-const matches = (t: ExerciseTemplate, needle: string) =>
+/** Lower is better: the title starts with the text, then a fundamental, then another title; other names last. */
+function rank(t: ExerciseTemplate, needle: string): number | undefined {
+  const titles = [t.title, italianName(t.title) ?? ''].map((name) => name.toLowerCase())
+  const inTitle = searchText(t.title).includes(needle)
   // A copy kept on the phone before the catalogue has no aliases and no «selectable».
-  [searchText(t.title), ...(t.aliases ?? [])].some((name) => name.toLowerCase().includes(needle))
+  if (!inTitle && !(t.aliases ?? []).some((name) => name.toLowerCase().includes(needle))) return undefined
+  if (titles.some((name) => name.startsWith(needle))) return 0
+  if (FUNDAMENTALS.includes(t.id)) return 1
+  return inTitle ? 2 : 3
+}
+
+const commonness = (id: string) => {
+  const at = FUNDAMENTALS.indexOf(id)
+  return at < 0 ? FUNDAMENTALS.length : at
+}
+
+/** What matches, best first: only the first ones are shown, so the basic exercises must not be lost below them. */
+function search(templates: ExerciseTemplate[], needle: string): ExerciseTemplate[] {
+  return templates
+    .flatMap((t) => {
+      const tier = rank(t, needle)
+      return tier === undefined ? [] : [{ t, tier }]
+    })
+    .sort(
+      (a, b) =>
+        a.tier - b.tier ||
+        commonness(a.t.id) - commonness(b.t.id) ||
+        a.t.title.length - b.t.title.length ||
+        a.t.title.localeCompare(b.t.title, 'it'),
+    )
+    .map(({ t }) => t)
+}
 
 /** Search the exercise catalogue by name or muscle and add one to the routine. */
 export function AddExercise({
@@ -34,7 +63,10 @@ export function AddExercise({
   )
   const asked = needle !== '' || muscle !== ''
   const found = asked
-    ? selectable.filter((t) => (muscle === '' || t.primaryMuscleGroup === muscle) && matches(t, needle))
+    ? search(
+        selectable.filter((t) => muscle === '' || t.primaryMuscleGroup === muscle),
+        needle,
+      )
     : []
   return (
     <div className="add-exercise">

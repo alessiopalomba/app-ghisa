@@ -1,3 +1,4 @@
+import { FUNDAMENTALS } from './basicExercises'
 import { guidePath, readCopy } from './offlineCopy'
 import type { OwnRoutine, PendingImport } from './types'
 import { load } from './useApi'
@@ -36,9 +37,12 @@ export async function keepOffline(): Promise<void> {
     await quietly(`/api/routines/${encodeURIComponent(routine.id)}`)
   // A workout can be started without network: how to do its exercises is kept beforehand.
   const routines = Array.isArray(own) ? (own as OwnRoutine[]) : []
-  await keepGuides(
-    [...routines, ...(readActive() ? [readActive()!] : [])].flatMap((r) => r.exercises?.map((e) => e.templateId) ?? []),
-  )
+  const active = readActive()
+  await keepGuides([
+    ...[...routines, ...(active ? [active] : [])].flatMap((r) => r.exercises?.map((e) => e.templateId) ?? []),
+    // One added or put in place of another without network: at least the common ones can be read.
+    ...FUNDAMENTALS,
+  ])
 }
 
 /** At start, and whenever the network or the app comes back. */

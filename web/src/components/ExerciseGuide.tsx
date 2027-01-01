@@ -4,9 +4,9 @@ import { createPortal } from 'react-dom'
 import { difficultyLabel, equipmentLabel } from '../lib/labels'
 import { guidePath } from '../lib/offlineCopy'
 import type { ExerciseGuide } from '../lib/types'
-import { useApi } from '../lib/useApi'
+import { NOT_FOUND, useApi } from '../lib/useApi'
 import { ExerciseName } from './ExerciseName'
-import { Loaded } from './ui'
+import { ErrorState, Loaded } from './ui'
 
 const LICENCE = 'https://creativecommons.org/licenses/by/4.0/deed.it'
 
@@ -69,7 +69,11 @@ function GuideSheet({ id, title, onClose }: { id: string; title: string; onClose
       <h2 tabIndex={-1}>
         <ExerciseName id={id} title={title} />
       </h2>
-      <Loaded state={guide}>{(data) => <GuideText guide={data} />}</Loaded>
+      {guide.status === 'error' && guide.message !== NOT_FOUND ? (
+        <ErrorState message="Questa spiegazione non è ancora sul telefono: per scaricarla serve la rete." />
+      ) : (
+        <Loaded state={guide}>{(data) => <GuideText guide={data} />}</Loaded>
+      )}
       <div className="guide-foot">
         <button className="btn btn-ghost" type="button" onClick={close}>
           Chiudi

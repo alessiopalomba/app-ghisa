@@ -3302,6 +3302,11 @@ html:has(.linked-sheet) body {
   justify-self: start;
   align-self: flex-start;
 }
+/* In a list whose link covers the whole row, the button stays above it. */
+.list-rows .guide-btn {
+  position: relative;
+  z-index: 1;
+}
 .guide-sheet h2 {
   margin-bottom: 12px;
 }
