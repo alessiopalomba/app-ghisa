@@ -3280,3 +3280,46 @@ html:has(.linked-sheet) body {
   flex: none;
   width: auto;
 }
+
+/* Exercise picker: on a phone the name takes the line and the two buttons go below it. */
+.picker-rows li {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.picker-rows li > :first-child {
+  flex: 1 1 220px;
+}
+.picker-rows .row-actions {
+  flex-wrap: wrap;
+}
+.picker-rows .btn {
+  padding: 0 8px;
+}
+
+/* «Come si fa»: the sheet of linked.ts, with the text of one exercise. */
+.guide-btn {
+  justify-self: start;
+  align-self: flex-start;
+}
+.guide-sheet h2 {
+  margin-bottom: 12px;
+}
+.guide-sheet ol {
+  padding-left: 24px;
+  display: grid;
+  gap: 8px;
+}
+/* «Chiudi» stays in reach, and the text does not show below it. */
+.guide-sheet {
+  padding-bottom: 0;
+}
+.guide-foot {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 0 calc(16px + env(safe-area-inset-bottom));
+  background: var(--card);
+}
+.guide-foot .btn {
+  width: 100%;
+}

@@ -3,10 +3,12 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMe } from '../components/AuthGate'
 import { ConfirmAction } from '../components/ConfirmAction'
+import { GuideButton } from '../components/ExerciseGuide'
 import { ExerciseName } from '../components/ExerciseName'
 import { RestTimer } from '../components/RestTimer'
 import { ErrorState, Loaded, PageTitle, Panel } from '../components/ui'
 import { formatNumber } from '../lib/format'
+import { keepGuides } from '../lib/keepOffline'
 import { toEdit } from '../lib/ownRoutine'
 import { fieldsFor, SET_TYPES } from '../lib/routineEdit'
 import type { ExerciseTemplate, LastSets, OwnRoutine, RoutineEdit } from '../lib/types'
@@ -311,6 +313,11 @@ function Live({ workout }: { workout: LiveWorkout }) {
   const [adding, setAdding] = useState(false)
   const keep = (next: LiveWorkout) => setFailed(!saveActive(next))
   useWakeLock()
+  // «Come si fa» of these exercises must open without network too, also after one is added or replaced.
+  const ids = workout.exercises.map((e) => e.templateId).join()
+  useEffect(() => {
+    void keepGuides(ids.split(','))
+  }, [ids])
   const { done, total } = countSets(workout)
   const leave = () => navigate('/', { replace: true })
   const finish = () => {
@@ -363,7 +370,11 @@ function Live({ workout }: { workout: LiveWorkout }) {
         </p>
       )}
       {workout.exercises.map((exercise, i) => (
-        <Panel key={exercise.key} title={<ExerciseName title={exercise.title} />}>
+        <Panel
+          key={exercise.key}
+          title={<ExerciseName id={exercise.templateId} title={exercise.title} />}
+          actions={<GuideButton id={exercise.templateId} title={exercise.title} />}
+        >
           {!!exercise.notes?.length && <p className="mute live-notes">{exercise.notes.join('\n')}</p>}
           <ul className="live-sets">
             {exercise.sets.map((set, j) => (

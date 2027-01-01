@@ -22,6 +22,27 @@ const MUSCLES: Record<string, string> = {
   upper_back: 'Parte alta schiena',
 }
 
+const EQUIPMENT: Record<string, string> = {
+  none: 'Nessuno (corpo libero)',
+  barbell: 'Bilanciere',
+  dumbbell: 'Manubri',
+  kettlebell: 'Kettlebell',
+  machine: 'Macchina',
+  plate: 'Disco',
+  resistance_band: 'Elastico',
+  suspension: 'Cinghie in sospensione',
+  other: 'Altro',
+}
+
+const DIFFICULTY: Record<string, string> = {
+  beginner: 'Principiante',
+  intermediate: 'Intermedio',
+  advanced: 'Avanzato',
+}
+
+export const equipmentLabel = (key: string): string => EQUIPMENT[key] ?? key
+export const difficultyLabel = (key: string): string => DIFFICULTY[key] ?? key
+
 const SET_TYPES: Record<string, string> = {
   normal: 'Normale',
   warmup: 'Riscaldamento',

@@ -4,9 +4,11 @@
  */
 const PREFIX = 'ghisa.copy:'
 const KEPT =
-  /^\/api\/(me|own-routines(\/(archived|pending))?|routines(\/[^/]+)?|exercise-templates|last-sets|routine-folders|routine-archive|plans\/active|workouts|week\/(schedule|morning|morning\/days|runs|checks|agenda\?zone=[^&]+))$/
+  /^\/api\/(me|own-routines(\/(archived|pending))?|routines(\/[^/]+)?|exercise-templates(\/[^/]+)?|last-sets|routine-folders|routine-archive|plans\/active|workouts|week\/(schedule|morning|morning\/days|runs|checks|agenda\?zone=[^&]+))$/
 
 export const isKept = (path: string) => KEPT.test(path)
+
+export const guidePath = (id: string) => `/api/exercise-templates/${encodeURIComponent(id)}`
 
 export function readCopy<T>(path: string): T | undefined {
   try {

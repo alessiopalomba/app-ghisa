@@ -57,7 +57,7 @@ function RoutineTable({ exercises }: { exercises: RoutineExercise[] }) {
             <td>
               {exercise.templateId ? (
                 <Link className="link" to={`/esercizi/${exercise.templateId}`}>
-                  <ExerciseName title={exercise.title ?? exercise.templateId} />
+                  <ExerciseName id={exercise.templateId} title={exercise.title ?? exercise.templateId} />
                 </Link>
               ) : exercise.title ? (
                 <ExerciseName title={exercise.title} />
