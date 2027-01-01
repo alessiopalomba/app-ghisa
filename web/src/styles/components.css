@@ -143,6 +143,9 @@
 .check-card p {
   margin: 0;
 }
+.check-card legend {
+  margin-bottom: 8px;
+}
 
 .search {
   height: 44px;

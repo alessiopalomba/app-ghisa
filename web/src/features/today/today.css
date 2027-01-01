@@ -4,9 +4,6 @@
 .check-card .field {
   gap: 8px;
 }
-.check-card legend {
-  margin-bottom: 8px;
-}
 .check-review .coach-advice {
   display: flex;
   flex-direction: column;
