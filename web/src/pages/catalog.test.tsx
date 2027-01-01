@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ExerciseName } from '../components/ExerciseName'
+import { FUNDAMENTALS } from '../lib/basicExercises'
 import { keepOffline } from '../lib/keepOffline'
 import { guidePath, isKept, keepCopy, readCopy } from '../lib/offlineCopy'
 import type { ExerciseGuide, ExerciseTemplate, OwnRoutine } from '../lib/types'
@@ -88,7 +89,76 @@ describe('exercise picker', () => {
   })
 })
 
+describe('picker order', () => {
+  const titles = () => screen.getAllByRole('button', { name: /^Aggiungi / }).map((b) => b.getAttribute('aria-label'))
+  const many = Array.from({ length: 40 }, (_, i) => template(`gx-x${i}`, `Affondo squat ${i}`))
+  const list = [
+    ...many,
+    template('gx-wall', 'Wall squat'),
+    template('gx-alias', 'Pistol', { aliases: ['squat a una gamba'] }),
+    template('gx-barbell-squat', 'Squat con bilanciere'),
+    template('gx-cosacco', 'Squat cosacco'),
+    template('gx-goblet', 'Goblet squat'),
+    template('gx-dumbbell-goblet-squat', 'Goblet squat con manubrio'),
+  ]
+
+  it('puts first what starts with the text, then the fundamentals, then the shorter titles', async () => {
+    render(<AddExercise templates={list} onAdd={() => {}} />)
+    await userEvent.type(screen.getByRole('searchbox'), 'squat')
+    expect(titles().slice(0, 5)).toEqual([
+      'Aggiungi Squat con bilanciere',
+      'Aggiungi Squat cosacco',
+      'Aggiungi Goblet squat con manubrio',
+      'Aggiungi Wall squat',
+      'Aggiungi Goblet squat',
+    ])
+    expect(titles()).not.toContain('Aggiungi Pistol')
+  })
+
+  it('keeps the order with the muscle alone, and puts other names last', async () => {
+    render(<AddExercise templates={list.slice(40)} onAdd={() => {}} />)
+    await userEvent.selectOptions(screen.getByLabelText('Muscolo'), 'Petto')
+    expect(titles().slice(0, 2)).toEqual(['Aggiungi Squat con bilanciere', 'Aggiungi Goblet squat con manubrio'])
+    await userEvent.type(screen.getByRole('searchbox'), 'squat')
+    expect(titles().at(-1)).toBe('Aggiungi Pistol')
+  })
+
+  it('names only fundamentals that are in the catalogue', () => {
+    const files = import.meta.glob<{ id: string }[]>('../../../src/main/resources/catalog/exercises.json', {
+      eager: true,
+      import: 'default',
+    })
+    const ids = new Set(Object.values(files)[0].map((e) => e.id))
+    expect(FUNDAMENTALS.filter((id) => !ids.has(id))).toEqual([])
+  })
+})
+
+describe('«Come si fa» in the exercise list', () => {
+  // jsdom has no layout: the rule is read from the file (the stylesheet is not loaded in tests).
+  it('is above the link that covers the row', async () => {
+    const fs = await vi.importActual<{ readFileSync: (path: string, encoding: 'utf8') => string }>('node:fs')
+    const styles = fs.readFileSync('src/styles.css', 'utf8')
+    const rule = /\.list-rows \.guide-btn \{\s*position: relative;\s*z-index: 1;/
+    expect(styles).toMatch(rule)
+  })
+})
+
 describe('«Come si fa»', () => {
+  it('says that it needs the network when it is not on the phone', async () => {
+    offline()
+    render(<AddExercise templates={catalogue} onAdd={() => {}} />)
+    await userEvent.type(screen.getByRole('searchbox'), 'panca')
+    await userEvent.click(screen.getByRole('button', { name: 'Come si fa: Panca piana con bilanciere' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('per scaricarla serve la rete')
+    expect(screen.getByRole('button', { name: 'Riprova' })).toBeInTheDocument()
+  })
+
+  it('keeps the fundamentals beforehand, for one picked without network', async () => {
+    serve({ [guidePath('gx-barbell-squat')]: { ...guide, id: 'gx-barbell-squat' } })
+    await keepOffline()
+    expect(readCopy(guidePath('gx-barbell-squat'))).toBeDefined()
+  })
+
   const openGuide = async () => {
     render(<AddExercise templates={catalogue} onAdd={() => {}} />)
     await userEvent.type(screen.getByRole('searchbox'), 'panca')
