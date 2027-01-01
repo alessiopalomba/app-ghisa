@@ -1,7 +1,8 @@
 import { ArrowDown, ArrowUp, ChevronDown, Plus, Repeat, Trash2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { GuideButton } from '../components/ExerciseGuide'
 import { ExerciseName } from '../components/ExerciseName'
+import { spokenName } from '../lib/exerciseNames'
 import {
   addSet,
   emptySet,
@@ -44,6 +45,7 @@ export function ExerciseEditor({
   replaceWith: ExerciseTemplate[]
 }) {
   const [replacing, setReplacing] = useState(false)
+  const replaceButton = useRef<HTMLButtonElement>(null)
   // Same number and type of sets, reps and rest; loads and notes belonged to the other exercise.
   const replace = (next: ExerciseTemplate) => {
     setReplacing(false)
@@ -61,6 +63,7 @@ export function ExerciseEditor({
     })
   }
   const name = exercise.title ?? exercise.templateId
+  const spoken = spokenName(name)
   const fields = fieldsFor(template?.type)
   const columns = [fields.weight && 'Kg', fields.reps && 'Rip.', fields.duration && 'Sec.', fields.distance && 'Metri']
   // A value to correct keeps its exercise open.
@@ -90,7 +93,7 @@ export function ExerciseEditor({
           <button
             className="btn btn-ghost btn-icon"
             type="button"
-            aria-label={`Sposta su ${name}`}
+            aria-label={`Sposta su ${spoken}`}
             disabled={first}
             onClick={() => onMove(-1)}
           >
@@ -99,27 +102,39 @@ export function ExerciseEditor({
           <button
             className="btn btn-ghost btn-icon"
             type="button"
-            aria-label={`Sposta giù ${name}`}
+            aria-label={`Sposta giù ${spoken}`}
             disabled={last}
             onClick={() => onMove(1)}
           >
             <ArrowDown size={16} aria-hidden="true" />
           </button>
           <button
+            ref={replaceButton}
             className="btn btn-ghost btn-icon"
             type="button"
-            aria-label={`Sostituisci ${name}`}
+            aria-label={`Sostituisci ${spoken}`}
             aria-expanded={replacing}
             onClick={() => setReplacing(!replacing)}
           >
             <Repeat size={16} aria-hidden="true" />
           </button>
-          <button className="btn btn-ghost btn-icon" type="button" aria-label={`Rimuovi ${name}`} onClick={onRemove}>
+          <button className="btn btn-ghost btn-icon" type="button" aria-label={`Rimuovi ${spoken}`} onClick={onRemove}>
             <Trash2 size={16} aria-hidden="true" />
           </button>
         </span>
       </div>
-      {replacing && <AddExercise templates={replaceWith} label="Sostituisci con" action="Scegli" onAdd={replace} />}
+      {replacing && (
+        <AddExercise
+          templates={replaceWith}
+          label="Sostituisci con"
+          action="Scegli"
+          onAdd={replace}
+          onClose={() => {
+            setReplacing(false)
+            replaceButton.current?.focus()
+          }}
+        />
+      )}
       <div className="stack" hidden={!shown}>
         <GuideButton id={exercise.templateId} title={name} />
         <div className="form-row">

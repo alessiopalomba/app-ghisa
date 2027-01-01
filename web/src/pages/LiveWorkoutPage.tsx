@@ -10,6 +10,7 @@ import { ErrorState, Loaded, PageTitle, Panel } from '../components/ui'
 import { formatNumber } from '../lib/format'
 import { keepGuides } from '../lib/keepOffline'
 import { toEdit } from '../lib/ownRoutine'
+import { reveal } from '../lib/reveal'
 import { fieldsFor, SET_TYPES } from '../lib/routineEdit'
 import type { ExerciseTemplate, LastSets, OwnRoutine, RoutineEdit } from '../lib/types'
 import { HttpError, load, useApi } from '../lib/useApi'
@@ -189,9 +190,11 @@ function Picker({
   label,
   action,
   onPick,
+  onClose,
 }: {
   label: string
   action: string
+  onClose: () => void
   onPick: (template: ExerciseTemplate, lastSets: LastSets[]) => void
 }) {
   const owner = useMe()?.email ?? null
@@ -204,6 +207,7 @@ function Picker({
           templates={list}
           label={label}
           action={action}
+          onClose={onClose}
           onAdd={(template) =>
             onPick(
               template,
@@ -221,6 +225,9 @@ function Picker({
   )
 }
 
+// Where the focus lands when a question takes the place of the buttons.
+const focusOnShow = (button: HTMLButtonElement | null) => button?.focus()
+
 /** Under each exercise: one more set, another exercise in its place, or none. Ticked sets are lost only after a yes. */
 function ExerciseActions({
   exercise,
@@ -237,6 +244,9 @@ function ExerciseActions({
   // The exercise chosen while there are ticked sets: it waits for a yes.
   const [chosen, setChosen] = useState<[ExerciseTemplate, LastSets[]] | null>(null)
   const ticked = exercise.sets.some((s) => s.completedAt)
+  // Set when a question is cancelled: its button comes back and takes the focus.
+  const refocus = useRef(false)
+  const replaceButton = useRef<HTMLButtonElement | null>(null)
   const close = () => {
     setChosen(null)
     setStep('idle')
@@ -255,7 +265,15 @@ function ExerciseActions({
           <button className="btn btn-danger" type="button" onClick={() => (chosen ? replace(...chosen) : onRemove())}>
             {chosen ? 'Sì, sostituiscilo' : 'Sì, toglilo'}
           </button>
-          <button className="btn btn-ghost" type="button" onClick={close}>
+          <button
+            className="btn btn-ghost"
+            type="button"
+            ref={focusOnShow}
+            onClick={() => {
+              refocus.current = true
+              close()
+            }}
+          >
             Annulla
           </button>
         </div>
@@ -270,6 +288,13 @@ function ExerciseActions({
           Aggiungi serie
         </button>
         <button
+          ref={(button) => {
+            replaceButton.current = button
+            if (button && refocus.current) {
+              refocus.current = false
+              button.focus()
+            }
+          }}
           className="btn btn-ghost"
           type="button"
           aria-expanded={step === 'replace'}
@@ -287,6 +312,10 @@ function ExerciseActions({
         <Picker
           label="Sostituisci con"
           action="Scegli"
+          onClose={() => {
+            setStep('idle')
+            replaceButton.current?.focus()
+          }}
           onPick={(template, lastSets) => (ticked ? setChosen([template, lastSets]) : replace(template, lastSets))}
         />
       )}
@@ -312,6 +341,15 @@ function Live({ workout }: { workout: LiveWorkout }) {
   const [failed, setFailed] = useState(false)
   const [adding, setAdding] = useState(false)
   const keep = (next: LiveWorkout) => setFailed(!saveActive(next))
+  const addButton = useRef<HTMLButtonElement>(null)
+  // The exercise just added or put in the place of another, to show once it is on screen.
+  const arrived = useRef<number | null>(null)
+  useEffect(() => {
+    if (arrived.current === null) return
+    const added = workout.exercises[arrived.current]
+    reveal(added && document.getElementById(setId(added.key, 0))?.closest('.panel'))
+    arrived.current = null
+  })
   useWakeLock()
   // «Come si fa» of these exercises must open without network too, also after one is added or replaced.
   const ids = workout.exercises.map((e) => e.templateId).join()
@@ -392,25 +430,36 @@ function Live({ workout }: { workout: LiveWorkout }) {
             exercise={exercise}
             onAddSet={() => keep(addLiveSet(workout, i))}
             onRemove={() => keep(removeExercise(workout, i))}
-            onReplace={(template, lastSets) => keep(replaceExercise(workout, i, template, lastSets))}
+            onReplace={(template, lastSets) => {
+              arrived.current = i
+              keep(replaceExercise(workout, i, template, lastSets))
+            }}
           />
         </Panel>
       ))}
-      <button className="btn btn-ghost" type="button" aria-expanded={adding} onClick={() => setAdding(!adding)}>
+      <button
+        ref={addButton}
+        className="btn btn-ghost"
+        type="button"
+        aria-expanded={adding}
+        onClick={() => setAdding(true)}
+      >
         <Plus size={16} aria-hidden="true" />
         Aggiungi esercizio
       </button>
       {adding && (
-        <Panel>
-          <Picker
-            label="Aggiungi un esercizio"
-            action="Aggiungi"
-            onPick={(template, lastSets) => {
-              keep(addExercise(workout, template, lastSets))
-              setAdding(false)
-            }}
-          />
-        </Panel>
+        <Picker
+          label="Aggiungi un esercizio"
+          action="Aggiungi"
+          onClose={() => {
+            setAdding(false)
+            addButton.current?.focus()
+          }}
+          onPick={(template, lastSets) => {
+            arrived.current = workout.exercises.length
+            keep(addExercise(workout, template, lastSets))
+          }}
+        />
       )}
       {done === 0 && <p className="mute">Spunta almeno una serie per terminare.</p>}
       <p className="mute fineprint">Entra nel diario quando tocchi «Termina allenamento».</p>

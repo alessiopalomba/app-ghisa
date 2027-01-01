@@ -1929,9 +1929,6 @@ body {
   gap: 8px;
   margin-top: 12px;
 }
-.live-actions + .add-exercise {
-  margin-top: 12px;
-}
 /* The rest stays in sight above the tab bar while scrolling to the next set. */
 .rest {
   position: sticky;
@@ -3327,4 +3324,56 @@ html:has(.linked-sheet) body {
 }
 .guide-foot .btn {
   width: 100%;
+}
+
+/* The picker covers the whole screen: name and muscle stay on top, only the results scroll. */
+.linked-sheet.picker-sheet[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 720px;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 0;
+  padding: calc(12px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 0
+    max(16px, env(safe-area-inset-left));
+}
+.picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.picker-sheet .picker-head h2 {
+  font-size: 18px;
+}
+.picker-results {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+}
+.picker-results p {
+  margin: 0;
+}
+.picker-muscle {
+  display: block;
+}
+.picker-more {
+  width: 100%;
+  margin-top: 12px;
+}
+.guide-sheet .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+/* A box scrolled to stops below the header. */
+.exercise-editor,
+.panel:has(.live-sets) {
+  scroll-margin-top: calc(var(--bar, 56px) + env(safe-area-inset-top) + 24px);
 }

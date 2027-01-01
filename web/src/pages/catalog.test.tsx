@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -13,6 +13,7 @@ import type { LiveSet } from '../lib/workout'
 import { clearWorkouts, saveActive } from '../lib/workoutStore'
 import { AddExercise } from './AddExercise'
 import { LiveWorkoutPage } from './LiveWorkoutPage'
+import { RoutineEditor } from './RoutineEditor'
 
 const template = (id: string, title: string, over: Partial<ExerciseTemplate> = {}): ExerciseTemplate => ({
   id,
@@ -49,6 +50,12 @@ const catalogueFile = () =>
     }),
   )[0]
 
+/** The picker is a sheet: it opens from its button. */
+const picker = async (props: Partial<Parameters<typeof AddExercise>[0]> = {}) => {
+  render(<AddExercise templates={catalogue} onAdd={() => {}} {...props} />)
+  await userEvent.click(screen.getByRole('button', { name: 'Aggiungi un esercizio' }))
+}
+
 const offline = () => vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')))
 const serve = (answers: Record<string, unknown>) => {
   const fake = vi.fn((url: string) =>
@@ -68,7 +75,7 @@ afterEach(() => {
 describe('exercise picker', () => {
   it('offers only what can be chosen, found by other names and by muscle', async () => {
     const add = vi.fn()
-    render(<AddExercise templates={catalogue} onAdd={add} />)
+    await picker({ onAdd: add })
     const search = screen.getByRole('searchbox')
     await userEvent.type(search, 'bench')
     expect(screen.getByText('Nessun esercizio con questo nome.')).toBeInTheDocument()
@@ -77,16 +84,18 @@ describe('exercise picker', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Aggiungi Panca piana con bilanciere' }))
     expect(add).toHaveBeenCalledWith(catalogue[0])
 
+    await userEvent.click(screen.getByRole('button', { name: 'Aggiungi un esercizio' }))
+    const again = screen.getByRole('searchbox')
     await userEvent.selectOptions(screen.getByLabelText('Muscolo'), 'Quadricipiti')
     expect(screen.getByRole('button', { name: 'Aggiungi Squat con bilanciere' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Panca/ })).not.toBeInTheDocument()
-    await userEvent.type(search, 'panca')
+    await userEvent.type(again, 'panca')
     expect(screen.getByText('Nessun esercizio con questo nome e muscolo.')).toBeInTheDocument()
   })
 
   it('still works with a copy kept before the catalogue, without the new fields', async () => {
     const { selectable: _s, aliases: _a, ...old } = catalogue[0]
-    render(<AddExercise templates={[old as ExerciseTemplate]} onAdd={() => {}} />)
+    await picker({ templates: [old as ExerciseTemplate] })
     await userEvent.type(screen.getByRole('searchbox'), 'panca')
     expect(screen.getByRole('button', { name: 'Aggiungi Panca piana con bilanciere' })).toBeInTheDocument()
   })
@@ -102,8 +111,75 @@ describe('exercise picker', () => {
   })
 })
 
+describe('picker sheet', () => {
+  it('opens on the search field and gives the focus back with «Chiudi» or Esc', async () => {
+    await picker()
+    const opener = () => screen.getByRole('button', { name: 'Aggiungi un esercizio' })
+    expect(screen.getByRole('dialog', { name: 'Aggiungi un esercizio' })).toBeInTheDocument()
+    expect(screen.getByRole('searchbox')).toHaveFocus()
+    await userEvent.click(screen.getByRole('button', { name: 'Chiudi' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(opener()).toHaveFocus()
+    await userEvent.click(opener())
+    // What the browser sends for Esc.
+    fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(opener()).toHaveFocus()
+  })
+
+  it('says how many were found', async () => {
+    await picker()
+    await userEvent.type(screen.getByRole('searchbox'), 'panca')
+    expect(screen.getByRole('status')).toHaveTextContent('1 risultato')
+    await userEvent.type(screen.getByRole('searchbox'), 'zz')
+    expect(screen.getByRole('status')).toHaveTextContent('Nessun esercizio con questo nome.')
+  })
+
+  it('names the buttons in Italian for a linked exercise of Hevy', async () => {
+    await picker({ templates: [template('gx-squat', 'Squat (Barbell)')] })
+    await userEvent.type(screen.getByRole('searchbox'), 'squat')
+    const it = italianName('Squat (Barbell)')!
+    expect(screen.getByRole('button', { name: `Come si fa: ${it}` })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: `Aggiungi ${it}` })).toBeInTheDocument()
+  })
+
+  it('shows thirty more at a time, and moves to the first new one', async () => {
+    await picker({ templates: Array.from({ length: 65 }, (_, i) => template(`gx-${i}`, `Curl ${100 + i}`)) })
+    await userEvent.selectOptions(screen.getByLabelText('Muscolo'), 'Petto')
+    const shown = () => screen.getAllByRole('button', { name: /^Aggiungi Curl/ })
+    expect(shown()).toHaveLength(30)
+    await userEvent.click(screen.getByRole('button', { name: 'Mostra altri 30' }))
+    expect(shown()).toHaveLength(60)
+    expect(screen.getByRole('button', { name: 'Come si fa: Curl 130' })).toHaveFocus()
+    await userEvent.click(screen.getByRole('button', { name: 'Mostra altri 5' }))
+    expect(shown()).toHaveLength(65)
+    expect(screen.queryByRole('button', { name: /^Mostra altri/ })).not.toBeInTheDocument()
+  })
+
+  it('moves to the new box of a routine after adding', async () => {
+    render(
+      <MemoryRouter>
+        <RoutineEditor
+          mode="own"
+          templates={catalogue}
+          original={{ id: 'r', title: 'Spinta', folder: null, updatedAt: '', exercises: [] }}
+          onSaved={() => {}}
+        />
+      </MemoryRouter>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Aggiungi un esercizio' }))
+    await userEvent.type(screen.getByRole('searchbox'), 'squat')
+    await userEvent.click(screen.getByRole('button', { name: 'Aggiungi Squat con bilanciere' }))
+    const box = screen.getByRole('region', { name: 'Squat con bilanciere' })
+    expect(within(box).getByRole('button', { expanded: true })).toHaveFocus()
+  })
+})
+
 describe('picker order', () => {
-  const titles = () => screen.getAllByRole('button', { name: /^Aggiungi / }).map((b) => b.getAttribute('aria-label'))
+  const titles = () =>
+    within(screen.getByRole('dialog'))
+      .getAllByRole('button', { name: /^Aggiungi / })
+      .map((b) => b.getAttribute('aria-label'))
   const many = Array.from({ length: 40 }, (_, i) => template(`gx-x${i}`, `Affondo squat ${i}`))
   const list = [
     ...many,
@@ -116,7 +192,7 @@ describe('picker order', () => {
   ]
 
   it('puts first what starts with the text, then the fundamentals, then the shorter titles', async () => {
-    render(<AddExercise templates={list} onAdd={() => {}} />)
+    await picker({ templates: list })
     await userEvent.type(screen.getByRole('searchbox'), 'squat')
     expect(titles().slice(0, 5)).toEqual([
       'Aggiungi Squat con bilanciere',
@@ -128,8 +204,19 @@ describe('picker order', () => {
     expect(titles()).not.toContain('Aggiungi Pistol')
   })
 
+  it('does not put a fundamental found by another name above a title', async () => {
+    await picker({
+      templates: [
+        template(FUNDAMENTALS[0], 'Panca piana', { aliases: ['spinta squat'] }),
+        template('gx-wall', 'Wall squat'),
+      ],
+    })
+    await userEvent.type(screen.getByRole('searchbox'), 'squat')
+    expect(titles()).toEqual(['Aggiungi Wall squat', 'Aggiungi Panca piana'])
+  })
+
   it('keeps the order with the muscle alone, and puts other names last', async () => {
-    render(<AddExercise templates={list.slice(40)} onAdd={() => {}} />)
+    await picker({ templates: list.slice(40) })
     await userEvent.selectOptions(screen.getByLabelText('Muscolo'), 'Petto')
     expect(titles().slice(0, 2)).toEqual(['Aggiungi Squat con bilanciere', 'Aggiungi Goblet squat con manubrio'])
     await userEvent.type(screen.getByRole('searchbox'), 'squat')
@@ -155,7 +242,7 @@ describe('«Come si fa» in the exercise list', () => {
 describe('«Come si fa»', () => {
   it('says that it needs the network when it is not on the phone', async () => {
     offline()
-    render(<AddExercise templates={catalogue} onAdd={() => {}} />)
+    await picker()
     await userEvent.type(screen.getByRole('searchbox'), 'panca')
     await userEvent.click(screen.getByRole('button', { name: 'Come si fa: Panca piana con bilanciere' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('per scaricarla serve la rete')
@@ -169,7 +256,7 @@ describe('«Come si fa»', () => {
   })
 
   const openGuide = async () => {
-    render(<AddExercise templates={catalogue} onAdd={() => {}} />)
+    await picker()
     await userEvent.type(screen.getByRole('searchbox'), 'panca')
     await userEvent.click(screen.getByRole('button', { name: 'Come si fa: Panca piana con bilanciere' }))
     return screen.findByRole('dialog', { name: 'Come si fa: Panca piana con bilanciere' })
@@ -187,7 +274,8 @@ describe('«Come si fa»', () => {
       expect.stringContaining('creativecommons.org/licenses/by/4.0'),
     )
     await userEvent.click(within(sheet).getByRole('button', { name: 'Chiudi' }))
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: /^Come si fa/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Aggiungi un esercizio' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Come si fa: Panca piana con bilanciere' })).toHaveFocus()
   })
 

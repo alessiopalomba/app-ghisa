@@ -1,6 +1,7 @@
 import { Info } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { spokenName } from '../lib/exerciseNames'
 import { difficultyLabel, equipmentLabel } from '../lib/labels'
 import { guidePath } from '../lib/offlineCopy'
 import type { ExerciseGuide } from '../lib/types'
@@ -9,6 +10,21 @@ import { ExerciseName } from './ExerciseName'
 import { ErrorState, Loaded } from './ui'
 
 const LICENCE = 'https://creativecommons.org/licenses/by/4.0/deed.it'
+
+/** The licence named in the text is the link; a text that does not name it gets the link after it. */
+function Attribution({ text }: { text: string }) {
+  const [before, name, after] = text.split(/(licenza CC BY 4\.0)/i)
+  return (
+    <p className="mute fineprint">
+      {before}
+      {!name && ' '}
+      <a className="link" href={LICENCE} target="_blank" rel="noreferrer">
+        {name ?? 'Licenza CC BY 4.0'}
+      </a>
+      {after}
+    </p>
+  )
+}
 
 function GuideText({ guide }: { guide: ExerciseGuide }) {
   const { description, instructions, difficulty, equipment, attribution } = guide
@@ -27,14 +43,7 @@ function GuideText({ guide }: { guide: ExerciseGuide }) {
       )}
       {equipment.length > 0 && <p>Attrezzi: {equipment.map(equipmentLabel).join(', ')}</p>}
       {difficulty && <p>Livello: {difficultyLabel(difficulty)}</p>}
-      {attribution && (
-        <p className="mute fineprint">
-          {attribution}{' '}
-          <a className="link" href={LICENCE} target="_blank" rel="noreferrer">
-            Licenza CC BY 4.0
-          </a>
-        </p>
-      )}
+      {attribution && <Attribution text={attribution} />}
     </>
   )
 }
@@ -59,7 +68,7 @@ function GuideSheet({ id, title, onClose }: { id: string; title: string; onClose
     <dialog
       ref={dialog}
       className="linked-sheet guide-sheet"
-      aria-label={`Come si fa: ${title}`}
+      aria-label={`Come si fa: ${spokenName(title)}`}
       onClose={onClose}
       onCancel={(event) => {
         event.preventDefault()
@@ -98,7 +107,7 @@ export function GuideButton({ id, title }: { id: string; title: string }) {
         ref={button}
         className="btn btn-ghost guide-btn"
         type="button"
-        aria-label={`Come si fa: ${title}`}
+        aria-label={`Come si fa: ${spokenName(title)}`}
         onClick={() => setOpen(true)}
       >
         <Info size={16} aria-hidden="true" />

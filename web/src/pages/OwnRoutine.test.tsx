@@ -88,7 +88,8 @@ describe('own routines', () => {
     const calls = online()
     open('/schede/mie/nuova')
     await userEvent.type(await screen.findByLabelText('Nome della scheda'), 'Tirata')
-    await userEvent.type(screen.getByLabelText('Aggiungi un esercizio'), 'squat')
+    await userEvent.click(screen.getByRole('button', { name: 'Aggiungi un esercizio' }))
+    await userEvent.type(screen.getByRole('searchbox'), 'squat')
     await userEvent.click(screen.getByRole('button', { name: 'Aggiungi Squat' }))
     vi.stubGlobal(
       'fetch',
@@ -116,7 +117,7 @@ describe('own routines', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Sostituisci Bench Press' }))
     expect(screen.queryByLabelText(/Superserie/)).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Serie 1: ripetizioni da')).not.toBeInTheDocument()
-    await userEvent.type(screen.getByLabelText('Sostituisci con'), 'squat')
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Sostituisci con' }), 'squat')
     await userEvent.click(screen.getByRole('button', { name: 'Scegli Squat' }))
     await userEvent.click(screen.getByRole('button', { name: 'Salva scheda' }))
     await vi.waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true))
@@ -297,7 +298,7 @@ describe('own routines, defects found by the tester', () => {
     })
     const first = open('/schede/mie/own-1')
     await userEvent.click(await screen.findByRole('button', { name: 'Sostituisci Bench Press' }))
-    await userEvent.type(screen.getByLabelText('Sostituisci con'), 'plank')
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Sostituisci con' }), 'plank')
     await userEvent.click(screen.getByRole('button', { name: 'Scegli Plank' }))
     await userEvent.click(screen.getByRole('button', { name: 'Salva scheda' }))
     await vi.waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true))
@@ -309,7 +310,7 @@ describe('own routines, defects found by the tester', () => {
     changed({ '/api/own-routines': [{ ...mine, exercises: Array.from({ length: 50 }, () => mine.exercises[0]) }] })
     open('/schede/mie/own-1')
     expect(await screen.findByText(/al massimo 50 esercizi/)).toBeInTheDocument()
-    expect(screen.queryByLabelText('Aggiungi un esercizio')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Aggiungi un esercizio' })).not.toBeInTheDocument()
   }, 20000)
 
   it('says when the import skipped routines', async () => {
