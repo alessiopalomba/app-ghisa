@@ -44,6 +44,7 @@ export type RunAdvice = Schemas['RunAdviceDto']
 export type DailyCheck = Schemas['DailyCheckDto']
 export type Verdict = DailyCheck['verdict']
 export type TodayAdvice = Schemas['TodayAdviceDto']
+export type Debrief = Schemas['DebriefDto']
 export type TodayAction = Schemas['TodayActionDto']
 export type StepSuggestion = Schemas['StepSuggestionDto']
 

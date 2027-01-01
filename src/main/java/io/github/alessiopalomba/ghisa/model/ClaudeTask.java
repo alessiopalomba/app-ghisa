@@ -13,6 +13,8 @@ public enum ClaudeTask {
     RUN("sonnet", "low"),
     /** A look at today from the morning check; its changes are checked by fixed rules afterwards. */
     TODAY("sonnet", "low"),
+    /** A few lines after a workout: comparison, food, supplements; checked by fixed rules afterwards. */
+    DEBRIEF("sonnet", "low"),
     INJURY_ADVICE("sonnet", "high"),
     ROUTINE("sonnet", "medium"),
     PROGRAM("sonnet", "medium"),

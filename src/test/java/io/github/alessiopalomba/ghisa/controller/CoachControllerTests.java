@@ -16,6 +16,7 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -78,6 +79,7 @@ class CoachControllerTests {
         jdbc.sql("DELETE FROM training_plan").update();
         jdbc.sql("DELETE FROM injury").update();
         jdbc.sql("DELETE FROM conversation").update();
+        jdbc.sql("DELETE FROM workout").update();
         jdbc.sql("DELETE FROM hevy_workout_raw").update();
         jdbc.sql("DELETE FROM hevy_resource_raw").update();
         for (String template : RoutineTestData.TEMPLATES) {
@@ -289,6 +291,35 @@ class CoachControllerTests {
         assertThat(advice.path("verdict").asString()).isEqualTo("LIGHT");
         assertThat(advice.path("actions")).isEmpty();
         assertThat(runner.stdins.getLast()).contains("DA FARE OGGI", "«sono stanco»");
+    }
+
+    @Test
+    void looksBackAtAWorkout() throws Exception {
+        String id = UUID.randomUUID().toString();
+        String workout = "{\"title\": \"Gambe\", \"startTime\": \"2026-11-09T10:00:00Z\", "
+                + "\"endTime\": \"2026-11-09T11:00:00Z\", \"sets\": [{\"exerciseIndex\": 0, "
+                + "\"templateId\": \"tmpl-squat\", \"exerciseTitle\": \"Squat\", \"setIndex\": 0, "
+                + "\"type\": \"normal\", \"weightKg\": 80, \"reps\": 5}]}";
+        assertThat(send("PUT", "/api/workouts/" + id, workout, "application/json")
+                        .statusCode())
+                .isEqualTo(200);
+        runner.answer = JSON.writeValueAsString(Map.of(
+                "result",
+                "{\"answer\": \"Piano.\", \"food\": \"Riso.\", \"supplements\": [{\"name\": \"Mai\", \"advice\": \"x\"}]}",
+                "total_cost_usd",
+                0.01));
+
+        JsonNode debrief = JSON.readTree(send("POST", "/api/coach/debrief/" + id, "{}", "application/json")
+                .body());
+
+        assertThat(debrief.path("food").asString()).isEqualTo("Riso.");
+        assertThat(debrief.path("supplements")).isEmpty();
+        assertThat(runner.stdins.getLast()).contains("QUESTO ALLENAMENTO", "volume 400 kg", "INTEGRATORI REGISTRATI");
+        int calls = runner.stdins.size();
+        assertThat(send("POST", "/api/coach/debrief/" + UUID.randomUUID(), "{}", "application/json")
+                        .statusCode())
+                .isEqualTo(404);
+        assertThat(runner.stdins).hasSize(calls);
     }
 
     @Test

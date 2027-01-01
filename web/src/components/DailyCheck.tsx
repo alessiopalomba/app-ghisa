@@ -3,6 +3,7 @@ import { sendJson } from '../lib/api'
 import { dayKey } from '../lib/calendar'
 import type { AgendaItem, DailyCheck, TodayAction, TodayAdvice, Verdict } from '../lib/types'
 import { useApi } from '../lib/useApi'
+import { useKeptFocus } from '../lib/useKeptFocus'
 import { dayName, hhmm, sessionName, zoned } from '../lib/week'
 import { queuePut, useOutbox } from '../lib/workoutStore'
 import { useIsAdmin, useMe } from './AuthGate'
@@ -23,22 +24,6 @@ const VERDICTS: Record<Verdict, string> = {
 }
 
 type Values = Pick<DailyCheck, 'sleep' | 'energy' | 'soreness' | 'note'>
-
-/** A tapped button that leaves the page, or is disabled, drops the focus on the body: it goes to the box instead. */
-function useKeptFocus() {
-  const ref = useRef<HTMLDivElement>(null)
-  const tapped = useRef(false)
-  useEffect(() => {
-    if (tapped.current && document.activeElement === document.body) ref.current?.focus({ preventScroll: true })
-  })
-  return {
-    ref,
-    tabIndex: -1,
-    onClickCapture: () => {
-      tapped.current = true
-    },
-  }
-}
 
 /** The day of the phone, read again when the app comes back: it may have been left open overnight. */
 function useToday(): string {

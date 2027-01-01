@@ -66,6 +66,12 @@ public class ChatContextService {
         if (task == ClaudeTask.STEP_ADVICE) {
             return cut(text);
         }
+        // The workout and its comparison are in the request itself: only what food and supplements need.
+        if (task == ClaudeTask.DEBRIEF) {
+            text.append(NutritionSection.of(data.nutrition()));
+            text.append(SupplementSection.of(data.supplements()));
+            return cut(text);
+        }
         text.append("\n== SEGNALAZIONI DELL'APP (regole fisse)\n");
         for (SignalDto s : summaryService
                 .summary(data.workouts(), data.templates(), data.injuries(), data.today())
@@ -117,7 +123,7 @@ public class ChatContextService {
     }
 
     /** "Squat 4 serie (migliore 92.5 kg x 5); ..." from the working sets. */
-    private static String byExercise(List<SetDto> sets) {
+    static String byExercise(List<SetDto> sets) {
         Map<String, List<SetDto>> grouped = sets.stream()
                 .filter(s -> !"warmup".equals(s.type()))
                 .collect(Collectors.groupingBy(

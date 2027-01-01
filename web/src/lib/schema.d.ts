@@ -116,6 +116,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/coach/debrief/{workoutId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["debrief"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/coach/knowledge": {
         parameters: {
             query?: never;
@@ -1569,6 +1585,13 @@ export interface components {
             meals: components["schemas"]["MealTimeDto"][];
             wakeTime: string | null;
         };
+        DebriefDto: {
+            answer: string;
+            /** Format: double */
+            costUsd: number;
+            food: string;
+            supplements: components["schemas"]["SupplementAdviceDto"][];
+        };
         ExerciseDetailDto: {
             history: components["schemas"]["ExercisePointDto"][];
             plannedRestSeconds: number | null;
@@ -2188,6 +2211,10 @@ export interface components {
             /** Format: date */
             today: string;
         };
+        SupplementAdviceDto: {
+            advice: string;
+            name: string;
+        };
         SupplementDayDto: {
             /** Format: date */
             date: string;
@@ -2471,6 +2498,34 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    debrief: {
+        parameters: {
+            query?: {
+                zone?: string;
+            };
+            header?: never;
+            path: {
+                workoutId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DebriefDto"];
+                };
             };
         };
     };

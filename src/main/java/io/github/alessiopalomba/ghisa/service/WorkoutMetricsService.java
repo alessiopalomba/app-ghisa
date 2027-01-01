@@ -65,7 +65,7 @@ public class WorkoutMetricsService {
                 routineGaps(all));
     }
 
-    private static WorkoutSummaryDto summary(WorkoutDetailsDto workout) {
+    static WorkoutSummaryDto summary(WorkoutDetailsDto workout) {
         long minutes = workout.endTime() == null
                 ? 0
                 : Duration.between(workout.startTime(), workout.endTime()).toMinutes();
