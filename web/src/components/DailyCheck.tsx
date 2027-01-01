@@ -40,6 +40,17 @@ function useKeptFocus() {
   }
 }
 
+/** The day of the phone, read again when the app comes back: it may have been left open overnight. */
+function useToday(): string {
+  const [, setReturns] = useState(0)
+  useEffect(() => {
+    const back = () => setReturns((n) => n + 1)
+    document.addEventListener('visibilitychange', back)
+    return () => document.removeEventListener('visibilitychange', back)
+  }, [])
+  return dayKey(new Date())
+}
+
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Errore sconosciuto')
 
 function Form({ initial, save }: { initial: Values | undefined; save: (values: Values) => boolean }) {
@@ -181,7 +192,13 @@ function Review() {
   const coach = useCoach()
   const items = useAgenda() ?? []
   const today = dayKey(new Date())
-  const [advice, setAdvice] = useState<{ answer: string; verdict: Verdict; list: Change[]; lost: boolean } | null>(null)
+  const [advice, setAdvice] = useState<{
+    day: string
+    answer: string
+    verdict: Verdict
+    list: Change[]
+    lost: boolean
+  } | null>(null)
   const [done, setDone] = useState<number[]>([])
   const [failed, setFailed] = useState<string[]>([])
   const [applying, setApplying] = useState(false)
@@ -202,14 +219,22 @@ function Review() {
     setFailed([])
     coach.ask(() =>
       sendJson<TodayAdvice>('POST', zoned('/api/coach/today'), { request: null }).then((next) => {
-        if (!here.current) return
+        if (!here.current || dayKey(new Date()) !== today) return
         const list = changes(next.actions, now.current, today)
-        setAdvice({ answer: next.answer, verdict: next.verdict, list, lost: list.length < next.actions.length })
+        setAdvice({
+          day: today,
+          answer: next.answer,
+          verdict: next.verdict,
+          list,
+          lost: list.length < next.actions.length,
+        })
       }),
     )
   }
   // Those already applied are not sent again; the others can be retried.
-  const apply = async (list: Change[]) => {
+  const apply = async (day: string, list: Change[]) => {
+    // Past midnight the proposals are about yesterday.
+    if (day !== dayKey(new Date())) return setAdvice(null)
     setApplying(true)
     setFailed([])
     const applied = [...done]
@@ -260,7 +285,12 @@ function Review() {
                     Applicato.
                   </p>
                 ) : (
-                  <button className="btn" type="button" disabled={applying} onClick={() => void apply(advice.list)}>
+                  <button
+                    className="btn"
+                    type="button"
+                    disabled={applying}
+                    onClick={() => void apply(advice.day, advice.list)}
+                  >
                     Applica
                   </button>
                 )}
@@ -290,12 +320,13 @@ export function DailyCheckCard() {
   const checks = useApi<DailyCheck[]>('/api/week/checks')
   const owner = useMe()?.email ?? null
   const admin = useIsAdmin()
-  const today = dayKey(new Date())
+  const today = useToday()
   const id = `check-${today}`
   const queued = useOutbox().find((p) => p.id === id && p.owner === owner)
   const planned = (useAgenda() ?? []).filter((i) => i.date === today && i.session.kind !== 'REST')
   // Between the send and the reload neither the queue nor the answer has what was just saved.
-  const [saved, setSaved] = useState<Values | null>(null)
+  const [kept, setSaved] = useState<{ day: string; values: Values } | null>(null)
+  const saved = kept?.day === today ? kept.values : null
   const [editing, setEditing] = useState(false)
   const box = useKeptFocus()
   if (checks.status === 'loading') return null
@@ -306,15 +337,18 @@ export function DailyCheckCard() {
   const current: Values | undefined = waiting ?? (saved && !(server && fresh) ? saved : server)
   const result = current === server ? server : undefined
   const save = (values: Values) => {
-    const kept = queuePut(id, owner, zoned(`/api/week/checks/${today}`), { title: `Check del ${today}`, ...values })
-    if (kept) {
-      setSaved(values)
+    const queuedNow = queuePut(id, owner, zoned(`/api/week/checks/${today}`), {
+      title: `Check del ${today}`,
+      ...values,
+    })
+    if (queuedNow) {
+      setSaved({ day: today, values })
       setEditing(false)
     }
-    return kept
+    return queuedNow
   }
   let body: ReactNode
-  if (!current || editing) body = <Form initial={current} save={save} />
+  if (!current || editing) body = <Form key={today} initial={current} save={save} />
   else
     body = (
       <>
@@ -351,7 +385,9 @@ export function DailyCheckCard() {
       <div className="stack check-card" {...box}>
         {body}
         {/* A check still on the phone is not known to the coach yet. */}
-        {admin && !waiting && !editing && <Review key={JSON.stringify(current && SCALES.map((s) => current[s.key]))} />}
+        {admin && !waiting && !editing && (
+          <Review key={JSON.stringify([today, current && SCALES.map((s) => current[s.key])])} />
+        )}
       </div>
     </Panel>
   )

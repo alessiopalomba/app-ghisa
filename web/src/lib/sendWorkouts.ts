@@ -3,7 +3,8 @@
  * so sending one twice does not duplicate it.
  */
 import { csrfHeaders } from './csrf'
-import { dropCopies } from './offlineCopy'
+import { dropCopies, keepCopy, readCopy } from './offlineCopy'
+import type { DailyCheck } from './types'
 import { invalidateApi } from './useApi'
 import { type Pending, readOutbox, saveOutbox } from './workoutStore'
 
@@ -41,17 +42,19 @@ async function run(): Promise<SendResult> {
     }
     if (!me.ok) return result
     const owner = ((await me.json()) as { email: string | null }).email
-    const tried = new Set<string>() // one failing over and over must not hold back the ones behind it
-    const next = () => readOutbox().find((p) => !p.error && p.owner === owner && !tried.has(p.id))
+    // One failing over and over must not hold back the ones behind it; a newer version of it is another one.
+    const tried = new Set<string>()
+    const next = () => readOutbox().find((p) => !p.error && p.owner === owner && !tried.has(JSON.stringify(p)))
     for (let item = next(); item; item = next()) {
-      tried.add(item.id)
+      tried.add(JSON.stringify(item))
       const response = await fetch(item.path ?? `/api/workouts/${item.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
         body: JSON.stringify(item.body),
       })
       if (response.ok) {
-        if (!saveOutbox(readOutbox().filter((p) => p.id !== item.id || p.owner !== item.owner))) break
+        if (item.path?.startsWith(`${CHECKS}/`)) await keepSentCheck(response)
+        if (!saveOutbox(readOutbox().filter((p) => !isSame(p, item)))) break
         result.sent += 1
         if (!item.path) result.workouts += 1
       } else if (response.status in REFUSED) {
@@ -74,7 +77,20 @@ async function reason(response: Response): Promise<string> {
   return typeof body?.message === 'string' && body.message ? body.message : REFUSED[response.status]
 }
 
+/** Still what was sent: one saved again meanwhile under the same id has yet to go. */
+const isSame = (a: Pending, b: Pending) =>
+  a.id === b.id && a.owner === b.owner && a.path === b.path && JSON.stringify(a.body) === JSON.stringify(b.body)
+
+const CHECKS = '/api/week/checks'
+
+/** The copy on the phone learns what was just sent: if reading again fails, it must not bring back the old check. */
+async function keepSentCheck(response: Response): Promise<void> {
+  const check = (await response.json().catch(() => null)) as DailyCheck | null
+  const kept = readCopy<DailyCheck[]>(CHECKS)
+  if (check?.date && Array.isArray(kept)) keepCopy(CHECKS, [check, ...kept.filter((c) => c.date !== check.date)])
+}
+
 /** Keeps a refused workout with why it was refused; with no reason it goes back in the queue. */
 export function mark(item: Pending, error: string | undefined): boolean {
-  return saveOutbox(readOutbox().map((p) => (p.id === item.id && p.owner === item.owner ? { ...p, error } : p)))
+  return saveOutbox(readOutbox().map((p) => (isSame(p, item) ? { ...p, error } : p)))
 }

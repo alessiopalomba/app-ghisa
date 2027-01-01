@@ -3,8 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { dayKey, parseDay } from '../lib/calendar'
+import { sendWorkouts } from '../lib/sendWorkouts'
 import { clearApiCache } from '../lib/useApi'
-import { readOutbox, saveOutbox } from '../lib/workoutStore'
+import { queuePut, readOutbox, saveOutbox } from '../lib/workoutStore'
 import { AuthGate } from './AuthGate'
 import { DailyCheckCard } from './DailyCheck'
 
@@ -80,7 +81,23 @@ beforeEach(() => {
   localStorage.clear()
   clearApiCache()
 })
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+const rate = async (user: ReturnType<typeof userEvent.setup>) => {
+  for (const name of ['Sonno: 5 su 5', 'Energia: 5 su 5', 'Dolori muscolari: 1 su 5'])
+    await user.click(screen.getByRole('button', { name }))
+  await user.click(screen.getByRole('button', { name: 'Salva' }))
+}
+/** The app left open past midnight and brought back. */
+const nextDay = () => {
+  vi.setSystemTime(parseDay(inDays(1)))
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+}
 
 describe('the morning check', () => {
   it('is kept on the phone without network, and the focus stays in the card', async () => {
@@ -173,5 +190,92 @@ describe('the morning check', () => {
 
     expect(errors).not.toHaveBeenCalled()
     errors.mockRestore()
+  })
+
+  it('does not show the ratings of yesterday as those of today', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    backend({}, new Set(['/api/week/checks', '/api/week/agenda']))
+    const user = userEvent.setup()
+    show()
+    await screen.findByRole('button', { name: 'Salva' })
+    await rate(user)
+    act(() => {
+      saveOutbox([])
+    })
+    expect(screen.getByText(/Sonno 5/)).toBeInTheDocument()
+
+    nextDay()
+
+    expect(screen.queryByText(/Sonno 5/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sonno: 5 su 5' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('does not apply the proposals of yesterday', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    const writes = backend({
+      '/api/me': me,
+      '/api/week/checks': [check],
+      '/api/week/agenda': agenda,
+      '/api/coach/today': advice,
+    })
+    const user = userEvent.setup()
+    admin()
+    await user.click(await screen.findByRole('button', { name: 'Rivedi la giornata' }))
+    await screen.findByRole('button', { name: 'Applica' })
+
+    // Midnight passes with the page still in front: nothing has drawn it again.
+    vi.setSystemTime(parseDay(inDays(1)))
+    await user.click(screen.getByRole('button', { name: 'Applica' }))
+
+    expect(screen.queryByText('Oggi poco.', { exact: false })).not.toBeInTheDocument()
+    expect(writes).toHaveLength(1)
+  })
+
+  it('keeps the check just sent when reading again fails', async () => {
+    const down = new Set<string>()
+    backend(
+      {
+        '/api/me': me,
+        '/api/week/checks': [check],
+        [`/api/week/checks/${today}`]: { ...check, sleep: 5, energy: 5, verdict: 'NORMAL' },
+      },
+      down,
+    )
+    const user = userEvent.setup()
+    const page = show()
+    await user.click(await screen.findByRole('button', { name: 'Modifica il check' }))
+    await rate(user)
+    down.add('/api/week/checks')
+    await act(() => sendWorkouts())
+
+    expect(await screen.findByText(/Sonno 5/)).toBeInTheDocument()
+    page.unmount()
+    clearApiCache()
+    show()
+    expect(await screen.findByText(/Sonno 5/)).toBeInTheDocument()
+  })
+})
+
+describe('a check saved again while the first one is going', () => {
+  it('stays in the queue and goes too', async () => {
+    const sent: unknown[] = []
+    let first: (response: Response) => void = () => {}
+    const ok = { ok: true, status: 200, json: () => Promise.resolve({ email: null }) } as Response
+    vi.stubGlobal('fetch', (_: string, init?: RequestInit) => {
+      if (init?.method !== 'PUT') return Promise.resolve(ok)
+      sent.push(JSON.parse(String(init.body)).sleep)
+      return sent.length === 1 ? new Promise<Response>((resolve) => (first = resolve)) : Promise.resolve(ok)
+    })
+    const save = (sleep: number) => queuePut('check-x', null, '/api/week/checks/x', { title: 'Check', sleep })
+
+    save(1)
+    const run = sendWorkouts()
+    await vi.waitFor(() => expect(sent).toEqual([1]))
+    save(2)
+    first(ok)
+    await run
+
+    expect(sent).toEqual([1, 2])
+    expect(readOutbox()).toEqual([])
   })
 })
