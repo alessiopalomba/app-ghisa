@@ -10,7 +10,7 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - Riordino (#212, #213): web per funzionalità, stili divisi, pagine Cibo e Settimana divise (PR #221), pacchetti del backend per argomento, `backend/` e `deploy/` con `deploy/deploy.sh` (PR #219); installati. Il dettaglio è in `stato-storico.md`.
 - 2027-01-01, installato sul Ghisa in uso (fino alla PR #226): dipendenze (#220, #161), «il coach» (#223), pagine divise (#224), programma di partenza (#225). Copie del database fatte, `deploy/deploy.sh`, health UP, `/`, `/privacy`, `/piano/settimana`, `/profilo`, `/guida` 200, `/api/me` senza accesso 401, nessun errore nei log. Non provato a video sul Ghisa in uso né su iPhone.
 - 2027-01-01, «Prepara tutto» (#206, PR #228) unito e installato: passo 4 della guida con anteprima e una conferma (coach per l’amministratore, programma base per gli altri o se il coach fallisce). Collaudo, grafica e revisione fatti (ambiente di prova, WebKit 390 e 320 px; dopo le correzioni solo i controlli dello sviluppatore). Copia cifrata e del deploy fatte, health UP, `/`, `/guida/allenamento`, `/piano/settimana`, `/profilo`, `/guida` 200, `/api/me` senza accesso 401, nessun errore nei log. Non provati iPhone, coach vero, utente vero non amministratore.
-- CI: su `main` obbligatori
+- CI: su `main` obbligatori `build`, `docker`, `dependency-review`; PIT il lunedì mattina (cron) o a mano.
 
 ## Non verificato / da fare
 - **Ritorno alla versione precedente (#184):** provato nell’ambiente di prova con il codice (non con le immagini Docker), funziona. La versione precedente, con la chiave di Hevy, reimporta tutto dopo un azzeramento: dopo un azzeramento non tornare indietro con la chiave impostata.
