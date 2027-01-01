@@ -360,7 +360,7 @@ class ChatContextServiceTests {
         List<io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto> templates = new java.util.ArrayList<>();
         for (int i = 0; i < 30; i++) {
             templates.add(new io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto(
-                    "t" + i, "Ex" + i, "weight_reps", "chest", List.of(), "none", false));
+                    "t" + i, "Ex" + i, "weight_reps", "chest", List.of(), "none", false, false, List.of()));
             workouts.add(new io.github.alessiopalomba.ghisa.model.dto.WorkoutDetailsDto(
                     "w" + i,
                     "W" + i,

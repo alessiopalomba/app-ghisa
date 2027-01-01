@@ -463,6 +463,51 @@
         "required" : [ "history", "plannedRestSeconds", "summary" ],
         "type" : "object"
       },
+      "ExerciseGuideDto" : {
+        "properties" : {
+          "attribution" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "description" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "difficulty" : {
+            "anyOf" : [ {
+              "type" : "string"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "equipment" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "instructions" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "attribution", "description", "difficulty", "equipment", "id", "instructions", "title" ],
+        "type" : "object"
+      },
       "ExercisePointDto" : {
         "properties" : {
           "date" : {
@@ -543,6 +588,12 @@
       },
       "ExerciseTemplateDto" : {
         "properties" : {
+          "aliases" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "custom" : {
             "type" : "boolean"
           },
@@ -569,6 +620,9 @@
             },
             "type" : "array"
           },
+          "selectable" : {
+            "type" : "boolean"
+          },
           "title" : {
             "type" : "string"
           },
@@ -576,7 +630,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "custom", "equipment", "id", "primaryMuscleGroup", "secondaryMuscleGroups", "title", "type" ],
+        "required" : [ "aliases", "custom", "equipment", "id", "primaryMuscleGroup", "secondaryMuscleGroups", "selectable", "title", "type" ],
         "type" : "object"
       },
       "FoodDto" : {
@@ -3870,6 +3924,32 @@
                     "$ref" : "#/components/schemas/ExerciseTemplateDto"
                   },
                   "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "routine-controller" ]
+      }
+    },
+    "/api/exercise-templates/{id}" : {
+      "get" : {
+        "operationId" : "guide",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExerciseGuideDto"
                 }
               }
             },

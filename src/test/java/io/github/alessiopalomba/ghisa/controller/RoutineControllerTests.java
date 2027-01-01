@@ -131,6 +131,21 @@ class RoutineControllerTests {
     }
 
     @Test
+    void theGuideOfAHevyExerciseHasNoText() throws Exception {
+        JsonNode guide = JSON.readTree(
+                send("GET", "/api/exercise-templates/tmpl-squat", null, null).body());
+
+        assertThat(guide.path("id").asString()).isEqualTo("tmpl-squat");
+        assertThat(guide.path("title").asString()).isNotBlank();
+        assertThat(guide.path("description").isNull()).isTrue();
+        assertThat(guide.path("instructions").isArray()).isTrue();
+        assertThat(guide.path("instructions")).isEmpty();
+        assertThat(send("GET", "/api/exercise-templates/gx-unknown", null, null).statusCode())
+                .isEqualTo(404);
+        hevy.server().verify();
+    }
+
+    @Test
     void nothingCanChangeARoutineOfHevy() throws Exception {
         String body = "{\"title\": \"A\", \"exercises\": []}";
         assertThat(send("PUT", "/api/routines/r-0001", body, "application/json").statusCode())

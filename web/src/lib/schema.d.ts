@@ -292,6 +292,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exercise-templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["guide"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exercises": {
         parameters: {
             query?: never;
@@ -1677,6 +1693,15 @@ export interface components {
             plannedRestSeconds: number | null;
             summary: components["schemas"]["ExerciseSummaryDto"];
         };
+        ExerciseGuideDto: {
+            attribution: string | null;
+            description: string | null;
+            difficulty: string | null;
+            equipment: string[];
+            id: string;
+            instructions: string[];
+            title: string;
+        };
         ExercisePointDto: {
             /** Format: date */
             date: string;
@@ -1706,11 +1731,13 @@ export interface components {
             totalVolumeKg: number;
         };
         ExerciseTemplateDto: {
+            aliases: string[];
             custom: boolean;
             equipment: string | null;
             id: string;
             primaryMuscleGroup: string | null;
             secondaryMuscleGroups: string[];
+            selectable: boolean;
             title: string;
             type: string;
         };
@@ -2942,6 +2969,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ExerciseTemplateDto"][];
+                };
+            };
+        };
+    };
+    guide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExerciseGuideDto"];
                 };
             };
         };

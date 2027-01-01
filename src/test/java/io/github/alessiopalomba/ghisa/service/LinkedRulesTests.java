@@ -40,8 +40,8 @@ class LinkedRulesTests {
     private InjuryDto injury;
     private PlanDto plan;
     private List<RoutineDetailsDto> routines = List.of(routine("r1", "Spinta", "bench"));
-    private final List<ExerciseTemplateDto> templates =
-            List.of(new ExerciseTemplateDto("bench", "Panca", "weight_reps", "chest", List.of(), null, false));
+    private final List<ExerciseTemplateDto> templates = List.of(new ExerciseTemplateDto(
+            "bench", "Panca", "weight_reps", "chest", List.of(), null, false, false, List.of()));
 
     private List<LinkedChangeDto> of(LinkedRequestDto change) {
         return LinkedRules.of(

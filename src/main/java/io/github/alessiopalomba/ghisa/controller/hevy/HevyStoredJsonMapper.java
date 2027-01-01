@@ -98,6 +98,7 @@ public class HevyStoredJsonMapper {
                 secondary.add(muscle.asString());
             }
         }
+        boolean custom = node.path("is_custom").asBoolean(false);
         return new ExerciseTemplateDto(
                 requiredText(node, "id"),
                 text(node, "title"),
@@ -105,7 +106,9 @@ public class HevyStoredJsonMapper {
                 text(node, "primary_muscle_group"),
                 secondary,
                 text(node, "equipment"),
-                node.path("is_custom").asBoolean(false));
+                custom,
+                custom,
+                List.of());
     }
 
     /** Every numeric field of the day (weight_kg, waist, left_bicep_cm...) goes into the map. */

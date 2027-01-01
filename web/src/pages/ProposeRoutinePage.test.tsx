@@ -14,6 +14,8 @@ const templates: ExerciseTemplate[] = [
     secondaryMuscleGroups: [],
     equipment: 'barbell',
     custom: false,
+    selectable: true,
+    aliases: [],
   },
 ]
 const proposal: RoutineProposal = {

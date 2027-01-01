@@ -2,6 +2,7 @@ package io.github.alessiopalomba.ghisa.controller;
 
 import io.github.alessiopalomba.ghisa.exception.ResourceNotFoundException;
 import io.github.alessiopalomba.ghisa.model.HevyResourceKind;
+import io.github.alessiopalomba.ghisa.model.dto.ExerciseGuideDto;
 import io.github.alessiopalomba.ghisa.model.dto.ExerciseTemplateDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineEditDto;
 import io.github.alessiopalomba.ghisa.model.dto.RoutineFolderDto;
@@ -21,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api")
 public class RoutineController {
 
-    /** Hevy's ids are UUIDs; anything else is not an id of ours. */
+    /** Hevy's ids are UUIDs or short hex, ours are short slugs; anything else is not an id of ours. */
     private static final String ID = "{id:[A-Za-z0-9_-]{1,64}}";
 
     private final ExerciseCatalog catalog;
@@ -55,5 +56,21 @@ public class RoutineController {
     @GetMapping("/exercise-templates")
     public List<ExerciseTemplateDto> templates() {
         return catalog.list();
+    }
+
+    @GetMapping("/exercise-templates/" + ID)
+    public ExerciseGuideDto guide(@PathVariable("id") String id) {
+        return catalog.list().stream()
+                .filter(t -> t.id().equals(id))
+                .findFirst()
+                .map(t -> new ExerciseGuideDto(
+                        t.id(),
+                        t.title(),
+                        null,
+                        List.of(),
+                        null,
+                        t.equipment() == null ? List.of() : List.of(t.equipment()),
+                        null))
+                .orElseThrow(() -> new ResourceNotFoundException("No exercise " + id));
     }
 }

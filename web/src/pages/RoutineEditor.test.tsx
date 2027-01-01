@@ -41,6 +41,8 @@ const templates: ExerciseTemplate[] = [
     secondaryMuscleGroups: [],
     equipment: 'barbell',
     custom: false,
+    selectable: true,
+    aliases: [],
   },
   {
     id: 'tmpl-plank',
@@ -50,6 +52,8 @@ const templates: ExerciseTemplate[] = [
     secondaryMuscleGroups: [],
     equipment: 'none',
     custom: false,
+    selectable: true,
+    aliases: [],
   },
 ]
 
