@@ -20,12 +20,12 @@ public final class RoutineProposalParser {
         String title = root.path("title").asString("").strip();
         JsonNode list = root.path("exercises");
         if (title.isEmpty() || !list.isArray()) {
-            throw new ClaudeUnavailableException("Claude ha dato una risposta incompleta: riprova.");
+            throw new ClaudeUnavailableException("Il coach ha dato una risposta incompleta: riprova.");
         }
         ProposalExercises.Parsed parsed = ProposalExercises.parse(list, templates);
         if (parsed.exercises().isEmpty()) {
             throw new ClaudeUnavailableException(
-                    "Claude non ha proposto esercizi che conosco: riprova o chiedi in modo diverso.");
+                    "Il coach non ha proposto esercizi che conosco: riprova o chiedi in modo diverso.");
         }
         return new RoutineProposalDto(
                 ClaudeJson.cut(title, MAX_TITLE),

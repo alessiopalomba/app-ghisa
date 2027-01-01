@@ -324,9 +324,18 @@ export function ProfilePage() {
           </Link>
           <p className="mute fineprint">
             Ogni campo è facoltativo.{' '}
-            {admin
-              ? 'Quello che scrivi viene salvato in Ghisa e inviato a Claude insieme alle tue domande.'
-              : 'Quello che scrivi resta in Ghisa e serve per i calcoli sull’alimentazione.'}
+            {admin ? (
+              <>
+                Quello che scrivi viene salvato in Ghisa e inviato al coach, un servizio esterno, insieme alle tue
+                domande (
+                <a className="link" href="/privacy">
+                  chi riceve i dati
+                </a>
+                ).
+              </>
+            ) : (
+              'Quello che scrivi resta in Ghisa e serve per i calcoli sull’alimentazione.'
+            )}
           </p>
           <Loaded state={profile}>{(data) => <ProfileSection key={reload} initial={data} />}</Loaded>
           <ConfirmAction

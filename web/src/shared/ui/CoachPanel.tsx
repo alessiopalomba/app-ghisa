@@ -23,7 +23,7 @@ export function CoachPanel() {
 
   return (
     <>
-      <Panel title="Il consiglio di Claude">
+      <Panel title="Il consiglio del coach">
         {reply == null && (
           <button className="btn btn-ghost" type="button" disabled={coach.busy} onClick={ask}>
             <CoachIcon size={16} aria-hidden="true" />
@@ -43,7 +43,7 @@ export function CoachPanel() {
         </p>
       </Panel>
       {/* Outside the panel: inside, the sticky box could not leave it, and would end up under the tab bar. */}
-      <CoachWaiting coach={coach} doing="Claude sta guardando i tuoi dati…" />
+      <CoachWaiting coach={coach} doing="Il coach sta guardando i tuoi dati…" />
     </>
   )
 }

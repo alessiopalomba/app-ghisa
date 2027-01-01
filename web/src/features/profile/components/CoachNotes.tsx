@@ -12,7 +12,7 @@ export function CoachNotes() {
       <Loaded state={notes}>
         {(list) =>
           list.length === 0 ? (
-            <Empty>Ancora niente: te lo proporrà Claude in chat.</Empty>
+            <Empty>Ancora niente: te lo proporrà il coach in chat.</Empty>
           ) : (
             <ul className="signals">
               {list.map((n) => (

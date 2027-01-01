@@ -33,7 +33,7 @@ public final class InjuryAdviceParser {
                 || days.isMissingNode()
                 || (days.isInt() && days.asInt() >= 1 && days.asInt() <= MAX_DAYS);
         if (!CAN_RESUME.contains(canResume) || rationale.isEmpty() || !daysOk) {
-            throw new ClaudeUnavailableException("Claude ha dato una risposta incompleta: riprova.");
+            throw new ClaudeUnavailableException("Il coach ha dato una risposta incompleta: riprova.");
         }
         return new InjuryAdviceDto(
                 days.isInt() ? days.asInt() : null,

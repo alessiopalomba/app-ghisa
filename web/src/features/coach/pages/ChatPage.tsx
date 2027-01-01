@@ -54,10 +54,14 @@ export function ChatPage() {
 
   return (
     <>
-      <PageTitle title="Chiedi a Claude" subtitle="Il tuo coach, con davanti i tuoi dati" />
+      <PageTitle title="Chiedi al coach" subtitle="Il tuo coach, con davanti i tuoi dati" />
       <p className="mute fineprint">
-        Claude vede profilo, note, piano, allenamenti, schede, misure e infortuni salvati qui, e risponde dal tuo Claude
-        Code su questo computer. Non è un medico: per gli infortuni dà indicazioni generali e ti rimanda alla visita.
+        Il coach è un servizio esterno: per risponderti riceve profilo, note, piano, allenamenti, schede, misure e
+        infortuni salvati qui (
+        <a className="link" href="/privacy">
+          chi riceve i dati
+        </a>
+        ). Non è un medico: per gli infortuni dà indicazioni generali e ti rimanda alla visita.
       </p>
       {history.length === 0 && (
         <div className="chips" role="group" aria-label="Domande di partenza">
@@ -104,7 +108,7 @@ export function ChatPage() {
       <ol className="chat" aria-live="polite">
         {history.map((m, i) => (
           <li key={i} className={`bubble bubble-${m.role}`}>
-            <span className="signal-tag">{m.role === 'user' ? 'Tu' : 'Claude'}</span>
+            <span className="signal-tag">{m.role === 'user' ? 'Tu' : 'Coach'}</span>
             <p>{m.content}</p>
           </li>
         ))}
@@ -117,13 +121,13 @@ export function ChatPage() {
       {coach.error && (
         <CoachWaiting
           coach={coach}
-          doing="Claude sta scrivendo la risposta…"
+          doing="Il coach sta scrivendo la risposta…"
           // The very bottom of the page: anywhere above it, the input is on top of the failure.
           reveal={() => document.documentElement.scrollTo?.({ top: document.documentElement.scrollHeight })}
         />
       )}
       <div className="chat-dock">
-        {busy && <CoachWaiting coach={coach} doing="Claude sta scrivendo la risposta…" />}
+        {busy && <CoachWaiting coach={coach} doing="Il coach sta scrivendo la risposta…" />}
         <form
           className="chat-form"
           onSubmit={(e) => {
@@ -139,7 +143,7 @@ export function ChatPage() {
               rows={2}
               maxLength={4000}
               value={text}
-              placeholder="Scrivi a Claude…"
+              placeholder="Scrivi al coach…"
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
