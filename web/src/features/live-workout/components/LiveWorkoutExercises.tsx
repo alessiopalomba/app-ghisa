@@ -1,0 +1,54 @@
+import { firstWeightAdvice, type LiveSet, type LiveWorkout } from '../../../shared/model/workout'
+import type { ExerciseTemplate, LastSets } from '../../../shared/types/types'
+import { GuideButton } from '../../../shared/ui/ExerciseGuide'
+import { ExerciseName } from '../../../shared/ui/ExerciseName'
+import { SetLine } from '../../../shared/ui/SetLine'
+import { Panel } from '../../../shared/ui/ui'
+import { ExerciseActions } from './LiveExerciseActions'
+
+export function LiveWorkoutExercises({
+  workout,
+  onChange,
+  onAddSet,
+  onRemove,
+  onReplace,
+}: {
+  workout: LiveWorkout
+  onChange: (exercise: number, set: number, changes: Partial<LiveSet>) => void
+  onAddSet: (exercise: number) => void
+  onRemove: (exercise: number) => void
+  onReplace: (exercise: number, template: ExerciseTemplate, lastSets: LastSets[]) => void
+}) {
+  return (
+    <>
+      {workout.exercises.map((exercise, i) => (
+        <Panel
+          key={exercise.key}
+          title={<ExerciseName title={exercise.title} />}
+          actions={<GuideButton id={exercise.templateId} title={exercise.title} />}
+        >
+          {!!exercise.notes?.length && <p className="mute live-notes">{exercise.notes.join('\n')}</p>}
+          {firstWeightAdvice(exercise) && <p className="mute live-notes">{firstWeightAdvice(exercise)}</p>}
+          <ul className="live-sets">
+            {exercise.sets.map((set, j) => (
+              <SetLine
+                key={j}
+                id={`set-${exercise.key}-${j}`}
+                number={j + 1}
+                set={set}
+                kind={exercise.kind}
+                onChange={(changes) => onChange(i, j, changes)}
+              />
+            ))}
+          </ul>
+          <ExerciseActions
+            exercise={exercise}
+            onAddSet={() => onAddSet(i)}
+            onRemove={() => onRemove(i)}
+            onReplace={(template, lastSets) => onReplace(i, template, lastSets)}
+          />
+        </Panel>
+      ))}
+    </>
+  )
+}
