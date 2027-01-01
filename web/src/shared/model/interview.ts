@@ -144,6 +144,15 @@ export const SPREAD: Record<number, number[]> = {
 
 const FROM_DIET: Record<string, string> = { CUT: 'Perdere grasso', BULK: 'Più massa' }
 
+/** The food goal the words of the interview point to; '' when they say nothing or both things. */
+export function dietFor(goal: string | null | undefined): 'CUT' | 'MAINTAIN' | 'BULK' | '' {
+  const { picked } = split(goal, GOALS)
+  const cut = picked.includes('Perdere grasso')
+  const bulk = picked.includes('Più massa')
+  if (cut !== bulk) return cut ? 'CUT' : 'BULK'
+  return !cut && picked.length === 1 && picked[0] === 'Stare in forma' ? 'MAINTAIN' : ''
+}
+
 export function suggest(profile: Profile, sessions: Session[], diet: string | null, today: string): Answers {
   // Runs are not training days.
   const strength = sessions.filter((s) => s.kind === 'ROUTINE')

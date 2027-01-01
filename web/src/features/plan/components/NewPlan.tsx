@@ -4,7 +4,17 @@ import { sendJson } from '../../../shared/api/api'
 import { CoachWaiting, useCoach } from '../../../shared/feedback/CoachWaiting'
 import { reveal, SaveBar } from '../../../shared/feedback/Save'
 import { confirmLeave, useUnsaved } from '../../../shared/hooks/unsaved'
-import { KIND_LABEL, MAX_PHASE_WEEKS, MAX_PHASES, MAX_TOTAL_WEEKS, weeksText } from '../../../shared/model/plan'
+import { useApi } from '../../../shared/hooks/useApi'
+import {
+  KIND_LABEL,
+  MAX_PHASE_WEEKS,
+  MAX_PHASES,
+  MAX_TOTAL_WEEKS,
+  plannedDays,
+  plannedGoal,
+  weeksText,
+} from '../../../shared/model/plan'
+import type { Profile } from '../../../shared/types/profile'
 import type { PhaseInput, Plan, PlanProposal } from '../../../shared/types/types'
 import { CoachIcon } from '../../../shared/ui/icons'
 import { Chips, Panel } from '../../../shared/ui/ui'
@@ -32,9 +42,14 @@ export function NewPlan({
   /** The plan being adapted: its days and duration are already chosen. */
   like?: Plan
 }) {
-  const [days, setDays] = useState(like ? String(like.daysPerWeek) : '4')
+  // Null until touched: what the profile already says shows meanwhile, also when it arrives late.
+  const [chosenDays, setDays] = useState(like ? String(like.daysPerWeek) : null)
   const [months, setMonths] = useState(like ? monthsOf(like) : '12')
-  const [goal, setGoal] = useState('')
+  const [typedGoal, setGoal] = useState(like?.goal ?? null)
+  const profile = useApi<Profile>('/api/profile')
+  const me = profile.status === 'ok' && !Array.isArray(profile.data) ? profile.data : undefined
+  const days = chosenDays ?? String(plannedDays(me) ?? 4)
+  const goal = typedGoal ?? plannedGoal(me)
   const [request, setRequest] = useState(given)
   const coach = useCoach()
   const form = useRef<HTMLFormElement>(null)

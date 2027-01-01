@@ -74,7 +74,7 @@ interface Call {
 }
 
 /** The fake backend. {@code refuse}: the first confirm fails. */
-function backend(options: { refuse?: boolean } = {}) {
+function backend(options: { refuse?: boolean; profile?: unknown } = {}) {
   const calls: Call[] = []
   let refuse = options.refuse
   vi.stubGlobal(
@@ -86,6 +86,7 @@ function backend(options: { refuse?: boolean } = {}) {
       let answer: unknown = templates
       if (url === '/api/program-proposals') answer = program
       else if (url === '/api/plans/active') status = 404
+      else if (url === '/api/profile' && options.profile) answer = options.profile
       else if (url.startsWith('/api/plan-start')) {
         if (refuse) status = 400
         answer = refuse ? { detail: 'Scegli l’orario.' } : {}
@@ -151,6 +152,24 @@ describe('program page', () => {
       </MemoryRouter>,
     )
   const confirmButton = () => screen.getByRole('button', { name: 'Conferma e salva 2 schede' })
+
+  it('starts from the days and goal of the profile', async () => {
+    const calls = backend({ profile: { goal: 'Più forza', daysPerWeek: null, trainingWeekdays: [1, 2, 4, 5] } })
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter>
+        <ProgramPage />
+      </MemoryRouter>,
+    )
+    await waitFor(() => expect(screen.getByLabelText('Obiettivo (facoltativo)')).toHaveValue('Più forza'))
+
+    await askClaude(user)
+
+    expect(calls.find((c) => c.url === '/api/program-proposals')?.body).toMatchObject({
+      daysPerWeek: 4,
+      goal: 'Più forza',
+    })
+  })
 
   it('confirms once: plan, routines with the edits and the chosen days', async () => {
     const calls = backend()
