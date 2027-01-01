@@ -6,6 +6,7 @@ import { useCoach } from '../../../shared/feedback/CoachWaiting'
 import { bringIntoView } from '../../../shared/feedback/Save'
 import { confirmLeave } from '../../../shared/hooks/unsaved'
 import { useApi } from '../../../shared/hooks/useApi'
+import { plannedDays, plannedGoal } from '../../../shared/model/plan'
 import type { Profile } from '../../../shared/types/profile'
 import type { ExerciseTemplate, ProgramProposal } from '../../../shared/types/types'
 import { PageTitle } from '../../../shared/ui/ui'
@@ -31,19 +32,22 @@ export function ProgramPage() {
   const from = params.get('from')
   const { planData, phase, target, closing, archives } = useProgramTarget(params.get('plan'), params.get('phase'), from)
   const [days, setDays] = useState(3)
-  const [goal, setGoal] = useState('')
+  // Null until typed or taken from the plan: the profile's goal shows meanwhile.
+  const [typedGoal, setGoal] = useState<string | null>(null)
   const [request, setRequest] = useState(brief)
   useEffect(() => {
     if (planData && (adapting || params.get('plan') === planData.id)) {
       setDays(planData.daysPerWeek)
-      setGoal(planData.goal ?? '')
+      setGoal(planData.goal)
     }
   }, [planData, params, adapting])
   const profile = useApi<Profile>('/api/profile')
   const me = profile.status === 'ok' && !Array.isArray(profile.data) ? profile.data : undefined
+  const known = plannedDays(me)
   useEffect(() => {
-    if (me?.daysPerWeek && me.daysPerWeek <= 6 && !params.get('plan') && !adapting) setDays(me.daysPerWeek)
-  }, [me?.daysPerWeek, params, adapting])
+    if (known && !params.get('plan') && !adapting) setDays(known)
+  }, [known, params, adapting])
+  const goal = typedGoal ?? plannedGoal(me)
   const coach = useCoach()
   const form = useRef<HTMLFormElement>(null)
   const proposal = useReview(`program.${params.get('phase') ?? 'new'}`)

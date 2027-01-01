@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -354,4 +354,48 @@ it('asks which wins when the goal changed after a draft was left', async () => {
   )
   expect(await screen.findByText(/I dati salvati sono cambiati/)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: "Salva l'obiettivo" })).toBeDisabled()
+})
+
+function goalBackend(goal: unknown, words: string | null) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((path: string) =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify(path === '/api/profile' ? { goal: words } : { goal, targets: null, missing: [], notes: [] }),
+        ),
+      ),
+    ),
+  )
+  render(
+    <MemoryRouter>
+      <NutritionGoalPage />
+    </MemoryRouter>,
+  )
+}
+
+it.each([
+  ['Perdere grasso', 'Definizione'],
+  ['Più forza, Più massa', 'Massa'],
+  ['Stare in forma', 'Mantenimento'],
+])('preselects the food goal from «%s» and lets it be changed', async (words, label) => {
+  goalBackend(null, words)
+  await waitFor(() => expect(screen.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'true'))
+  expect(screen.getByText(/Scelto da quello che hai già detto/)).toBeInTheDocument()
+  expect(localStorage.getItem('ghisa.draft.goal')).toBeNull()
+
+  await userEvent.click(screen.getByRole('button', { name: label === 'Massa' ? 'Definizione' : 'Massa' }))
+  expect(screen.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'false')
+  expect(screen.queryByText(/Scelto da quello che hai già detto/)).not.toBeInTheDocument()
+})
+
+it('preselects nothing when the words say both, and a saved goal wins over them', async () => {
+  goalBackend(null, 'Perdere grasso, Più massa')
+  await screen.findByRole('button', { name: "Salva l'obiettivo" })
+  expect(screen.queryAllByRole('button', { pressed: true })).toHaveLength(0)
+  cleanup()
+  clearApiCache()
+  goalBackend({ goal: 'BULK', activityFactor: 1.55, weightKg: 80 }, 'Perdere grasso')
+  expect(await screen.findByText('Massa')).toBeInTheDocument()
+  expect(screen.queryByText('Definizione')).not.toBeInTheDocument()
 })

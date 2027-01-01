@@ -7,6 +7,7 @@ import { ReadView, reveal, SaveBar, SaveStatus, StaleDraft } from '../../../shar
 import { formatInteger } from '../../../shared/format/format'
 import { useUnsaved } from '../../../shared/hooks/unsaved'
 import { useApi } from '../../../shared/hooks/useApi'
+import { dietFor } from '../../../shared/model/interview'
 import { followChange } from '../../../shared/model/linked'
 import {
   DECIMAL,
@@ -18,6 +19,7 @@ import {
   parseNumber,
   useDraft,
 } from '../../../shared/model/nutrition'
+import type { Profile } from '../../../shared/types/profile'
 import type { LinkedRequest } from '../../../shared/types/types'
 import { Guidance } from '../../../shared/ui/Guidance'
 import { Chips, Loaded, PageTitle, Panel } from '../../../shared/ui/ui'
@@ -82,8 +84,12 @@ function GoalForm({ saved }: { saved: GoalInput | null }) {
   const base = JSON.stringify(stored)
   // A draft of the earlier version has no base: the user says which wins.
   const draft = kept && ('form' in kept ? kept : { form: kept, base: '' })
-  const form = draft?.form ?? stored
-  const dirty = (Object.keys(stored) as (keyof Form)[]).some((key) => form[key] !== stored[key])
+  // Nothing saved: what was already said about the goal is preselected, and saved only on the button.
+  const profile = useApi<Profile>('/api/profile')
+  const suggested = stored.goal ? '' : dietFor(profile.status === 'ok' ? profile.data.goal : null)
+  const start = suggested ? { ...stored, goal: suggested } : stored
+  const form = draft?.form ?? start
+  const dirty = (Object.keys(start) as (keyof Form)[]).some((key) => form[key] !== start[key])
   const stale = dirty && draft != null && draft.base !== base
   // Nothing saved yet, or a draft left from before: straight to the form.
   const [editing, setEditing] = useState(saved == null || dirty)
@@ -145,6 +151,9 @@ function GoalForm({ saved }: { saved: GoalInput | null }) {
     <form className="form reveal" ref={saved ? reveal : undefined} onSubmit={submit}>
       {stale && <StaleDraft onDrop={() => clear()} onKeep={() => keep({ form, base })} />}
       <Chips label="Obiettivo" options={GOALS} value={form.goal as GoalType} onChange={(goal) => set({ goal })} />
+      {suggested && form.goal === suggested && (
+        <p className="mute fineprint">Scelto da quello che hai già detto: cambialo se vuoi.</p>
+      )}
       <label className="field">
         Quanto ti muovi
         <select

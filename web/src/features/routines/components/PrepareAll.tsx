@@ -7,6 +7,7 @@ import { CoachWaiting, useCoach } from '../../../shared/feedback/CoachWaiting'
 import { bringIntoView } from '../../../shared/feedback/Save'
 import { confirmLeave } from '../../../shared/hooks/unsaved'
 import { useApi } from '../../../shared/hooks/useApi'
+import { plannedDays, plannedGoal } from '../../../shared/model/plan'
 import type { Profile } from '../../../shared/types/profile'
 import type { ExerciseTemplate, Injury, ProgramProposal } from '../../../shared/types/types'
 import { Panel } from '../../../shared/ui/ui'
@@ -51,8 +52,8 @@ export function PrepareAll({
   // A ref: a second tap arrives before the next render.
   const running = useRef(false)
   const me = profile.status === 'ok' && !Array.isArray(profile.data) ? profile.data : undefined
-  const days = Math.min(6, me?.daysPerWeek || me?.trainingWeekdays?.length || 3)
-  const goal = (me?.goal ?? '').slice(0, 200)
+  const days = plannedDays(me) ?? 3
+  const goal = plannedGoal(me)
   const waiting = busy || coach.busy || profile.status === 'loading'
 
   const button = useRef<HTMLButtonElement>(null)

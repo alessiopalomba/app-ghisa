@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -92,7 +92,7 @@ interface Call {
   body: unknown
 }
 
-function backend(first: Plan | null) {
+function backend(first: Plan | null, profile: unknown = {}) {
   const calls: Call[] = []
   let active = first
   vi.stubGlobal(
@@ -106,6 +106,7 @@ function backend(first: Plan | null) {
         status = active ? 200 : 404
         answer = active ?? { message: 'No active plan' }
       } else if (url === '/api/plan-proposals') answer = proposal
+      else if (url === '/api/profile') answer = profile
       else if (url === '/api/plans') {
         status = 201
         answer = plan
@@ -132,6 +133,23 @@ describe('plan page', () => {
     const pressed = screen.getAllByRole('button', { pressed: true }).map((b) => b.textContent)
     expect(pressed.join(' ')).toMatch(/5.*6/)
     expect(calls.every((c) => c.method === 'GET')).toBe(true)
+  })
+
+  it('a new plan starts from the days and goal the profile already knows', async () => {
+    const calls = backend(null, { goal: 'Perdere grasso', daysPerWeek: null, trainingWeekdays: [1, 3, 5] })
+    render(
+      <MemoryRouter>
+        <PlanPage />
+      </MemoryRouter>,
+    )
+
+    await waitFor(() => expect(screen.getByLabelText('Obiettivo (facoltativo)')).toHaveValue('Perdere grasso'))
+    await userEvent.click(screen.getByRole('button', { name: 'Chiedi al coach' }))
+
+    expect(calls.find((c) => c.url === '/api/plan-proposals')?.body).toMatchObject({
+      daysPerWeek: 3,
+      goal: 'Perdere grasso',
+    })
   })
 
   it('writes one week in the singular', async () => {
