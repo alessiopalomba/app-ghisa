@@ -1,0 +1,33 @@
+.form.bare {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.supplement-rows li {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.supplement-rows small {
+  display: block;
+}
+.supplement-rows .row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.catalog-entry {
+  display: grid;
+  gap: 12px;
+  padding-bottom: 16px;
+}
+.catalog-entry h3 {
+  font-size: 17px;
+}
+.source {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+}

@@ -1,0 +1,71 @@
+.live-notes {
+  margin: 0 0 8px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.live-ask {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.rest-label {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  font-weight: 600;
+}
+.rest-time {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+/* While «Termina» asks, the question has the bar to itself: the timer goes on unseen. */
+.live-bar:has(.confirming) .rest {
+  display: none;
+}
+/* The finish bar of a workout: the rest timer and the button, one above the other. */
+.live-bar {
+  margin: 0;
+}
+.live-bar > .btn,
+.live-bar > .stack > .btn {
+  width: 100%;
+}
+/* Compact: with the header above, the sets still need room between the two. */
+.live-bar .rest {
+  position: static;
+  box-shadow: none;
+  padding: 6px 10px;
+  gap: 2px 6px;
+}
+.live-bar .rest-time {
+  font-size: 24px;
+  white-space: nowrap;
+}
+.live-bar .rest .btn.btn-ghost {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  font-size: 15px;
+}
+.live-head {
+  position: sticky;
+  top: calc(var(--bar, 56px) + env(safe-area-inset-top));
+  z-index: 9;
+  margin-inline: -8px;
+  padding: 8px;
+  border-bottom: 1px solid var(--soft);
+  background: var(--canvas);
+}
+.live-head h1 {
+  font-size: 20px;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.live-head p {
+  margin: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}

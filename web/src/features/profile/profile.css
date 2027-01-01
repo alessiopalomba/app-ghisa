@@ -1,0 +1,79 @@
+.signal-warn .badge {
+  background: var(--bad-tint);
+  color: var(--bad);
+}
+.signal-good .badge {
+  background: var(--good-tint);
+  color: var(--good);
+}
+.advice-body {
+  display: grid;
+  gap: 8px;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--hairline);
+}
+.advice-body h4 {
+  margin: 12px 0 0;
+  font-size: 19px;
+  line-height: 1.2;
+}
+.advice-body p,
+.advice-body ul {
+  margin: 0;
+}
+.advice-body ul {
+  padding-left: 20px;
+}
+.advice-warning {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--bad-tint);
+  color: var(--bad);
+  font-weight: 500;
+}
+.account-email {
+  overflow-wrap: anywhere;
+}
+.needed {
+  color: var(--bad);
+}
+.meal-time {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7.5rem 44px;
+  align-items: end;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.meal-time .input {
+  width: 100%;
+  min-width: 0;
+}
+.meal-time .icon-btn {
+  width: 44px;
+  height: 48px;
+}
+/* Narrow phones: the name of a meal on its own line, or it is cut. */
+@media (max-width: 420px) {
+  .meal-time {
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+  .meal-time label:first-of-type {
+    grid-column: 1 / -1;
+  }
+}
+.health-guide {
+  overflow-wrap: anywhere;
+}
+.copy-value {
+  display: block;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.health-guide li + li {
+  margin-top: 8px;
+}

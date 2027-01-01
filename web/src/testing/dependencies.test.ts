@@ -1,6 +1,9 @@
 // The layout of src (web/CLAUDE.md): shared -> features -> app, and a feature never imports another.
 const sources = import.meta.glob<string>('../**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true })
 
+const stylesheets = Object.keys(import.meta.glob('../**/*.css')).map((key) => key.slice('../'.length))
+const LIST = 'app/styles.css'
+
 const IMPORT = /(?:\bfrom\s+|\bimport\s*\(\s*|^import\s+)'(\.{1,2}\/[^']*)'/gm
 
 /** 'app', 'shared', 'testing' or 'features/<name>', from a path relative to src. */
@@ -29,11 +32,20 @@ describe('layout of src', () => {
     const broken = shipped.flatMap(([path, source]) =>
       [...source.matchAll(IMPORT)]
         .map(([, spec]) => resolve(path, spec!))
-        // Stylesheets sit at the root of src and belong to no layer.
+        // main imports the one list of stylesheets; styles/ belongs to no layer.
         .filter((to) => !to.endsWith('.css') && !allowed(path, to))
         .map((to) => `${path} imports ${to}`),
     )
     expect(broken).toEqual([])
+  })
+
+  it('imports every stylesheet once, in the one list of app', async () => {
+    // Vitest empties stylesheets (css: false), so the list is read from the file.
+    const fs = await vi.importActual<{ readFileSync: (path: string, encoding: 'utf8') => string }>('node:fs')
+    const listed = [...fs.readFileSync(`src/${LIST}`, 'utf8').matchAll(/@import "([^"]+)"/g)].map((m) =>
+      resolve(LIST, m[1]!),
+    )
+    expect(listed.toSorted()).toEqual(stylesheets.filter((path) => path !== LIST).toSorted())
   })
 
   it('has no index file re-exporting a folder', () => {

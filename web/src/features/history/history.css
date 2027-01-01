@@ -1,0 +1,196 @@
+.table tr.dim td {
+  color: var(--mute);
+}
+.cal-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cal-nav .chip {
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+}
+.cal-title {
+  margin: 0 0 12px;
+  font-size: 20px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+/* Seven days of 44 px on a 360 px screen need some of the panel's padding. */
+@media (max-width: 720px) {
+  .cal-grid {
+    gap: 1px;
+    margin-inline: -10px;
+  }
+}
+.cal-dow {
+  margin-bottom: 4px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--mute);
+}
+.cal-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.cal-day[data-kind] {
+  background: rgba(var(--k-OTHER), 0.16);
+}
+.cal-day[data-kind="ACCUMULATION"] {
+  background: rgba(var(--k-ACCUMULATION), 0.2);
+}
+.cal-day[data-kind="INTENSIFICATION"] {
+  background: rgba(var(--k-INTENSIFICATION), 0.22);
+}
+.cal-day[data-kind="DELOAD"] {
+  background: rgba(var(--k-DELOAD), 0.2);
+}
+.cal-day[data-kind="RETURN"] {
+  background: rgba(var(--k-RETURN), 0.2);
+}
+/* Days of the other months: quieter, still readable. */
+.cal-day[data-out] {
+  background: transparent;
+  color: var(--mute);
+}
+.cal-day[aria-current="date"] .cal-num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.cal-day[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.cal-day:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.cal-num {
+  font-size: 15px;
+  line-height: 1;
+}
+.cal-dots {
+  display: flex;
+  gap: 2px;
+  height: 5px;
+}
+.cal-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: var(--ink);
+}
+.cal-legend {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 14px;
+}
+.cal-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cal-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  background: rgba(var(--k-OTHER), 0.5);
+}
+.cal-swatch[data-kind="ACCUMULATION"] {
+  background: rgb(var(--k-ACCUMULATION));
+}
+.cal-swatch[data-kind="INTENSIFICATION"] {
+  background: rgb(var(--k-INTENSIFICATION));
+}
+.cal-swatch[data-kind="DELOAD"] {
+  background: rgb(var(--k-DELOAD));
+}
+.cal-swatch[data-kind="RETURN"] {
+  background: rgb(var(--k-RETURN));
+}
+.cal-detail {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--hairline);
+}
+.cal-detail h3 {
+  margin: 0 0 4px;
+  font-size: 17px;
+}
+.cal-detail h3::first-letter {
+  text-transform: uppercase;
+}
+.cal-detail p {
+  margin: 0 0 8px;
+}
+.cal-day[aria-current="date"] .cal-num {
+  background: var(--hue);
+  color: #fff;
+}
+.cal-day[aria-pressed="true"] {
+  border-color: var(--hue);
+  box-shadow: 0 0 0 1px var(--hue);
+}
+/* The narrowest phones: seven days of 44 px need almost all the panel. */
+@media (max-width: 360px) {
+  .cal-grid {
+    gap: 0;
+    margin-inline: -14px;
+  }
+}
+.cal-dots i.cal-missed {
+  background: transparent;
+  border: 1px solid var(--ink);
+}
+.cal-detail h4 {
+  margin: 8px 0 4px;
+}
+.cal-dots i.cal-planned {
+  width: 9px;
+  height: 3px;
+  align-self: center;
+  border-radius: 2px;
+}
+.cal-key {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--ink);
+}
+.cal-key.cal-missed {
+  background: transparent;
+  border: 1px solid var(--ink);
+}
+.cal-key.cal-planned {
+  width: 11px;
+  height: 3px;
+  border-radius: 2px;
+}
