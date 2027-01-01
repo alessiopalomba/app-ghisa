@@ -17,7 +17,7 @@ const previousText = (previous: Values) =>
 
 const shownNumber = (value: number | null) => String(value ?? '').replace('.', ',')
 
-/** An error that appears under the fixed bar is brought out from there (styles.css gives the margins). */
+/** An error that appears under the fixed bar is brought out from there (shared/shared.css gives the margins). */
 const inView = (error: HTMLElement | null) => error?.scrollIntoView?.({ block: 'nearest' })
 
 /** 1 to 10 in half points: the backend takes any number in that range. */

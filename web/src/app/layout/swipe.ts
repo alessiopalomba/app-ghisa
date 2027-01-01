@@ -50,7 +50,7 @@ export function useSwipeTabs(): void {
       start = null
       const to = direction && swipeTarget(pathname, direction)
       if (!to || !confirmLeave()) return
-      document.documentElement.dataset.swipe = direction === 1 ? 'next' : 'back' // read by the page animation in styles.css
+      document.documentElement.dataset.swipe = direction === 1 ? 'next' : 'back' // read by the page animation in styles/components.css
       navigate(to)
       window.setTimeout(() => delete document.documentElement.dataset.swipe, 500)
     }

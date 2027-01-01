@@ -46,7 +46,7 @@ export function App() {
   // The guided setup takes the whole screen: no bars, only its own steps.
   const setup = pathname.startsWith('/guida')
   useTableLabels()
-  // The colour of the whole page follows the section (styles.css).
+  // The colour of the whole page follows the section (styles/tokens.css).
   useEffect(() => {
     document.documentElement.dataset.section = sectionOf(pathname)?.to ?? '/'
   }, [pathname])
