@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { GuideButton } from '../components/ExerciseGuide'
 import { ExerciseName } from '../components/ExerciseName'
 import { Chips, Empty, Loaded, PageTitle } from '../components/ui'
 import { searchText } from '../lib/exerciseNames'
@@ -63,7 +64,7 @@ export function ExercisesPage() {
                 {shown.map((e) => (
                   <li key={e.templateId}>
                     <Link className="link" to={`/esercizi/${e.templateId}`}>
-                      <ExerciseName title={e.title} />
+                      <ExerciseName id={e.templateId} title={e.title} />
                     </Link>
                     <small className="mute">
                       {[
@@ -77,6 +78,7 @@ export function ExercisesPage() {
                         .filter(Boolean)
                         .join(' · ')}
                     </small>
+                    <GuideButton id={e.templateId} title={e.title} />
                   </li>
                 ))}
               </ul>

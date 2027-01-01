@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { useIsAdmin } from '../components/AuthGate'
-import { HevyActions } from '../components/HevyActions'
 import { ErrorState, Loaded, PageTitle } from '../components/ui'
 import { dropDraft } from '../lib/nutrition'
 import { toEdit } from '../lib/ownRoutine'
 import type { ExerciseTemplate, OwnRoutine } from '../lib/types'
-import { load, useApi } from '../lib/useApi'
+import { invalidateApi, load, useApi } from '../lib/useApi'
 import { RoutineEditor } from './RoutineEditor'
 
 /**
@@ -27,7 +25,6 @@ export function OwnRoutinePage() {
   const discard = useRef(false)
   const templates = useApi<ExerciseTemplate[]>('/api/exercise-templates')
   const creating = id === 'nuova'
-  const admin = useIsAdmin()
   useEffect(() => {
     let cancelled = false
     setFailed(false)
@@ -84,15 +81,15 @@ export function OwnRoutinePage() {
                   Torna alle schede
                 </Link>
               </>
-            ) : creating && list.length === 0 ? (
+            ) : creating && !list.some((t) => t.selectable !== false) ? (
               <div className="stack">
                 <p className="mute" role="status">
-                  L'elenco degli esercizi è ancora vuoto, quindi non si possono creare schede.{' '}
-                  {admin
-                    ? 'Scaricalo da Hevy con il pulsante qui sotto, poi torna qui.'
-                    : "Lo scarica l'amministratore: chiediglielo, poi torna qui. Intanto puoi andare avanti."}
+                  L'elenco degli esercizi è ancora vuoto, quindi non si possono creare schede. Controlla la connessione
+                  e riprova.
                 </p>
-                {admin && <HevyActions />}
+                <button className="btn" type="button" onClick={invalidateApi}>
+                  Riprova
+                </button>
                 <Link className="btn btn-ghost" to={back}>
                   {guided ? 'Torna alla guida' : 'Torna alle schede'}
                 </Link>

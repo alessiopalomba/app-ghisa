@@ -77,7 +77,7 @@ export function WorkoutPage() {
           {groupByExercise(sets).map((group) => (
             <Panel
               key={group.index}
-              title={<ExerciseName title={group.title} />}
+              title={<ExerciseName id={group.templateId} title={group.title} />}
               actions={
                 group.templateId && (
                   <Link className="link" to={`/esercizi/${group.templateId}`}>

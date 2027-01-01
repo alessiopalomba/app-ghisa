@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, ChevronDown, Plus, Repeat, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { GuideButton } from '../components/ExerciseGuide'
 import { ExerciseName } from '../components/ExerciseName'
 import {
   addSet,
@@ -79,7 +80,7 @@ export function ExerciseEditor({
               {position}
             </span>
             <span className="ex-title">
-              <ExerciseName title={name} />
+              <ExerciseName id={exercise.templateId} title={name} />
               <small className="mute">{exercise.sets.length} serie</small>
             </span>
             <ChevronDown className="chevron" size={20} aria-hidden="true" />
@@ -120,6 +121,7 @@ export function ExerciseEditor({
       </div>
       {replacing && <AddExercise templates={replaceWith} label="Sostituisci con" action="Scegli" onAdd={replace} />}
       <div className="stack" hidden={!shown}>
+        <GuideButton id={exercise.templateId} title={name} />
         <div className="form-row">
           <label className="field">
             Recupero (secondi)
