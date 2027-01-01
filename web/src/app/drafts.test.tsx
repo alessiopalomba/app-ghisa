@@ -200,13 +200,22 @@ const editor = (
 
 describe('drafts kept on the phone', () => {
   it('do not warn when leaving: food, supplements and goal', async () => {
-    backend({ '/api/nutrition/goal': { goal: null, targets: null, missing: [], notes: [] } })
+    backend({
+      '/api/nutrition/goal': { goal: null, targets: null, missing: [], notes: [] },
+      [`/api/nutrition/days/${todayIso()}`]: {
+        entries: [],
+        totals: { kcal: 0, protein: 0, carbs: 0, fat: 0 },
+        targets: null,
+      },
+      [`/api/supplements/days/${todayIso()}`]: { supplements: [] },
+    })
     for (const [path, field] of [
       ['/cibo', 'Grammi'],
       ['/cibo/integratori', 'Nome'],
       ['/cibo/obiettivo', 'Peso (kg)'],
     ]) {
       const page = at(path, <App />)
+      if (path === '/cibo') await userEvent.click(await screen.findByRole('button', { name: 'Scrivi i valori a mano' }))
       await userEvent.type(await screen.findByLabelText(field), '5')
       expect(confirmLeave()).toBe(true)
       page.unmount()
@@ -239,7 +248,8 @@ describe('drafts kept on the phone', () => {
       [`/api/supplements/days/${todayIso()}`]: { supplements: [] },
     })
     at('/cibo', <App />)
-    await userEvent.type(await screen.findByLabelText('Nome'), 'Pane')
+    await userEvent.click(await screen.findByRole('button', { name: 'Scrivi i valori a mano' }))
+    await userEvent.type(screen.getByLabelText('Nome'), 'Pane')
     for (const label of ['Grammi', 'Calorie', 'Proteine (g)', 'Carboidrati (g)', 'Grassi (g)'])
       await userEvent.type(screen.getByLabelText(label), '10')
     await userEvent.click(screen.getByRole('button', { name: 'Aggiungi al diario' }))

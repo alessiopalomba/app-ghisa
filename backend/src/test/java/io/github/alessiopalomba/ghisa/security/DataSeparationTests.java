@@ -108,6 +108,9 @@ class DataSeparationTests {
                         .with(as(BOB, "USER")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.entries.length()").value(0));
+        mvc.perform(get("/api/nutrition/eaten").header("Host", "localhost").with(as(BOB, "USER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
         mvc.perform(delete(path)
                         .header("Host", "localhost")
                         .with(as(BOB, "USER"))

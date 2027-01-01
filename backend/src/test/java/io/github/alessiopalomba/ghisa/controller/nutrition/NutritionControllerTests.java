@@ -90,6 +90,27 @@ class NutritionControllerTests {
     }
 
     @Test
+    void whatWasEatenLatelyComesOncePerFoodWithItsLatestPortion() throws Exception {
+        LocalDate today = LocalDate.now(clock.withZone(properties.zone()));
+        String entry = ENTRY.replace("2026-11-09", today.minusDays(3).toString());
+        read(sendJson(put("/api/nutrition/entries/" + ID), entry));
+        read(sendJson(
+                put("/api/nutrition/entries/" + OTHER_ID),
+                entry.replace("Riso inventato", "riso INVENTATO")
+                        .replace(today.minusDays(3).toString(), today.toString())
+                        .replace("\"grams\": 100", "\"grams\": 80")));
+        read(sendJson(
+                put("/api/nutrition/entries/66666666-6666-6666-6666-666666666666"),
+                ENTRY.replace("2026-11-09", today.minusDays(200).toString()).replace("Riso", "Orzo")));
+
+        JsonNode eaten = read(send(get("/api/nutrition/eaten")));
+
+        assertThat(eaten).hasSize(1);
+        assertThat(eaten.get(0).path("name").asString()).isEqualTo("riso INVENTATO");
+        assertThat(eaten.get(0).path("grams").asDouble()).isEqualTo(80);
+    }
+
+    @Test
     void anEntryIsReplacedByItsIdTotalledAndDeletedOnce() throws Exception {
         read(sendJson(put("/api/nutrition/entries/" + ID), ENTRY));
         read(sendJson(put("/api/nutrition/entries/" + ID), ENTRY));
