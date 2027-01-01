@@ -2,7 +2,7 @@
 // No skipWaiting and no reload: a new worker takes over when the app has been closed.
 // Change this file when the icons change: only then are the kept copies fetched again (icons: weight stack).
 const CACHE = 'ghisa-shell-v1'
-const FLAGS = 'ghisa-flags' // src/lib/offlineCopy.ts marks here that a workout is under way
+const FLAGS = 'ghisa-flags' // src/shared/offline/offlineCopy.ts marks here that a workout is under way
 const STATIC = ['/favicon.svg', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/manifest.webmanifest']
 const SLOW_MS = 4000
 

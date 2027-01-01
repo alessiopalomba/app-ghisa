@@ -20,11 +20,11 @@ export default defineConfig(({ mode }) => {
     test: {
       globals: true,
       environment: 'jsdom',
-      setupFiles: ['./src/setupTests.ts'],
+      setupFiles: ['./src/testing/setupTests.ts'],
       css: false,
       coverage: {
         include: ['src/**/*.{ts,tsx}'],
-        exclude: ['src/main.tsx', 'src/**/*.d.ts', 'src/**/*.test.{ts,tsx}'],
+        exclude: ['src/app/main.tsx', 'src/**/*.d.ts', 'src/**/*.test.{ts,tsx}'],
         // Lines as in template-app; branches were at 84.5% on 2026-12-30: raise it to 85 when tests get there.
         thresholds: { lines: 90, branches: 84 },
       },

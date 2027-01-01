@@ -19,7 +19,7 @@
     <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
     <script>
       // Sets the theme before the first paint (no white flash): the saved choice, else the system preference.
-      // Keep in step with src/lib/theme.ts.
+      // Keep in step with src/features/profile/model/theme.ts.
       (() => {
         var theme = null
         try { theme = localStorage.getItem('ghisa-theme') } catch {}
@@ -32,6 +32,6 @@
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <script type="module" src="/src/app/main.tsx"></script>
   </body>
 </html>
