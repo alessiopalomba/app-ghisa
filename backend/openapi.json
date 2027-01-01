@@ -2906,6 +2906,34 @@
         "required" : [ "code", "detail", "level", "templateId", "title" ],
         "type" : "object"
       },
+      "StarterProgramDto" : {
+        "properties" : {
+          "costUsd" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "days" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProgramDayDto"
+            },
+            "type" : "array"
+          },
+          "injuries" : {
+            "items" : {
+              "$ref" : "#/components/schemas/InjuryDto"
+            },
+            "type" : "array"
+          },
+          "rationale" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "costUsd", "days", "injuries", "rationale", "title" ],
+        "type" : "object"
+      },
       "StepAdviceDto" : {
         "properties" : {
           "answer" : {
@@ -5134,6 +5162,24 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PlanDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "plan-start-controller" ]
+      }
+    },
+    "/api/plan-start/starter" : {
+      "post" : {
+        "operationId" : "starter",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StarterProgramDto"
                 }
               }
             },
