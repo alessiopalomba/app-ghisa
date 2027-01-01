@@ -34,7 +34,7 @@ class HealthSyncSecurityConfig {
                 // Skipped only with the key's header, which no browser adds on its own; any other write is refused.
                 // The token lives in a cookie: refusing a request must not open a session.
                 .csrf(csrf -> csrf.csrfTokenRepository(new CookieCsrfTokenRepository())
-                        .ignoringRequestMatchers(request -> HealthTokenFilter.bearer(request) != null))
+                        .ignoringRequestMatchers(request -> HealthTokenFilter.bearer(request) != null)) // NOSONAR S4502
                 .logout(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .requestCache(cache -> cache.requestCache(new NullRequestCache()))
