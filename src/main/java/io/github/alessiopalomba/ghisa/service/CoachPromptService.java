@@ -51,6 +51,7 @@ public class CoachPromptService {
     static final int MAX_GOAL = 200;
     static final int MAX_PROPOSAL_REQUEST = 1_000;
     static final int MAX_SCREEN_ANSWERS = 4_000;
+    static final int MAX_ADVICE_REQUEST = 500;
 
     /** The context, the conversation, and the request to answer the last message. */
     public String chatPrompt(String context, List<ChatMessageDto> messages) {
@@ -95,6 +96,34 @@ public class CoachPromptService {
                 + "e senza blocchi di codice, con questi campi: answer (stringa: 2-4 frasi in tono naturale su questa domanda, "
                 + "basate sulle risposte e sui principi, senza inventare dati o fonti) e suggestion (" + suggestion
                 + "; null se non hai niente da cambiare).";
+    }
+
+    /** Asks for a draft morning routine, which {@link MorningAdviceParser} checks. */
+    public String morningPrompt(String context, String request) {
+        return context + "\n== COMPITO\nProponi la routine del mattino (pochi minuti, a casa)." + asked(request)
+                + " Rispondi SOLO con un oggetto JSON, senza testo prima o dopo e senza blocchi di codice, con questi campi: "
+                + "answer (stringa: 2-4 frasi su cosa cambi e perché) ed exercises (la routine intera, lista di al massimo "
+                + ScheduleValidator.MAX_MORNING_EXERCISES
+                + " esercizi), ciascuno con name (stringa breve, in italiano), sets (intero da 1 a 20) e UNO solo tra reps "
+                + "(intero) e seconds (intero). Se c'è un infortunio in corso non caricare la zona.";
+    }
+
+    /** Asks for the next run, or rest, which {@link RunAdviceParser} checks and limits. */
+    public String runPrompt(String context, String request) {
+        return context + "\n== COMPITO\nProponi la prossima corsa." + asked(request)
+                + " Aumenta per gradi rispetto alle corse recenti; niente corsa dura il giorno prima di una seduta che "
+                + "carica le gambe; «oggi riposa» è una risposta valida. Rispondi SOLO con un oggetto JSON, senza testo prima "
+                + "o dopo e senza blocchi di codice, con questi campi: answer (stringa: 2-4 frasi, di' quando correre e perché), "
+                + "rest (true se oggi è meglio riposare), kind (uno tra EASY, INTERVALS, TEMPO, LONG, OTHER, oppure null), "
+                + "durationSeconds (intero oppure null) e distanceMeters (numero oppure null).";
+    }
+
+    private static String asked(String request) {
+        String text = request == null ? "" : request.strip();
+        if (text.length() > MAX_ADVICE_REQUEST) {
+            throw new InvalidRequestException("request: at most " + MAX_ADVICE_REQUEST + " characters");
+        }
+        return text.isEmpty() ? "" : " L'utente chiede: «" + text + "».";
     }
 
     /** Asks for the estimate and the way back to training as one JSON object, which {@link InjuryAdviceParser} checks. */

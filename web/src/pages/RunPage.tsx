@@ -2,14 +2,16 @@ import { Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useMe } from '../components/AuthGate'
+import { CoachDraft } from '../components/CoachDraft'
 import { ConfirmAction } from '../components/ConfirmAction'
 import { SaveStatus } from '../components/Save'
-import { NOT_KEPT } from '../components/TodayPlan'
+import { NOT_KEPT, useAgenda } from '../components/TodayPlan'
 import { Loaded, PageTitle, Panel } from '../components/ui'
+import { sendJson } from '../lib/api'
 import { dayKey } from '../lib/calendar'
 import { formatDate } from '../lib/format'
 import { parseNumber, useDraft } from '../lib/nutrition'
-import type { Run, RunKind } from '../lib/types'
+import type { Run, RunAdvice, RunKind } from '../lib/types'
 import { useApi } from '../lib/useApi'
 import { pace, RUN_KINDS, runText, zoned } from '../lib/week'
 import { queuePut, useOutbox } from '../lib/workoutStore'
@@ -40,6 +42,44 @@ function RunList({ runs }: { runs: (Run & { waiting?: boolean })[] }) {
         </li>
       ))}
     </ul>
+  )
+}
+
+/** «Oggi riposa»: one tap skips what the program has for today. */
+function SkipToday() {
+  const today = dayKey(new Date())
+  const planned = (useAgenda() ?? []).filter(
+    (i) => i.date === today && i.session.kind === 'RUN' && i.status === 'PENDING',
+  )
+  const [state, setState] = useState<{
+    busy?: boolean
+    done?: boolean
+    error?: string
+  }>({})
+  if (state.done)
+    return (
+      <p className="state state-ok" role="status">
+        Corsa di oggi saltata. Puoi annullare da Oggi.
+      </p>
+    )
+  if (planned.length === 0) return null
+  const skip = () => {
+    setState({ busy: true })
+    Promise.all(planned.map((i) => sendJson('PUT', zoned(`/api/week/days/${i.date}/${i.session.id}/skip`), {})))
+      .then(() => setState({ done: true }))
+      .catch((e: unknown) =>
+        setState({
+          error: e instanceof Error ? `Non salvato. ${e.message}` : 'Non salvato.',
+        }),
+      )
+  }
+  return (
+    <div className="skip-today">
+      <button className="btn" type="button" disabled={state.busy} onClick={skip}>
+        Salta la corsa di oggi
+      </button>
+      <SaveStatus saving={state.busy} error={state.error} />
+    </div>
   )
 }
 
@@ -75,6 +115,11 @@ export function RunPage() {
     setMessage({})
     keep({ ...run, ...over, from })
   }
+  // Anything changed from what the page opened with: the coach's proposal does not overwrite it by itself.
+  // A draft kept from another start is not on screen, but filling the form would replace it.
+  const typed =
+    (kept != null && kept !== run) ||
+    (['date', 'kind', 'minutes', 'km', 'effort', 'notes'] as const).some((k) => run[k] !== initial[k])
   const minutes = parseNumber(run.minutes)
   const km = parseNumber(run.km)
   const effort = parseNumber(run.effort)
@@ -111,6 +156,40 @@ export function RunPage() {
   return (
     <>
       <PageTitle title="Corsa" subtitle="Scrivi com'è andata" />
+      <CoachDraft<RunAdvice>
+        path={zoned('/api/coach/run')}
+        label="Proponi una corsa"
+        replaces="sostituisce giorno, tipo, minuti e chilometri; sforzo e note restano"
+        doing="Il coach guarda le tue corse…"
+        example="es. ho solo 30 minuti"
+        proposes={(a) => !a.rest && (a.kind != null || a.durationSeconds != null || a.distanceMeters != null)}
+        typed={typed}
+        fill={(a) => {
+          const noAmounts = a.durationSeconds == null && a.distanceMeters == null
+          set({
+            date: dayKey(new Date()),
+            kind: a.kind ?? run.kind,
+            minutes: noAmounts ? run.minutes : a.durationSeconds ? String(Math.round(a.durationSeconds / 60)) : '',
+            km: noAmounts
+              ? run.km
+              : a.distanceMeters
+                ? String(Math.round(a.distanceMeters / 10) / 100).replace('.', ',')
+                : '',
+          })
+        }}
+        filled="Proposta inserita nel modulo qui sotto: salvala dopo aver corso."
+      >
+        {(a) =>
+          a.rest && (
+            <>
+              <p>
+                <strong>Oggi riposa.</strong>
+              </p>
+              <SkipToday />
+            </>
+          )
+        }
+      </CoachDraft>
       <Panel title="Registra una corsa">
         <form
           className="stack"

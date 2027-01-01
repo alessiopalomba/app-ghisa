@@ -8,6 +8,9 @@ public enum ClaudeTask {
     CHAT("sonnet", "low"),
     /** A few sentences about one interview screen; it may be about pain or food, so not a smaller model. */
     STEP_ADVICE("sonnet", "low"),
+    /** A draft morning routine, or one run: short, checked by fixed rules afterwards. */
+    MORNING("sonnet", "low"),
+    RUN("sonnet", "low"),
     INJURY_ADVICE("sonnet", "high"),
     ROUTINE("sonnet", "medium"),
     PROGRAM("sonnet", "medium"),

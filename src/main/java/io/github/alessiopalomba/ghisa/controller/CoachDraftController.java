@@ -1,0 +1,62 @@
+package io.github.alessiopalomba.ghisa.controller;
+
+import io.github.alessiopalomba.ghisa.model.ClaudeTask;
+import io.github.alessiopalomba.ghisa.model.dto.ClaudeAnswerDto;
+import io.github.alessiopalomba.ghisa.model.dto.CoachDataDto;
+import io.github.alessiopalomba.ghisa.model.dto.CoachRequestDto;
+import io.github.alessiopalomba.ghisa.model.dto.MorningAdviceDto;
+import io.github.alessiopalomba.ghisa.model.dto.RunAdviceDto;
+import io.github.alessiopalomba.ghisa.service.ChatContextService;
+import io.github.alessiopalomba.ghisa.service.CoachPromptService;
+import io.github.alessiopalomba.ghisa.service.MorningAdviceParser;
+import io.github.alessiopalomba.ghisa.service.RunAdviceParser;
+import java.time.ZoneId;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Drafts from the coach that fill a form of the app: nothing is saved here, the user confirms it. */
+@RestController
+@RequestMapping("/api/coach")
+public class CoachDraftController {
+
+    private final CoachData coachData;
+    private final WeekData week;
+    private final ChatContextService contextService;
+    private final CoachPromptService prompts;
+    private final ClaudeCodeApiController claude;
+
+    public CoachDraftController(
+            CoachData coachData,
+            WeekData week,
+            ChatContextService contextService,
+            CoachPromptService prompts,
+            ClaudeCodeApiController claude) {
+        this.coachData = coachData;
+        this.week = week;
+        this.contextService = contextService;
+        this.prompts = prompts;
+        this.claude = claude;
+    }
+
+    @PostMapping(path = "/morning", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public MorningAdviceDto morning(@RequestBody CoachRequestDto request) {
+        String prompt =
+                prompts.morningPrompt(contextService.context(coachData.get(), ClaudeTask.MORNING), request.request());
+        ClaudeAnswerDto answer = claude.ask(ClaudeTask.MORNING, CoachPromptService.SYSTEM_PROMPT, prompt);
+        return MorningAdviceParser.parse(answer.text(), answer.costUsd());
+    }
+
+    @PostMapping(path = "/run", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public RunAdviceDto run(@RequestBody CoachRequestDto request, @RequestParam(required = false) String zone) {
+        ZoneId at = week.zone(zone);
+        CoachDataDto data = coachData.get(at);
+        String prompt = prompts.runPrompt(contextService.context(data, ClaudeTask.RUN), request.request());
+        ClaudeAnswerDto answer = claude.ask(ClaudeTask.RUN, CoachPromptService.SYSTEM_PROMPT, prompt);
+        return RunAdviceParser.parse(
+                answer.text(), answer.costUsd(), data.injuries(), data.week().runs(), data.today());
+    }
+}

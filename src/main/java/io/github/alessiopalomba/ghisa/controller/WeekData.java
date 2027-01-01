@@ -145,7 +145,7 @@ public class WeekData {
                 .orElse(null);
     }
 
-    WeekDto forCoach() {
-        return new WeekDto(schedule.current(), morning.routine(), runs.all(), agenda(zone));
+    WeekDto forCoach(ZoneId at) {
+        return new WeekDto(schedule.current(), morning.routine(), runs.all(), agenda(at));
     }
 }

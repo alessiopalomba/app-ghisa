@@ -132,6 +132,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/coach/morning": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["morning_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coach/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["run_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/conversations": {
         parameters: {
             query?: never;
@@ -1461,6 +1493,9 @@ export interface components {
             id: string;
             text: string;
         };
+        CoachRequestDto: {
+            request: string | null;
+        };
         ConversationDto: {
             /** Format: uuid */
             id: string;
@@ -1664,6 +1699,12 @@ export interface components {
         };
         MessageDto: {
             message: string;
+        };
+        MorningAdviceDto: {
+            answer: string;
+            /** Format: double */
+            costUsd: number;
+            exercises: components["schemas"]["MorningExerciseDto"][];
         };
         MorningDto: {
             exercises: components["schemas"]["MorningExerciseDto"][];
@@ -1975,6 +2016,15 @@ export interface components {
         };
         RoutineProposalRequestDto: {
             request: string;
+        };
+        RunAdviceDto: {
+            answer: string;
+            /** Format: double */
+            costUsd: number;
+            distanceMeters: number | null;
+            durationSeconds: number | null;
+            kind: ("EASY" | "INTERVALS" | "TEMPO" | "LONG" | "OTHER") | null;
+            rest: boolean;
         };
         RunDto: {
             /** Format: date */
@@ -2361,6 +2411,56 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PrincipleDto"][];
+                };
+            };
+        };
+    };
+    morning_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MorningAdviceDto"];
+                };
+            };
+        };
+    };
+    run_1: {
+        parameters: {
+            query?: {
+                zone?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachRequestDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RunAdviceDto"];
                 };
             };
         };

@@ -988,6 +988,11 @@ svg {
       max(16px, env(safe-area-inset-left));
     gap: 16px;
   }
+  /* Same rhythm as the page around it. */
+  .coach-draft,
+  .coach-draft > form {
+    gap: 16px;
+  }
   .page-title h1 {
     font-size: 34px;
     letter-spacing: -0.03em;
@@ -3048,13 +3053,26 @@ html:has(.linked-sheet) body {
   scroll-margin-bottom: calc(env(safe-area-inset-bottom) + 76px);
 }
 .coach-advice {
+  scroll-margin-top: calc(var(--bar, 56px) + env(safe-area-inset-top) + 8px);
   scroll-margin-bottom: calc(env(safe-area-inset-bottom) + 76px);
   padding: 16px 20px;
   background: var(--card);
   border: 1px solid var(--soft);
   border-radius: 20px;
 }
+.skip-today {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.skip-today .btn {
+  min-height: 48px;
+}
 .coach-advice p {
+  max-width: 75ch;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   margin: 0 0 8px;
 }
 .coach-advice p:last-child {
