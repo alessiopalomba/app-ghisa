@@ -135,7 +135,8 @@ bash deploy.sh rollback
 bash deploy.sh rollback
 [[ "$(title)" == "<title>second</title>" ]] || fail "a second rollback did not undo the first"
 
-echo "== a deploy interrupted after its migration, then a version that does not start"
+echo "== a deploy interrupted after its migration, the version is used, then a broken one with a migration"
+# From here the applied migrations keep their files: Flyway refuses a database with a migration missing in between.
 echo "CREATE TABLE trial_migrated (x int);" >"$MIGRATIONS"/V9001__test_ok.sql
 echo "SELECT pg_sleep(25);" >"$MIGRATIONS"/V9002__test_slow.sql
 bash deploy.sh &
@@ -148,27 +149,37 @@ kill -TERM "$first"
 wait "$first" && fail "the interrupted deploy reported success"
 [[ -f "$STATE/pending" && ! -d "$STATE/lock" ]] || fail "the interrupted deploy left no trace, or its lock"
 running 2 || fail "the interrupted deploy left the app stopped"
-echo "this is not sql;" >"$MIGRATIONS"/V9003__test_broken.sql
-bash deploy.sh && fail "a broken version was reported as deployed"
-migrated trial_migrated && fail "the data was not put back to before the interrupted deploy"
-has_row safe && answers || fail "not working after going back"
-[[ ! -f "$STATE/pending" ]] || fail "the finished going back is still pending"
-mend_backend
+trace="$(cat "$STATE/pending")"
+add used
+echo "CREATE TABLE trial_second (x int);" >"$MIGRATIONS"/V9003__test_ok.sql
+echo "this is not sql;" >"$MIGRATIONS"/V9004__test_broken.sql
+bash deploy.sh 2>"$BACKUP_DIR/failed.log" && fail "a broken version was reported as deployed"
+has_row used || fail "what was written after the interrupted deploy was lost"
+migrated trial_second && fail "the migration of this run was not undone"
+migrated trial_migrated || fail "the copy of an earlier run was restored by itself"
+answers || fail "not answering after going back"
+grep -q "deploy.sh restore" "$BACKUP_DIR/failed.log" && grep -q "not its own schema" "$BACKUP_DIR/failed.log" ||
+    fail "no warning about the unfinished deploy"
+grep -q "previous version is running again" "$BACKUP_DIR/failed.log" && fail "claimed that all is as before"
+[[ "$(cat "$STATE/pending")" == "$trace" ]] || fail "the trace of the unfinished deploy changed"
+rm "$MIGRATIONS"/V9003__test_ok.sql "$MIGRATIONS"/V9004__test_broken.sql
 
-echo "== the copy to go back to cannot be restored"
-echo garbage >"$BACKUP_DIR/garbage.dump"
-printf '%s\n' 0 "$PWD/$BACKUP_DIR/garbage.dump" >"$STATE/pending"
-echo "this is not sql;" >"$MIGRATIONS"/V9003__test_broken.sql
+echo "== the copy of this run cannot be restored"
+# An extension only the superuser can create: the restore, done as the app's user, fails.
+sql "CREATE EXTENSION file_fdw" postgres >/dev/null
+echo "CREATE TABLE trial_third (x int);" >"$MIGRATIONS"/V9005__test_ok.sql
+echo "this is not sql;" >"$MIGRATIONS"/V9006__test_broken.sql
 bash deploy.sh 2>"$BACKUP_DIR/failed.log" && fail "a broken version was reported as deployed"
 grep -q "data was NOT put back" "$BACKUP_DIR/failed.log" || fail "no word on how to recover"
 running 0 || fail "the app runs on data that was not put back"
-has_row safe || fail "data lost"
-mend_backend
-rm "$STATE/pending" "$BACKUP_DIR/garbage.dump"
+has_row used || fail "data lost"
+rm "$MIGRATIONS"/V9006__test_broken.sql
+sql "DROP EXTENSION file_fdw" postgres >/dev/null
 
 echo "== a version that takes more than a minute to start"
-echo "SELECT pg_sleep(80);" >"$MIGRATIONS"/V9001__test_slow.sql
+echo "SELECT pg_sleep(80);" >"$MIGRATIONS"/V9007__test_slow.sql
 bash deploy.sh || fail "a good but slow version was refused"
 answers || fail "not answering after a slow start"
+[[ ! -f "$STATE/pending" ]] || fail "a successful deploy kept the trace"
 
 echo OK

@@ -8,7 +8,8 @@
 # Settings are the .env at the root of the repository; this script only passes its path to compose.
 # The database is the one of platform-infra: this script never starts or stops its container.
 # Copies go to ~/ghisa-backups (BACKUP_DIR changes it), outside the checkout: git clean cannot delete them.
-# One run at a time. A deploy that did not finish is remembered in ~/.ghisa/deploy/, with its copy.
+# One run at a time. A run restores by itself only the copy it made. A deploy that did not finish is noted in
+# ~/.ghisa/deploy/ until one succeeds: later runs only tell where the copy from before it is.
 set -euo pipefail
 export MSYS_NO_PATHCONV=1   # Git Bash: do not rewrite the paths inside the containers
 umask 077                   # the copies hold personal data, not encrypted (on Windows the home folder protects them)
@@ -24,7 +25,7 @@ export GHISA_PROJECT="$PROJECT"
 export GHISA_SETTINGS_FILE="${GHISA_SETTINGS_FILE:-../.env}"
 SERVICES="backend web"
 STATE="$HOME/.ghisa/deploy/$PROJECT"
-PENDING="$STATE/pending"   # schema and copy from before a deploy that is not finished
+PENDING="$STATE/pending"   # schema and copy from before a deploy that did not finish: only to warn
 STOPPED=""                # set while the app is down because of this run
 HINT=""                   # what to tell if the run ends while the data could not be put back
 
@@ -171,15 +172,13 @@ restore() {
 deploy() {
     database
     adopt_running
-    local before="" after copy="" now
-    # A deploy that did not finish may have migrated the data: going back means going back to before it.
+    local before after copy="" old_before="" old_copy=""
     if [[ -f "$PENDING" ]]; then
-        { read -r before && read -r copy; } <"$PENDING" || fail "unreadable $PENDING"
-        [[ -f "$copy" ]] || fail "an earlier deploy did not finish and its copy $copy is gone: check the data, delete $PENDING"
-        echo "an earlier deploy did not finish: going back would restore $copy"
-    else
-        before="$(schema)"
+        { read -r old_before && read -r old_copy; } <"$PENDING" || fail "unreadable $PENDING"
+        echo "warning: an earlier deploy did not finish; the data from before it is in $old_copy" >&2
+        echo "warning: nothing restores it by itself; by hand: deploy/deploy.sh restore $old_copy" >&2
     fi
+    before="$(schema)"
     if ! compose build; then
         # Half a build may have replaced one image.
         if has good; then tag good latest; fi
@@ -187,11 +186,10 @@ deploy() {
     fi
     # No writes between the copy and the new version, or going back would lose them.
     stop_app
-    if [[ "$before" != none || -n "$copy" ]]; then
-        now="$(backup)" || { has good && start_good; fail "no copy, no deploy"; }
-        echo "data copied to $now"
-        copy="${copy:-$now}"
-        printf '%s\n' "$before" "$copy" >"$PENDING"
+    if [[ "$before" != none ]]; then
+        copy="$(backup)" || { has good && start_good; fail "no copy, no deploy"; }
+        echo "data copied to $copy"
+        [[ -n "$old_copy" ]] || printf '%s\n' "$before" "$copy" >"$PENDING"
     fi
     if start; then
         rm -f "$PENDING"
@@ -214,7 +212,11 @@ deploy() {
         HINT=""
     fi
     start_good || fail "the previous version does not start either: data copy in $copy"
-    rm -f "$PENDING"
+    if [[ -z "$old_copy" ]]; then
+        rm -f "$PENDING"
+    elif [[ "$before" != "$old_before" ]]; then
+        fail "deploy failed: the previous image is running on a database an unfinished deploy migrated, not its own schema; to match them: deploy/deploy.sh restore $old_copy"
+    fi
     fail "deploy failed: the previous version is running again"
 }
 
