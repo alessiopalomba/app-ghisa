@@ -29,6 +29,7 @@ Regole dell'opzione 1:
 | Plank | 30 s | **ipotesi nostra** |
 | Obiettivo | non cambia serie e ripetizioni | **scelta nostra**: per un principiante partiamo uguali |
 | Scelta degli esercizi | elenco fisso nel codice: macchina, manubri, bilanciere, elastico, corpo libero | **scelta nostra** |
+| Testo libero sugli attrezzi | ignorato: contano solo le voci scelte, che precedono il testo | **scelta nostra**: nel dubbio meno attrezzi |
 | Attrezzi non indicati | solo corpo libero | **scelta nostra** |
 
 ## Decisione

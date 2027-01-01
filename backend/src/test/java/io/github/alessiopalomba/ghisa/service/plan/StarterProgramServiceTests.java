@@ -73,6 +73,25 @@ class StarterProgramServiceTests {
     }
 
     @Test
+    void ownWordsNeverAddEquipment() {
+        for (String saved : List.of(
+                "Corpo libero, non ho la palestra e niente manubri",
+                "non ho il bilanciere",
+                "Corpo libero, niente attrezzi, manubri",
+                "Ho lasciato la palestra completa")) {
+            assertThat(propose(2, 60, saved, null).days())
+                    .flatExtracting(ProgramDayDto::exercises)
+                    .as(saved)
+                    .extracting(e -> CATALOG.get(e.templateId()).equipment())
+                    .containsOnly("none");
+        }
+        assertThat(propose(2, 60, "Manubri, niente palestra", null).days())
+                .flatExtracting(ProgramDayDto::exercises)
+                .extracting(e -> CATALOG.get(e.templateId()).equipment())
+                .containsOnly("none", "dumbbell");
+    }
+
+    @Test
     void daysStayBetweenTwoAndFour() {
         assertThat(propose(1, null, null, null).days()).hasSize(2);
         assertThat(propose(6, null, null, null).days()).hasSize(4);
