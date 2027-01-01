@@ -3,15 +3,19 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMe } from '../../../shared/api/AuthGate'
 import { ConfirmAction } from '../../../shared/feedback/ConfirmAction'
+import { spokenName } from '../../../shared/format/exerciseNames'
 import { reveal } from '../../../shared/model/reveal'
+import { fieldsFor } from '../../../shared/model/routineEdit'
 import {
   addExercise,
   addLiveSet,
   changeSet,
   countSets,
+  firstWeightAdvice,
   isInvalid,
   type LiveSet,
   type LiveWorkout,
+  missingWeights,
   removeExercise,
   replaceExercise,
   startOf,
@@ -25,10 +29,32 @@ import { Panel } from '../../../shared/ui/ui'
 import { useWakeLock } from '../hooks/useWakeLock'
 import { ExerciseActions, Picker } from './LiveExerciseActions'
 import { RestTimer } from './RestTimer'
+import { markHowtoSeen, WorkoutIntro } from './WorkoutIntro'
 
 const NOT_SAVED = 'Il telefono non riesce a salvare: libera spazio o esci dalla navigazione privata.'
 
 const setId = (exercise: string, set: number) => `set-${exercise}-${set}`
+
+const NAMED_SETS = 3
+
+/** "Squat serie 1, Panca serie 2 e altre 4": enough to find them, short enough for the bottom bar. */
+function listSets(sets: ReturnType<typeof missingWeights>) {
+  const named = sets.slice(0, NAMED_SETS).map((s) => `${spokenName(s.title)} serie ${s.number}`)
+  const more = sets.length - named.length
+  return named.join(', ') + (more > 0 ? ` e altre ${more}` : '')
+}
+
+/** Centers a set in what is left between the header and the bottom bar, as tall as it is now. */
+function centerBetweenBars(set: HTMLElement) {
+  const edge = (selector: string, side: 'top' | 'bottom') => {
+    const bar = document.querySelector<HTMLElement>(selector)
+    return bar ? (Number.parseFloat(getComputedStyle(bar)[side]) || 0) + bar.offsetHeight : 0
+  }
+  set.style.scrollMarginTop = `${edge('.live-head', 'top')}px`
+  set.style.scrollMarginBottom = `${edge('.live-bar', 'bottom')}px`
+  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  set.scrollIntoView?.({ block: 'center', behavior: still ? 'auto' : 'smooth' })
+}
 
 /** Brings the next set still to do into view: the first after the one just ticked, else the first left behind. */
 function showNext(workout: LiveWorkout, i: number, j: number) {
@@ -36,8 +62,11 @@ function showNext(workout: LiveWorkout, i: number, j: number) {
   const from = all.findIndex((s) => s.x === i && s.y === j)
   const next = [...all.slice(from + 1), ...all.slice(0, from)].find((s) => !s.set.completedAt)
   if (!next) return
-  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  document.getElementById(next.id)?.scrollIntoView?.({ block: 'center', behavior: still ? 'auto' : 'smooth' })
+  // On the next frame: the tick has just put the rest timer in the bar.
+  requestAnimationFrame(() => {
+    const set = document.getElementById(next.id)
+    if (set) centerBetweenBars(set)
+  })
 }
 
 export function Live({ workout }: { workout: LiveWorkout }) {
@@ -64,8 +93,9 @@ export function Live({ workout }: { workout: LiveWorkout }) {
   const { done, total } = countSets(workout)
   const leave = () => navigate('/', { replace: true })
   const finish = () => {
-    if (finishWorkout(workout, owner, new Date())) leave()
-    else setFailed(true)
+    if (!finishWorkout(workout, owner, new Date())) return setFailed(true)
+    markHowtoSeen()
+    leave()
   }
   const start = startOf(workout)
   const started = start
@@ -77,14 +107,23 @@ export function Live({ workout }: { workout: LiveWorkout }) {
     keep(changeSet(workout, i, j, changes))
     if (changes.completedAt) showNext(workout, i, j)
   }
+  const missing = missingWeights(workout)
+  const question = [
+    done < total && `Hai spuntato ${done} serie su ${total}: salvo solo quelle.`,
+    missing.length > 0 && `Senza peso o con 0 kg: ${listSets(missing)}.`,
+    'Termino?',
+  ]
+    .filter(Boolean)
+    .join(' ')
   const finishButton =
-    done > 0 && done < total && !wrong ? (
+    done > 0 && (done < total || missing.length > 0) && !wrong ? (
       <ConfirmAction
         label="Termina allenamento"
         icon={Flag}
         confirm="Sì, termina"
+        safe
         action={finish}
-        question={`Hai spuntato ${done} serie su ${total}: salvo solo quelle. Termino?`}
+        question={question}
       />
     ) : (
       <button className="btn" type="button" disabled={done === 0 || wrong} onClick={finish}>
@@ -112,6 +151,10 @@ export function Live({ workout }: { workout: LiveWorkout }) {
           {NOT_SAVED}
         </p>
       )}
+      <WorkoutIntro
+        seconds={workout.exercises.some((e) => fieldsFor(e.kind).duration)}
+        metres={workout.exercises.some((e) => fieldsFor(e.kind).distance)}
+      />
       {workout.exercises.map((exercise, i) => (
         <Panel
           key={exercise.key}
@@ -119,6 +162,7 @@ export function Live({ workout }: { workout: LiveWorkout }) {
           actions={<GuideButton id={exercise.templateId} title={exercise.title} />}
         >
           {!!exercise.notes?.length && <p className="mute live-notes">{exercise.notes.join('\n')}</p>}
+          {firstWeightAdvice(exercise) && <p className="mute live-notes">{firstWeightAdvice(exercise)}</p>}
           <ul className="live-sets">
             {exercise.sets.map((set, j) => (
               <SetLine

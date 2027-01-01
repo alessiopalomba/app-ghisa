@@ -285,6 +285,99 @@ describe('workout screen', () => {
     answers['/api/routines/r-1'] = routine
   })
 
+  it('explains the words, open until a first workout is done or they are closed', async () => {
+    backend()
+    const first = open()
+    const words = await screen.findByText('Come si legge')
+    expect(words.closest('details')).toHaveAttribute('open')
+    expect(screen.getByText(/Prima di iniziare scaldati/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Serie 1 fatta' }))
+    first.unmount()
+    const again = open()
+    expect((await screen.findByText('Come si legge')).closest('details')).toHaveAttribute('open')
+    again.unmount()
+
+    // Untick and discard: nothing was done, the words are still to be seen.
+    saveActive(null)
+    const discarded = open()
+    expect((await screen.findByText('Come si legge')).closest('details')).toHaveAttribute('open')
+    await userEvent.click(screen.getByRole('button', { name: 'Serie 1 fatta' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Termina allenamento' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sì, termina' }))
+    discarded.unmount()
+
+    open()
+    const later = await screen.findByText('Come si legge')
+    expect(later.closest('details')).not.toHaveAttribute('open')
+    await userEvent.click(later)
+    expect(later.closest('details')).toHaveAttribute('open')
+  })
+
+  it('explains «s» and «m» only when the workout has those fields', async () => {
+    backend()
+    const first = open()
+    await screen.findByText('Come si legge')
+    expect(screen.queryByText(/^Secondi:/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Metri:/)).not.toBeInTheDocument()
+    first.unmount()
+
+    saveActive(null)
+    const templates = answers['/api/exercise-templates']
+    answers['/api/exercise-templates'] = [{ id: 'T1', title: 'Bench Press', type: 'distance_duration' }]
+    backend()
+    open()
+    expect(await screen.findByText(/^Secondi:/)).toBeInTheDocument()
+    expect(screen.getByText(/^Metri:/)).toBeInTheDocument()
+    answers['/api/exercise-templates'] = templates
+  })
+
+  it('says how to choose the first weight only without a previous one', async () => {
+    backend()
+    const first = open()
+    expect(await screen.findByText(/Primo peso: parti leggero/)).toBeInTheDocument()
+    first.unmount()
+
+    saveActive(null)
+    answers['/api/last-sets'] = [
+      {
+        templateId: 'T1',
+        workoutId: 'w',
+        startTime: '2026-12-20T18:00:00Z',
+        sets: [{ ...set, exerciseIndex: 0, setIndex: 0, rpe: null }],
+      },
+    ]
+    backend()
+    open()
+    await screen.findByRole('button', { name: 'Serie 1 fatta' })
+    expect(screen.queryByText(/Primo peso/)).not.toBeInTheDocument()
+    answers['/api/last-sets'] = []
+  })
+
+  it('asks once before saving ticked sets without a weight', async () => {
+    const fake = backend(null)
+    open()
+    await screen.findByRole('button', { name: 'Serie 1 fatta' })
+    await userEvent.clear(screen.getByRole('textbox', { name: 'Serie 1: peso (kg)' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Serie 2: peso (kg)' }), '{selectall}0')
+    await userEvent.click(screen.getByRole('button', { name: 'Serie 1 fatta' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Serie 2 fatta' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Termina allenamento' }))
+    expect(screen.getByText(/Senza peso o con 0 kg: .+ serie 1, .+ serie 2\. Termino\?/)).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Sì, termina' })).not.toHaveClass('btn-danger')
+    expect(readOutbox()).toHaveLength(0)
+    expect(puts(fake)).toHaveLength(0)
+    await userEvent.click(screen.getByRole('button', { name: 'Sì, termina' }))
+    expect(readActive()).toBeNull()
+    expect(readOutbox()).toHaveLength(1)
+  })
+
+  it('lets a field and its unit take their own line, so a value is not cut', async () => {
+    const fs = await vi.importActual<{ readFileSync: (path: string, encoding: 'utf8') => string }>('node:fs')
+    const css = fs.readFileSync('src/shared/shared.css', 'utf8')
+    expect(css).toMatch(/\.live-values \{[^}]*flex-wrap: wrap/)
+    expect(css).toMatch(/\.live-value \{[^}]*flex: 1 1 72px;[^}]*flex-direction: column/)
+  })
+
   it('asks before discarding', async () => {
     backend()
     open()

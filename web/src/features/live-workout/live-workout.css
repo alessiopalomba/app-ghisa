@@ -1,3 +1,28 @@
+.live-intro {
+  margin: 0;
+  font-size: 14px;
+}
+.live-howto summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.live-howto[open] summary > svg {
+  transform: rotate(180deg);
+}
+.live-howto dl {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.live-howto dt {
+  font-weight: 600;
+}
+.live-howto dd {
+  margin: 0 0 6px;
+}
 .live-notes {
   margin: 0 0 8px;
   white-space: pre-line;

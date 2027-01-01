@@ -220,6 +220,24 @@ export function addLiveSet(workout: LiveWorkout, index: number): LiveWorkout {
   return editExercises(workout, replaceAt(workout.exercises, index, { ...exercise, sets: [...exercise.sets, set] }))
 }
 
+/** The weight is what is lifted: not for bodyweight, nor for assisted machines (0 help is fine), nor an unknown kind. */
+const liftsWeight = (kind: string | undefined) =>
+  kind !== undefined && kind !== 'bodyweight_assisted_reps' && fieldsFor(kind).weight
+
+/** What to say about the first weight: nothing when there is a "last time" or no weight to choose. */
+export function firstWeightAdvice({ kind, sets }: LiveExercise): string | null {
+  if (kind === undefined || !fieldsFor(kind).weight || sets.some((s) => s.previous)) return null
+  return kind === 'bodyweight_assisted_reps'
+    ? 'Qui i kg sono l’aiuto della macchina: più sono, più è facile. Parti con un aiuto che ti lascia controllare tutte le ripetizioni previste.'
+    : 'Primo peso: parti leggero, con un peso che controlli bene fino alla fine della serie. Se è troppo, abbassalo.'
+}
+
+/** Ticked sets that would be saved with no weight or 0: which exercise, and which of its sets. */
+export const missingWeights = (workout: LiveWorkout) =>
+  workout.exercises
+    .filter((e) => liftsWeight(e.kind))
+    .flatMap((e) => e.sets.flatMap((s, i) => (s.completedAt && !s.weightKg ? [{ title: e.title, number: i + 1 }] : [])))
+
 export function countSets(workout: LiveWorkout): { done: number; total: number } {
   const all = workout.exercises.flatMap((e) => e.sets)
   return { done: all.filter((s) => s.completedAt).length, total: all.length }
