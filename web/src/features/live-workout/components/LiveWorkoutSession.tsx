@@ -20,7 +20,7 @@ import {
 } from '../../../shared/model/workout'
 import { keepGuides } from '../../../shared/offline/keepOffline'
 import { finishWorkout, saveActive } from '../../../shared/offline/workoutStore'
-import { listSets, setId, showNext } from '../hooks/liveWorkoutView'
+import { listSets, setId, showNext } from '../model/liveWorkoutView'
 import { useWakeLock } from '../hooks/useWakeLock'
 import { Picker } from './LiveExerciseActions'
 import { LiveWorkoutExercises } from './LiveWorkoutExercises'

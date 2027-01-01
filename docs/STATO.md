@@ -33,7 +33,7 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - #206: restano gli altri difetti della prova da neofita. Di «Prepara tutto»: gli infortuni si mostrano ma non filtrano gli esercizi; gli attrezzi scritti solo a parole non contano; note a bassa priorità in #181.
 - 2027-01-01, unite: «il coach» al posto di Claude nell'app (#223) e le pagine `Interview`, `LiveWorkoutPage`, `ProgramPage`, `DailyCheck` divise (#224, scritta da Codex, 169.832 token). Collaudo sull'ambiente di prova con coach finto, 390 e 320 px, un difetto trovato e corretto; revisione senza «blocca». Non provati Safari/iPhone, coach vero, utente non amministratore.
 - `template-app`: web riordinato per funzionalità (template-app#12, scritta da Codex, 103.356 token; CI verde).
-- #212: restano oltre 150 righe `Interview` (275), `ProgramPage` (290), `LiveWorkoutSession` (234), `DailyReview` (153).
+- #212: restano oltre 150 righe `Interview` (275), `ProgramPage` (290) (`LiveWorkoutSession` e `DailyReview` divisi, scritti da Codex, 67.661 token).
 - Resta la fetta 5 della #167 (coach ai pasti, PR #173 in bozza).
 
 ## Decisioni in attesa di Alessio

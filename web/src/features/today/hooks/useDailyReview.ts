@@ -34,11 +34,13 @@ export function useDailyReview() {
   const [applying, setApplying] = useState(false)
   const box = useKeptFocus()
   const answer = useRef<HTMLElement>(null)
+  // It arrives below the button, often behind the tab bar.
   useEffect(() => {
     if (advice) answer.current?.scrollIntoView?.({ block: 'nearest' })
   }, [advice])
   const now = useRef(items)
   now.current = items
+  // An answer for a card already left, or for another check, is dropped.
   const here = useRef(true)
   useEffect(() => {
     here.current = true
@@ -64,7 +66,9 @@ export function useDailyReview() {
       }),
     )
   }
+  // Those already applied are not sent again; the others can be retried.
   const apply = async (day: string, list: Change[]) => {
+    // Past midnight the proposals are about yesterday.
     if (day !== dayKey(new Date())) return setAdvice(null)
     setApplying(true)
     setFailed([])
