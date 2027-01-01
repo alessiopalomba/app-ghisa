@@ -52,6 +52,13 @@ function TrainingStep() {
         </p>
       )}
       <PrepareAll
+        routines={count}
+        manual={
+          <Link className="link prepare-link" to="/schede/mie/nuova" state={{ back: '/guida/allenamento' }}>
+            <Plus size={16} aria-hidden="true" />
+            Crea una scheda a mano
+          </Link>
+        }
         onSaved={(program) =>
           navigate('/guida/orari', {
             replace: true,
@@ -61,10 +68,6 @@ function TrainingStep() {
           })
         }
       >
-        <Link className="link" to="/schede/mie/nuova" state={{ back: '/guida/allenamento' }}>
-          <Plus size={16} aria-hidden="true" />
-          Crea una scheda a mano
-        </Link>
         {admin && (
           <details>
             <summary>

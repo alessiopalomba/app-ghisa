@@ -1,5 +1,5 @@
 import { LoaderCircle } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 
 /** How long a second tap may still be coming: the page does not move before. */
 export const SETTLE_MS = 600
@@ -63,11 +63,13 @@ function Failed({
   retried,
   onRetry,
   reveal,
+  other,
 }: {
   error: string
   retried: Coach['retried']
   onRetry: () => void
   reveal?: () => void
+  other?: ReactNode
 }) {
   const box = useRef<HTMLDivElement>(null)
   const show = useRef(reveal)
@@ -84,16 +86,19 @@ function Failed({
   return (
     <div className="coach-box coach-failed" ref={box} tabIndex={-1}>
       <p role="alert">{error}</p>
-      <button
-        className="btn btn-ghost"
-        type="button"
-        onClick={() => {
-          retried.current = box.current?.offsetHeight ?? 0
-          onRetry()
-        }}
-      >
-        Riprova
-      </button>
+      <div className="form-actions">
+        <button
+          className="btn btn-ghost"
+          type="button"
+          onClick={() => {
+            retried.current = box.current?.offsetHeight ?? 0
+            onRetry()
+          }}
+        >
+          Riprova
+        </button>
+        {other}
+      </div>
     </div>
   )
 }
@@ -107,14 +112,17 @@ export function CoachWaiting({
   doing,
   onRetry = coach.retry,
   reveal,
+  other,
 }: {
   coach: Coach
   doing: string
+  /** Another way out, next to «Riprova». */
+  other?: ReactNode
   onRetry?: () => void
   /** How to bring the failure into view, where scrolling just to it is not enough. */
   reveal?: () => void
 }) {
   if (coach.busy) return <Waiting doing={doing} retried={coach.retried} />
   if (!coach.error) return null
-  return <Failed error={coach.error} retried={coach.retried} onRetry={onRetry} reveal={reveal} />
+  return <Failed error={coach.error} retried={coach.retried} onRetry={onRetry} reveal={reveal} other={other} />
 }

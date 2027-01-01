@@ -25,12 +25,15 @@ interface Options {
   admin?: boolean
   coach?: 'ok' | 'fails'
   injuries?: unknown[]
-  /** The starter answers only when this is called. */
+  /** The starter and the coach answer only when this settles. */
   hold?: Promise<void>
+  /** The confirm answers only when this settles. */
+  holdConfirm?: Promise<void>
+  routines?: unknown[]
 }
 
 /** An invented backend. */
-function backend({ admin = false, coach = 'ok', injuries = [], hold }: Options = {}) {
+function backend({ admin = false, coach = 'ok', injuries = [], hold, holdConfirm, routines = [] }: Options = {}) {
   const calls: { url: string; body: unknown }[] = []
   const data: Record<string, unknown> = {
     '/api/me': { login: true, email: 'a@example.com', name: null, role: admin ? 'ADMIN' : 'USER' },
@@ -41,7 +44,7 @@ function backend({ admin = false, coach = 'ok', injuries = [], hold }: Options =
       equipment: 'Manubri',
     },
     '/api/injuries': injuries,
-    '/api/own-routines': [],
+    '/api/own-routines': routines,
     '/api/week/schedule': { sessions: [] },
     '/api/exercise-templates': [
       {
@@ -71,8 +74,10 @@ function backend({ admin = false, coach = 'ok', injuries = [], hold }: Options =
         return answer({ ...program('Programma base', 4), injuries })
       }
       if (route === '/api/program-proposals') {
+        await hold
         return coach === 'ok' ? answer(program('Su misura', 3)) : answer({ detail: 'Il coach non risponde.' }, 502)
       }
+      await holdConfirm
       return answer({})
     }),
   )
@@ -83,6 +88,15 @@ function backend({ admin = false, coach = 'ok', injuries = [], hold }: Options =
 function Where() {
   return <p data-testid="where">{useLocation().pathname}</p>
 }
+/** A promise and the way to let it through. */
+function gate() {
+  let release = () => {}
+  const wait = new Promise<void>((done) => {
+    release = done
+  })
+  return { wait, release }
+}
+
 const open = () =>
   render(
     <MemoryRouter initialEntries={['/guida/allenamento']}>
@@ -190,5 +204,138 @@ describe('«Prepara tutto» with the coach', () => {
     expect(await screen.findByText('Motivo di Programma base.')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(sent('/api/plan-start/starter')).toHaveLength(1)
+  })
+})
+
+describe('while waiting, leaving and coming back', () => {
+  it('keeps the coach failure where it is until the starter programme arrives', async () => {
+    const slow = gate()
+    backend({ admin: true, coach: 'fails' })
+    const user = userEvent.setup()
+    open()
+    await user.click(await ready('Prepara tutto'))
+    const other = await button('Usa il programma base')
+    expect(screen.getByRole('button', { name: 'Riprova' }).parentElement).toContainElement(other)
+    expect(screen.getByRole('button', { name: 'Prepara tutto' })).toHaveClass('btn-ghost')
+    const real = globalThis.fetch
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
+      url === '/api/plan-start/starter' ? slow.wait.then(() => real(url, init)) : real(url, init),
+    )
+    await user.dblClick(other)
+    expect(screen.getByRole('button', { name: 'Riprova' })).toBeInTheDocument()
+    expect(other).toBeInTheDocument()
+    slow.release()
+    expect(await screen.findByText('Motivo di Programma base.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Riprova' })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['the coach', true, 'Motivo di Su misura.'],
+    ['the starter programme', false, 'Motivo di Programma base.'],
+  ])('shows the wait for %s again, then the proposal', async (_, admin, reason) => {
+    const slow = gate()
+    const { sent } = backend({ admin, hold: slow.wait })
+    const user = userEvent.setup()
+    const first = open()
+    await user.click(await ready('Prepara tutto'))
+    first.unmount()
+    open()
+    expect(await button('Sto preparando…')).toHaveAttribute('aria-disabled', 'true')
+    slow.release()
+    expect(await screen.findByText(reason)).toBeInTheDocument()
+    expect(sent(admin ? '/api/program-proposals' : '/api/plan-start/starter')).toHaveLength(1)
+  })
+
+  it.each([
+    [false, 'Il mio'],
+    [true, 'Programma base'],
+  ])('asks before a late answer replaces what is on screen (accepted: %s)', async (accepted, name) => {
+    const slow = gate()
+    backend()
+    const user = userEvent.setup()
+    const first = open()
+    await user.click(await ready('Prepara tutto'))
+    const field = await screen.findByLabelText(/Nome del programma/)
+    await user.clear(field)
+    await user.type(field, 'Il mio')
+    const real = globalThis.fetch
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
+      url === '/api/plan-start/starter' ? slow.wait.then(() => real(url, init)) : real(url, init),
+    )
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    await user.click(await ready('Prepara di nuovo'))
+    first.unmount()
+    open()
+    await button('Sto preparando…')
+    confirm.mockReturnValue(accepted)
+    slow.release()
+    await ready('Prepara di nuovo')
+    expect(screen.getByLabelText(/Nome del programma/)).toHaveValue(name)
+    confirm.mockRestore()
+  })
+
+  it('comes back to a confirm on its way without offering to send it again', async () => {
+    const slow = gate()
+    const { sent } = backend({ holdConfirm: slow.wait })
+    const user = userEvent.setup()
+    const first = open()
+    await user.click(await ready('Prepara tutto'))
+    await user.click(await button('Conferma e salva 4 schede'))
+    first.unmount()
+    open()
+    expect(await button('Sto salvando…')).toBeDisabled()
+    slow.release()
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/guida/orari'))
+    expect(localStorage.getItem('ghisa.draft.program.setup')).toBeNull()
+    expect(sent('/api/plan-start')).toHaveLength(1)
+  })
+})
+
+describe('the draft and the step revisited', () => {
+  it('discards the draft, asking only when it was edited; the way by hand stays', async () => {
+    backend()
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const user = userEvent.setup()
+    open()
+    await user.click(await ready('Prepara tutto'))
+    await user.click(await button('Scarta la bozza'))
+    expect(confirm).not.toHaveBeenCalled()
+    expect(localStorage.getItem('ghisa.draft.program.setup')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Prepara tutto' })).toHaveFocus()
+
+    await user.click(await ready('Prepara tutto'))
+    expect(screen.getByRole('link', { name: 'Crea una scheda a mano' })).toBeInTheDocument()
+    const field = screen.getByLabelText(/Nome del programma/)
+    await user.clear(field)
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+    expect(field).toHaveAccessibleDescription(/Scrivi il nome del programma/)
+    await user.click(screen.getByRole('button', { name: 'Vai al nome' }))
+    expect(field).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Scarta la bozza' }))
+    expect(confirm).toHaveBeenCalled()
+    expect(field).toBeInTheDocument()
+    confirm.mockRestore()
+  })
+
+  it('forgets an old failure of the confirm at the next edit', async () => {
+    backend()
+    const user = userEvent.setup()
+    open()
+    await user.click(await ready('Prepara tutto'))
+    const real = globalThis.fetch
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
+      url.startsWith('/api/plan-start') ? Promise.reject(new TypeError('offline')) : real(url, init),
+    )
+    await user.click(await button('Conferma e salva 4 schede'))
+    expect(await screen.findByText(/Non so se è stato salvato/)).toBeInTheDocument()
+    await user.type(screen.getByLabelText(/Nome del programma/), ' 2')
+    expect(screen.queryByText(/Non so se è stato salvato/)).not.toBeInTheDocument()
+  })
+
+  it('says how many routines there are and offers a new program quietly', async () => {
+    backend({ routines: [{ id: 'r', title: 'A', exercises: [] }] })
+    open()
+    expect(await screen.findByText('Hai già 1 scheda.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Prepara un nuovo programma' })).toHaveClass('btn-ghost')
   })
 })

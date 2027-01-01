@@ -32,8 +32,7 @@ public class CommandRunner {
         try {
             process = builder.start();
         } catch (IOException e) {
-            throw new ClaudeUnavailableException(
-                    "Non riesco ad avviare il coach: il suo programma sul server è installato e nel PATH?");
+            throw new ClaudeUnavailableException("Il coach non è disponibile sul server.");
         }
         CompletableFuture.runAsync(() -> feed(process, stdin));
         CompletableFuture<byte[]> output = CompletableFuture.supplyAsync(() -> readLimited(process.getInputStream()));

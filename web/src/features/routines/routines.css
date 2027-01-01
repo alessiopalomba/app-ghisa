@@ -227,3 +227,22 @@
 .exercise-editor {
   scroll-margin-top: calc(var(--bar, 56px) + env(safe-area-inset-top) + 56px);
 }
+
+/* The guided setup and the review of a program. */
+.prepare p {
+  margin: 0;
+}
+.prepare-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+}
+.day-pick {
+  margin-top: 16px;
+}

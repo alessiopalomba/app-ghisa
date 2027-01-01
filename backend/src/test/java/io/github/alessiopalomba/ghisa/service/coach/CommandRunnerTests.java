@@ -98,7 +98,7 @@ class CommandRunnerTests {
     void saysSoWhenTheProgramIsNotThere() {
         assertThatThrownBy(() -> runner.run(List.of("no-such-program-ghisa"), "", dir, LONG, Set.of()))
                 .isInstanceOf(ClaudeUnavailableException.class)
-                .hasMessageContaining("installato");
+                .hasMessage("Il coach non è disponibile sul server.");
     }
 
     @Test

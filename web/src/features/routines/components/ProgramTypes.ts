@@ -14,3 +14,7 @@ export interface Review {
   time?: string
   weeks?: string
 }
+
+export const NAME_FIELD = 'program-name'
+export const NAME_CAUSE = 'Scrivi il nome del programma.'
+export const NAME_CAUSE_ID = 'program-name-cause'

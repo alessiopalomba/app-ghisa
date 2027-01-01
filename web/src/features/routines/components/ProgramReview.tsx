@@ -11,6 +11,7 @@ import { useProgramTarget } from '../hooks/useProgramTarget'
 import type { useReview } from '../hooks/useReview'
 import { ProgramCalendarConfirm } from './ProgramCalendarConfirm'
 import { ProgramProposalEditor } from './ProgramProposalEditor'
+import { NAME_CAUSE } from './ProgramTypes'
 
 export interface SavedProgram {
   title: string
@@ -18,6 +19,9 @@ export interface SavedProgram {
   calendar: boolean
   closed?: string
 }
+
+/** The confirm on its way: it outlives the page, so coming back does not offer to send it again. */
+let sending: { id: string; done: Promise<SavedProgram> } | null = null
 
 /** As many of the usual days as there are routines, spread over them; with too few, an even week. */
 function oneSessionEach(usual: number[] | null | undefined, count: number): number[] {
@@ -42,6 +46,8 @@ export function ProgramReview({
   fresh,
   onSaved,
   notice,
+  note,
+  onDiscard,
 }: {
   state: ReturnType<typeof useReview>
   /** Loaded by the page before any proposal, so the editors are there as soon as it arrives. */
@@ -58,6 +64,9 @@ export function ProgramReview({
   fresh: boolean
   onSaved: (saved: SavedProgram) => void
   notice?: ReactNode
+  /** What the confirm will do, said next to it. */
+  note?: string
+  onDiscard?: () => void
 }) {
   const { latest, change, drop, mounted } = state
   const review = state.review!
@@ -108,7 +117,7 @@ export function ProgramReview({
   const wrongDays = program.days.map((_, i) => i).filter(wrong)
   // Why «Conferma» is off: one line for each cause.
   const causes = [
-    review.folderTitle.trim() === '' && 'Scrivi il nome del programma.',
+    review.folderTitle.trim() === '' && NAME_CAUSE,
     wrongDays.length > 0 && `Correggi i valori segnalati in: ${wrongDays.map(dayLabel).join(', ')}.`,
     fewDays && `Scegli almeno ${count} giorni.`,
     calendar && !time && 'Scegli l’orario di inizio.',
@@ -116,12 +125,32 @@ export function ProgramReview({
     !(target || noPlan) && (loading ? 'Sto leggendo il piano…' : 'Non riesco a leggere il piano: ricarica la pagina.'),
   ].filter((c): c is string => !!c)
 
+  const follow = (done: Promise<SavedProgram>) => {
+    setSaving(true)
+    setError(null)
+    done
+      .then((saved) => {
+        // A page left meanwhile is not told, and nobody is moved from where they are now.
+        if (!mounted.current) return
+        drop()
+        onSaved(saved)
+      })
+      .catch((e: unknown) => {
+        const message = e instanceof Error ? e.message : ''
+        // A change of phase refused is certain (for instance, already confirmed elsewhere).
+        const refused = from && e instanceof HttpError && e.status < 500
+        setError(refused ? message : `Non so se è stato salvato, riprova. ${message}`)
+      })
+      .finally(() => setSaving(false))
+  }
+  useEffect(() => {
+    if (sending?.id === review.routineIds[0]) follow(sending.done)
+  }, [])
+
   const confirm = () => {
     const folder = review.folderTitle.trim()
     const name = folder.slice(0, 80)
-    setSaving(true)
-    setError(null)
-    sendJson('POST', zoned(from ? `/api/plan-start/after/${from}` : '/api/plan-start'), {
+    const done = sendJson('POST', zoned(from ? `/api/plan-start/after/${from}` : '/api/plan-start'), {
       plan: noPlan
         ? {
             name,
@@ -141,16 +170,26 @@ export function ProgramReview({
     })
       .then(() => {
         drop()
-        // A page left meanwhile is not told, and nobody is moved from where they are now.
-        if (mounted.current) onSaved({ title: folder, count, calendar, closed: closing?.name })
+        return { title: folder, count, calendar, closed: closing?.name }
       })
-      .catch((e: unknown) => {
-        const message = e instanceof Error ? e.message : ''
-        // A change of phase refused is certain (for instance, already confirmed elsewhere).
-        const refused = from && e instanceof HttpError && e.status < 500
-        setError(refused ? message : `Non so se è stato salvato, riprova. ${message}`)
+      .finally(() => {
+        sending = null
       })
-      .finally(() => setSaving(false))
+    sending = { id: review.routineIds[0], done }
+    follow(done)
+  }
+
+  // What was typed since makes an old failure stale.
+  const edit: typeof change = (patch) => {
+    setError(null)
+    change(patch)
+  }
+  const edited = () =>
+    review.folderTitle !== program.title.slice(0, 100) ||
+    [review.calendar, review.weekdays, review.time, review.weeks].some((v) => v !== undefined) ||
+    program.days.some((_, i) => review.drafts[i] && JSON.stringify(review.drafts[i]) !== JSON.stringify(original(i)))
+  const discard = () => {
+    if (!edited() || window.confirm('Scartare la bozza con le tue modifiche?')) onDiscard!()
   }
 
   return (
@@ -165,7 +204,7 @@ export function ProgramReview({
         setShown={setShown}
         draftTop={draftTop}
         templates={templates}
-        change={change}
+        change={edit}
         original={original}
         latest={latest}
         notice={notice}
@@ -182,9 +221,15 @@ export function ProgramReview({
         causes={causes}
         saving={saving}
         error={error}
-        change={change}
+        change={edit}
         confirm={confirm}
+        note={note}
       />
+      {onDiscard && (
+        <button className="btn btn-ghost" type="button" disabled={saving} onClick={discard}>
+          Scarta la bozza
+        </button>
+      )}
     </>
   )
 }
