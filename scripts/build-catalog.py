@@ -68,7 +68,8 @@ NAMES = {
 WRONG_ALIASES = {"dumbbell-deadlift": {"Dumbbell Romanian Deadlift"}}
 
 # Where the dataset's first muscle is not the one a gym gives the exercise.
-PRIMARY_MUSCLES = {"machine-leg-press": "quadriceps", "dumbbell-row-unilateral": "upper_back"}
+PRIMARY_MUSCLES = {"machine-leg-press": "quadriceps", "dumbbell-row-unilateral": "upper_back",
+    "dumbbell-row-bilateral": "upper_back", "inverted-row": "upper_back"}
 
 # The short list the coach is given (ChatContextService): the exercises of an ordinary gym and home program.
 BASICS = """
