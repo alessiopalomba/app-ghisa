@@ -88,7 +88,7 @@ describe('an ordinary user', () => {
     expect(await screen.findByText('Questa pagina non è disponibile per il tuo account.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Vai a Oggi' })).toHaveAttribute('href', '/')
     expect(screen.queryByRole('link', { name: 'Corpo' })).toBeNull()
-    expect(screen.queryByRole('link', { name: /Claude/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /al coach|Chat/ })).toBeNull()
     expect(fetch.mock.calls.map(([path]) => path)).not.toContain('/api/conversations')
   })
 
@@ -97,7 +97,7 @@ describe('an ordinary user', () => {
     app('/schede')
     expect(await screen.findByRole('link', { name: 'Nuova scheda' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Sincronizza|Porta le schede/ })).toBeNull()
-    expect(screen.queryByRole('link', { name: /Claude|Una sola scheda/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /il coach|Una sola scheda/ })).toBeNull()
   })
 
   it('the administrator keeps them', async () => {
@@ -175,8 +175,8 @@ describe('a new ordinary user on Oggi', () => {
   })
 
   it('is not told that anything goes to Claude', () => {
-    expect(guidance(false)).not.toMatch(/Claude/)
-    expect(guidance(true)).toMatch(/va a Claude/)
+    expect(guidance(false)).not.toMatch(/coach/)
+    expect(guidance(true)).toMatch(/servizio esterno/)
   })
 })
 

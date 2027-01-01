@@ -325,7 +325,7 @@ class InjuryControllerTests {
         assertThat(signals).hasSize(2);
         assertThat(signals.get(1).path("code").asString()).isEqualTo("INJURY");
         assertThat(signals.get(1).path("title").asString()).isEqualTo("Infortunio in corso: spalla destra");
-        assertThat(signals.get(1).path("detail").asString()).startsWith("Stima di Claude, non medica: 14 giorni");
+        assertThat(signals.get(1).path("detail").asString()).startsWith("Stima del coach, non medica: 14 giorni");
     }
 
     @Test

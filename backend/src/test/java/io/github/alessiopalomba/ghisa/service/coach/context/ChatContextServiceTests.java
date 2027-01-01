@@ -318,7 +318,7 @@ class ChatContextServiceTests {
     @Test
     void labelsClaudesEstimateAsNotMedicalAndSaysWhenThereIsNone() {
         assertThat(service.context(data(List.of(injury(null, EstimateSource.CLAUDE, 10)))))
-                .contains("Stima di Claude (non medica): 10 giorni")
+                .contains("Stima del coach (non medica): 10 giorni")
                 .doesNotContain("Cos'è successo");
         assertThat(service.context(data(List.of(injury(null, null, null))))).contains("Nessuna stima dei tempi.");
     }

@@ -96,7 +96,7 @@ export function App() {
             <Route
               path="/schede/nuova"
               element={
-                <AdminOnly title="Nuova scheda con Claude">
+                <AdminOnly title="Nuova scheda con il coach">
                   <ProposeRoutinePage />
                 </AdminOnly>
               }
@@ -104,7 +104,7 @@ export function App() {
             <Route
               path="/schede/programma"
               element={
-                <AdminOnly title="Nuovo programma con Claude">
+                <AdminOnly title="Nuovo programma con il coach">
                   <ProgramPage />
                 </AdminOnly>
               }
@@ -126,7 +126,7 @@ export function App() {
             <Route
               path="/chiedi"
               element={
-                <AdminOnly title="Chiedi a Claude">
+                <AdminOnly title="Chiedi al coach">
                   <ChatPage />
                 </AdminOnly>
               }

@@ -13,7 +13,7 @@ final class CoachAnswer {
     static String of(JsonNode root) {
         String answer = root.path("answer").asString("").strip();
         if (answer.isEmpty()) {
-            throw new ClaudeUnavailableException("Claude ha dato una risposta incompleta: riprova.");
+            throw new ClaudeUnavailableException("Il coach ha dato una risposta incompleta: riprova.");
         }
         return ClaudeJson.cut(answer, MAX_CHARS);
     }

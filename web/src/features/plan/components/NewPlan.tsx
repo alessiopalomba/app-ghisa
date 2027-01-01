@@ -131,7 +131,7 @@ export function NewPlan({
           <div className="form-actions">
             <button className="btn" type="submit" disabled={coach.busy}>
               <CoachIcon size={16} aria-hidden="true" />
-              {proposal ? 'Chiedi un altro piano' : 'Chiedi a Claude'}
+              {proposal ? 'Chiedi un altro piano' : 'Chiedi al coach'}
             </button>
             {onCancel && !proposal && (
               <button className="btn btn-ghost" type="button" onClick={onCancel}>
@@ -143,11 +143,11 @@ export function NewPlan({
       </Panel>
       <CoachWaiting
         coach={coach}
-        doing="Claude sta preparando il piano…"
+        doing="Il coach sta preparando il piano…"
         onRetry={() => form.current?.requestSubmit()}
       />
       {proposal && (
-        <Panel title="La proposta di Claude">
+        <Panel title="La proposta del coach">
           <p>{proposal.rationale}</p>
           <p className="mute fineprint">
             È una bozza di un assistente basata sui dati che ha (pochi), non un consiglio medico né di un allenatore:

@@ -94,7 +94,7 @@ describe('ask Claude for a routine', () => {
       </MemoryRouter>,
     )
 
-    await user.click(await screen.findByRole('button', { name: 'Chiedi a Claude' }))
+    await user.click(await screen.findByRole('button', { name: 'Chiedi al coach' }))
 
     expect(await screen.findByText('Senza stacchi per ora.')).toBeInTheDocument()
     expect(screen.getByText(/Hack Squat/)).toBeInTheDocument()
@@ -124,7 +124,7 @@ describe('ask Claude for a routine', () => {
       </MemoryRouter>,
     )
 
-    await user.click(await screen.findByRole('button', { name: 'Chiedi a Claude' }))
+    await user.click(await screen.findByRole('button', { name: 'Chiedi al coach' }))
     const title = await screen.findByLabelText('Nome della scheda')
     await user.clear(title)
     await user.type(title, 'Mia scheda')
@@ -135,7 +135,7 @@ describe('ask Claude for a routine', () => {
   })
 
   it('says why Claude could not answer', async () => {
-    backend({ proposal: { status: 503, body: { message: 'Claude non ha risposto nel formato atteso: riprova.' } } })
+    backend({ proposal: { status: 503, body: { message: 'Il coach non ha risposto nel formato atteso: riprova.' } } })
     const user = userEvent.setup()
     render(
       <MemoryRouter>
@@ -143,9 +143,9 @@ describe('ask Claude for a routine', () => {
       </MemoryRouter>,
     )
 
-    await user.click(await screen.findByRole('button', { name: 'Chiedi a Claude' }))
+    await user.click(await screen.findByRole('button', { name: 'Chiedi al coach' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Claude non ha risposto nel formato atteso: riprova.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Il coach non ha risposto nel formato atteso: riprova.')
     expect(screen.queryByLabelText('Nome della scheda')).not.toBeInTheDocument()
   })
 
@@ -158,7 +158,7 @@ describe('ask Claude for a routine', () => {
       </MemoryRouter>,
     )
 
-    await user.click(await screen.findByRole('button', { name: 'Chiedi a Claude' }))
+    await user.click(await screen.findByRole('button', { name: 'Chiedi al coach' }))
     await user.click(await screen.findByRole('button', { name: 'Salva scheda' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Hai già creato questa scheda poco fa.')
@@ -175,7 +175,7 @@ describe('ask Claude for a routine', () => {
       </MemoryRouter>,
     )
 
-    await user.click(await screen.findByRole('button', { name: 'Chiedi a Claude' }))
+    await user.click(await screen.findByRole('button', { name: 'Chiedi al coach' }))
     const title = await screen.findByLabelText('Nome della scheda')
     await user.type(title, ' modificata')
     const ask = vi.spyOn(window, 'confirm').mockReturnValue(false)
@@ -189,14 +189,14 @@ describe('ask Claude for a routine', () => {
   })
 
   it('«Riprova» sends what the form says now', async () => {
-    const calls = backend({ proposal: { status: 503, body: { message: 'Claude non risponde.' } } })
+    const calls = backend({ proposal: { status: 503, body: { message: 'Il coach non risponde.' } } })
     const user = userEvent.setup()
     render(
       <MemoryRouter>
         <ProposeRoutinePage />
       </MemoryRouter>,
     )
-    await user.click(screen.getByRole('button', { name: 'Chiedi a Claude' }))
+    await user.click(screen.getByRole('button', { name: 'Chiedi al coach' }))
     await screen.findByRole('alert')
 
     await user.clear(screen.getByLabelText('La tua richiesta'))

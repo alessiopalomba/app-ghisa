@@ -40,8 +40,8 @@ export function ProposeRoutinePage() {
   return (
     <>
       <PageTitle
-        title="Nuova scheda con Claude"
-        subtitle="Claude propone una bozza, tu la rivedi e decidi se salvarla"
+        title="Nuova scheda con il coach"
+        subtitle="Il coach propone una bozza, tu la rivedi e decidi se salvarla"
       />
       <Panel title="Cosa ti serve?">
         <form className="form" ref={form} onSubmit={ask}>
@@ -59,7 +59,7 @@ export function ProposeRoutinePage() {
           <div className="form-actions">
             <button className="btn" type="submit" disabled={coach.busy || request.trim() === ''}>
               <CoachIcon size={16} aria-hidden="true" />
-              {proposal ? "Chiedi un'altra proposta" : 'Chiedi a Claude'}
+              {proposal ? "Chiedi un'altra proposta" : 'Chiedi al coach'}
             </button>
             <Link className="btn btn-ghost" to="/schede">
               Torna alle schede
@@ -69,7 +69,7 @@ export function ProposeRoutinePage() {
       </Panel>
       <CoachWaiting
         coach={coach}
-        doing="Claude sta preparando la scheda…"
+        doing="Il coach sta preparando la scheda…"
         // What the form says now, not what was sent before.
         onRetry={() => form.current?.requestSubmit()}
       />
@@ -83,11 +83,11 @@ export function ProposeRoutinePage() {
       )}
       {proposal && !created && (
         <>
-          <Panel title="La proposta di Claude">
+          <Panel title="La proposta del coach">
             <p>{proposal.data.rationale}</p>
             {proposal.data.unmatched.length > 0 && (
               <p className="state" role="status">
-                Claude ha nominato esercizi che non trovo nell'elenco e che ho lasciato fuori:{' '}
+                Il coach ha nominato esercizi che non trovo nell'elenco e che ho lasciato fuori:{' '}
                 {proposal.data.unmatched.join(', ')}. Cercali e aggiungili a mano qui sotto.
               </p>
             )}

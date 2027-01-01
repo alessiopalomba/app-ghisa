@@ -55,7 +55,7 @@ class InjurySignalsTests {
             assertThat(s.level()).isEqualTo(SignalLevel.INFO);
             assertThat(s.title()).isEqualTo("Infortunio in corso: spalla destra");
             assertThat(s.detail())
-                    .isEqualTo("Dolore a riposo. Nessuna stima dei tempi: chiedila al medico o a Claude.");
+                    .isEqualTo("Dolore a riposo. Nessuna stima dei tempi: chiedila al medico o al coach.");
         });
     }
 
@@ -78,7 +78,7 @@ class InjurySignalsTests {
                         List.of(injury(InjuryStatus.ACTIVE, null, 14, EstimateSource.CLAUDE, 3)), List.of())
                 .getFirst();
 
-        assertThat(s.detail()).startsWith("Stima di Claude, non medica: 14 giorni");
+        assertThat(s.detail()).startsWith("Stima del coach, non medica: 14 giorni");
     }
 
     @Test

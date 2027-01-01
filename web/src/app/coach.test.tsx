@@ -91,7 +91,7 @@ describe('chat helpers', () => {
   })
 })
 
-describe('Chiedi a Claude', () => {
+describe('Chiedi al coach', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   it('sends a starter question with the conversation and shows the reply', async () => {
@@ -128,7 +128,7 @@ describe('Chiedi a Claude', () => {
       {
         'POST /api/chat': {
           status: 503,
-          body: { message: "Claude sta già rispondendo a un'altra richiesta: riprova tra poco." },
+          body: { message: "Il coach sta già rispondendo a un'altra richiesta: riprova tra poco." },
         },
       },
     )
@@ -173,11 +173,11 @@ describe('advice on an injury', () => {
       </MemoryRouter>,
     )
 
-    await userEvent.click(await screen.findByRole('button', { name: /Chiedi a Claude: stima/ }))
+    await userEvent.click(await screen.findByRole('button', { name: /Chiedi al coach: stima/ }))
 
     expect(await screen.findByRole('note')).toHaveTextContent('Non è una valutazione medica')
     expect(screen.getByText('Puoi riprendere con cautela')).toBeInTheDocument()
-    expect(screen.getByText('Stima di Claude, non medica: circa 28 giorni.')).toBeInTheDocument()
+    expect(screen.getByText('Stima del coach, non medica: circa 28 giorni.')).toBeInTheDocument()
     expect(screen.getByText('Leg curl leggero')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Salva questa stima (non medica)' }))
     await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true))
@@ -208,7 +208,7 @@ describe('advice on an injury', () => {
       </MemoryRouter>,
     )
 
-    await userEvent.click(await screen.findByRole('button', { name: /Chiedi a Claude: stima/ }))
+    await userEvent.click(await screen.findByRole('button', { name: /Chiedi al coach: stima/ }))
 
     expect(await screen.findByText(/Resta valida quella del medico \(21 giorni dal 2 dic 2026\)/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Salva questa stima/ })).not.toBeInTheDocument()
@@ -222,14 +222,17 @@ describe('advice on an injury', () => {
       </MemoryRouter>,
     )
     expect(await screen.findByText('gamba destra')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Chiedi a Claude/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Chiedi al coach/ })).not.toBeInTheDocument()
   })
 
   it('shows the failure message and lets the user try again', async () => {
     mockBackend(
       { '/api/injuries': [injury()] },
       {
-        'POST /api/injuries/i1/advice': { status: 503, body: { message: 'Claude non ha risposto in tempo: riprova.' } },
+        'POST /api/injuries/i1/advice': {
+          status: 503,
+          body: { message: 'Il coach non ha risposto in tempo: riprova.' },
+        },
       },
     )
     render(
@@ -238,10 +241,10 @@ describe('advice on an injury', () => {
       </MemoryRouter>,
     )
 
-    await userEvent.click(await screen.findByRole('button', { name: /Chiedi a Claude: stima/ }))
+    await userEvent.click(await screen.findByRole('button', { name: /Chiedi al coach: stima/ }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('in tempo')
-    expect(screen.getByRole('button', { name: /Chiedi a Claude: stima/ })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /Chiedi al coach: stima/ })).toBeEnabled()
   })
 })
 

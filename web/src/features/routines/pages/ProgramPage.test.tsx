@@ -111,7 +111,7 @@ afterEach(() => {
 })
 
 async function askClaude(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole('button', { name: 'Chiedi a Claude' }))
+  await user.click(screen.getByRole('button', { name: 'Chiedi al coach' }))
   await screen.findByText('Gambe e petto separati.')
 }
 
@@ -127,7 +127,7 @@ describe('program page', () => {
 
     await user.click(screen.getByRole('button', { name: '4' }))
     await user.type(screen.getByLabelText(/Obiettivo/), 'massa')
-    await user.click(screen.getByRole('button', { name: 'Chiedi a Claude' }))
+    await user.click(screen.getByRole('button', { name: 'Chiedi al coach' }))
 
     expect(await screen.findByText('Gambe e petto separati.')).toBeInTheDocument()
     expect(calls.find((c) => c.url === '/api/program-proposals')?.body).toEqual({
@@ -135,7 +135,7 @@ describe('program page', () => {
       goal: 'massa',
       request: '',
     })
-    expect(screen.getByText(/Claude ha proposto 2 giorni invece di 4/)).toBeInTheDocument()
+    expect(screen.getByText(/Il coach ha proposto 2 giorni invece di 4/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Giorno 1 · Gambe' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Giorno 2 · Petto' })).toBeInTheDocument()
     expect(screen.getByText(/Hack Squat/)).toBeInTheDocument()
@@ -286,7 +286,7 @@ describe('program page', () => {
       </MemoryRouter>,
     )
 
-    await user.click(screen.getByRole('button', { name: 'Chiedi a Claude' }))
+    await user.click(screen.getByRole('button', { name: 'Chiedi al coach' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Claude non ha risposto: riprova.')
   })
@@ -359,7 +359,7 @@ describe('program page for a phase of the plan', () => {
     open()
 
     expect(await screen.findByText(/Schede per la fase «Volume» del piano «Anno»/)).toBeInTheDocument()
-    await user.click(await screen.findByRole('button', { name: 'Chiedi a Claude' }))
+    await user.click(await screen.findByRole('button', { name: 'Chiedi al coach' }))
     expect(calls.find((c) => c.url === '/api/program-proposals')?.body).toEqual({
       daysPerWeek: 5,
       goal: 'massa',
