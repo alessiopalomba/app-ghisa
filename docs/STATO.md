@@ -9,6 +9,7 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - Catalogo di 849 esercizi (ADR 0042, PR #214) unito e installato.
 - Riordino (#212, #213): web per funzionalità, stili divisi, pagine Cibo e Settimana divise (PR #221), pacchetti del backend per argomento, `backend/` e `deploy/` con `deploy/deploy.sh` (PR #219); installati. Il dettaglio è in `stato-storico.md`.
 - 2027-01-01, installato sul Ghisa in uso (fino alla PR #226): dipendenze (#220, #161), «il coach» (#223), pagine divise (#224), programma di partenza (#225). Copie del database fatte, `deploy/deploy.sh`, health UP, `/`, `/privacy`, `/piano/settimana`, `/profilo`, `/guida` 200, `/api/me` senza accesso 401, nessun errore nei log. Non provato a video sul Ghisa in uso né su iPhone.
+- 2027-01-01, «Prepara tutto» (#206, PR #228) unito e installato: passo 4 della guida con anteprima e una conferma (coach per l’amministratore, programma base per gli altri o se il coach fallisce). Collaudo, grafica e revisione fatti (ambiente di prova, WebKit 390 e 320 px; dopo le correzioni solo i controlli dello sviluppatore). Copia cifrata e del deploy fatte, health UP, `/`, `/guida/allenamento`, `/piano/settimana`, `/profilo`, `/guida` 200, `/api/me` senza accesso 401, nessun errore nei log. Non provati iPhone, coach vero, utente vero non amministratore.
 - CI: su `main` obbligatori `build`, `docker`, `dependency-review`; PIT il lunedì mattina (cron) o a mano.
 
 ## Non verificato / da fare
@@ -27,10 +28,11 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - **Minori aperti:** app-ghisa#151, app-ghisa-ui#77, #181. Sonar: 1 segnalazione (`NoteProposal.java`, S8786), ultima lettura non ripetuta oggi.
 
 ## In corso
-- #206: «Prepara tutto» (passo 4 della guida, poi sveglia e pasti) ha backend (ADR 0043, PR #225, su `main`) e interfaccia (PR #228, su `main`: coach per l'amministratore, programma base per gli altri o se il coach fallisce, anteprima e una conferma). Provata sull'ambiente di prova a 390 e 320 px con WebKit; non su iPhone né con il coach vero. Gli infortuni si mostrano ma non filtrano gli esercizi; gli attrezzi scritti solo a parole non contano.
+- #206: restano gli altri difetti della prova da neofita. Di «Prepara tutto»: gli infortuni si mostrano ma non filtrano gli esercizi; gli attrezzi scritti solo a parole non contano; note a bassa priorità in #181.
 - 2027-01-01, #206, allenamento spiegato (PR aperta, ramo `claude/206-explained-workout`, solo web, nessun dato nuovo): «Come si legge», consiglio sul primo peso, riga sul riscaldamento senza numeri, domanda prima di salvare serie senza peso, valori non più tagliati (unità sotto il campo, i campi vanno a capo). Provata sull'ambiente di prova con WebKit a 390 e 320 px; non su iPhone. Per un esercizio di tipo sconosciuto non si chiede nulla sul peso mancante.
 - 2027-01-01, unite: «il coach» al posto di Claude nell'app (#223) e le pagine `Interview`, `LiveWorkoutPage`, `ProgramPage`, `DailyCheck` divise (#224, scritta da Codex, 169.832 token). Collaudo sull'ambiente di prova con coach finto, 390 e 320 px, un difetto trovato e corretto; revisione senza «blocca». Non provati Safari/iPhone, coach vero, utente non amministratore.
-- #212: restano oltre 150 righe `Interview` (275), `ProgramPage` (290), `LiveWorkoutSession` (190), `DailyReview` (153). Poi: ordine in `template-app`.
+- `template-app`: web riordinato per funzionalità (template-app#12, scritta da Codex, 103.356 token; CI verde).
+- #212: restano oltre 150 righe `Interview` (275), `ProgramPage` (290), `LiveWorkoutSession` (190), `DailyReview` (153).
 - Resta la fetta 5 della #167 (coach ai pasti, PR #173 in bozza).
 
 ## Decisioni in attesa di Alessio
