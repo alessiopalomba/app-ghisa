@@ -32,7 +32,7 @@ export function ExercisePage() {
       {({ summary, history, plannedRestSeconds }) => (
         <>
           <PageTitle
-            title={<ExerciseName id={templateId} title={summary.title} />}
+            title={<ExerciseName title={summary.title} />}
             subtitle={[muscleLabel(summary.primaryMuscleGroup), ...summary.secondaryMuscleGroups.map(muscleLabel)].join(
               ' · ',
             )}

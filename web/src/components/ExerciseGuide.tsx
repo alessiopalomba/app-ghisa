@@ -67,7 +67,7 @@ function GuideSheet({ id, title, onClose }: { id: string; title: string; onClose
       }}
     >
       <h2 tabIndex={-1}>
-        <ExerciseName id={id} title={title} />
+        <ExerciseName title={title} />
       </h2>
       {guide.status === 'error' && guide.message !== NOT_FOUND ? (
         <ErrorState message="Questa spiegazione non è ancora sul telefono: per scaricarla serve la rete." />

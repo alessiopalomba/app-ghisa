@@ -64,7 +64,7 @@ export function ExercisesPage() {
                 {shown.map((e) => (
                   <li key={e.templateId}>
                     <Link className="link" to={`/esercizi/${e.templateId}`}>
-                      <ExerciseName id={e.templateId} title={e.title} />
+                      <ExerciseName title={e.title} />
                     </Link>
                     <small className="mute">
                       {[

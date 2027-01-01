@@ -96,7 +96,7 @@ export function AddExercise({
           {found.slice(0, MAX_SHOWN).map((template) => (
             <li key={template.id}>
               <span>
-                <ExerciseName id={template.id} title={template.title} />
+                <ExerciseName title={template.title} />
                 <span className="mute">
                   {' '}
                   · {template.primaryMuscleGroup ? muscleLabel(template.primaryMuscleGroup) : 'altro'}
