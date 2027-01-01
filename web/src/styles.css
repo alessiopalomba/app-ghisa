@@ -3372,8 +3372,10 @@ html:has(.linked-sheet) body {
   align-items: center;
   min-height: 44px;
 }
-/* A box scrolled to stops below the header. */
-.exercise-editor,
+/* A box scrolled to stops below what stays on top: the floating «Indietro», or the workout's own header. */
+.exercise-editor {
+  scroll-margin-top: calc(var(--bar, 56px) + env(safe-area-inset-top) + 56px);
+}
 .panel:has(.live-sets) {
-  scroll-margin-top: calc(var(--bar, 56px) + env(safe-area-inset-top) + 24px);
+  scroll-margin-top: calc(var(--bar, 56px) + env(safe-area-inset-top) + 88px);
 }
