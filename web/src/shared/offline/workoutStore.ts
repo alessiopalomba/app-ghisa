@@ -1,6 +1,6 @@
 /** What the phone keeps: the workout in progress and the finished ones not yet received by the backend. */
 import { useSyncExternalStore } from 'react'
-import { countSets, type LiveWorkout, toPutBody } from '../model/workout'
+import { countSets, type Finished, type LiveWorkout, toPutBody } from '../model/workout'
 import { markWorkout } from './offlineCopy'
 
 /** `owner` is who finished it (null with the login off); `error` is set when the backend refused it for good. */
@@ -15,6 +15,7 @@ export interface Pending {
 
 const ACTIVE = 'ghisa.workout'
 const OUTBOX = 'ghisa.outbox'
+const FINISHED = 'ghisa.finished'
 const listeners = new Set<() => void>()
 const emit = () =>
   listeners.forEach((listener) => {
@@ -74,8 +75,29 @@ const withKeys = (workout: LiveWorkout | null) =>
 
 export const readActive = reader<LiveWorkout | null>(ACTIVE, null, withKeys)
 export const readOutbox = reader<Pending[]>(OUTBOX, [])
+type StoredFinished = { owner: string | null; finished: Finished }
+const readStoredFinished = reader<StoredFinished | null>(FINISHED, null)
 export const useActiveWorkout = () => useSyncExternalStore(subscribe, readActive)
 export const useOutbox = () => useSyncExternalStore(subscribe, readOutbox)
+
+export function readFinished(owner: string | null): Finished | undefined {
+  const stored = readStoredFinished()
+  return stored?.owner === owner ? stored.finished : undefined
+}
+
+export function useSavedFinished(owner: string | null): Finished | undefined {
+  return useSyncExternalStore(subscribe, () => readFinished(owner))
+}
+
+export function saveFinished(finished: Finished, owner: string | null): boolean {
+  return write(FINISHED, { finished, owner })
+}
+
+export function clearFinished(id?: string, owner?: string | null): void {
+  const stored = readStoredFinished()
+  if (!stored || (id && stored.finished.id !== id) || (owner !== undefined && stored.owner !== owner)) return
+  write(FINISHED, null)
+}
 
 export function saveActive(workout: LiveWorkout | null): boolean {
   void markWorkout(isUnderWay(workout))
@@ -122,4 +144,5 @@ export function hasUnsent(owner: string | null): boolean {
 export function clearWorkouts(): void {
   saveActive(null)
   saveOutbox([])
+  clearFinished()
 }

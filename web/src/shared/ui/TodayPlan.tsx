@@ -259,6 +259,8 @@ export function TodayPlan() {
       !i.recovery &&
       i.movedTo != null &&
       i.movedTo >= today &&
+      // After a workout «spostata a oggi» would read as still to do.
+      !(justFinished && i.movedTo === today) &&
       i.date <= today &&
       !doneWhereMoved(all, i) &&
       // The question or its answer about the same routine already says where it goes.
@@ -329,9 +331,16 @@ export function TodayPlan() {
               ))}
             </ul>
           ) : (
-            planned && <p className="mute">Oggi non c'è niente in programma.</p>
+            planned && !justFinished && <p className="mute">Oggi non c'è niente in programma.</p>
           )}
           {coming && <p>{nextWorkoutText(coming)}</p>}
+          {/* Also when the line above is left out as already said: the way to start stays. */}
+          {!underWay && upcoming?.session.kind === 'ROUTINE' && upcoming.title && (
+            <Link className="btn btn-ghost" to={`/allenati/${upcoming.session.routineId}`}>
+              <Play size={16} aria-hidden="true" />
+              Inizia ora «{upcoming.title}»
+            </Link>
+          )}
           {!planned && <Suggestion primary={!underWay && !question && !first} />}
           {items?.length === 0 && (
             <Link className="btn btn-ghost" to="/piano/settimana">

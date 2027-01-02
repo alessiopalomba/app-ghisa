@@ -8,6 +8,7 @@ import { formatDate, formatDuration, formatSet, formatVolume } from '../../../sh
 import { setTypeLabel } from '../../../shared/format/labels'
 import { useApi } from '../../../shared/hooks/useApi'
 import { dropDraft, hasDraft } from '../../../shared/model/nutrition'
+import { clearFinished } from '../../../shared/offline/workoutStore'
 import type { WorkoutDetail } from '../../../shared/types/types'
 import { ExerciseName } from '../../../shared/ui/ExerciseName'
 import { Kpi, Loaded, PageTitle, Panel } from '../../../shared/ui/ui'
@@ -131,6 +132,7 @@ export function WorkoutPage() {
               question="Elimino questo allenamento da Ghisa. Non si può recuperare."
               onDone={() => {
                 dropDraft(`workout.${summary.id}`)
+                clearFinished(summary.id)
                 navigate('/allenamenti', { replace: true })
               }}
             />

@@ -19,7 +19,7 @@ import {
   replaceExercise,
 } from '../../../shared/model/workout'
 import { keepGuides } from '../../../shared/offline/keepOffline'
-import { finishWorkout, saveActive } from '../../../shared/offline/workoutStore'
+import { finishWorkout, saveActive, saveFinished } from '../../../shared/offline/workoutStore'
 import { useWakeLock } from '../hooks/useWakeLock'
 import { listSets, setId, showNext } from '../model/liveWorkoutView'
 import { Picker } from './LiveExerciseActions'
@@ -52,17 +52,22 @@ export function Live({ workout }: { workout: LiveWorkout }) {
     void keepGuides(ids.split(','))
   }, [ids])
   const { done, total } = countSets(workout)
-  const leave = (finished?: Finished) => navigate('/', { replace: true, state: finished && { finished } })
+  const leave = (finished?: Finished, saved?: boolean) =>
+    navigate('/', { replace: true, state: finished && { finished, owner, saved } })
   const finish = () => {
-    if (!finishWorkout(workout, owner, new Date())) return setFailed(true)
-    markHowtoSeen()
-    leave({
+    const now = new Date()
+    // Not queued: the workout stays on screen, nothing is thrown away.
+    if (!finishWorkout(workout, owner, now)) return setFailed(true)
+    const finished = {
       id: workout.id,
       title: workout.title,
       sets: done,
       exercises: workout.exercises.filter((e) => e.sets.some((s) => s.completedAt)).length,
-      day: dayKey(new Date()),
-    })
+      day: dayKey(now),
+    }
+    const saved = saveFinished(finished, owner)
+    markHowtoSeen()
+    leave(finished, saved)
   }
   const wrong = workout.exercises.some((e) => e.sets.some((s) => s.completedAt && isInvalid(s)))
   const change = (i: number, j: number, changes: Partial<LiveSet>) => {
