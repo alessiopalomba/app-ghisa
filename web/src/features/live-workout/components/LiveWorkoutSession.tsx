@@ -56,6 +56,8 @@ export function Live({ workout }: { workout: LiveWorkout }) {
     navigate('/', { replace: true, state: finished && { finished, owner, saved } })
   const finish = () => {
     const now = new Date()
+    // Not queued: the workout stays on screen, nothing is thrown away.
+    if (!finishWorkout(workout, owner, now)) return setFailed(true)
     const finished = {
       id: workout.id,
       title: workout.title,
@@ -63,9 +65,7 @@ export function Live({ workout }: { workout: LiveWorkout }) {
       exercises: workout.exercises.filter((e) => e.sets.some((s) => s.completedAt)).length,
       day: dayKey(now),
     }
-    const queued = finishWorkout(workout, owner, now)
     const saved = saveFinished(finished, owner)
-    if (!queued) saveActive(null)
     markHowtoSeen()
     leave(finished, saved)
   }

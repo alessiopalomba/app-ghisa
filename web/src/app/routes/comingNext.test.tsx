@@ -6,7 +6,7 @@ import { ChatPage, INJURY_STARTERS, STARTERS } from '../../features/coach/pages/
 import { AuthGate } from '../../shared/api/AuthGate'
 import { addDays, dayKey } from '../../shared/model/calendar'
 import { dayName } from '../../shared/model/week'
-import { clearFinished, clearWorkouts, saveFinished } from '../../shared/offline/workoutStore'
+import { clearFinished, clearWorkouts, readActive, saveFinished } from '../../shared/offline/workoutStore'
 import { TodayPlan } from '../../shared/ui/TodayPlan'
 import { App } from '../App'
 import { SummaryPage } from './SummaryPage'
@@ -130,6 +130,18 @@ describe('after a workout', () => {
     })
     await finish('USER', true)
     expect(screen.getByRole('heading', { name: 'Ben fatto!' })).toBeInTheDocument()
+    vi.restoreAllMocks()
+  })
+
+  it('keeps the workout on screen when the phone cannot queue it', async () => {
+    const setItem = Storage.prototype.setItem
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+      if (key === 'ghisa.outbox') throw new Error('storage full')
+      return setItem.call(this, key, value)
+    })
+    await expect(finish('USER', true)).rejects.toThrow()
+    expect(screen.queryByRole('heading', { name: 'Ben fatto!' })).toBeNull()
+    expect(readActive()?.exercises[0].sets.some((s) => s.completedAt)).toBe(true)
     vi.restoreAllMocks()
   })
 
