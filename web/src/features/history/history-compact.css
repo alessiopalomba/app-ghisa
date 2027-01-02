@@ -1,0 +1,134 @@
+.cal-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.cal-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+.history-month h2 {
+  margin: 20px 0 4px;
+  font-size: 19px;
+  text-transform: capitalize;
+}
+.history-month .list-rows li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding-block: 4px;
+}
+.history-month .list-rows small {
+  flex: 1 1 100%;
+}
+.history-month a[data-focus-target="new"]:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.overview-kpis {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+}
+.overview-kpis .kpi {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 10px 8px;
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 0;
+}
+.overview-kpis .kpi + .kpi {
+  border-left: 1px solid var(--hairline);
+}
+.overview-kpis .kpi-value {
+  padding: 4px 0;
+  border: 0;
+  font-size: clamp(18px, 5vw, 25px);
+  overflow-wrap: anywhere;
+}
+.overview-kpis .kpi-label,
+.overview-kpis .kpi-hint {
+  font-size: 11px;
+  line-height: 1.2;
+}
+.workout-exercise .panel-head {
+  justify-content: flex-start;
+  gap: 12px;
+}
+.workout-exercise .panel-head h2 {
+  margin-right: 0;
+}
+.workout-exercise .workout-progress {
+  flex: 0 0 auto;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.muscle-summary .muscle-totals tr,
+.measurement-summary .measurement-table tr {
+  display: table-row;
+}
+.muscle-summary .muscle-totals td,
+.measurement-summary .measurement-table td {
+  display: table-cell;
+  padding: 10px 8px;
+  text-align: inherit;
+}
+.measurement-summary .measurement-table {
+  min-width: max-content;
+}
+.measurement-summary .scroll {
+  overflow-x: auto;
+}
+@media (max-width: 720px) {
+  .workout-exercise .workout-sets,
+  .workout-exercise .workout-sets tbody {
+    display: table;
+    width: 100%;
+    table-layout: fixed;
+  }
+  .workout-exercise .workout-sets thead {
+    display: table-header-group;
+  }
+  .workout-exercise .workout-sets tr {
+    display: table-row;
+    padding: 0;
+  }
+  .workout-exercise .workout-sets th,
+  .workout-exercise .workout-sets td {
+    display: table-cell;
+    padding: 8px 3px;
+    font-size: 13px;
+    text-align: left;
+  }
+  .workout-exercise .workout-sets th {
+    font-size: 12px;
+  }
+  .workout-exercise .workout-sets td::before {
+    display: none;
+  }
+  .workout-exercise .workout-sets .num {
+    text-align: right;
+  }
+}
+@media (max-width: 360px) {
+  .overview-kpis .kpi {
+    padding-inline: 5px;
+  }
+  .overview-kpis .kpi-label,
+  .overview-kpis .kpi-hint {
+    font-size: 10px;
+  }
+  .workout-exercise .panel-head {
+    flex-wrap: wrap;
+  }
+}

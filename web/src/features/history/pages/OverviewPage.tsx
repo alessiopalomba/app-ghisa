@@ -57,7 +57,7 @@ export function OverviewPage() {
             </Empty>
           ) : (
             <>
-              <div className="kpis">
+              <div className="kpis overview-kpis">
                 <Kpi
                   label="Allenamenti"
                   value={formatInteger(data.workouts)}

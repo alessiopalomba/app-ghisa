@@ -45,9 +45,9 @@ function Body({ list }: { list: BodyMeasurement[] }) {
       >
         <TrendLine data={points} unit="" />
       </Panel>
-      <Panel title="Tutte le misure">
+      <Panel className="measurement-summary" title="Tutte le misure">
         <div className="scroll">
-          <table className="table table-stats">
+          <table className="table table-stats measurement-table">
             <thead>
               <tr>
                 <th>Data</th>
