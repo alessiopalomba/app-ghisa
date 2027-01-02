@@ -87,6 +87,7 @@ describe('Integratori', () => {
     const { writes, net } = mockBackend()
     net.down = true
     const first = open('/cibo/integratori')
+    await userEvent.click(await screen.findByRole('button', { name: 'Aggiungi' }))
     await screen.findByRole('option', { name: 'Omega-3' })
     const form = () => within(screen.getByRole('button', { name: 'Aggiungi integratore' }).closest('form')!)
     await userEvent.selectOptions(form().getByLabelText('Dal catalogo'), 'omega_3')
@@ -120,6 +121,9 @@ describe('Integratori', () => {
   it('deactivates, edits and deletes, and links the sources', async () => {
     const { writes } = mockBackend()
     open('/cibo/integratori')
+    expect(await screen.findByRole('button', { name: 'Aggiungi' })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('button', { name: 'Catalogo' })).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(await screen.findByRole('button', { name: 'Altre azioni Creatina' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Disattiva' }))
     await userEvent.click(screen.getByRole('button', { name: 'Modifica' }))
     await userEvent.click(screen.getByRole('button', { name: /^Salva (l'infortunio|integratore)$/ }))
@@ -133,6 +137,7 @@ describe('Integratori', () => {
     ])
     expect(JSON.parse(writes[0].body!)).toMatchObject({ active: false, doseAmount: 40 })
     expect(JSON.parse(writes[1].body!)).toMatchObject({ active: true, timing: 'a colazione' })
+    await userEvent.click(screen.getByRole('button', { name: 'Catalogo' }))
     expect(screen.getByRole('link', { name: 'Fonte: Cautela.' })).toHaveAttribute('href', 'https://example.org/fonte')
     expect(screen.getByText(/non consigli medici.*servizio esterno/)).toBeInTheDocument()
   })
@@ -155,6 +160,7 @@ describe('Integratori', () => {
   it('checks the server again before saving an edit', async () => {
     const { writes, routes } = mockBackend()
     open('/cibo/integratori')
+    await userEvent.click(await screen.findByRole('button', { name: 'Altre azioni Creatina' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Modifica' }))
     await userEvent.type(screen.getAllByLabelText('Note')[0], 'mia')
     routes['/api/supplements'] = [{ ...creatine, doseAmount: 5 }]
@@ -170,6 +176,7 @@ describe('Integratori', () => {
   it('locks the fields while saving', async () => {
     mockBackend()
     open('/cibo/integratori')
+    await userEvent.click(await screen.findByRole('button', { name: 'Aggiungi' }))
     await screen.findByRole('option', { name: 'Omega-3' })
     vi.stubGlobal(
       'fetch',

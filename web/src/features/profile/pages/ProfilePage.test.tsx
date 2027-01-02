@@ -47,6 +47,8 @@ describe('ProfilePage', () => {
     )
 
     expect(await screen.findByText('forza')).toBeInTheDocument()
+    expect(screen.queryByText('Non indicato')).not.toBeInTheDocument()
+    expect(screen.getByText('Campi vuoti').nextElementSibling).toHaveTextContent('15')
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Modifica' }))
     expect(screen.getByLabelText('Obiettivo')).toHaveValue('forza')

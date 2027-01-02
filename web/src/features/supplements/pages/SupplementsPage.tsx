@@ -1,4 +1,4 @@
-import { Trash2 } from 'lucide-react'
+import { MoreHorizontal, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { sendJson } from '../../../shared/api/api'
@@ -247,6 +247,7 @@ function Item({ supplement, catalog }: { supplement: Supplement; catalog: Catalo
   const [done, setDone] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [menu, setMenu] = useState(false)
   const { id, warning, ...input } = supplement
   const toggle = () => {
     setBusy(true)
@@ -280,29 +281,44 @@ function Item({ supplement, catalog }: { supplement: Supplement; catalog: Catalo
       {input.notes && <p className="mute fineprint">{input.notes}</p>}
       {warning && <p className="state state-error dose-warning">{warning}</p>}
       {isDoseUnchecked(supplement, catalog) && <p className="mute fineprint">{UNCHECKED}</p>}
-      <div className="row-actions">
+      {!menu ? (
         <button
           className="btn btn-ghost"
           type="button"
-          onClick={() => {
-            setDone(false)
-            setEditing(true)
-          }}
+          aria-label={`Altre azioni ${input.name}`}
+          aria-expanded={false}
+          onClick={() => setMenu(true)}
         >
-          Modifica
+          <MoreHorizontal aria-hidden="true" />⋯
         </button>
-        <button className="btn btn-ghost" type="button" disabled={busy} onClick={toggle}>
-          {input.active ? 'Disattiva' : 'Riattiva'}
-        </button>
-        <ConfirmAction
-          method="DELETE"
-          path={`${SUPPLEMENTS}/${id}`}
-          icon={Trash2}
-          label="Elimina integratore"
-          confirm="Sì, elimina"
-          question={`Elimino «${input.name}» e i giorni in cui l'hai segnato.`}
-        />
-      </div>
+      ) : (
+        <div className="row-actions">
+          <button className="btn btn-ghost" type="button" aria-expanded={true} onClick={() => setMenu(false)}>
+            ⋯
+          </button>
+          <button
+            className="btn btn-ghost"
+            type="button"
+            onClick={() => {
+              setDone(false)
+              setEditing(true)
+            }}
+          >
+            Modifica
+          </button>
+          <button className="btn btn-ghost" type="button" disabled={busy} onClick={toggle}>
+            {input.active ? 'Disattiva' : 'Riattiva'}
+          </button>
+          <ConfirmAction
+            method="DELETE"
+            path={`${SUPPLEMENTS}/${id}`}
+            icon={Trash2}
+            label="Elimina integratore"
+            confirm="Sì, elimina"
+            question={`Elimino «${input.name}» e i giorni in cui l'hai segnato.`}
+          />
+        </div>
+      )}
       <SaveStatus saving={busy} saved={done} error={error} />
     </li>
   )
@@ -336,6 +352,8 @@ export function SupplementsPage() {
   const all = useApi<Supplement[]>(SUPPLEMENTS)
   const catalogState = useApi<CatalogEntry[]>(`${SUPPLEMENTS}/catalog`)
   const catalog = catalogState.status === 'ok' ? catalogState.data : []
+  const [adding, setAdding] = useState(() => hasDraft('supplement'))
+  const [showCatalog, setShowCatalog] = useState(false)
   return (
     <>
       <PageTitle title="Integratori" />
@@ -356,31 +374,44 @@ export function SupplementsPage() {
         </Loaded>
       </Panel>
       <Panel title="Aggiungi">
-        <SupplementForm catalog={catalog} />
+        <button className="btn btn-ghost" type="button" aria-expanded={adding} onClick={() => setAdding(!adding)}>
+          Aggiungi
+        </button>
+        {adding && <SupplementForm catalog={catalog} />}
       </Panel>
       <Panel title="Catalogo" className="setup-hide">
-        <Loaded state={catalogState}>
-          {(entries) =>
-            entries.map((c) => (
-              <details key={c.key}>
-                <summary>{c.name}</summary>
-                <div className="catalog-entry">
-                  <Claims title="Dose usuale" claims={[c.usualDose]} />
-                  {c.maxDaily ? (
-                    <Claims
-                      title={`Soglia dell’avviso: ${c.maxDaily.amount.toLocaleString('it-IT')} ${UNITS[c.maxDaily.unit]}`}
-                      claims={[c.maxDaily]}
-                    />
-                  ) : (
-                    <p>Nessun massimo giornaliero verificato.</p>
-                  )}
-                  <Claims title="Prove" claims={c.evidence} />
-                  <Claims title="Avvertenze" claims={c.cautions} />
-                </div>
-              </details>
-            ))
-          }
-        </Loaded>
+        <button
+          className="btn btn-ghost"
+          type="button"
+          aria-expanded={showCatalog}
+          onClick={() => setShowCatalog(!showCatalog)}
+        >
+          Catalogo
+        </button>
+        {showCatalog && (
+          <Loaded state={catalogState}>
+            {(entries) =>
+              entries.map((c) => (
+                <details key={c.key}>
+                  <summary>{c.name}</summary>
+                  <div className="catalog-entry">
+                    <Claims title="Dose usuale" claims={[c.usualDose]} />
+                    {c.maxDaily ? (
+                      <Claims
+                        title={`Soglia dell’avviso: ${c.maxDaily.amount.toLocaleString('it-IT')} ${UNITS[c.maxDaily.unit]}`}
+                        claims={[c.maxDaily]}
+                      />
+                    ) : (
+                      <p>Nessun massimo giornaliero verificato.</p>
+                    )}
+                    <Claims title="Prove" claims={c.evidence} />
+                    <Claims title="Avvertenze" claims={c.cautions} />
+                  </div>
+                </details>
+              ))
+            }
+          </Loaded>
+        )}
       </Panel>
     </>
   )

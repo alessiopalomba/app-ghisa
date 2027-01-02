@@ -1,4 +1,4 @@
-import { Trash2 } from 'lucide-react'
+import { MoreHorizontal, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { sendJson } from '../../../shared/api/api'
 import { ConfirmAction } from '../../../shared/feedback/ConfirmAction'
@@ -13,6 +13,7 @@ export function SavedMeals({ date, meal }: { date: string; meal: MealType }) {
   const [pending, setPending] = useDraft<Record<string, string>>('meal-log', {})
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
+  const [menus, setMenus] = useState<Record<string, boolean>>({})
   const log = (saved: SavedMeal) => {
     // The items are part of the key: a meal changed since the failed attempt is a new registration.
     const key = `${saved.id}/${date}/${meal}/${JSON.stringify(saved.items)}`
@@ -38,14 +39,36 @@ export function SavedMeals({ date, meal }: { date: string; meal: MealType }) {
           <button className="btn btn-ghost" type="button" disabled={busy} onClick={() => log(saved)}>
             {saved.name}, {formatInteger(saved.items.reduce((sum, i) => sum + i.kcal, 0))} kcal
           </button>
-          <ConfirmAction
-            method="DELETE"
-            path={`${API}/saved-meals/${saved.id}`}
-            icon={Trash2}
-            label="Elimina pasto"
-            confirm="Sì, elimina"
-            question={`Elimino il pasto salvato «${saved.name}». Il diario non cambia.`}
-          />
+          {!menus[saved.id] ? (
+            <button
+              className="btn btn-ghost"
+              type="button"
+              aria-label={`Altre azioni ${saved.name}`}
+              aria-expanded={false}
+              onClick={() => setMenus({ ...menus, [saved.id]: true })}
+            >
+              <MoreHorizontal aria-hidden="true" />⋯
+            </button>
+          ) : (
+            <div className="food-menu">
+              <button
+                className="btn btn-ghost"
+                type="button"
+                aria-expanded={true}
+                onClick={() => setMenus({ ...menus, [saved.id]: false })}
+              >
+                ⋯
+              </button>
+              <ConfirmAction
+                method="DELETE"
+                path={`${API}/saved-meals/${saved.id}`}
+                icon={Trash2}
+                label="Elimina pasto"
+                confirm="Sì, elimina"
+                question={`Elimino il pasto salvato «${saved.name}». Il diario non cambia.`}
+              />
+            </div>
+          )}
         </div>
       ))}
       {message && (

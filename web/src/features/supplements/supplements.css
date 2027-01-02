@@ -31,3 +31,10 @@
   min-height: 44px;
   min-width: 44px;
 }
+.supplement-rows .btn {
+  min-height: 48px;
+}
+.catalog-entry {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

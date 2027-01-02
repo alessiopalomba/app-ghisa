@@ -69,6 +69,12 @@
 .health-guide {
   overflow-wrap: anywhere;
 }
+.profile-page .setup-list li:has(.setup-ok) {
+  display: none;
+}
+.profile-read .profile-empty-count dd {
+  font-weight: 600;
+}
 .copy-value {
   display: block;
   overflow-wrap: anywhere;
