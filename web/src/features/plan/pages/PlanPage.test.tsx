@@ -307,7 +307,7 @@ describe('plan page', () => {
 
     expect(await screen.findByText(/Prima di passare oltre porta in Ghisa/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Passa alla fase successiva' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Porta le schede in Ghisa' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Apri Schede' })).toHaveAttribute('href', '/schede')
   })
 
   it('lets the user cancel, and offers passing on only on the phase being followed', async () => {

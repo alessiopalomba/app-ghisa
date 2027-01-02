@@ -50,6 +50,19 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+it('shows the workout before the daily check on Oggi', async () => {
+  backend({ '/api/week/agenda': { today, items: [] }, '/api/week/checks': [] })
+  render(
+    <MemoryRouter>
+      <SummaryPage />
+    </MemoryRouter>,
+  )
+
+  const workout = await screen.findByRole('heading', { name: 'Cosa fai oggi' })
+  const check = await screen.findByRole('heading', { name: 'Come stai oggi?' })
+  expect(workout.compareDocumentPosition(check) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
 describe('a day without training', () => {
   const show = () =>
     render(
@@ -80,6 +93,28 @@ describe('a day without training', () => {
 
     expect(await screen.findByRole('link', { name: 'Prepara tutto' })).toHaveAttribute('href', '/guida/allenamento')
     expect(screen.queryByText(/Prossimo allenamento/)).toBeNull()
+  })
+
+  it('puts session actions behind an accessible disclosure and announces a failed skip', async () => {
+    backend(
+      {
+        '/api/week/agenda': {
+          today,
+          items: [{ ...planned, date: today, session: { ...planned.session, id: 'today-run', kind: 'RUN' } }],
+        },
+      },
+      true,
+    )
+    const user = userEvent.setup()
+    show()
+
+    const menu = (await screen.findByText('⋯')).closest('summary')!
+    expect(menu).toHaveAttribute('aria-label', '⋯ Altre azioni per Corsa')
+    await user.click(menu)
+    await user.click(screen.getByRole('button', { name: 'La salto: Corsa' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Non salvato.')
+    expect(menu?.parentElement).toHaveAttribute('open')
   })
 })
 

@@ -191,29 +191,36 @@ function Session({ item, primary }: { item: AgendaItem; primary: boolean }) {
             Inizia
           </Link>
         )}
-        {status === 'PENDING' && session.kind === 'MORNING' && (
-          <button
-            className="btn btn-ghost"
-            type="button"
-            onClick={() =>
-              run(() => {
-                if (!morning.done(item.date)) throw new Error(NOT_KEPT)
-              })
-            }
-          >
-            Segna fatta
-          </button>
-        )}
         {status === 'PENDING' && session.kind !== 'REST' && (
-          <button
-            className="btn btn-ghost"
-            type="button"
-            disabled={busy}
-            aria-label={`La salto: ${name}`}
-            onClick={() => run(() => sendJson('PUT', zoned(`${path}/skip`), {}))}
-          >
-            La salto
-          </button>
+          <details className="today-session-menu">
+            <summary className="btn btn-ghost" aria-label={`⋯ Altre azioni per ${name}`}>
+              ⋯
+            </summary>
+            <div className="more-items">
+              {session.kind === 'MORNING' && (
+                <button
+                  className="btn btn-ghost"
+                  type="button"
+                  onClick={() =>
+                    run(() => {
+                      if (!morning.done(item.date)) throw new Error(NOT_KEPT)
+                    })
+                  }
+                >
+                  Segna fatta
+                </button>
+              )}
+              <button
+                className="btn btn-ghost"
+                type="button"
+                disabled={busy}
+                aria-label={`La salto: ${name}`}
+                onClick={() => run(() => sendJson('PUT', zoned(`${path}/skip`), {}))}
+              >
+                La salto
+              </button>
+            </div>
+          </details>
         )}
         {status === 'SKIPPED' && (
           <button

@@ -132,7 +132,7 @@ export function WeekPage() {
   return (
     <div className="week-page">
       <PageTitle title="Settimana" subtitle="Cosa fai in ogni giorno e a che ora" />
-      <ImportCard />
+      <ImportCard compact />
       <SaveStatus saved={saved && 'Programma salvato.'} />
       <ThisWeek />
       {stored != null && (stored.length > 0 || draft) && <p className="mute">Vale per tutte le settimane.</p>}
