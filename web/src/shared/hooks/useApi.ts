@@ -92,7 +92,7 @@ export async function load<T>(path: string, fresh = false): Promise<T> {
 }
 
 /** GET a JSON path of the backend; shows the last answer for it (if any) while it reloads, and reloads when the path or reloadKey changes. */
-export function useApi<T>(path: string, reloadKey = 0): ApiState<T> {
+export function useApi<T>(path: string, reloadKey = 0, fresh = false): ApiState<T> {
   const written = useSyncExternalStore(subscribe, () => writes)
   const [state, setState] = useState<ApiState<T>>(() =>
     cache.has(path) ? { status: 'ok', data: cache.get(path) as T } : { status: 'loading' },
@@ -103,7 +103,7 @@ export function useApi<T>(path: string, reloadKey = 0): ApiState<T> {
   useEffect(() => {
     let cancelled = false
     setState(cache.has(path) ? { status: 'ok', data: cache.get(path) as T } : { status: 'loading' })
-    load<T>(path)
+    load<T>(path, fresh)
       .then((data) => {
         cache.set(path, data)
         if (cancelled) return
@@ -128,6 +128,6 @@ export function useApi<T>(path: string, reloadKey = 0): ApiState<T> {
     return () => {
       cancelled = true
     }
-  }, [path, reloadKey, written])
+  }, [path, reloadKey, written, fresh])
   return state.status === 'ok' && answered !== wanted ? { ...state, stale: true } : state
 }
