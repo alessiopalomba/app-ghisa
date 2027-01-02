@@ -128,6 +128,23 @@ describe('month calendar', () => {
     expect(screen.getByText('dicembre 2026')).toBeInTheDocument()
   })
 
+  it('can close and reopen the calendar without using details', async () => {
+    backend()
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    render(
+      <MemoryRouter>
+        <MonthCalendar />
+      </MemoryRouter>,
+    )
+    await screen.findByText('dicembre 2026')
+    await user.click(screen.getByRole('button', { name: 'Chiudi calendario' }))
+    expect(screen.queryByText('dicembre 2026')).not.toBeInTheDocument()
+    const reopen = screen.getByRole('button', { name: 'Apri calendario' })
+    expect(reopen).toHaveAttribute('aria-expanded', 'false')
+    await user.click(reopen)
+    expect(screen.getByText('dicembre 2026')).toBeInTheDocument()
+  })
+
   it('still shows the workouts when there is no plan', async () => {
     backend(false)
     render(

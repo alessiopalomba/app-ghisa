@@ -2,10 +2,11 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { filterExercises } from '../features/exercises/pages/ExercisesPage'
+import { ExercisesPage, filterExercises } from '../features/exercises/pages/ExercisesPage'
 import { groupByExercise } from '../features/history/model/workoutEdit'
 import { availableKeys } from '../features/history/pages/MeasurementsPage'
 import { pivotByWeek } from '../features/history/pages/MusclesPage'
+import { WorkoutsPage } from '../features/history/pages/WorkoutsPage'
 import type { ExerciseSummary, MuscleVolume, Overview, SetItem } from '../shared/types/types'
 import { App } from './App'
 
@@ -160,5 +161,48 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Allenamento non trovato' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Riprova' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Torna agli allenamenti' })).toHaveAttribute('href', '/allenamenti')
+  })
+})
+
+describe('workout history', () => {
+  it('groups entries by month, shows six first, then focuses the first newly shown entry', async () => {
+    const workouts = Array.from({ length: 8 }, (_, index) => ({
+      id: `w${index + 1}`,
+      title: `Workout ${index + 1}`,
+      routineId: null,
+      startTime: new Date(Date.UTC(2026, index < 7 ? 10 : 9, 30 - index)).toISOString(),
+      durationMinutes: 45,
+      exercises: 4,
+      sets: 12,
+      volumeKg: 1200,
+    }))
+    mockApi({ '/api/workouts': workouts })
+    render(
+      <MemoryRouter>
+        <WorkoutsPage />
+      </MemoryRouter>,
+    )
+    expect(await screen.findByRole('heading', { name: 'novembre 2026' })).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: /^Workout/ })).toHaveLength(6)
+    await userEvent.click(screen.getByRole('button', { name: 'Mostra tutte' }))
+    expect(screen.getAllByRole('link', { name: /^Workout/ })).toHaveLength(8)
+    expect(screen.getByRole('link', { name: 'Workout 7' })).toHaveFocus()
+    expect(screen.getByRole('heading', { name: 'ottobre 2026' })).toBeInTheDocument()
+  })
+})
+
+describe('exercise list', () => {
+  it('uses the Italian exercise name and leaves the guide action on the detail page', async () => {
+    mockApi({
+      '/api/exercises': [{ ...exercise('gx-squat', 'Squat (Barbell)', 'quadriceps'), sessions: 3, maxWeightKg: 80 }],
+    })
+    render(
+      <MemoryRouter>
+        <ExercisesPage />
+      </MemoryRouter>,
+    )
+    expect(await screen.findByRole('link', { name: /Squat con bilanciere/ })).toBeInTheDocument()
+    expect(screen.queryByText('Squat (Barbell)')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Come si fa/ })).not.toBeInTheDocument()
   })
 })

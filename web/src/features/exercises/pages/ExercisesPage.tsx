@@ -5,7 +5,6 @@ import { formatDate, formatKg, formatVolume } from '../../../shared/format/forma
 import { muscleLabel } from '../../../shared/format/labels'
 import { useApi } from '../../../shared/hooks/useApi'
 import type { ExerciseSummary } from '../../../shared/types/types'
-import { GuideButton } from '../../../shared/ui/ExerciseGuide'
 import { ExerciseName } from '../../../shared/ui/ExerciseName'
 import { Chips, Empty, Loaded, PageTitle } from '../../../shared/ui/ui'
 
@@ -60,11 +59,11 @@ export function ExercisesPage() {
                   ...muscles.map((m) => ({ value: m, label: muscleLabel(m === NONE ? null : m) })),
                 ]}
               />
-              <ul className="rows list-rows">
+              <ul className="rows list-rows exercise-list">
                 {shown.map((e) => (
                   <li key={e.templateId}>
                     <Link className="link" to={`/esercizi/${e.templateId}`}>
-                      <ExerciseName title={e.title} />
+                      <ExerciseName title={e.title} italianOnly />
                     </Link>
                     <small className="mute">
                       {[
@@ -78,7 +77,6 @@ export function ExercisesPage() {
                         .filter(Boolean)
                         .join(' · ')}
                     </small>
-                    <GuideButton id={e.templateId} title={e.title} />
                   </li>
                 ))}
               </ul>

@@ -29,6 +29,7 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - **Minori aperti:** app-ghisa#151, app-ghisa-ui#77, #181. Sonar: 1 segnalazione (`NoteProposal.java`, S8786), ultima lettura non ripetuta oggi. Allenamento: per un esercizio di tipo sconosciuto non si chiede il peso mancante.
 
 ## In corso
+- 2027-01-02, UI fetta 5, liste e storici (#239, scritta da Codex, corretta qui): record compatti, storico per mese con «Mostra tutte», calendario chiudibile, nome inglese e «Come si fa» tolti dall’elenco esercizi. Vista sull’ambiente di prova con WebKit a 390, 320 e scuro; non su iPhone.
 - 2027-01-02, UI fetta 3, schede ed editor (#239, scritta da Codex, corretta qui): scheda chiusa su una riga con «Inizia» e «⋯», «Copia in Ghisa», esercizi dell’editor in un elenco, barra «Salva» solo con modifiche. Vista sull’ambiente di prova con WebKit a 390, 320 e scuro; non su iPhone.
 - 2027-01-02, UI fetta 4, «Oggi» (#239, scritta da Codex): allenamento sopra «Come stai», nota dietro un bottone, «Segna fatta»/«La salto» in «⋯», avviso Hevy in una riga. Vista sull’ambiente di prova con WebKit a 390, 320 e scuro; non su iPhone.
 - 2027-01-02, UI più compatta (#239), installata la fetta 1 (#240: copia, deploy, health UP, pagine 200). Fetta 2, allenamento in corso (scritta da Codex, corretta qui): una serie per riga, «Come si fa» a icona, azioni su una riga. Vista sull’ambiente di prova con WebKit a 390, 320 e tema scuro; non su iPhone vero.

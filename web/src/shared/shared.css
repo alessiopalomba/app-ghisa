@@ -1029,3 +1029,22 @@ html:has(.linked-sheet) body {
   background: none;
   font: inherit;
 }
+
+/* Records on a phone: the first cell is the title of the row, the others follow it, each with its label. */
+@media (max-width: 720px) {
+  .compact-rows .table tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding: 8px 0;
+  }
+  .compact-rows .table td {
+    justify-content: flex-start;
+    gap: 4px;
+    padding: 0;
+  }
+  .compact-rows .table td:first-child {
+    flex-basis: 100%;
+    padding: 0;
+  }
+}

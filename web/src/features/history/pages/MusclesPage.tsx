@@ -77,7 +77,7 @@ export function MusclesPage() {
                   unit={current.unit}
                 />
               </Panel>
-              <Panel title="Totale per muscolo">
+              <Panel className="compact-rows" title="Totale per muscolo">
                 <table className="table table-stats">
                   <thead>
                     <tr>

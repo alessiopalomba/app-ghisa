@@ -1,0 +1,18 @@
+.exercise-list li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding-block: 4px;
+}
+.exercise-list li > a.link:first-child {
+  flex: 0 1 auto;
+}
+.exercise-list small {
+  flex: 1 1 100%;
+}
+@media (max-width: 360px) {
+  .exercise-list li {
+    gap: 2px 8px;
+  }
+}

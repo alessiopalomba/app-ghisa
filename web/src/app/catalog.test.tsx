@@ -106,6 +106,12 @@ describe('exercise picker', () => {
     expect(screen.getByText(italianName('Squat (Barbell)')!)).toBeInTheDocument()
   })
 
+  it('can show only the Italian title in an exercise list', () => {
+    render(<ExerciseName title="Squat (Barbell)" italianOnly />)
+    expect(screen.getByText(italianName('Squat (Barbell)')!)).toBeInTheDocument()
+    expect(screen.queryByText('Squat (Barbell)')).not.toBeInTheDocument()
+  })
+
   it('renames no title of the catalogue of Ghisa', () => {
     expect(catalogueFile().filter((e) => italianName(e.title) !== undefined)).toEqual([])
   })
@@ -226,16 +232,6 @@ describe('picker order', () => {
   it('names only fundamentals that are in the catalogue', () => {
     const ids = new Set(catalogueFile().map((e) => e.id))
     expect(FUNDAMENTALS.filter((id) => !ids.has(id))).toEqual([])
-  })
-})
-
-describe('«Come si fa» in the exercise list', () => {
-  // jsdom has no layout: the rule is read from the file (the stylesheet is not loaded in tests).
-  it('is above the link that covers the row', async () => {
-    const fs = await vi.importActual<{ readFileSync: (path: string, encoding: 'utf8') => string }>('node:fs')
-    const styles = fs.readFileSync('src/shared/shared.css', 'utf8')
-    const rule = /\.list-rows \.guide-btn \{\s*position: relative;\s*z-index: 1;/
-    expect(styles).toMatch(rule)
   })
 })
 
