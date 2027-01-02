@@ -94,3 +94,143 @@
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
+.live-saved {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.panel:has(.live-sets) {
+  padding: 12px;
+}
+.panel:has(.live-sets) .panel-head {
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.panel:has(.live-sets) .panel-head h2 {
+  min-width: 0;
+  flex: 1;
+  font-size: 20px;
+}
+.live-guide {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  padding: 0;
+  font-size: 0;
+}
+.live-guide svg {
+  width: 20px;
+  height: 20px;
+}
+.live-set-head {
+  display: grid;
+  grid-template-columns: minmax(72px, 1.1fr) minmax(0, 2fr);
+  gap: 6px;
+  padding: 0 4px 3px;
+  color: var(--mute);
+  font-size: 11px;
+  font-weight: 600;
+}
+.live-set-head > span:last-child {
+  text-align: center;
+}
+.live-sets {
+  gap: 4px;
+}
+.live-sets .live-set {
+  display: grid;
+  grid-template-columns: minmax(72px, 1.1fr) minmax(0, 2fr);
+  gap: 0 6px;
+  align-items: center;
+  padding: 3px 4px;
+  border-radius: 10px;
+}
+.live-set .live-more {
+  display: contents;
+}
+.live-set .live-before {
+  grid-column: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px;
+  gap: 0 2px;
+  align-content: center;
+  min-height: 44px;
+  font-size: 13px;
+}
+.live-set .live-before > span:first-child {
+  grid-column: 1 / -1;
+}
+.live-set .live-before .mute {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0;
+  font-size: 11px;
+}
+.live-set .live-extra,
+.live-set .live-error {
+  grid-column: 1 / -1;
+}
+.live-set .live-extra {
+  grid-row: 2;
+  margin: 4px 0;
+}
+.live-set .live-error {
+  grid-row: 3;
+}
+.live-set .live-values {
+  display: flex;
+  min-width: 0;
+  gap: 4px;
+  align-items: center;
+}
+.live-set .live-value {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+}
+.live-set .live-value .input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px;
+  font-size: 20px;
+}
+.live-set .live-tick {
+  width: 52px;
+  height: 44px;
+  min-width: 52px;
+  flex: none;
+}
+.live-actions {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+.live-actions .btn {
+  display: inline-flex;
+  flex: 1;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.live-bar:not([data-fixed]) {
+  position: static;
+  box-shadow: none;
+}
+@media (max-width: 360px) {
+  .live-actions .btn svg {
+    display: none;
+  }
+  .live-set .live-value .input {
+    font-size: 18px;
+  }
+}

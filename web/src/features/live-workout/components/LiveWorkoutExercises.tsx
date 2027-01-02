@@ -1,3 +1,4 @@
+import { fieldsFor } from '../../../shared/model/routineEdit'
 import { firstWeightAdvice, type LiveSet, type LiveWorkout } from '../../../shared/model/workout'
 import type { ExerciseTemplate, LastSets } from '../../../shared/types/types'
 import { GuideButton } from '../../../shared/ui/ExerciseGuide'
@@ -29,6 +30,20 @@ export function LiveWorkoutExercises({
         >
           {!!exercise.notes?.length && <p className="mute live-notes">{exercise.notes.join('\n')}</p>}
           {firstWeightAdvice(exercise) && <p className="mute live-notes">{firstWeightAdvice(exercise)}</p>}
+          <div className="live-set-head" aria-hidden="true">
+            <span>Serie · prima</span>
+            <span>
+              {[
+                fieldsFor(exercise.kind).weight && 'kg',
+                fieldsFor(exercise.kind).reps && 'rip.',
+                fieldsFor(exercise.kind).duration && 's',
+                fieldsFor(exercise.kind).distance && 'm',
+              ]
+                .filter(Boolean)
+                .join(' · ')}{' '}
+              · fatta
+            </span>
+          </div>
           <ul className="live-sets">
             {exercise.sets.map((set, j) => (
               <SetLine

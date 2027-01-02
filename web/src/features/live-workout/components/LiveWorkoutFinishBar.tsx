@@ -42,7 +42,7 @@ export function LiveWorkoutFinishBar({
     )
   return (
     <>
-      <div className="save-bar live-bar">
+      <div className="save-bar live-bar" data-fixed={done > 0 || workout.restUntil != null || undefined}>
         {workout.restUntil != null && (
           <RestTimer until={workout.restUntil} onChange={(restUntil) => onKeep({ ...workout, restUntil })} />
         )}

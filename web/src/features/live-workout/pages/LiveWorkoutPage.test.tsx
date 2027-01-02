@@ -77,6 +77,18 @@ afterEach(() => {
 })
 
 describe('workout screen', () => {
+  it('shows set units in the header and fixes the finish bar after a set is ticked', async () => {
+    backend()
+    open()
+    const header = await screen.findByText('kg · rip. · fatta')
+    expect(header).toBeInTheDocument()
+    const bar = screen.getByRole('button', { name: 'Termina allenamento' }).parentElement
+    expect(bar).not.toHaveAttribute('data-fixed')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Serie 1 fatta' }))
+    expect(bar).toHaveAttribute('data-fixed', 'true')
+  })
+
   it('records a set with one tap and finds it again after a reload', async () => {
     backend()
     const first = open()

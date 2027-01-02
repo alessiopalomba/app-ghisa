@@ -25,7 +25,7 @@ export function LiveWorkoutHeader({
         </strong>
         {` · ${done} di ${total} serie`}
       </p>
-      <p className="mute">
+      <p className="mute live-saved">
         {started}
         {failed ? 'Non salvato' : 'Salvato sul telefono a ogni tocco'}
       </p>
