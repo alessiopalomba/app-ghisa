@@ -10,6 +10,21 @@ afterEach(() => {
 })
 
 describe('the compact Hevy notice', () => {
+  it('imports on the spot inside the guide, without leading out of it', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response(JSON.stringify({ referenced: ['r-1'] })))),
+    )
+    render(
+      <MemoryRouter initialEntries={['/guida/allenamento']}>
+        <ImportCard compact />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByRole('button', { name: 'Porta le schede in Ghisa' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Apri Schede' })).not.toBeInTheDocument()
+  })
+
   it('links to Schede when the plan uses routines still on Hevy', async () => {
     vi.stubGlobal(
       'fetch',

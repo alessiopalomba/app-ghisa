@@ -53,6 +53,7 @@ export function LiveWorkoutFinishBar({
         label="Scarta allenamento"
         icon={Trash2}
         confirm="Sì, scartalo"
+        revealConfirm
         question="Butto via questo allenamento. Non si può recuperare."
         action={() => {
           saveActive(null)

@@ -282,9 +282,12 @@ export function RoutinesPage() {
                 </h2>
                 <ImportRoutines pending={pending} label="Copia in Ghisa" ghost onMessage={setImportMessage} />
               </div>
-              <p className="mute">
-                Le usano il piano o il programma. Si avviano come sempre; per modificarle vanno prima portate in Ghisa.
-              </p>
+              {hevyShown.length > 0 && (
+                <p className="mute">
+                  Le usano il piano o il programma. Si avviano come sempre; per modificarle vanno prima portate in
+                  Ghisa.
+                </p>
+              )}
               {nextFirst(hevyShown).map((routine) => (
                 <RoutinePanel key={routine.id} routine={routine} next={isNext(routine)}>
                   {null}

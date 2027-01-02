@@ -27,7 +27,10 @@ export function ExercisesPage() {
   const [muscle, setMuscle] = useState(ALL)
   return (
     <>
-      <PageTitle title="Esercizi" subtitle="Carichi, 1RM stimato e volume di ogni esercizio che hai fatto" />
+      <PageTitle
+        title="Esercizi"
+        subtitle="1RM stimato: quanto potresti sollevare una volta, calcolato da peso e ripetizioni. Il volume è peso × ripetizioni."
+      />
       <Loaded state={exercises}>
         {(list) => {
           if (list.length === 0)

@@ -183,11 +183,13 @@ describe('routines page', () => {
 
     // Until then the one the plan or the program uses is shown and can be started, without edit actions.
     expect(await screen.findByRole('heading', { name: 'Di Hevy' })).toBeInTheDocument()
+    expect(screen.getByText(/Le usano il piano o il programma/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Inizia' })).toHaveAttribute('href', '/allenati/h-1')
     expect(screen.queryByRole('button', { name: 'Archivia scheda' })).not.toBeInTheDocument()
     await user.click(await screen.findByRole('button', { name: 'Copia in Ghisa' }))
 
     expect(await screen.findByText('Fatto: 2 schede ora sono in Ghisa.')).toBeInTheDocument()
+    expect(screen.queryByText(/Le usano il piano o il programma/)).not.toBeInTheDocument()
     expect(calls.filter((c) => c.method === 'POST').map((c) => c.url)).toEqual([
       '/api/sync',
       '/api/own-routines/import',

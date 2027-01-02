@@ -22,6 +22,10 @@
   justify-self: start;
   margin-top: 6px;
 }
+/* «Passa alla fase successiva» and «Concludi il piano» sit in a column that would stretch them. */
+.phase-card .stack > .btn {
+  align-self: flex-start;
+}
 .phase-card .link {
   justify-self: start;
 }

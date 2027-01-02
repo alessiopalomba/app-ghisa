@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import { NavLink, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 import { ChatPage } from '../features/coach/pages/ChatPage'
 import { ExercisePage } from '../features/exercises/pages/ExercisePage'
 import { ExercisesPage } from '../features/exercises/pages/ExercisesPage'
@@ -42,7 +42,8 @@ import { SummaryPage } from './routes/SummaryPage'
 export function App() {
   const admin = useIsAdmin()
   useSwipeTabs()
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
+  const navigationType = useNavigationType()
   // The guided setup takes the whole screen: no bars, only its own steps.
   const setup = pathname.startsWith('/guida')
   useTableLabels()
@@ -50,6 +51,14 @@ export function App() {
   useEffect(() => {
     document.documentElement.dataset.section = sectionOf(pathname)?.to ?? '/'
   }, [pathname])
+  // A page opened going forward starts at the top. Only a change of page counts: back, `#section` links and a
+  // replaced query string stay where they are. Pages that scroll on purpose do it after this.
+  const shown = useRef(pathname)
+  useLayoutEffect(() => {
+    if (shown.current === pathname) return
+    shown.current = pathname
+    if (navigationType !== 'POP' && !hash) window.scrollTo({ top: 0, left: 0 })
+  }, [hash, navigationType, pathname])
   return (
     <>
       {!setup && (

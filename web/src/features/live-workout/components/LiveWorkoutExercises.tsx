@@ -13,12 +13,15 @@ export function LiveWorkoutExercises({
   onAddSet,
   onRemove,
   onReplace,
+  warningFor,
 }: {
   workout: LiveWorkout
   onChange: (exercise: number, set: number, changes: Partial<LiveSet>) => void
   onAddSet: (exercise: number) => void
   onRemove: (exercise: number) => void
   onReplace: (exercise: number, template: ExerciseTemplate, lastSets: LastSets[]) => void
+  /** What to watch out for on an exercise, for an open injury. */
+  warningFor: (templateId: string) => string | undefined
 }) {
   return (
     <>
@@ -28,6 +31,7 @@ export function LiveWorkoutExercises({
           title={<ExerciseName title={exercise.title} />}
           actions={<GuideButton id={exercise.templateId} title={exercise.title} />}
         >
+          {warningFor(exercise.templateId) && <p className="live-injury">{warningFor(exercise.templateId)}</p>}
           {!!exercise.notes?.length && <p className="mute live-notes">{exercise.notes.join('\n')}</p>}
           {firstWeightAdvice(exercise) && <p className="mute live-notes">{firstWeightAdvice(exercise)}</p>}
           <div className="live-set-head" aria-hidden="true">

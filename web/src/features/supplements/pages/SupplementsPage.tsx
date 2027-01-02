@@ -281,21 +281,17 @@ function Item({ supplement, catalog }: { supplement: Supplement; catalog: Catalo
       {input.notes && <p className="mute fineprint">{input.notes}</p>}
       {warning && <p className="state state-error dose-warning">{warning}</p>}
       {isDoseUnchecked(supplement, catalog) && <p className="mute fineprint">{UNCHECKED}</p>}
-      {!menu ? (
-        <button
-          className="btn btn-ghost"
-          type="button"
-          aria-label={`Altre azioni ${input.name}`}
-          aria-expanded={false}
-          onClick={() => setMenu(true)}
-        >
-          <MoreHorizontal aria-hidden="true" />
-        </button>
-      ) : (
+      <button
+        className="btn btn-ghost"
+        type="button"
+        aria-label={menu ? 'Chiudi le azioni' : `Altre azioni ${input.name}`}
+        aria-expanded={menu}
+        onClick={() => setMenu(!menu)}
+      >
+        <MoreHorizontal aria-hidden="true" />
+      </button>
+      {menu && (
         <div className="row-actions">
-          <button className="btn btn-ghost" type="button" aria-expanded={true} onClick={() => setMenu(false)}>
-            <MoreHorizontal aria-label="Chiudi le azioni" />
-          </button>
           <button
             className="btn btn-ghost"
             type="button"

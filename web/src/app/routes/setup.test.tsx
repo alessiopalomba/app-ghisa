@@ -133,6 +133,14 @@ describe('the card on Profilo', () => {
 })
 
 describe('the guided setup', () => {
+  it('shows what the interview already saved, in the profile step', async () => {
+    backend({ '/api/profile': { ...profile, equipment: 'Palestra completa', trainingYears: 3 } })
+    open('/guida/profilo')
+    expect(await screen.findByLabelText(/Attrezzatura/)).toHaveValue('Palestra completa')
+    expect(screen.getByLabelText(/Anni di allenamento/)).toHaveValue(3)
+    expect(screen.getByText(/mancano: anno di nascita, sesso, altezza\./)).toBeInTheDocument()
+  })
+
   it('starts from the first thing missing, moves on and remembers where one stopped', async () => {
     backend({ '/api/profile': { ...filled, allergies: 'Nessuna' } })
     const user = userEvent.setup()

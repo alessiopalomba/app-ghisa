@@ -115,7 +115,7 @@ export function PlanPage() {
     <>
       <PageTitle
         title="Piano a fasi"
-        subtitle="L'anno diviso in fasi: quando una finisce, qui te lo dico e prepariamo le schede della prossima"
+        subtitle="Una fase è un blocco di alcune settimane. In «Accumulo» aggiungi lavoro poco alla volta, in «Scarico» vai più leggero. Quando una fase finisce te lo dico qui."
       />
       {none && !admin ? (
         <Empty action={{ to: '/schede', label: 'Apri le schede' }}>

@@ -1,5 +1,5 @@
 import { ChevronDown } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { type ApiState, invalidateApi, NOT_FOUND } from '../hooks/useApi'
 import { sectionOf } from '../model/sections'
@@ -89,10 +89,12 @@ export function Chips<T extends string>({
 
 /** The less used actions, one tap away, so a single primary button stays in sight. */
 export function Menu({ label, children, compact = false }: { label: string; children: ReactNode; compact?: boolean }) {
+  // A summary turned into a button loses the expanded state the browser gives it.
+  const [expanded, setExpanded] = useState(false)
   return (
-    <details className="more">
+    <details className="more" onToggle={(event) => setExpanded(event.currentTarget.open)}>
       <summary
-        role={compact ? 'button' : undefined}
+        {...(compact && { role: 'button', 'aria-expanded': expanded })}
         className={`btn btn-ghost${compact ? ' btn-icon routine-more' : ''}`}
         aria-label={compact ? label : undefined}
       >
