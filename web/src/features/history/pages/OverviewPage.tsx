@@ -64,7 +64,11 @@ export function OverviewPage() {
                   hint={data.lastWorkout ? `ultimo: ${formatDate(data.lastWorkout)}` : undefined}
                 />
                 <Kpi label="Serie" value={formatInteger(data.sets)} />
-                <Kpi label="Volume totale" value={formatVolume(data.totalVolumeKg)} hint="solo serie di lavoro" />
+                <Kpi
+                  label="Volume totale"
+                  value={formatVolume(data.totalVolumeKg)}
+                  hint="Peso × ripetizioni, nelle serie di lavoro (quelle dopo il riscaldamento)."
+                />
                 <Kpi label="Media a settimana" value={formatNumber(data.averageWorkoutsPerWeek)} hint="allenamenti" />
               </div>
               <Panel

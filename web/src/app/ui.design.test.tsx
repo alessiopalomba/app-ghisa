@@ -1,11 +1,27 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useNavigate } from 'react-router-dom'
 import { afterEach, vi } from 'vitest'
 import { AuthGate } from '../shared/api/AuthGate'
 import { clearApiCache } from '../shared/hooks/useApi'
 import { saveActive } from '../shared/offline/workoutStore'
+import { Menu } from '../shared/ui/ui'
 import { App } from './App'
+
+function RouteControls() {
+  const navigate = useNavigate()
+  return (
+    <>
+      <button type="button" onClick={() => navigate('/panoramica')}>
+        Apri progressi
+      </button>
+      <button type="button" onClick={() => navigate(-1)}>
+        Indietro
+      </button>
+      <App />
+    </>
+  )
+}
 
 /** Behaviours asked by the design review. */
 
@@ -38,6 +54,34 @@ afterEach(() => {
   vi.unstubAllGlobals()
   localStorage.clear()
   clearApiCache()
+})
+
+it('reports the expanded state of the compact menu button', async () => {
+  render(
+    <MemoryRouter>
+      <Menu label="Altre azioni" compact>
+        <button type="button">Azione</button>
+      </Menu>
+    </MemoryRouter>,
+  )
+  const toggle = screen.getByRole('button', { name: 'Altre azioni' })
+  expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await userEvent.click(toggle)
+  expect(toggle).toHaveAttribute('aria-expanded', 'true')
+})
+
+it('resets scroll on forward route changes and leaves browser back alone', async () => {
+  const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  render(
+    <MemoryRouter initialEntries={['/allenamenti']}>
+      <RouteControls />
+    </MemoryRouter>,
+  )
+  await userEvent.click(screen.getByRole('button', { name: 'Apri progressi' }))
+  await waitFor(() => expect(scroll).toHaveBeenCalledWith({ top: 0, left: 0 }))
+  scroll.mockClear()
+  await userEvent.click(screen.getByRole('button', { name: 'Indietro' }))
+  expect(scroll).not.toHaveBeenCalled()
 })
 
 it('says a server failure in plain words, and «Riprova» reads again', async () => {

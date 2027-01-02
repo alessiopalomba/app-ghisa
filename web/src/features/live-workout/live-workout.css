@@ -2,6 +2,11 @@
   margin: 0;
   font-size: 14px;
 }
+.live-injury {
+  margin: 0 0 8px;
+  color: var(--bad);
+  font-weight: 600;
+}
 .live-howto summary {
   display: flex;
   align-items: center;

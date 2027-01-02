@@ -41,7 +41,11 @@ export function ExercisePage() {
           <div className="kpis">
             <Kpi label="Sedute" value={String(summary.sessions)} hint={`ultima: ${formatDate(summary.lastDone)}`} />
             <Kpi label="Carico massimo" value={formatKg(summary.maxWeightKg)} />
-            <Kpi label="1RM stimato" value={formatKg(summary.bestOneRepMaxKg)} hint="formula di Epley" />
+            <Kpi
+              label="1RM stimato"
+              value={formatKg(summary.bestOneRepMaxKg)}
+              hint="Peso massimo stimato per una ripetizione, con la formula di Epley."
+            />
             {plannedRestSeconds != null && (
               <Kpi
                 label="Recupero pianificato"

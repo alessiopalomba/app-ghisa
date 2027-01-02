@@ -37,7 +37,7 @@ export function FinishedCard({ finished, focus = false }: { finished: Finished; 
           {queued && !queued.error && <p className="mute">Salvato sul telefono</p>}
           {admin && !queued && (
             <Link className="btn btn-ghost" to={`/allenamenti/${finished.id}`}>
-              Com'è andata?
+              Chiedi al coach com&apos;è andata
             </Link>
           )}
         </div>

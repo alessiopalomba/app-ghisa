@@ -29,8 +29,17 @@ const routine = {
 }
 const answers: Record<string, unknown> = {
   '/api/routines/r-1': routine,
-  '/api/exercise-templates': [{ id: 'T1', title: 'Bench Press', type: 'weight_reps' }],
+  '/api/exercise-templates': [
+    {
+      id: 'T1',
+      title: 'Bench Press',
+      type: 'weight_reps',
+      primaryMuscleGroup: 'chest',
+      secondaryMuscleGroups: ['shoulders'],
+    },
+  ],
   '/api/last-sets': [],
+  '/api/injuries': [],
   '/api/me': { login: true, email: 'a@example.com', name: 'A', role: 'USER' },
 }
 
@@ -77,6 +86,31 @@ afterEach(() => {
 })
 
 describe('workout screen', () => {
+  it('shows open injuries and matching exercise notes without blocking the workout', async () => {
+    answers['/api/injuries'] = [
+      { id: 'i1', status: 'ACTIVE', bodyArea: 'Spalla', muscleGroups: ['shoulders'] },
+      { id: 'i2', status: 'RESOLVED', bodyArea: 'Petto', muscleGroups: ['chest'] },
+    ]
+    backend()
+    open()
+    expect(await screen.findByText('Infortuni aperti: Spalla.')).toBeInTheDocument()
+    expect(screen.getByText('Fai attenzione: Spalla.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Serie 1 fatta' })).toBeInTheDocument()
+    answers['/api/injuries'] = []
+  })
+
+  it('keeps the workout usable when injury data cannot be loaded', async () => {
+    const fetch = vi.fn((url: string, init?: RequestInit) => {
+      if (url === '/api/injuries') return Promise.reject(new TypeError('offline'))
+      if (init?.method === 'PUT') return Promise.resolve(new Response('{}', { status: 200 }))
+      return Promise.resolve(new Response(JSON.stringify(answers[url] ?? []), { status: 200 }))
+    })
+    vi.stubGlobal('fetch', fetch)
+    open()
+    expect(await screen.findByRole('button', { name: 'Serie 1 fatta' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('shows set units in the header and fixes the finish bar after a set is ticked', async () => {
     backend()
     open()

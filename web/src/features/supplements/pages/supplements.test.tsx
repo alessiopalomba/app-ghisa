@@ -142,6 +142,31 @@ describe('Integratori', () => {
     expect(screen.getByText(/non consigli medici.*servizio esterno/)).toBeInTheDocument()
   })
 
+  it('keeps the supplement actions toggle mounted while it opens and closes', async () => {
+    mockBackend()
+    open('/cibo/integratori')
+    const toggle = await screen.findByRole('button', { name: 'Altre azioni Creatina' })
+    await userEvent.click(toggle)
+    expect(screen.getByRole('button', { name: 'Chiudi le azioni' })).toBe(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await userEvent.click(toggle)
+    expect(screen.getByRole('button', { name: 'Altre azioni Creatina' })).toBe(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('keeps the supplement form and catalog buttons mounted when opened', async () => {
+    mockBackend()
+    open('/cibo/integratori')
+    const formToggle = await screen.findByRole('button', { name: 'Nuovo integratore' })
+    await userEvent.click(formToggle)
+    expect(screen.getByRole('button', { name: 'Nuovo integratore' })).toBe(formToggle)
+    expect(formToggle).toHaveAttribute('aria-expanded', 'true')
+    const catalogToggle = screen.getByRole('button', { name: 'Mostra dosi e fonti' })
+    await userEvent.click(catalogToggle)
+    expect(screen.getByRole('button', { name: 'Mostra dosi e fonti' })).toBe(catalogToggle)
+    expect(catalogToggle).toHaveAttribute('aria-expanded', 'true')
+  })
+
   it('does not overwrite newer data with an abandoned draft, without telling', async () => {
     const { writes } = mockBackend()
     localStorage.setItem(

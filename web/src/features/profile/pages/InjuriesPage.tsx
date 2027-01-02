@@ -88,7 +88,8 @@ export function InjuriesPage() {
   const [reload, setReload] = useState(0)
   // The id, not the object: the form follows what the server has now.
   const [editing, setEditing] = useState<string | null>(() => (hasDraft('injury.new') ? 'new' : null))
-  const injuries = useApi<Injury[]>('/api/injuries', reload)
+  // Read fresh: what is edited here is written back whole, so the copy kept on the phone must not stand in.
+  const injuries = useApi<Injury[]>('/api/injuries', reload, true)
   const [done, setDone] = useState(false)
   const all = injuries.status === 'ok' ? injuries.data : null
   const injury = all?.find((i) => i.id === editing) ?? null

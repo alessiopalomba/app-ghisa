@@ -68,6 +68,7 @@ function TrainingStep() {
           })
         }
       >
+        <p className="mute">Una scheda è l'elenco degli esercizi, delle serie e delle ripetizioni di un allenamento.</p>
         {admin && (
           <details>
             <summary>

@@ -26,7 +26,7 @@ export function PrivacyPage() {
             esercizi e i giorni in cui l&apos;hai fatta), ora della sveglia e orari dei pasti, corse, cibo e obiettivi,
             integratori, come stai al mattino (sonno, energia, dolori muscolari e una nota), profilo (anno di nascita,
             sesso, altezza, note sulla salute, giorni e ora in cui ti alleni, allergie, cucina, spesa e gusti a tavola)
-            e infortuni. Sono anche dati sulla tua salute: scrivi solo quello che vuoi.
+            infortuni e il peso scritto a mano. Sono anche dati sulla tua salute: scrivi solo quello che vuoi.
           </li>
         </ul>
       </Panel>
@@ -44,9 +44,9 @@ export function PrivacyPage() {
         </p>
         <p>
           Nel browser del telefono restano copie per usare l&apos;app senza rete: allenamento in corso, allenamenti da
-          inviare, schede, check del mattino, bozze e il riepilogo dell&apos;ultimo allenamento. Uscendo
-          dall&apos;account le tue vengono cancellate; su un telefono condiviso gli allenamenti e i check non ancora
-          inviati di un altro account restano.
+          inviare, schede, infortuni (per l&apos;avviso in allenamento), check del mattino, bozze e il riepilogo
+          dell&apos;ultimo allenamento. Uscendo dall&apos;account le tue vengono cancellate; su un telefono condiviso
+          gli allenamenti e i check non ancora inviati di un altro account restano.
         </p>
         <p>
           Ghisa usa due cookie tecnici: uno per tenerti dentro (la sessione, al massimo 14 giorni senza usarla) e uno

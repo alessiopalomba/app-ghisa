@@ -11,7 +11,7 @@ const advice = {
   costUsd: 0,
 }
 const ok = { ok: true, status: 200, json: () => Promise.resolve(advice) } as Response
-const ask = () => userEvent.click(screen.getByRole('button', { name: "Com'è andata?" }))
+const ask = () => userEvent.click(screen.getByRole('button', { name: "Chiedi al coach com'è andata" }))
 
 afterEach(() => {
   vi.restoreAllMocks()

@@ -85,6 +85,9 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+.food-add > button[hidden] {
+  display: none;
+}
 .food-add > button,
 .food-menu > button {
   min-height: 48px;

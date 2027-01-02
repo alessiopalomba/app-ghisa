@@ -2,7 +2,9 @@ import { Plus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMe } from '../../../shared/api/AuthGate'
+import { useApi } from '../../../shared/hooks/useApi'
 import { dayKey } from '../../../shared/model/calendar'
+import { injuriesForExercise } from '../../../shared/model/injuryWarnings'
 import { reveal } from '../../../shared/model/reveal'
 import { fieldsFor } from '../../../shared/model/routineEdit'
 import {
@@ -20,6 +22,7 @@ import {
 } from '../../../shared/model/workout'
 import { keepGuides } from '../../../shared/offline/keepOffline'
 import { finishWorkout, saveActive, saveFinished } from '../../../shared/offline/workoutStore'
+import type { ExerciseTemplate, Injury } from '../../../shared/types/types'
 import { useWakeLock } from '../hooks/useWakeLock'
 import { listSets, setId, showNext } from '../model/liveWorkoutView'
 import { Picker } from './LiveExerciseActions'
@@ -33,6 +36,21 @@ const NOT_SAVED = 'Il telefono non riesce a salvare: libera spazio o esci dalla 
 export function Live({ workout }: { workout: LiveWorkout }) {
   const navigate = useNavigate()
   const owner = useMe()?.email ?? null
+  const injuryState = useApi<Injury[]>('/api/injuries')
+  const templateState = useApi<ExerciseTemplate[]>('/api/exercise-templates')
+  // No data (no network, an error) means no warning: the workout is never held back.
+  const injuries =
+    injuryState.status === 'ok' && Array.isArray(injuryState.data)
+      ? injuryState.data.filter((injury) => injury.status !== 'RESOLVED')
+      : []
+  const templates = templateState.status === 'ok' && Array.isArray(templateState.data) ? templateState.data : []
+  const warningFor = (templateId: string) => {
+    const matches = injuriesForExercise(
+      injuries,
+      templates.find((template) => template.id === templateId),
+    )
+    return matches.length > 0 ? `Fai attenzione: ${matches.map((injury) => injury.bodyArea).join(', ')}.` : undefined
+  }
   const [failed, setFailed] = useState(false)
   const [adding, setAdding] = useState(false)
   const keep = (next: LiveWorkout) => setFailed(!saveActive(next))
@@ -84,6 +102,11 @@ export function Live({ workout }: { workout: LiveWorkout }) {
     .join(' ')
   return (
     <>
+      {injuries.length > 0 && (
+        <p className="state state-error" role="note">
+          Infortuni aperti: {injuries.map((injury) => injury.bodyArea).join(', ')}.
+        </p>
+      )}
       <LiveWorkoutHeader workout={workout} done={done} total={total} failed={failed} />
       {failed && (
         <p className="state state-error" role="alert">
@@ -95,6 +118,7 @@ export function Live({ workout }: { workout: LiveWorkout }) {
         metres={workout.exercises.some((e) => fieldsFor(e.kind).distance)}
       />
       <LiveWorkoutExercises
+        warningFor={warningFor}
         workout={workout}
         onChange={change}
         onAddSet={(i) => keep(addLiveSet(workout, i))}

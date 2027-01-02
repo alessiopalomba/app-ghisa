@@ -14,6 +14,7 @@ import io.github.alessiopalomba.ghisa.service.week.ScheduleValidator;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +25,8 @@ public class HealthDayService {
 
     private static final int NIGHTS = 7;
     private static final int MAX_DAYS = 62;
+    /** The same limits as the table {@code health_day}. */
+    private static final String WEIGHT_RANGE = "weightKg: da 30 a 300";
 
     private final HealthDayRepository days;
     private final HealthTokenRepository tokens;
@@ -66,17 +69,32 @@ public class HealthDayService {
             if (day.weightKg() == null && day.sleepMinutes() == null) {
                 continue;
             }
-            HealthDayId id = new HealthDayId(user, day.date());
-            HealthDay row = days.findById(id).orElseGet(() -> {
-                quota.requireRoomFor(RowQuota.Kind.HEALTH_DAYS);
-                return new HealthDay(id);
-            });
-            row.apply(day);
-            // Flushed, so that the next row counts against the limit.
-            days.saveAndFlush(row);
+            store(user, day);
             saved++;
         }
         return saved;
+    }
+
+    /** A weight typed in the app, for today: it replaces the day's, and the phone may replace it later. */
+    @Transactional
+    public void weigh(@Nullable Double weightKg, LocalDate today) {
+        WorkoutValidator.require(weightKg != null, WEIGHT_RANGE);
+        HealthDayDto day = new HealthDayDto(today, weightKg, null);
+        validate(day, today);
+        UUID user = currentUser.id();
+        data.lockUntilCommit(user);
+        store(user, day);
+    }
+
+    private void store(UUID user, HealthDayDto day) {
+        HealthDayId id = new HealthDayId(user, day.date());
+        HealthDay row = days.findById(id).orElseGet(() -> {
+            quota.requireRoomFor(RowQuota.Kind.HEALTH_DAYS);
+            return new HealthDay(id);
+        });
+        row.apply(day);
+        // Flushed, so that the next row counts against the limit.
+        days.saveAndFlush(row);
     }
 
     @Transactional(readOnly = true)
@@ -104,8 +122,7 @@ public class HealthDayService {
 
     private static void validate(HealthDayDto day, LocalDate today) {
         ScheduleValidator.past(day.date(), today);
-        WorkoutValidator.require(
-                day.weightKg() == null || day.weightKg() >= 30 && day.weightKg() <= 300, "weightKg: da 30 a 300");
+        WorkoutValidator.require(day.weightKg() == null || day.weightKg() >= 30 && day.weightKg() <= 300, WEIGHT_RANGE);
         WorkoutValidator.require(
                 day.sleepMinutes() == null || day.sleepMinutes() >= 1 && day.sleepMinutes() <= 1440,
                 "sleepMinutes: da 1 a 1440");

@@ -152,7 +152,7 @@ describe('after a workout', () => {
     // Said once: neither by the send status nor by «Cosa fai oggi».
     expect(screen.queryByText(/da inviare/)).toBeNull()
     expect(screen.queryByText(/Prossimo allenamento/)).toBeNull()
-    expect(screen.queryByRole('link', { name: "Com'è andata?" })).toBeNull()
+    expect(screen.queryByRole('link', { name: "Chiedi al coach com'è andata" })).toBeNull()
     expect(screen.queryByRole('link', { name: /Inizia ora/ })).toBeNull()
     expect(document.activeElement).not.toBe(document.body)
   })
@@ -190,7 +190,7 @@ describe('after a workout', () => {
   it('once sent points the administrator to the debrief, and says it once', async () => {
     await finish('ADMIN', false)
 
-    const link = await screen.findByRole('link', { name: "Com'è andata?" })
+    const link = await screen.findByRole('link', { name: "Chiedi al coach com'è andata" })
     expect(link.getAttribute('href')).toMatch(/^\/allenamenti\/[0-9a-f-]{36}$/)
     expect(screen.queryByText('Salvato sul telefono')).toBeNull()
     expect(screen.queryByText('Allenamento inviato.')).toBeNull()

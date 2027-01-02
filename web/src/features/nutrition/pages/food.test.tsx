@@ -113,6 +113,20 @@ describe('Cibo', () => {
     expect(screen.queryByLabelText('Cerca un alimento')).not.toBeInTheDocument()
   })
 
+  it('keeps the food search toggle mounted when the form opens', async () => {
+    mockBackend()
+    render(
+      <MemoryRouter initialEntries={['/cibo']}>
+        <App />
+      </MemoryRouter>,
+    )
+    const toggle = await screen.findByRole('button', { name: 'Cerca un alimento' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(toggle)
+    expect(document.body.contains(toggle)).toBe(true)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  })
+
   it('shows the day against the target', async () => {
     mockBackend()
     open()
@@ -208,6 +222,18 @@ describe('Cibo', () => {
       name: 'Colazione',
       items: [{ name: 'Yogurt', grams: 150, kcal: 500, protein: 30, carbs: 60, fat: 30 }],
     })
+  })
+
+  it('keeps the meal actions toggle mounted while it opens and closes', async () => {
+    mockBackend()
+    open()
+    const toggle = await screen.findByRole('button', { name: 'Altre azioni Colazione' })
+    await userEvent.click(toggle)
+    expect(screen.getByRole('button', { name: 'Chiudi le azioni' })).toBe(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await userEvent.click(toggle)
+    expect(screen.getByRole('button', { name: 'Altre azioni Colazione' })).toBe(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
   })
 })
 

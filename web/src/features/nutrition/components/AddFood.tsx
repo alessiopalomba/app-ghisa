@@ -136,151 +136,149 @@ export function AddFood({ date, meal }: { date: string; meal: MealType }) {
 
   return (
     <div className="food-add">
-      {!open && (
-        <button className="btn btn-ghost" type="button" aria-expanded="false" onClick={() => setOpen(true)}>
-          Cerca un alimento
-        </button>
-      )}
+      <button
+        className="btn btn-ghost"
+        type="button"
+        aria-expanded={open}
+        // With something typed there is no closing: hidden, not removed, so it stays the same button.
+        hidden={open && dirty}
+        onClick={() => setOpen(!open)}
+      >
+        Cerca un alimento
+      </button>
       {open && (
-        <>
-          <form className="form" ref={form} tabIndex={-1} onSubmit={submit}>
-            {!chosen && !byHand && (
-              <FoodSearch
-                saved={list}
-                input={search}
-                onPick={({ source, also: _also, ...picked }) =>
-                  then(
-                    () => set({ foodId: source === 'saved' ? picked.id : '', food: picked }),
-                    () => grams.current?.querySelector('input'),
-                  )
-                }
-                onByHand={(typedName) =>
-                  then(
-                    () => set({ byHand: true, name: typedName }),
-                    () => name.current,
-                  )
-                }
-              />
-            )}
-            {chosen && (
-              <p className="food-chosen">
-                <span>
-                  <strong>{food?.name ?? 'Alimento scelto'}</strong>
-                  {food && <span className="mute fineprint">{formatInteger(food.kcal)} kcal per 100 g</span>}
-                </span>
-                <button
-                  className="btn btn-ghost"
-                  type="button"
-                  disabled={busy}
-                  onClick={() =>
-                    then(
-                      () => set({ foodId: '', food: null }),
-                      () => search.current,
-                    )
-                  }
-                >
-                  Cambia
-                </button>
-              </p>
-            )}
-            {byHand && (
-              <label className="field">
-                Nome
-                <input
-                  ref={name}
-                  className="input"
-                  required
-                  maxLength={200}
-                  value={draft.name}
-                  onChange={(e) => set({ name: e.target.value })}
-                />
-              </label>
-            )}
-            {(chosen || byHand) && (
-              <div ref={grams}>
-                <FoodNumberInput label="Grammi" value={draft.grams} onChange={(value) => set({ grams: value })} />
-              </div>
-            )}
-            {preview && (
-              <p className="mute">
-                {formatInteger(preview.kcal)} kcal, proteine {formatNumber(preview.protein)} g, carboidrati{' '}
-                {formatNumber(preview.carbs)} g, grassi {formatNumber(preview.fat)} g
-              </p>
-            )}
-            {byHand && (
-              <>
-                <p className="mute fineprint">Valori della porzione che hai mangiato, non per 100 g.</p>
-                <div className="food-values">
-                  <FoodNumberInput label="Calorie" value={draft.kcal} onChange={(value) => set({ kcal: value })} />
-                  <FoodNumberInput
-                    label="Proteine (g)"
-                    value={draft.protein}
-                    onChange={(value) => set({ protein: value })}
-                  />
-                  <FoodNumberInput
-                    label="Carboidrati (g)"
-                    value={draft.carbs}
-                    onChange={(value) => set({ carbs: value })}
-                  />
-                  <FoodNumberInput label="Grassi (g)" value={draft.fat} onChange={(value) => set({ fat: value })} />
-                </div>
-                <label className="check">
-                  <input type="checkbox" checked={draft.keep} onChange={(e) => set({ keep: e.target.checked })} />
-                  Salva tra i miei alimenti
-                </label>
-              </>
-            )}
-            <SaveStatus
-              saving={busy}
-              error={error}
-              dirty={dirty && 'Non ancora nel diario (la bozza resta sul telefono)'}
-              saved={done === date && 'Salvato nel diario.'}
+        <form className="form" ref={form} tabIndex={-1} onSubmit={submit}>
+          {!chosen && !byHand && (
+            <FoodSearch
+              saved={list}
+              input={search}
+              onPick={({ source, also: _also, ...picked }) =>
+                then(
+                  () => set({ foodId: source === 'saved' ? picked.id : '', food: picked }),
+                  () => grams.current?.querySelector('input'),
+                )
+              }
+              onByHand={(typedName) =>
+                then(
+                  () => set({ byHand: true, name: typedName }),
+                  () => name.current,
+                )
+              }
             />
-            <div className="form-actions">
-              {(chosen || byHand) && (
-                <button className="btn" type="submit" disabled={busy}>
-                  Aggiungi al diario
-                </button>
-              )}
-              {(dirty || byHand) && (
-                <button
-                  className="btn btn-ghost"
-                  type="button"
-                  disabled={busy}
-                  onClick={() => then(reset, () => search.current)}
-                >
-                  Annulla
-                </button>
-              )}
-              {unkept && (
-                <button className="btn btn-ghost" type="button" disabled={busy} onClick={keepFood}>
-                  Salva «{unkept.food.name}» tra i miei alimenti
-                </button>
-              )}
-            </div>
-            {food && draft.foodId !== '' && (
-              <ConfirmAction
-                method="DELETE"
-                path={`${API}/foods/${draft.foodId}`}
-                icon={Trash2}
-                label="Elimina questo alimento"
-                confirm="Sì, elimina"
-                question={`Elimino «${food.name}» dai tuoi alimenti. Il diario non cambia.`}
-                onDone={() =>
+          )}
+          {chosen && (
+            <p className="food-chosen">
+              <span>
+                <strong>{food?.name ?? 'Alimento scelto'}</strong>
+                {food && <span className="mute fineprint">{formatInteger(food.kcal)} kcal per 100 g</span>}
+              </span>
+              <button
+                className="btn btn-ghost"
+                type="button"
+                disabled={busy}
+                onClick={() =>
                   then(
                     () => set({ foodId: '', food: null }),
                     () => search.current,
                   )
                 }
-              />
-            )}
-          </form>
-          {!dirty && (
-            <button className="btn btn-ghost" type="button" aria-expanded="true" onClick={() => setOpen(false)}>
-              Chiudi il modulo
-            </button>
+              >
+                Cambia
+              </button>
+            </p>
           )}
-        </>
+          {byHand && (
+            <label className="field">
+              Nome
+              <input
+                ref={name}
+                className="input"
+                required
+                maxLength={200}
+                value={draft.name}
+                onChange={(e) => set({ name: e.target.value })}
+              />
+            </label>
+          )}
+          {(chosen || byHand) && (
+            <div ref={grams}>
+              <FoodNumberInput label="Grammi" value={draft.grams} onChange={(value) => set({ grams: value })} />
+            </div>
+          )}
+          {preview && (
+            <p className="mute">
+              {formatInteger(preview.kcal)} kcal, proteine {formatNumber(preview.protein)} g, carboidrati{' '}
+              {formatNumber(preview.carbs)} g, grassi {formatNumber(preview.fat)} g
+            </p>
+          )}
+          {byHand && (
+            <>
+              <p className="mute fineprint">Valori della porzione che hai mangiato, non per 100 g.</p>
+              <div className="food-values">
+                <FoodNumberInput label="Calorie" value={draft.kcal} onChange={(value) => set({ kcal: value })} />
+                <FoodNumberInput
+                  label="Proteine (g)"
+                  value={draft.protein}
+                  onChange={(value) => set({ protein: value })}
+                />
+                <FoodNumberInput
+                  label="Carboidrati (g)"
+                  value={draft.carbs}
+                  onChange={(value) => set({ carbs: value })}
+                />
+                <FoodNumberInput label="Grassi (g)" value={draft.fat} onChange={(value) => set({ fat: value })} />
+              </div>
+              <label className="check">
+                <input type="checkbox" checked={draft.keep} onChange={(e) => set({ keep: e.target.checked })} />
+                Salva tra i miei alimenti
+              </label>
+            </>
+          )}
+          <SaveStatus
+            saving={busy}
+            error={error}
+            dirty={dirty && 'Non ancora nel diario (la bozza resta sul telefono)'}
+            saved={done === date && 'Salvato nel diario.'}
+          />
+          <div className="form-actions">
+            {(chosen || byHand) && (
+              <button className="btn" type="submit" disabled={busy}>
+                Aggiungi al diario
+              </button>
+            )}
+            {(dirty || byHand) && (
+              <button
+                className="btn btn-ghost"
+                type="button"
+                disabled={busy}
+                onClick={() => then(reset, () => search.current)}
+              >
+                Annulla
+              </button>
+            )}
+            {unkept && (
+              <button className="btn btn-ghost" type="button" disabled={busy} onClick={keepFood}>
+                Salva «{unkept.food.name}» tra i miei alimenti
+              </button>
+            )}
+          </div>
+          {food && draft.foodId !== '' && (
+            <ConfirmAction
+              method="DELETE"
+              path={`${API}/foods/${draft.foodId}`}
+              icon={Trash2}
+              label="Elimina questo alimento"
+              confirm="Sì, elimina"
+              question={`Elimino «${food.name}» dai tuoi alimenti. Il diario non cambia.`}
+              onDone={() =>
+                then(
+                  () => set({ foodId: '', food: null }),
+                  () => search.current,
+                )
+              }
+            />
+          )}
+        </form>
       )}
     </div>
   )

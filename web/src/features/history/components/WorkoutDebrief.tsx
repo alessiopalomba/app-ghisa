@@ -52,7 +52,7 @@ export function WorkoutDebrief({ workoutId }: { workoutId: string }) {
   return (
     <div className="stack debrief" {...box}>
       <button className="btn btn-ghost" type="button" disabled={coach.busy} onClick={ask}>
-        Com&apos;è andata?
+        Chiedi al coach com&apos;è andata
       </button>
       <CoachWaiting coach={coach} doing="Il coach guarda il tuo allenamento" />
       {/* Always there, or what arrives in it is not announced. */}

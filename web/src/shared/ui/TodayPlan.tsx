@@ -284,7 +284,10 @@ export function TodayPlan() {
   // With no strength session to come in the program, a routine is suggested.
   const planned = all.some((i) => i.session.kind === 'ROUTINE' && i.date >= today)
   const finished =
-    ofDay.some((i) => i.status === 'DONE') && ofDay.every((i) => i.status !== 'PENDING' || i.session.kind === 'REST')
+    (ofDay.some((i) => i.status === 'DONE') &&
+      ofDay.every((i) => i.status !== 'PENDING' || i.session.kind === 'REST')) ||
+    // A workout outside the plan of the day: without this line the card would have only its title.
+    (justFinished && planned && ofDay.length === 0)
   // A day without training says when the next one is.
   const upcoming =
     justFinished || ofDay.some((i) => i.session.kind === 'ROUTINE' || i.session.kind === 'RUN')

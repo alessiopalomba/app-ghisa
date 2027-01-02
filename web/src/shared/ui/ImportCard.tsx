@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useApi } from '../hooks/useApi'
 import type { PendingImport } from '../types/types'
 import { ImportRoutines } from './HevyActions'
@@ -7,7 +7,9 @@ import { ImportRoutines } from './HevyActions'
 export function ImportCard({ compact = false }: { compact?: boolean }) {
   const state = useApi<PendingImport>('/api/own-routines/pending')
   const count = state.status === 'ok' ? (state.data?.referenced?.length ?? 0) : 0
-  if (compact)
+  // A link would lead out of the guide: there the routines are brought in on the spot.
+  const guided = useLocation().pathname.startsWith('/guida')
+  if (compact && !guided)
     return count > 0 ? (
       <p className="import-notice-compact">
         Schede su Hevy: <Link to="/schede">Apri Schede</Link>

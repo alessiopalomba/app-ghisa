@@ -39,26 +39,17 @@ export function SavedMeals({ date, meal }: { date: string; meal: MealType }) {
           <button className="btn btn-ghost" type="button" disabled={busy} onClick={() => log(saved)}>
             {saved.name}, {formatInteger(saved.items.reduce((sum, i) => sum + i.kcal, 0))} kcal
           </button>
-          {!menus[saved.id] ? (
-            <button
-              className="btn btn-ghost"
-              type="button"
-              aria-label={`Altre azioni ${saved.name}`}
-              aria-expanded={false}
-              onClick={() => setMenus({ ...menus, [saved.id]: true })}
-            >
-              <MoreHorizontal aria-hidden="true" />
-            </button>
-          ) : (
+          <button
+            className="btn btn-ghost"
+            type="button"
+            aria-label={menus[saved.id] ? 'Chiudi le azioni' : `Altre azioni ${saved.name}`}
+            aria-expanded={Boolean(menus[saved.id])}
+            onClick={() => setMenus({ ...menus, [saved.id]: !menus[saved.id] })}
+          >
+            <MoreHorizontal aria-hidden="true" />
+          </button>
+          {menus[saved.id] && (
             <div className="food-menu">
-              <button
-                className="btn btn-ghost"
-                type="button"
-                aria-expanded={true}
-                onClick={() => setMenus({ ...menus, [saved.id]: false })}
-              >
-                <MoreHorizontal aria-label="Chiudi le azioni" />
-              </button>
               <ConfirmAction
                 method="DELETE"
                 path={`${API}/saved-meals/${saved.id}`}

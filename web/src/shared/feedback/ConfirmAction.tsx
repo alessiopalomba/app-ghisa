@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { type MouseEvent, useRef, useState } from 'react'
+import { type MouseEvent, useEffect, useRef, useState } from 'react'
 import { sendJson } from '../api/api'
 
 interface Props {
@@ -16,6 +16,8 @@ interface Props {
   onDone?: () => void
   /** Asked before doing it; false stops. */
   guard?: () => boolean
+  /** Bring an opened confirmation above fixed navigation on a small screen. */
+  revealConfirm?: boolean
   /** The action saves instead of destroying: the confirm button is not red (as with POST). */
   safe?: boolean
 }
@@ -38,11 +40,16 @@ export function ConfirmAction({
   onDone,
   guard,
   safe,
+  revealConfirm = false,
 }: Props) {
   const cancelled = useRef(false)
   const [step, setStep] = useState<'idle' | 'confirm' | 'busy'>('idle')
   const [error, setError] = useState<string | null>(null)
   const askedAt = useRef(0)
+  const confirmation = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (step === 'confirm' && revealConfirm) confirmation.current?.scrollIntoView?.({ block: 'center' })
+  }, [revealConfirm, step])
   const run = (e: MouseEvent) => {
     // The confirm button can appear under the finger: the second tap of a double tap is not an answer.
     // A keyboard activation has no coordinates.
@@ -93,7 +100,7 @@ export function ConfirmAction({
         </p>
       )}
       {step === 'confirm' && (
-        <div className="form-actions">
+        <div className="form-actions" ref={confirmation}>
           <button className={safe || method === 'POST' ? 'btn' : 'btn btn-danger'} type="button" onClick={run}>
             {confirm}
           </button>

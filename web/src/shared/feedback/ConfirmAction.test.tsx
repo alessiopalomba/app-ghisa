@@ -67,6 +67,23 @@ describe('confirm action', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it('scrolls an opened confirmation into view when requested', async () => {
+    const scroll = vi.fn()
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: scroll })
+    render(
+      <ConfirmAction
+        action={vi.fn()}
+        icon={Trash2}
+        label="Scarta allenamento"
+        question="Butto via questo allenamento."
+        confirm="Sì, scartalo"
+        revealConfirm
+      />,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Scarta allenamento' }))
+    expect(scroll).toHaveBeenCalledWith({ block: 'center' })
+  })
+
   it('sends the request on the second tap and tells the page it is done', async () => {
     const { fetchMock, onDone } = setup()
 

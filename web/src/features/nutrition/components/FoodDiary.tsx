@@ -60,32 +60,32 @@ function SaveMeal({ label, entries }: { label: string; entries: Entry[] }) {
             </button>
           </div>
         </form>
-      ) : !menu ? (
-        <button
-          className="btn btn-ghost"
-          type="button"
-          aria-label={`Altre azioni ${label}`}
-          aria-expanded={false}
-          onClick={() => setMenu(true)}
-        >
-          <MoreHorizontal aria-hidden="true" />
-        </button>
       ) : (
-        <div className="food-menu">
-          <button className="btn btn-ghost" type="button" aria-expanded={true} onClick={() => setMenu(false)}>
-            <MoreHorizontal aria-label="Chiudi le azioni" />
-          </button>
+        <>
           <button
             className="btn btn-ghost"
             type="button"
-            onClick={() => {
-              setMessage(null)
-              setDraft({ id: crypto.randomUUID(), name: label })
-            }}
+            aria-label={menu ? 'Chiudi le azioni' : `Altre azioni ${label}`}
+            aria-expanded={menu}
+            onClick={() => setMenu(!menu)}
           >
-            Salva come pasto
+            <MoreHorizontal aria-hidden="true" />
           </button>
-        </div>
+          {menu && (
+            <div className="food-menu">
+              <button
+                className="btn btn-ghost"
+                type="button"
+                onClick={() => {
+                  setMessage(null)
+                  setDraft({ id: crypto.randomUUID(), name: label })
+                }}
+              >
+                Salva come pasto
+              </button>
+            </div>
+          )}
+        </>
       )}
       {message && (
         <p className={message.error ? 'state state-error' : 'mute'} role="status">

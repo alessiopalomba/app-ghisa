@@ -17,8 +17,8 @@ export function routinesOfPhase(phase: PlanPhase, own: OwnRoutine[], others: str
 export const onlyOnHevy = (phase: PlanPhase, pending: { id: string }[]): number =>
   pending.filter((r) => phase.routineIds.includes(r.id)).length
 
-export const onlyOnHevyMessage = (count: number, where: string): string =>
-  `Prima di passare oltre porta in Ghisa ${count === 1 ? 'la scheda di questa fase che sta' : `le ${count} schede di questa fase che stanno`} solo su Hevy: «Porta le schede in Ghisa», ${where}.`
+export const onlyOnHevyMessage = (count: number, where: string, button = 'Porta le schede in Ghisa'): string =>
+  `Prima di passare oltre porta in Ghisa ${count === 1 ? 'la scheda di questa fase che sta' : `le ${count} schede di questa fase che stanno`} solo su Hevy: «${button}», ${where}.`
 
 /** What passing on from the phase archives: its routines in use that no other phase still ahead also has. */
 export function archivedByAdvance(plan: Plan, phase: PlanPhase, own: OwnRoutine[]): number {

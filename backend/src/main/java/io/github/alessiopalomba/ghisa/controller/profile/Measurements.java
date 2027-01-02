@@ -14,8 +14,8 @@ import java.util.TreeMap;
 import org.springframework.stereotype.Component;
 
 /**
- * The body measurements: the ones stored from Hevy plus the weights the phone sent. On a day that has both, the stored
- * weight wins; so the latest weight is the phone's only when it is newer.
+ * The body measurements: the ones stored from Hevy plus the weights the phone sent or typed in the app. On a day that
+ * has both, the stored weight wins; so the latest weight is Ghisa's only when it is newer.
  */
 @Component
 public class Measurements {
