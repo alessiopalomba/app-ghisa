@@ -73,7 +73,7 @@ function PhaseCard({
           {made === 0 ? 'Crea le schede di questa fase' : 'Rifai le schede della fase'}
         </Link>
       )}
-      {passable && waiting > 0 && <p className="mute">{onlyOnHevyMessage(waiting, 'qui sopra')}</p>}
+      {passable && waiting > 0 && <p className="mute">{onlyOnHevyMessage(waiting, 'in Schede', 'Copia in Ghisa')}</p>}
       {passable && waiting === 0 && (
         <ArchiveAction
           advance

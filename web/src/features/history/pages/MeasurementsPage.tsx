@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from 'react'
 import { sendJson } from '../../../shared/api/api'
 import { SaveStatus } from '../../../shared/feedback/Save'
-import { formatDate, formatNumber, formatShortDate } from '../../../shared/format/format'
+import { formatDate, formatNumber, formatShortDate, todayIso } from '../../../shared/format/format'
 import { measurementLabel } from '../../../shared/format/labels'
 import { useApi } from '../../../shared/hooks/useApi'
 import { zoned } from '../../../shared/model/week'
@@ -33,6 +33,11 @@ function WeightForm() {
   const [value, setValue] = useState('')
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [asked, setAsked] = useState<number | null>(null)
+  // The weight read from Hevy wins on its day: say it, instead of a silent «Salvato».
+  const measurements = useApi<BodyMeasurement[]>('/api/measurements')
+  const shown =
+    measurements.status === 'ok' ? measurements.data.find((m) => m.date === todayIso())?.values.weight_kg : undefined
   const [error, setError] = useState<string | null>(null)
 
   async function submit(event: FormEvent) {
@@ -40,8 +45,9 @@ function WeightForm() {
     // The button stays enabled while saving, or the focus would be lost.
     if (busy) return
     setSaved(false)
-    const weightKg = Number(value.trim().replace(',', '.'))
-    if (!(weightKg >= 30 && weightKg <= 300)) {
+    const typed = value.trim().replace(',', '.')
+    const weightKg = Math.round(Number(typed) * 10) / 10
+    if (!/^\d+(\.\d*)?$/.test(typed) || !(weightKg >= 30 && weightKg <= 300)) {
       setError('Scrivi un peso da 30 a 300 kg.')
       return
     }
@@ -52,6 +58,7 @@ function WeightForm() {
       // Not what was typed in the meantime.
       setValue((now) => (now === value ? '' : now))
       setSaved(true)
+      setAsked(weightKg)
     } catch (e) {
       setError(e instanceof Error ? `Non salvato. ${e.message}` : 'Non salvato.')
     } finally {
@@ -76,6 +83,11 @@ function WeightForm() {
           />
         </label>
         <SaveStatus saving={busy} saved={saved} error={error} />
+        {saved && shown != null && shown !== asked && (
+          <p className="state" role="status">
+            Per oggi vale il peso letto da Hevy: {formatNumber(shown)} kg.
+          </p>
+        )}
         <div className="form-actions">
           <button className="btn" type="submit" aria-disabled={busy}>
             Salva il peso

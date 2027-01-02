@@ -1053,7 +1053,11 @@ html:has(.linked-sheet) body {
 .food-rows ~ .stack > button[aria-label^="Altre azioni"],
 .food-meal button[aria-label^="Altre azioni"],
 .saved-meal > button[aria-label^="Altre azioni"],
-.supplement-rows li > button[aria-label^="Altre azioni"] {
+.supplement-rows li > button[aria-label^="Altre azioni"],
+.food-rows ~ .stack > button[aria-label="Chiudi le azioni"],
+.food-meal button[aria-label="Chiudi le azioni"],
+.saved-meal > button[aria-label="Chiudi le azioni"],
+.supplement-rows li > button[aria-label="Chiudi le azioni"] {
   width: 44px;
   min-width: 44px;
   flex: none;
@@ -1068,4 +1072,7 @@ html:has(.linked-sheet) body {
 .saved-meal > button:first-child {
   min-width: 0;
   flex: 1 1 0;
+}
+.saved-meal > .food-menu {
+  flex-basis: 100%;
 }
