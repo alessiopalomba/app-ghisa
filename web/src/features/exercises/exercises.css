@@ -11,36 +11,6 @@
 .exercise-list small {
   flex: 1 1 100%;
 }
-.exercise-history .scroll {
-  overflow-x: auto;
-}
-.exercise-history .table {
-  min-width: max-content;
-}
-@media (max-width: 720px) {
-  .exercise-history .table,
-  .exercise-history .table tbody {
-    display: table;
-    width: 100%;
-  }
-  .exercise-history .table thead {
-    display: table-header-group;
-  }
-  .exercise-history .table tr {
-    display: table-row;
-  }
-  .exercise-history .table td {
-    display: table-cell;
-    padding: 8px;
-    text-align: right;
-  }
-  .exercise-history .table td:first-child {
-    text-align: left;
-  }
-  .exercise-history .table td::before {
-    display: none;
-  }
-}
 @media (max-width: 360px) {
   .exercise-list li {
     gap: 2px 8px;

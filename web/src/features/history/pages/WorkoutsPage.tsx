@@ -72,7 +72,6 @@ function WorkoutList({
                     className="link"
                     to={`/allenamenti/${workout.id}`}
                     ref={all && shown.indexOf(workout) === 6 ? newlyShown : undefined}
-                    tabIndex={all && shown.indexOf(workout) === 6 ? -1 : undefined}
                     data-focus-target={all && shown.indexOf(workout) === 6 ? 'new' : undefined}
                   >
                     {workout.title ?? 'Senza nome'}

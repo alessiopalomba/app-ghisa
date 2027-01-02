@@ -73,51 +73,29 @@
   display: inline-flex;
   align-items: center;
 }
-.muscle-summary .muscle-totals tr,
-.measurement-summary .measurement-table tr {
-  display: table-row;
-}
-.muscle-summary .muscle-totals td,
-.measurement-summary .measurement-table td {
-  display: table-cell;
-  padding: 10px 8px;
-  text-align: inherit;
-}
-.measurement-summary .measurement-table {
-  min-width: max-content;
-}
-.measurement-summary .scroll {
-  overflow-x: auto;
-}
 @media (max-width: 720px) {
-  .workout-exercise .workout-sets,
-  .workout-exercise .workout-sets tbody {
-    display: table;
-    width: 100%;
-    table-layout: fixed;
+  .workout-sets tr {
+    display: flex;
+    gap: 12px;
+    padding: 8px 0;
   }
-  .workout-exercise .workout-sets thead {
-    display: table-header-group;
-  }
-  .workout-exercise .workout-sets tr {
-    display: table-row;
+  .workout-sets td,
+  .workout-sets td:first-child {
+    display: block;
     padding: 0;
   }
-  .workout-exercise .workout-sets th,
-  .workout-exercise .workout-sets td {
-    display: table-cell;
-    padding: 8px 3px;
-    font-size: 13px;
-    text-align: left;
+  .workout-sets td:first-child {
+    min-width: 20px;
   }
-  .workout-exercise .workout-sets th {
-    font-size: 12px;
+  .workout-sets td:nth-child(3) {
+    flex: 1;
   }
-  .workout-exercise .workout-sets td::before {
+  .workout-sets td::before {
     display: none;
   }
-  .workout-exercise .workout-sets .num {
-    text-align: right;
+  .workout-sets td.num::before {
+    display: inline;
+    content: "RPE ";
   }
 }
 @media (max-width: 360px) {

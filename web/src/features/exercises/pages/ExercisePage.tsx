@@ -59,37 +59,35 @@ export function ExercisePage() {
               data={history.map((p: ExercisePoint) => ({ label: formatShortDate(p.date), value: p[metric] }))}
             />
           </Panel>
-          <Panel className="exercise-history" title="Storico">
-            <div className="scroll">
-              <table className="table table-stats">
-                <thead>
-                  <tr>
-                    <th>Data</th>
-                    <th className="num">Max</th>
-                    <th className="num">1RM</th>
-                    <th className="num">Serie</th>
-                    <th className="num">Volume</th>
-                    <th />
+          <Panel className="compact-rows" title="Storico">
+            <table className="table table-stats">
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th className="num">Max</th>
+                  <th className="num">1RM</th>
+                  <th className="num">Serie</th>
+                  <th className="num">Volume</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {[...history].reverse().map((p) => (
+                  <tr key={p.workoutId}>
+                    <td>{formatDate(p.date)}</td>
+                    <td className="num">{formatKg(p.maxWeightKg)}</td>
+                    <td className="num">{p.oneRepMaxKg == null ? '–' : formatKg(p.oneRepMaxKg)}</td>
+                    <td className="num">{p.sets}</td>
+                    <td className="num">{formatVolume(p.volumeKg)}</td>
+                    <td>
+                      <Link className="link" to={`/allenamenti/${p.workoutId}`}>
+                        Apri
+                      </Link>
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {[...history].reverse().map((p) => (
-                    <tr key={p.workoutId}>
-                      <td>{formatDate(p.date)}</td>
-                      <td className="num">{formatKg(p.maxWeightKg)}</td>
-                      <td className="num">{p.oneRepMaxKg == null ? '–' : formatKg(p.oneRepMaxKg)}</td>
-                      <td className="num">{p.sets}</td>
-                      <td className="num">{formatVolume(p.volumeKg)}</td>
-                      <td>
-                        <Link className="link" to={`/allenamenti/${p.workoutId}`}>
-                          Apri
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </table>
           </Panel>
         </>
       )}
