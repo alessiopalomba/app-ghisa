@@ -53,8 +53,9 @@ export function SetLine({
           <ChevronDown size={16} aria-hidden="true" />
           {!onRemove && (
             <span className="mute">
-              {set.target && `obiettivo ${set.target} rip. · `}
-              {set.previous ? previousText(set.previous) : ''}
+              {[set.target && `obiettivo ${set.target} rip.`, set.previous && previousText(set.previous)]
+                .filter(Boolean)
+                .join(' · ')}
             </span>
           )}
         </summary>

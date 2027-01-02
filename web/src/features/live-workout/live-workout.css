@@ -236,10 +236,15 @@
   box-shadow: none;
 }
 @media (max-width: 360px) {
-  .live-actions .btn svg {
+  /* The plus stays: «Serie» alone does not say it adds one. */
+  .live-actions .btn:not(:first-child) svg {
     display: none;
   }
   .live-set .live-value .input {
     font-size: 18px;
   }
+}
+.live-bar .rest .btn.btn-ghost {
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--on-tile);
 }
