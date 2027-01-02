@@ -89,7 +89,7 @@ function RoutinePanel({ routine, next, children }: { routine: RoutinePlan; next:
         <Play size={16} aria-hidden="true" />
         Inizia
       </Link>
-      <Menu label="Altro">
+      <Menu label="Altro" compact>
         <Link className="btn btn-ghost" to={`/piano/settimana?routine=${routine.id}`}>
           <CalendarDays size={16} aria-hidden="true" />
           Metti nel programma
@@ -181,6 +181,7 @@ export function RoutinesPage() {
   const admin = useIsAdmin()
   const saved = (useLocation().state as { saved?: string } | null)?.saved
   const [message, setMessage] = useState<string>()
+  const [importMessage, setImportMessage] = useState<string>()
   const planState = useSettled(useApi<Plan>('/api/plans/active'))
   const ownState = useSettled(useApi<OwnRoutine[]>('/api/own-routines'))
   const pendingState = useSettled(useApi<PendingImport>('/api/own-routines/pending'))
@@ -225,9 +226,6 @@ export function RoutinesPage() {
       />
       <SaveStatus saved={message ?? saved} />
       <ResumeCard />
-      <div className="form-actions">
-        <ImportRoutines pending={pending} />
-      </div>
       <div className="panel-actions">
         {!first && (
           <Link className="btn btn-ghost" to="/schede/mie/nuova">
@@ -270,12 +268,15 @@ export function RoutinesPage() {
                 : 'Non hai ancora schede.'}
             </Empty>
           )}
-          {hevyShown.length > 0 && (
+          {(hevyShown.length > 0 || pending > 0 || importMessage) && (
             <section className="stack folder-group" aria-label="Ancora da portare in Ghisa">
-              <h2 className="folder-title">
-                <Folder size={20} aria-hidden="true" />
-                Ancora da portare in Ghisa
-              </h2>
+              <div className="routine-folder-head">
+                <h2 className="folder-title">
+                  <Folder size={20} aria-hidden="true" />
+                  Solo su Hevy
+                </h2>
+                <ImportRoutines pending={pending} label="Copia in Ghisa" ghost onMessage={setImportMessage} />
+              </div>
               <p className="mute">
                 Le usano il piano o il programma. Si avviano come sempre; per modificarle vanno prima portate in Ghisa.
               </p>
@@ -288,22 +289,24 @@ export function RoutinesPage() {
           )}
           {ordered.map((group) => (
             <section key={group.key} className="stack folder-group" aria-label={group.title}>
-              <h2 className="folder-title">
-                <Folder size={20} aria-hidden="true" />
-                {group.title}
-                <span className="mute">
-                  {group.routines.length === 1 ? '1 scheda' : `${group.routines.length} schede`}
-                </span>
-              </h2>
-              {group.key !== 'none' && (
-                <ArchiveAction
-                  path="/api/own-routines/folder-archive"
-                  body={{ folder: group.title }}
-                  count={inFolder(group.title)}
-                  label="Archivia la cartella"
-                  onDone={(titles) => setMessage(`In archivio: ${titles.join(', ')}.`)}
-                />
-              )}
+              <div className="routine-folder-head">
+                <h2 className="folder-title">
+                  <Folder size={20} aria-hidden="true" />
+                  {group.title}
+                  <span className="mute">
+                    {group.routines.length === 1 ? '1 scheda' : `${group.routines.length} schede`}
+                  </span>
+                </h2>
+                {group.key !== 'none' && (
+                  <ArchiveAction
+                    path="/api/own-routines/folder-archive"
+                    body={{ folder: group.title }}
+                    count={inFolder(group.title)}
+                    label="Archivia la cartella"
+                    onDone={(titles) => setMessage(`In archivio: ${titles.join(', ')}.`)}
+                  />
+                )}
+              </div>
               {nextFirst(group.routines).map((routine) => (
                 <OwnPanel key={routine.id} routine={routine} next={isNext(routine)} onDone={setMessage} />
               ))}
@@ -311,18 +314,16 @@ export function RoutinesPage() {
           ))}
         </>
       )}
-      <Panel title="Altre attività">
-        <div className="form-actions">
-          <Link className="btn btn-ghost" to="/corsa">
-            <Footprints size={16} aria-hidden="true" />
-            Corsa
-          </Link>
-          <Link className="btn btn-ghost" to="/mattino">
-            <Sunrise size={16} aria-hidden="true" />
-            Routine del mattino
-          </Link>
-        </div>
-      </Panel>
+      <div className="form-actions routine-other">
+        <Link className="btn btn-ghost" to="/corsa">
+          <Footprints size={16} aria-hidden="true" />
+          Corsa
+        </Link>
+        <Link className="btn btn-ghost" to="/mattino">
+          <Sunrise size={16} aria-hidden="true" />
+          Routine del mattino
+        </Link>
+      </div>
     </>
   )
 }

@@ -4,10 +4,10 @@ import { Link, useLocation } from 'react-router-dom'
 import { type ApiState, invalidateApi, NOT_FOUND } from '../hooks/useApi'
 import { sectionOf } from '../model/sections'
 
-export function PageTitle({ title, subtitle }: { title: ReactNode; subtitle?: string }) {
+export function PageTitle({ title, subtitle, className }: { title: ReactNode; subtitle?: string; className?: string }) {
   const Icon = sectionOf(useLocation().pathname)?.icon
   return (
-    <header className="page-title">
+    <header className={className ? `page-title ${className}` : 'page-title'}>
       {Icon && (
         <span className="title-icon" aria-hidden="true">
           <Icon size={26} />
@@ -88,12 +88,16 @@ export function Chips<T extends string>({
 }
 
 /** The less used actions, one tap away, so a single primary button stays in sight. */
-export function Menu({ label, children }: { label: string; children: ReactNode }) {
+export function Menu({ label, children, compact = false }: { label: string; children: ReactNode; compact?: boolean }) {
   return (
     <details className="more">
-      <summary className="btn btn-ghost">
-        {label}
-        <ChevronDown className="chevron" size={16} aria-hidden="true" />
+      <summary
+        role={compact ? 'button' : undefined}
+        className={`btn btn-ghost${compact ? ' btn-icon routine-more' : ''}`}
+        aria-label={compact ? label : undefined}
+      >
+        {compact ? <span aria-hidden="true">⋯</span> : label}
+        {!compact && <ChevronDown className="chevron" size={16} aria-hidden="true" />}
       </summary>
       <div className="more-items">{children}</div>
     </details>

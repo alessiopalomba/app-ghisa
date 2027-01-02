@@ -89,39 +89,46 @@ export function ExerciseEditor({
             <ChevronDown className="chevron" size={20} aria-hidden="true" />
           </button>
         </h3>
-        <span className="row-actions">
-          <button
-            className="btn btn-ghost btn-icon"
-            type="button"
-            aria-label={`Sposta su ${spoken}`}
-            disabled={first}
-            onClick={() => onMove(-1)}
-          >
-            <ArrowUp size={16} aria-hidden="true" />
-          </button>
-          <button
-            className="btn btn-ghost btn-icon"
-            type="button"
-            aria-label={`Sposta giù ${spoken}`}
-            disabled={last}
-            onClick={() => onMove(1)}
-          >
-            <ArrowDown size={16} aria-hidden="true" />
-          </button>
-          <button
-            ref={replaceButton}
-            className="btn btn-ghost btn-icon"
-            type="button"
-            aria-label={`Sostituisci ${spoken}`}
-            aria-expanded={replacing}
-            onClick={() => setReplacing(!replacing)}
-          >
-            <Repeat size={16} aria-hidden="true" />
-          </button>
-          <button className="btn btn-ghost btn-icon" type="button" aria-label={`Rimuovi ${spoken}`} onClick={onRemove}>
-            <Trash2 size={16} aria-hidden="true" />
-          </button>
-        </span>
+        {shown && (
+          <span className="row-actions">
+            <button
+              className="btn btn-ghost btn-icon"
+              type="button"
+              aria-label={`Sposta su ${spoken}`}
+              disabled={first}
+              onClick={() => onMove(-1)}
+            >
+              <ArrowUp size={16} aria-hidden="true" />
+            </button>
+            <button
+              className="btn btn-ghost btn-icon"
+              type="button"
+              aria-label={`Sposta giù ${spoken}`}
+              disabled={last}
+              onClick={() => onMove(1)}
+            >
+              <ArrowDown size={16} aria-hidden="true" />
+            </button>
+            <button
+              ref={replaceButton}
+              className="btn btn-ghost btn-icon"
+              type="button"
+              aria-label={`Sostituisci ${spoken}`}
+              aria-expanded={replacing}
+              onClick={() => setReplacing(!replacing)}
+            >
+              <Repeat size={16} aria-hidden="true" />
+            </button>
+            <button
+              className="btn btn-ghost btn-icon"
+              type="button"
+              aria-label={`Rimuovi ${spoken}`}
+              onClick={onRemove}
+            >
+              <Trash2 size={16} aria-hidden="true" />
+            </button>
+          </span>
+        )}
       </div>
       {replacing && (
         <AddExercise

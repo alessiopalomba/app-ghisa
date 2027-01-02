@@ -78,7 +78,7 @@ export function SetRow({
           label={`${name}: ripetizioni massime (facoltative)`}
           value={set.repRangeEnd ?? null}
           step="1"
-          placeholder="max"
+          placeholder="–"
           invalid={set.repRangeEnd != null && (set.reps == null || set.repRangeEnd < set.reps)}
           onChange={(repRangeEnd) => patch({ repRangeEnd })}
         />

@@ -117,7 +117,7 @@ export function ArchivePage() {
   const [message, setMessage] = useState<string>()
   return (
     <>
-      <PageTitle title="Archivio" subtitle="Le schede messe da parte: niente va perso" />
+      <PageTitle className="routine-page-title" title="Archivio" subtitle="Le schede messe da parte: niente va perso" />
       <SaveStatus saved={message} />
       <Loaded state={archived}>
         {(list) => (
