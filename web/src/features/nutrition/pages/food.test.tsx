@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -64,12 +64,16 @@ function mockBackend(routes: Record<string, unknown> = {}) {
   return { calls, net, writes: () => calls.filter((c) => c.method !== 'GET') }
 }
 
-const open = (path = '/cibo') =>
-  render(
+const open = (path = '/cibo') => {
+  const result = render(
     <MemoryRouter initialEntries={[path]}>
       <App />
     </MemoryRouter>,
   )
+  const button = screen.queryByRole('button', { name: 'Cerca un alimento' })
+  if (button) fireEvent.click(button)
+  return result
+}
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -98,6 +102,17 @@ describe('nutrition sums', () => {
 })
 
 describe('Cibo', () => {
+  it('keeps the meal form closed until asked', () => {
+    mockBackend()
+    render(
+      <MemoryRouter initialEntries={['/cibo']}>
+        <App />
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole('button', { name: 'Cerca un alimento' })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByLabelText('Cerca un alimento')).not.toBeInTheDocument()
+  })
+
   it('shows the day against the target', async () => {
     mockBackend()
     open()
@@ -162,7 +177,7 @@ describe('Cibo', () => {
     const { net, writes } = mockBackend()
     net.down = true
     open()
-    const button = await screen.findByRole('button', { name: /Colazione solita/ })
+    const button = await screen.findByRole('button', { name: /^Colazione solita,/ })
     await userEvent.click(button)
     await screen.findByText(/Ghisa non risponde/)
     net.down = false
@@ -179,6 +194,7 @@ describe('Cibo', () => {
     const { writes } = mockBackend()
     open()
     await userEvent.click(screen.getByRole('button', { name: 'Ripeti ieri' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Altre azioni Colazione' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Salva come pasto' }))
     await userEvent.click(screen.getByRole('button', { name: 'Salva il pasto' }))
     await waitFor(() => expect(writes()).toHaveLength(2))
@@ -260,7 +276,7 @@ describe('Cibo, resending', () => {
     const { net, writes } = mockBackend(routes)
     net.down = true
     const first = open()
-    await userEvent.click(await screen.findByRole('button', { name: /Colazione solita/ }))
+    await userEvent.click(await screen.findByRole('button', { name: /^Colazione solita,/ }))
     await screen.findByText(/Ghisa non risponde/)
     first.unmount()
     clearApiCache()
@@ -269,7 +285,7 @@ describe('Cibo, resending', () => {
       '/api/nutrition/saved-meals': [{ ...saved, items: [{ ...saved.items[0], grams: 200 }] }],
     })
     open()
-    await userEvent.click(await screen.findByRole('button', { name: /Colazione solita/ }))
+    await userEvent.click(await screen.findByRole('button', { name: /^Colazione solita,/ }))
     await waitFor(() => expect(changed.writes()).toHaveLength(1))
     expect(JSON.parse(changed.writes()[0].body!).requestId).not.toBe(JSON.parse(writes()[0].body!).requestId)
   })
@@ -283,7 +299,7 @@ describe('Cibo, resending', () => {
       await act(() => vi.advanceTimersByTimeAsync(2 * 60_000))
       expect(calls.some((c) => c.path === '/api/nutrition/days/2026-03-02')).toBe(true)
       expect(screen.getByRole('heading', { name: 'Oggi' })).toBeInTheDocument()
-      await userEvent.click(await screen.findByRole('button', { name: /Colazione solita/ }))
+      await userEvent.click(await screen.findByRole('button', { name: /^Colazione solita,/ }))
       await waitFor(() => expect(writes()).toHaveLength(1))
       expect(JSON.parse(writes()[0].body!).date).toBe('2026-03-02')
     } finally {

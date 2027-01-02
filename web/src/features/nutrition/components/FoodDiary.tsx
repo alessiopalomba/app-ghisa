@@ -1,4 +1,4 @@
-import { Trash2 } from 'lucide-react'
+import { MoreHorizontal, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { sendJson } from '../../../shared/api/api'
 import { ConfirmAction } from '../../../shared/feedback/ConfirmAction'
@@ -16,6 +16,7 @@ function SaveMeal({ label, entries }: { label: string; entries: Entry[] }) {
   const [draft, setDraft] = useState<{ id: string; name: string } | null>(null)
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
+  const [menu, setMenu] = useState(false)
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
     setBusy(true)
@@ -59,17 +60,32 @@ function SaveMeal({ label, entries }: { label: string; entries: Entry[] }) {
             </button>
           </div>
         </form>
-      ) : (
+      ) : !menu ? (
         <button
           className="btn btn-ghost"
           type="button"
-          onClick={() => {
-            setMessage(null)
-            setDraft({ id: crypto.randomUUID(), name: label })
-          }}
+          aria-label={`Altre azioni ${label}`}
+          aria-expanded={false}
+          onClick={() => setMenu(true)}
         >
-          Salva come pasto
+          <MoreHorizontal aria-hidden="true" />
         </button>
+      ) : (
+        <div className="food-menu">
+          <button className="btn btn-ghost" type="button" aria-expanded={true} onClick={() => setMenu(false)}>
+            <MoreHorizontal aria-label="Chiudi le azioni" />
+          </button>
+          <button
+            className="btn btn-ghost"
+            type="button"
+            onClick={() => {
+              setMessage(null)
+              setDraft({ id: crypto.randomUUID(), name: label })
+            }}
+          >
+            Salva come pasto
+          </button>
+        </div>
       )}
       {message && (
         <p className={message.error ? 'state state-error' : 'mute'} role="status">
@@ -91,37 +107,41 @@ export function DayView({ date, today }: { date: string; today: boolean }) {
   const day = useApi<Day>(`${API}/days/${date}`)
   return (
     <>
-      {day.status === 'ok' &&
-        mealOptions.map(({ value, label }) => {
-          const entries = day.data.entries.filter((e) => e.meal === value)
-          return (
-            entries.length > 0 && (
-              <Panel key={value} title={label}>
-                <ul className="rows food-rows">
-                  {entries.map((e) => (
-                    <li key={e.id}>
-                      <span>
-                        {e.name}
-                        <small className="mute">
-                          {formatNumber(e.grams)} g, {formatInteger(e.kcal)} kcal
-                        </small>
-                      </span>
-                      <ConfirmAction
-                        method="DELETE"
-                        path={`${API}/entries/${e.id}`}
-                        icon={Trash2}
-                        label="Togli"
-                        confirm="Sì, togli"
-                        question={`Tolgo «${e.name}» dal diario.`}
-                      />
-                    </li>
-                  ))}
-                </ul>
-                <SaveMeal label={label} entries={entries} />
-              </Panel>
+      {day.status === 'ok' && day.data.entries.length > 0 && (
+        <Panel title="Diario">
+          {mealOptions.map(({ value, label }) => {
+            const entries = day.data.entries.filter((e) => e.meal === value)
+            return (
+              entries.length > 0 && (
+                <section key={value} className="food-meal">
+                  <h3>{label}</h3>
+                  <ul className="rows food-rows">
+                    {entries.map((e) => (
+                      <li key={e.id}>
+                        <span>
+                          {e.name}
+                          <small className="mute">
+                            {formatNumber(e.grams)} g, {formatInteger(e.kcal)} kcal
+                          </small>
+                        </span>
+                        <ConfirmAction
+                          method="DELETE"
+                          path={`${API}/entries/${e.id}`}
+                          icon={Trash2}
+                          label="Togli"
+                          confirm="Sì, togli"
+                          question={`Tolgo «${e.name}» dal diario.`}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                  <SaveMeal label={label} entries={entries} />
+                </section>
+              )
             )
-          )
-        })}
+          })}
+        </Panel>
+      )}
       <SupplementDayPanel date={date} today={today} diaryFailed={day.status === 'error'} />
     </>
   )

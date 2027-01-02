@@ -303,6 +303,7 @@ describe('guidance inside the steps', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     const user = userEvent.setup()
     open(`/guida/${step}`)
+
     await user.type(await screen.findByLabelText(field), '7')
     await user.click(screen.getByRole('button', { name: 'Salta per ora' }))
     expect(confirm).toHaveBeenCalled()

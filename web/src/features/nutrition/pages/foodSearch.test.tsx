@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -26,12 +26,16 @@ function backend() {
   return { writes, net }
 }
 
-const form = () =>
-  render(
+const form = () => {
+  const view = render(
     <MemoryRouter>
       <AddFood date="2026-11-09" meal="LUNCH" />
     </MemoryRouter>,
   )
+  const open = screen.queryByRole('button', { name: 'Cerca un alimento' })
+  if (open) fireEvent.click(open)
+  return view
+}
 const search = (text: string) => userEvent.type(screen.getByLabelText('Cerca un alimento'), text)
 const names = (query: string) => searchFoods(query, saved, eaten).map((f) => f.name)
 

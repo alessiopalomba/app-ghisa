@@ -1,10 +1,10 @@
-import { ChevronDown, Trash2 } from 'lucide-react'
+import { ChevronDown, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LogoutButton, useIsAdmin } from '../../../shared/api/AuthGate'
 import { sendJson } from '../../../shared/api/api'
 import { ConfirmAction } from '../../../shared/feedback/ConfirmAction'
-import { ReadView, reveal, SaveBar, SaveStatus, StaleDraft } from '../../../shared/feedback/Save'
+import { reveal, SaveBar, SaveStatus, StaleDraft } from '../../../shared/feedback/Save'
 import { useUnsaved } from '../../../shared/hooks/unsaved'
 import { useApi } from '../../../shared/hooks/useApi'
 import { dayNames } from '../../../shared/model/interview'
@@ -122,23 +122,52 @@ export function ProfileSection({
       <>
         <SaveStatus saved={done && 'Profilo salvato.'} />
         {note}
-        <ReadView
-          onEdit={() => {
-            setDone(false)
-            setError(null)
-            setEditing(true)
-          }}
-          items={[
-            ...NUMBERS.map(({ key, label }) => {
-              const value = key === 'daysPerWeek' ? (current.trainingWeekdays?.length ?? current[key]) : current[key]
-              return [label, value?.toString()] as [string, string | undefined]
-            }),
-            ['Sesso', current.sex && SEX[current.sex]],
-            ['Giorni di allenamento', current.trainingWeekdays && dayNames(current.trainingWeekdays)],
-            ['Ora di inizio', current.trainingTime && hhmm(current.trainingTime)],
-            ...TEXTS.map(({ key, label }) => [label, current[key]] as [string, string | null]),
-          ]}
-        />
+        <div className="stack profile-read">
+          <dl className="read-view">
+            {(() => {
+              const items: [string, string | null | undefined][] = [
+                ...NUMBERS.map(({ key, label }) => {
+                  const value =
+                    key === 'daysPerWeek' ? (current.trainingWeekdays?.length ?? current[key]) : current[key]
+                  return [label, value?.toString()] as [string, string | undefined]
+                }),
+                ['Sesso', current.sex && SEX[current.sex]],
+                ['Giorni di allenamento', current.trainingWeekdays && dayNames(current.trainingWeekdays)],
+                ['Ora di inizio', current.trainingTime && hhmm(current.trainingTime)],
+                ...TEXTS.map(({ key, label }) => [label, current[key]] as [string, string | null]),
+              ]
+              const filled = items.filter(([, value]) => value?.trim())
+              return (
+                <>
+                  {filled.map(([label, value]) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                  <div className="profile-empty-count">
+                    <dt>Campi vuoti</dt>
+                    <dd>{items.length - filled.length}</dd>
+                  </div>
+                </>
+              )
+            })()}
+          </dl>
+          <div className="form-actions">
+            <button
+              className="btn btn-ghost"
+              type="button"
+              onClick={() => {
+                setDone(false)
+                setError(null)
+                setEditing(true)
+              }}
+            >
+              <Pencil size={16} aria-hidden="true" />
+              Modifica
+            </button>
+          </div>
+        </div>
       </>
     )
   }
@@ -316,7 +345,9 @@ export function ProfilePage() {
         title="Profilo"
         subtitle={admin ? 'Quello che il coach deve sempre sapere di te' : 'Le tue informazioni e il tuo account'}
       />
-      <SetupCard />
+      <div className="profile-page">
+        <SetupCard />
+      </div>
       <Panel title="I tuoi dati">
         <div className="stack">
           <Link className="btn btn-ghost" to="/guida/coach">
