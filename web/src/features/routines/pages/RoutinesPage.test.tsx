@@ -115,7 +115,9 @@ describe('routines page', () => {
     ])
     expect(screen.getAllByRole('button', { name: 'Archivia la cartella' })).toHaveLength(1)
     expect(screen.getByRole('link', { name: 'Archivio' })).toHaveAttribute('href', '/schede/archivio')
-    expect(screen.queryByRole('button', { name: 'Porta le schede in Ghisa' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Copia in Ghisa' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Altro' })).toHaveLength(3)
+    expect(screen.queryByText('Squat (Barbell)', { selector: '.ex-en' })).not.toBeInTheDocument()
   })
 
   it('archives the whole folder after the user confirms', async () => {
@@ -183,7 +185,7 @@ describe('routines page', () => {
     expect(await screen.findByRole('heading', { name: 'Di Hevy' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Inizia' })).toHaveAttribute('href', '/allenati/h-1')
     expect(screen.queryByRole('button', { name: 'Archivia scheda' })).not.toBeInTheDocument()
-    await user.click(await screen.findByRole('button', { name: 'Porta le schede in Ghisa' }))
+    await user.click(await screen.findByRole('button', { name: 'Copia in Ghisa' }))
 
     expect(await screen.findByText('Fatto: 2 schede ora sono in Ghisa.')).toBeInTheDocument()
     expect(calls.filter((c) => c.method === 'POST').map((c) => c.url)).toEqual([
@@ -192,9 +194,7 @@ describe('routines page', () => {
     ])
     // The copies kept on the phone follow: today's agenda must not stay the one from before.
     await vi.waitFor(() => expect(calls.some((c) => c.url.startsWith('/api/week/agenda'))).toBe(true))
-    await vi.waitFor(() =>
-      expect(screen.queryByRole('button', { name: 'Porta le schede in Ghisa' })).not.toBeInTheDocument(),
-    )
+    await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Copia in Ghisa' })).not.toBeInTheDocument())
   })
 
   it('still copies what was read before when Hevy does not answer', async () => {
@@ -202,7 +202,7 @@ describe('routines page', () => {
     const user = userEvent.setup()
     show()
 
-    await user.click(await screen.findByRole('button', { name: 'Porta le schede in Ghisa' }))
+    await user.click(await screen.findByRole('button', { name: 'Copia in Ghisa' }))
 
     expect(
       await screen.findByText(

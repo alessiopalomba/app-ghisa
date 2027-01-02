@@ -76,6 +76,7 @@ export function ProgramPage() {
   return (
     <>
       <PageTitle
+        className="routine-page-title"
         title="Nuovo programma con il coach"
         subtitle="Un allenamento per ogni giorno: li rivedi e con una sola conferma vanno in schede, piano e calendario"
       />

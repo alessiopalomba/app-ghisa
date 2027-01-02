@@ -40,6 +40,7 @@ export function ProposeRoutinePage() {
   return (
     <>
       <PageTitle
+        className="routine-page-title"
         title="Nuova scheda con il coach"
         subtitle="Il coach propone una bozza, tu la rivedi e decidi se salvarla"
       />

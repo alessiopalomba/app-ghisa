@@ -63,6 +63,7 @@ export function RoutineEditor({
   // Which exercises are unfolded, in the order of the draft; a single one is never folded at the start.
   const [open, setOpen] = useState(() => draft.exercises.map(() => draft.exercises.length === 1))
   const dirty = JSON.stringify(draft) !== JSON.stringify(original)
+  const newOwn = own && !original.updatedAt
   // A routine to create is not saved anywhere, edited or not.
   useUnsaved(!saved && (creating || dirty), saving)
   // Leaving while it saves must not bring the user back when the answer arrives.
@@ -116,7 +117,7 @@ export function RoutineEditor({
 
   return (
     <div className="stack" ref={page}>
-      <Panel title="Nome">
+      <Panel className="routine-name">
         <div className="stack">
           <label className="field">
             Nome della scheda
@@ -146,33 +147,35 @@ export function RoutineEditor({
           )}
         </div>
       </Panel>
-      {draft.exercises.map((exercise, i) => (
-        <Panel key={`${exercise.templateId}-${i}`}>
-          <ExerciseEditor
-            exercise={exercise}
-            position={i + 1}
-            template={byId.get(exercise.templateId)}
-            open={!!open[i]}
-            onToggle={() => setOpen(replaceAt(open, i, !open[i]))}
-            first={i === 0}
-            last={i === draft.exercises.length - 1}
-            replaceWith={templates}
-            onChange={(next) => {
-              if (next.templateId !== exercise.templateId) arrived.current = i
-              setDraft({ ...draft, exercises: replaceAt(draft.exercises, i, next) })
-            }}
-            onMove={(by) => {
-              setOpen(move(open, i, i + by))
-              setDraft({ ...draft, exercises: move(draft.exercises, i, i + by) })
-            }}
-            onRemove={() => {
-              setOpen(removeAt(open, i))
-              setDraft({ ...draft, exercises: removeAt(draft.exercises, i) })
-            }}
-          />
-        </Panel>
-      ))}
-      <Panel title="Aggiungi">
+      <div className="routine-exercise-list">
+        {draft.exercises.map((exercise, i) => (
+          <div className="routine-exercise-row" key={`${exercise.templateId}-${i}`}>
+            <ExerciseEditor
+              exercise={exercise}
+              position={i + 1}
+              template={byId.get(exercise.templateId)}
+              open={!!open[i]}
+              onToggle={() => setOpen(replaceAt(open, i, !open[i]))}
+              first={i === 0}
+              last={i === draft.exercises.length - 1}
+              replaceWith={templates}
+              onChange={(next) => {
+                if (next.templateId !== exercise.templateId) arrived.current = i
+                setDraft({ ...draft, exercises: replaceAt(draft.exercises, i, next) })
+              }}
+              onMove={(by) => {
+                setOpen(move(open, i, i + by))
+                setDraft({ ...draft, exercises: move(draft.exercises, i, i + by) })
+              }}
+              onRemove={() => {
+                setOpen(removeAt(open, i))
+                setDraft({ ...draft, exercises: removeAt(draft.exercises, i) })
+              }}
+            />
+          </div>
+        ))}
+      </div>
+      <div className="routine-add">
         {draft.exercises.length >= 50 ? (
           <p className="mute">Una scheda ha al massimo 50 esercizi: togline uno per aggiungerne un altro.</p>
         ) : (
@@ -185,7 +188,7 @@ export function RoutineEditor({
             }}
           />
         )}
-      </Panel>
+      </div>
       {own && conflict && onReload && (
         <p className="mute">
           Quello che hai scritto è ancora qui. Se avevi già premuto «Salva» senza risposta, forse è già salvato.
@@ -199,13 +202,8 @@ export function RoutineEditor({
       {invalid && <p className="state state-error">Correggi i valori segnalati prima di salvare.</p>}
       {hideActions ? (
         <SaveStatus dirty="Bozza non salvata" />
-      ) : (
-        <SaveBar
-          saving={saving}
-          error={error}
-          dirty={(creating || dirty) && 'Modifiche non salvate'}
-          idle={unchanged && 'Nessuna modifica'}
-        >
+      ) : dirty || creating || newOwn || saving || error ? (
+        <SaveBar saving={saving} error={error} dirty={(creating || dirty) && 'Modifiche non salvate'}>
           <button
             className="btn"
             type="button"
@@ -224,7 +222,7 @@ export function RoutineEditor({
             </button>
           )}
         </SaveBar>
-      )}
+      ) : null}
     </div>
   )
 }

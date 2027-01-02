@@ -1,4 +1,11 @@
 /* Routine editor */
+.routine-page-title {
+  margin-bottom: 16px;
+}
+.routine-page-title p {
+  font-size: 16px;
+  line-height: 1.35;
+}
 .exercise-editor {
   display: grid;
   gap: 16px;
@@ -54,11 +61,116 @@
 .folder-group > .stack > .btn {
   align-self: flex-start;
 }
+.routine-folder-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.routine-folder-head .folder-title {
+  min-width: 0;
+  margin: 0;
+}
+.routine-folder-head > .stack {
+  flex: none;
+}
+.routine-folder-head > .stack .btn,
+.routine-folder-head > .btn {
+  min-height: 44px;
+  padding-inline: 12px;
+}
+.routine .ex-en {
+  display: none;
+}
+.routine-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.routine-row > h2 {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+}
+.routine-toggle {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.routine-toggle > svg {
+  flex: none;
+}
+.routine-toggle[aria-expanded="true"] > svg {
+  transform: rotate(180deg);
+}
+.routine-row > .panel-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+}
+.routine-row > .panel-actions > .btn {
+  flex: none;
+}
+.routine-row + .table-compact {
+  margin-top: 12px;
+}
+.routine-more {
+  font-size: 24px;
+  line-height: 1;
+}
+.routine-exercise-list {
+  display: grid;
+  gap: 8px;
+}
+.routine-exercise-row {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--card);
+}
+.routine-add {
+  padding-block: 4px;
+}
+.routine-name > .stack {
+  gap: 12px;
+}
+.routine-other {
+  margin-top: 12px;
+}
+.routine-import > button {
+  min-height: 44px;
+}
 @media (max-width: 720px) {
   .folder-title {
     font-size: var(--text-h2);
     line-height: 1.3;
     letter-spacing: -0.01em;
+  }
+  .routine-folder-head {
+    align-items: center;
+  }
+  .routine-folder-head .folder-title {
+    flex: 1;
+    font-size: var(--text-h2);
+  }
+  .routine-folder-head > .stack .btn,
+  .routine-folder-head > .btn {
+    min-height: 44px;
+    padding-inline: 8px;
   }
   .folder-group > .stack > .btn {
     align-self: stretch;
@@ -225,9 +337,28 @@
     line-height: 1.3;
     letter-spacing: -0.01em;
   }
-}
-.routine-closed[open] > summary {
-  margin-bottom: 12px;
+  .routine-closed {
+    padding-inline: 12px;
+  }
+  .routine-row > .panel-actions > .btn {
+    padding-inline: 10px;
+  }
+  .routine-exercise-row {
+    padding: 10px;
+  }
+  .set-line {
+    grid-template-columns: minmax(68px, 0.8fr) minmax(0, 1fr) 44px;
+    gap: 3px;
+  }
+  .set-line .input {
+    padding-inline: 3px;
+  }
+  .set-line select.input {
+    padding-inline: 4px 14px;
+  }
+  .set-values .input {
+    min-width: 34px;
+  }
 }
 .routine-closed[open] > summary .chevron {
   transform: rotate(180deg);
@@ -243,4 +374,12 @@
 }
 .day-pick {
   margin-top: 16px;
+}
+.routine-toggle {
+  font-size: var(--text-h2);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.exercise-editor h3 .ex-en {
+  display: none;
 }

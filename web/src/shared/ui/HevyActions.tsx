@@ -27,18 +27,27 @@ export function ImportRoutines({
   label,
   why,
   first = false,
+  ghost = false,
+  onMessage,
 }: {
   pending?: number
   label?: string
   why?: string
   /** Nothing was ever imported: this brings in the history too, and there is no earlier reading to fall back on. */
   first?: boolean
+  /** Use a secondary treatment when embedded in a compact feature row. */
+  ghost?: boolean
+  onMessage?: (message: string) => void
 }) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<Message>(null)
+  const report = (next: Message) => {
+    setMessage(next)
+    if (next) onMessage?.(next.text)
+  }
   const run = async () => {
     setBusy(true)
-    setMessage(null)
+    report(null)
     let read = true
     try {
       await sendJson('POST', '/api/sync', {}).catch((e: unknown) => {
@@ -64,7 +73,7 @@ export function ImportRoutines({
         cut.length > 0
           ? `Copiate solo in parte (Ghisa non tiene superserie, misure personalizzate e quello che supera i suoi limiti): ${cut.join(', ')}.`
           : ''
-      setMessage({ text: [history, done, left, partly, old].filter(Boolean).join(' '), error: false })
+      report({ text: [history, done, left, partly, old].filter(Boolean).join(' '), error: false })
     } catch (e) {
       // The history may have arrived before what failed: then the schedule already keeps it up to date.
       const arrived =
@@ -76,7 +85,7 @@ export function ImportRoutines({
       if (arrived) invalidateApi()
       const { text } = messageOf(e)
       const kept = 'Lo storico degli allenamenti è arrivato e si aggiorna da solo; per le schede riprova tra poco.'
-      setMessage({ text: arrived ? `${text} ${kept}` : text, error: true })
+      report({ text: arrived ? `${text} ${kept}` : text, error: true })
     } finally {
       setBusy(false)
     }
@@ -91,7 +100,12 @@ export function ImportRoutines({
       )}
       {pending !== 0 && why && <p className="mute">{why}</p>}
       {pending !== 0 && (
-        <button className={pending && !why ? 'btn' : 'btn btn-ghost'} type="button" disabled={busy} onClick={run}>
+        <button
+          className={pending && !why && !ghost ? 'btn' : 'btn btn-ghost'}
+          type="button"
+          disabled={busy}
+          onClick={run}
+        >
           <Download size={16} aria-hidden="true" />
           {busy
             ? first

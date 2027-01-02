@@ -366,11 +366,9 @@ describe('the routine editor', () => {
   it('has nothing to save until something changes', async () => {
     backend({ '/api/own-routines': [own] })
     at('/schede/mie/own-1', editor)
-    const save = await screen.findByRole('button', { name: 'Salva scheda' })
-    expect(save).toBeDisabled()
-    expect(screen.getByText('Nessuna modifica')).toBeInTheDocument()
-    await userEvent.type(screen.getByLabelText('Nome della scheda'), ' B')
-    expect(save).toBeEnabled()
+    expect(screen.queryByRole('button', { name: 'Salva scheda' })).not.toBeInTheDocument()
+    await userEvent.type(await screen.findByLabelText('Nome della scheda'), ' B')
+    expect(await screen.findByRole('button', { name: 'Salva scheda' })).toBeEnabled()
   })
 
   it('offers the reload of a changed routine in the save bar', async () => {

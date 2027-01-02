@@ -48,6 +48,7 @@ export function OwnRoutinePage() {
   return (
     <>
       <PageTitle
+        className="routine-page-title"
         title={creating ? 'Nuova scheda' : 'Modifica scheda'}
         subtitle={guided ? 'Guida, passo 4' : undefined}
       />
