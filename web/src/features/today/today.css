@@ -44,7 +44,13 @@
   min-height: 44px;
   align-self: flex-start;
 }
+/* The open menu must stay above the card that follows. */
+.panel:has(.today-session-menu[open]) {
+  position: relative;
+  z-index: 3;
+}
 .today-session-menu {
+  margin-left: auto;
   position: relative;
   flex: 0 0 auto;
 }

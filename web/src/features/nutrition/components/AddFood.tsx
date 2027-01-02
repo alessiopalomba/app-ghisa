@@ -75,7 +75,7 @@ export function AddFood({ date, meal }: { date: string; meal: MealType }) {
   const dirty = picked != null || JSON.stringify(typed) !== JSON.stringify(BLANK)
   const [open, setOpen] = useState(false)
   // A restored or typed form stays open, also after it is sent.
-  if (dirty && !open) setOpen(true)
+  if ((dirty || unkept) && !open) setOpen(true)
   const set = (over: Partial<AddDraft>) => {
     setError(null)
     setDone(null)
