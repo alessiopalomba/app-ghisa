@@ -38,10 +38,12 @@ export function LiveWorkoutExercises({
                 fieldsFor(exercise.kind).reps && 'rip.',
                 fieldsFor(exercise.kind).duration && 's',
                 fieldsFor(exercise.kind).distance && 'm',
+                'fatta',
               ]
                 .filter(Boolean)
-                .join(' · ')}{' '}
-              · fatta
+                .map((unit) => (
+                  <span key={String(unit)}>{unit}</span>
+                ))}
             </span>
           </div>
           <ul className="live-sets">

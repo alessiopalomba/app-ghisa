@@ -114,14 +114,14 @@
   flex: 1;
   font-size: 20px;
 }
-.live-guide {
+.panel:has(.live-sets) .guide-btn {
   width: 44px;
   height: 44px;
   min-width: 44px;
   padding: 0;
   font-size: 0;
 }
-.live-guide svg {
+.panel:has(.live-sets) .guide-btn svg {
   width: 20px;
   height: 20px;
 }
@@ -135,7 +135,15 @@
   font-weight: 600;
 }
 .live-set-head > span:last-child {
+  display: flex;
+  gap: 4px;
   text-align: center;
+}
+.live-set-head > span:last-child > span {
+  flex: 1;
+}
+.live-set-head > span:last-child > span:last-child {
+  flex: 0 0 52px;
 }
 .live-sets {
   gap: 4px;
@@ -149,36 +157,37 @@
   border-radius: 10px;
 }
 .live-set .live-more {
-  display: contents;
+  min-width: 0;
+}
+.live-set .live-more[open] {
+  grid-column: 1 / -1;
 }
 .live-set .live-before {
-  grid-column: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 16px;
-  gap: 0 2px;
-  align-content: center;
-  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
+  min-height: 48px;
   font-size: 13px;
 }
-.live-set .live-before > span:first-child {
-  grid-column: 1 / -1;
+.live-set .live-before > svg {
+  display: none;
 }
 .live-set .live-before .mute {
-  grid-column: 1 / -1;
   margin: 0;
   padding: 0;
-  font-size: 11px;
+  font-size: 12px;
 }
-.live-set .live-extra,
-.live-set .live-error {
+.live-set .live-values {
+  margin: 0;
+}
+.live-set > .live-error {
   grid-column: 1 / -1;
 }
-.live-set .live-extra {
-  grid-row: 2;
-  margin: 4px 0;
-}
-.live-set .live-error {
-  grid-row: 3;
+.live-sets .ex-en,
+.panel:has(.live-sets) .ex-en {
+  display: none;
 }
 .live-set .live-values {
   display: flex;

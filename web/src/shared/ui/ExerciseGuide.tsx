@@ -114,7 +114,7 @@ export function GuideButton({ id, title }: { id: string; title: string }) {
     <>
       <button
         ref={button}
-        className="btn btn-ghost guide-btn live-guide"
+        className="btn btn-ghost guide-btn"
         type="button"
         aria-label={`Come si fa: ${spokenName(title)}`}
         onClick={() => setOpen(true)}

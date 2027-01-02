@@ -80,8 +80,8 @@ describe('workout screen', () => {
   it('shows set units in the header and fixes the finish bar after a set is ticked', async () => {
     backend()
     open()
-    const header = await screen.findByText('kg · rip. · fatta')
-    expect(header).toBeInTheDocument()
+    const header = (await screen.findByText('fatta')).parentElement
+    expect(header).toHaveTextContent('kgrip.fatta')
     const bar = screen.getByRole('button', { name: 'Termina allenamento' }).parentElement
     expect(bar).not.toHaveAttribute('data-fixed')
 

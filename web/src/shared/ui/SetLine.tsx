@@ -112,7 +112,9 @@ export function SetLine({
                 if (set.typed?.[key] == null) e.target.value = shownNumber(set[key])
               }}
             />
-            <span className="sr-only">{unit}</span>
+            <span className={onRemove ? undefined : 'sr-only'} aria-hidden="true">
+              {unit}
+            </span>
           </label>
         ))}
         {onRemove ? (
