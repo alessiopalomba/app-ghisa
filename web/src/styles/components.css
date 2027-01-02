@@ -783,7 +783,6 @@
 .kpi {
   background: var(--card);
   color: var(--ink);
-  cursor: pointer;
 }
 @media (min-width: 721px) {
   .kpi {
@@ -798,8 +797,13 @@
 }
 .panel-head h2 {
   position: relative;
-  padding-left: 15px;
+  padding-left: 0;
   min-width: 0;
+}
+@media (min-width: 721px) {
+  .panel-head h2 {
+    padding-left: 15px;
+  }
 }
 /* Beside the whole title, also when it takes two lines. */
 @media (min-width: 721px) {
