@@ -1,12 +1,12 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ChatPage, INJURY_STARTERS, STARTERS } from '../../features/coach/pages/ChatPage'
 import { AuthGate } from '../../shared/api/AuthGate'
 import { addDays, dayKey } from '../../shared/model/calendar'
 import { dayName } from '../../shared/model/week'
-import { clearWorkouts } from '../../shared/offline/workoutStore'
+import { clearFinished, clearWorkouts, saveFinished } from '../../shared/offline/workoutStore'
 import { TodayPlan } from '../../shared/ui/TodayPlan'
 import { App } from '../App'
 import { SummaryPage } from './SummaryPage'
@@ -64,6 +64,14 @@ describe('a day without training', () => {
 
     expect(await screen.findByText("Oggi non c'è niente in programma.")).toBeInTheDocument()
     expect(screen.getByText(`Prossimo allenamento: ${dayName(later)}, «Tirata».`)).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Inizia ora «Tirata»' })).toHaveAttribute('href', '/allenati/r-2')
+  })
+
+  it('does not offer a routine without a title', async () => {
+    backend({ '/api/week/agenda': { today, items: [{ ...planned, title: null }] } })
+    show()
+    await screen.findByText("Oggi non c'è niente in programma.")
+    expect(screen.queryByRole('link', { name: /Inizia ora/ })).toBeNull()
   })
 
   it('without a program leads to «Prepara tutto»', async () => {
@@ -110,7 +118,19 @@ describe('after a workout', () => {
     expect(screen.queryByText(/da inviare/)).toBeNull()
     expect(screen.queryByText(/Prossimo allenamento/)).toBeNull()
     expect(screen.queryByRole('link', { name: "Com'è andata?" })).toBeNull()
+    expect(screen.queryByRole('link', { name: /Inizia ora/ })).toBeNull()
     expect(document.activeElement).not.toBe(document.body)
+  })
+
+  it('finishes and shows the card when the phone cannot keep its summary', async () => {
+    const setItem = Storage.prototype.setItem
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+      if (key === 'ghisa.finished') throw new Error('storage full')
+      return setItem.call(this, key, value)
+    })
+    await finish('USER', true)
+    expect(screen.getByRole('heading', { name: 'Ben fatto!' })).toBeInTheDocument()
+    vi.restoreAllMocks()
   })
 
   it('without network does not give as next the routine just done', async () => {
@@ -131,11 +151,72 @@ describe('after a workout', () => {
 })
 
 describe('the card of a workout', () => {
+  const finished = { id: 'w-1', title: 'Spinta', sets: 1, exercises: 1, day: today }
+
+  it('survives leaving Oggi and returning, and a remount', async () => {
+    backend({
+      '/api/me': { login: true, email: null, name: null, role: null },
+      '/api/week/agenda': { today, items: [] },
+    })
+    saveFinished(finished, null)
+    const first = render(
+      <MemoryRouter initialEntries={['/']}>
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <>
+                <Link to="/altro">Altro</Link>
+                <SummaryPage />
+              </>
+            }
+          />
+          <Route path="/altro" element={<Link to="/">Oggi</Link>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(await screen.findByRole('heading', { name: 'Ben fatto!' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('link', { name: 'Altro' }))
+    await userEvent.click(screen.getByRole('link', { name: 'Oggi' }))
+    expect(await screen.findByRole('heading', { name: 'Ben fatto!' })).toBeInTheDocument()
+    first.unmount()
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <SummaryPage />
+      </MemoryRouter>,
+    )
+    expect(await screen.findByRole('heading', { name: 'Ben fatto!' })).toBeInTheDocument()
+    expect(screen.queryByText("Oggi non c'è niente in programma.")).toBeNull()
+  })
+
+  it('shows it only to its owner', async () => {
+    backend({
+      '/api/me': { login: true, email: 'b@example.com', name: 'B', role: 'USER' },
+      '/api/week/agenda': { today, items: [] },
+    })
+    saveFinished(finished, 'a@example.com')
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <AuthGate>
+          <App />
+        </AuthGate>
+      </MemoryRouter>,
+    )
+    await screen.findByRole('heading', { name: 'Oggi' })
+    expect(screen.queryByRole('heading', { name: 'Ben fatto!' })).toBeNull()
+  })
+
+  it('clears it when its workout is deleted', () => {
+    saveFinished(finished, null)
+    clearFinished('w-1', null)
+    expect(localStorage.getItem('ghisa.finished')).toBeNull()
+  })
+
   it('does not come back on another day', async () => {
     backend({})
-    const finished = { id: 'w-1', title: 'Spinta', sets: 1, exercises: 1, day: addDays(today, -1) }
+    saveFinished({ ...finished, day: addDays(today, -1) }, null)
     render(
-      <MemoryRouter initialEntries={[{ pathname: '/', state: { finished } }]}>
+      <MemoryRouter initialEntries={['/']}>
         <SummaryPage />
       </MemoryRouter>,
     )

@@ -90,7 +90,7 @@ describe('without network', () => {
     page.unmount()
     clearApiCache()
     open('/')
-    expect(await screen.findByText('Allenamento salvato sul telefono, da inviare.')).toBeInTheDocument()
+    expect(await screen.findByText('Salvato sul telefono')).toBeInTheDocument()
     expect(await screen.findByRole('link', { name: 'Inizia Spinta' })).toBeInTheDocument()
     expect(readOutbox()).toHaveLength(1)
   })

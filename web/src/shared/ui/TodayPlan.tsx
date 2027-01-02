@@ -329,9 +329,19 @@ export function TodayPlan() {
               ))}
             </ul>
           ) : (
-            planned && <p className="mute">Oggi non c'è niente in programma.</p>
+            planned && !justFinished && <p className="mute">Oggi non c'è niente in programma.</p>
           )}
-          {coming && <p>{nextWorkoutText(coming)}</p>}
+          {coming && (
+            <>
+              <p>{nextWorkoutText(coming)}</p>
+              {!justFinished && !underWay && coming.session.kind === 'ROUTINE' && coming.title && (
+                <Link className="btn btn-ghost" to={`/allenati/${coming.session.routineId}`}>
+                  <Play size={16} aria-hidden="true" />
+                  Inizia ora «{coming.title}»
+                </Link>
+              )}
+            </>
+          )}
           {!planned && <Suggestion primary={!underWay && !question && !first} />}
           {items?.length === 0 && (
             <Link className="btn btn-ghost" to="/piano/settimana">

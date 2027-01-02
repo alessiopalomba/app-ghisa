@@ -12,6 +12,7 @@ export interface SendResult {
   sent: number
   /** How many of those sent are finished workouts. */
   workouts: number
+  workoutIds: string[]
   needsLogin: boolean
 }
 
@@ -31,7 +32,7 @@ export function sendWorkouts(): Promise<SendResult> {
 }
 
 async function run(): Promise<SendResult> {
-  const result: SendResult = { sent: 0, workouts: 0, needsLogin: false }
+  const result: SendResult = { sent: 0, workouts: 0, workoutIds: [], needsLogin: false }
   if (!readOutbox().some((p) => !p.error)) return result
   try {
     // Asking who we are also renews the anti-forgery cookie the PUT needs.
@@ -56,7 +57,10 @@ async function run(): Promise<SendResult> {
         if (item.path?.startsWith(`${CHECKS}/`)) await keepSentCheck(response)
         if (!saveOutbox(readOutbox().filter((p) => !isSame(p, item)))) break
         result.sent += 1
-        if (!item.path) result.workouts += 1
+        if (!item.path) {
+          result.workouts += 1
+          result.workoutIds.push(item.id)
+        }
       } else if (response.status in REFUSED) {
         if (!mark(item, await reason(response))) break
       } else if (response.status === 401) {
