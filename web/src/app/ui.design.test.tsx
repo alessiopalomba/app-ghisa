@@ -137,9 +137,11 @@ it('starts from Schede only the routine to do, at the top; the others are closed
   await screen.findByRole('heading', { name: 'Forza' })
   const primary = container.querySelectorAll('main .btn:not(.btn-ghost)')
   expect([...primary].map((b) => b.getAttribute('href'))).toEqual(['/allenati/own-1'])
-  const closed = container.querySelectorAll('details.routine-closed')
+  const closed = container.querySelectorAll('.routine-closed')
   expect(closed).toHaveLength(1)
-  expect(closed[0]).not.toHaveAttribute('open')
+  expect(screen.getByRole('button', { name: 'Spinta' })).toHaveAttribute('aria-expanded', 'false')
+  expect(closed[0].querySelector('a[href="/allenati/own-2"]')).not.toBeNull()
+  expect(closed[0].querySelector('table')).toBeNull()
   expect(closed[0]).toHaveTextContent('Spinta')
 })
 

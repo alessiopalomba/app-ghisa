@@ -83,6 +83,7 @@ function RoutineTable({ exercises }: { exercises: RoutineExercise[] }) {
 /** The next routine is open, with the one primary button; the others are closed, their actions inside. */
 function RoutinePanel({ routine, next, children }: { routine: RoutinePlan; next: boolean; children: ReactNode }) {
   const busy = useUnderWay() != null
+  const [open, setOpen] = useState(false)
   const actions = (
     <>
       <Link className={next && !busy ? 'btn' : 'btn btn-ghost'} to={`/allenati/${routine.id}`}>
@@ -106,14 +107,18 @@ function RoutinePanel({ routine, next, children }: { routine: RoutinePlan; next:
       </Panel>
     )
   return (
-    <details className="panel routine routine-closed">
-      <summary>
-        <h2>{title}</h2>
-        <ChevronDown className="chevron" size={20} aria-hidden="true" />
-      </summary>
-      <div className="panel-actions">{actions}</div>
-      <RoutineTable exercises={routine.exercises} />
-    </details>
+    <section className="panel routine routine-closed">
+      <div className="routine-row">
+        <h2>
+          <button className="routine-toggle" type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+            {title}
+            <ChevronDown className="chevron" size={20} aria-hidden="true" />
+          </button>
+        </h2>
+        <div className="panel-actions">{actions}</div>
+      </div>
+      {open && <RoutineTable exercises={routine.exercises} />}
+    </section>
   )
 }
 
