@@ -243,6 +243,20 @@
         "required" : [ "date", "values" ],
         "type" : "object"
       },
+      "BodyWeightInputDto" : {
+        "properties" : {
+          "weightKg" : {
+            "anyOf" : [ {
+              "format" : "double",
+              "type" : "number"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "weightKg" ],
+        "type" : "object"
+      },
       "ChatMessageDto" : {
         "properties" : {
           "content" : {
@@ -3484,6 +3498,35 @@
           }
         },
         "tags" : [ "account-controller" ]
+      }
+    },
+    "/api/body-weight" : {
+      "post" : {
+        "operationId" : "add_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "zone",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BodyWeightInputDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "body-weight-controller" ]
       }
     },
     "/api/chat" : {

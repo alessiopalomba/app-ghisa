@@ -132,6 +132,32 @@ class HealthSyncTests {
     }
 
     @Test
+    void aPlainUserAddsTheirOwnWeightButTheKeyCannot() throws Exception {
+        String key = newKey(ALICE);
+        mvc.perform(post("/api/body-weight")
+                        .header("Host", "localhost")
+                        .with(as(ALICE))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"weightKg\":72.5}"))
+                .andExpect(status().isNoContent());
+        mvc.perform(post("/api/body-weight")
+                        .header("Host", "localhost")
+                        .header("Authorization", "Bearer " + key)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"weightKg\":90}"))
+                .andExpect(status().isUnauthorized());
+
+        assertThat(jdbc.sql("SELECT user_id FROM health_day WHERE weight_kg = 72.5")
+                        .query(UUID.class)
+                        .list())
+                .containsExactly(ALICE);
+        mvc.perform(get("/api/measurements").header("Host", "localhost").with(as(BOB)))
+                .andExpect(content().json("[]"));
+    }
+
+    @Test
     void acceptsCommaDecimalsAndRepeatsWithoutDoubling() throws Exception {
         String key = newKey(ALICE);
         String body = day(YESTERDAY, ",\"weightKg\":\"72,5\",\"sleepMinutes\":\"430,4\"");
