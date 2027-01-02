@@ -73,13 +73,9 @@ export function AddFood({ date, meal }: { date: string; meal: MealType }) {
   // `food` is null once given up with «Cambia»: that is still a blank form.
   const { sent: _sent, food: picked, ...typed } = draft
   const dirty = picked != null || JSON.stringify(typed) !== JSON.stringify(BLANK)
-  const [open, setOpen] = useState(() => {
-    try {
-      return localStorage.getItem('ghisa.draft.food') != null
-    } catch {
-      return false
-    }
-  })
+  const [open, setOpen] = useState(false)
+  // A restored or typed form stays open, also after it is sent.
+  if (dirty && !open) setOpen(true)
   const set = (over: Partial<AddDraft>) => {
     setError(null)
     setDone(null)
@@ -142,10 +138,10 @@ export function AddFood({ date, meal }: { date: string; meal: MealType }) {
     <div className="food-add">
       {!open && (
         <button className="btn btn-ghost" type="button" aria-expanded="false" onClick={() => setOpen(true)}>
-          Segna un pasto
+          Cerca un alimento
         </button>
       )}
-      {(open || dirty) && (
+      {open && (
         <>
           <form className="form" ref={form} tabIndex={-1} onSubmit={submit}>
             {!chosen && !byHand && (

@@ -216,10 +216,11 @@ describe('drafts kept on the phone', () => {
     ]) {
       const page = at(path, <App />)
       if (path === '/cibo') {
-        await userEvent.click(await screen.findByRole('button', { name: 'Segna un pasto' }))
+        await userEvent.click(await screen.findByRole('button', { name: 'Cerca un alimento' }))
         await userEvent.click(await screen.findByRole('button', { name: 'Scrivi i valori a mano' }))
       }
-      if (path === '/cibo/integratori') await userEvent.click(await screen.findByRole('button', { name: 'Aggiungi' }))
+      if (path === '/cibo/integratori')
+        await userEvent.click(await screen.findByRole('button', { name: 'Nuovo integratore' }))
       await userEvent.type(await screen.findByLabelText(field), '5')
       expect(confirmLeave()).toBe(true)
       page.unmount()
@@ -252,7 +253,7 @@ describe('drafts kept on the phone', () => {
       [`/api/supplements/days/${todayIso()}`]: { supplements: [] },
     })
     at('/cibo', <App />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Segna un pasto' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Cerca un alimento' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Scrivi i valori a mano' }))
     await userEvent.type(screen.getByLabelText('Nome'), 'Pane')
     for (const label of ['Grammi', 'Calorie', 'Proteine (g)', 'Carboidrati (g)', 'Grassi (g)'])

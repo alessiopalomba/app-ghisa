@@ -289,12 +289,12 @@ function Item({ supplement, catalog }: { supplement: Supplement; catalog: Catalo
           aria-expanded={false}
           onClick={() => setMenu(true)}
         >
-          <MoreHorizontal aria-hidden="true" />⋯
+          <MoreHorizontal aria-hidden="true" />
         </button>
       ) : (
         <div className="row-actions">
           <button className="btn btn-ghost" type="button" aria-expanded={true} onClick={() => setMenu(false)}>
-            ⋯
+            <MoreHorizontal aria-label="Chiudi le azioni" />
           </button>
           <button
             className="btn btn-ghost"
@@ -352,7 +352,9 @@ export function SupplementsPage() {
   const all = useApi<Supplement[]>(SUPPLEMENTS)
   const catalogState = useApi<CatalogEntry[]>(`${SUPPLEMENTS}/catalog`)
   const catalog = catalogState.status === 'ok' ? catalogState.data : []
-  const [adding, setAdding] = useState(() => hasDraft('supplement'))
+  // In the guide this page is a step: the form is there without asking.
+  const guided = useLocation().pathname.startsWith('/guida')
+  const [adding, setAdding] = useState(() => guided || hasDraft('supplement'))
   const [showCatalog, setShowCatalog] = useState(false)
   return (
     <>
@@ -375,7 +377,7 @@ export function SupplementsPage() {
       </Panel>
       <Panel title="Aggiungi">
         <button className="btn btn-ghost" type="button" aria-expanded={adding} onClick={() => setAdding(!adding)}>
-          Aggiungi
+          Nuovo integratore
         </button>
         {adding && <SupplementForm catalog={catalog} />}
       </Panel>
@@ -386,7 +388,7 @@ export function SupplementsPage() {
           aria-expanded={showCatalog}
           onClick={() => setShowCatalog(!showCatalog)}
         >
-          Catalogo
+          Mostra dosi e fonti
         </button>
         {showCatalog && (
           <Loaded state={catalogState}>

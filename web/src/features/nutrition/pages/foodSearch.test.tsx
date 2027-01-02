@@ -32,7 +32,7 @@ const form = () => {
       <AddFood date="2026-11-09" meal="LUNCH" />
     </MemoryRouter>,
   )
-  const open = screen.queryByRole('button', { name: 'Segna un pasto' })
+  const open = screen.queryByRole('button', { name: 'Cerca un alimento' })
   if (open) fireEvent.click(open)
   return view
 }

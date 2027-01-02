@@ -47,7 +47,7 @@ export function SavedMeals({ date, meal }: { date: string; meal: MealType }) {
               aria-expanded={false}
               onClick={() => setMenus({ ...menus, [saved.id]: true })}
             >
-              <MoreHorizontal aria-hidden="true" />⋯
+              <MoreHorizontal aria-hidden="true" />
             </button>
           ) : (
             <div className="food-menu">
@@ -57,7 +57,7 @@ export function SavedMeals({ date, meal }: { date: string; meal: MealType }) {
                 aria-expanded={true}
                 onClick={() => setMenus({ ...menus, [saved.id]: false })}
               >
-                ⋯
+                <MoreHorizontal aria-label="Chiudi le azioni" />
               </button>
               <ConfirmAction
                 method="DELETE"

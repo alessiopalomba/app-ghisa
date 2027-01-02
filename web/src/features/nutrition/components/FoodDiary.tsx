@@ -68,12 +68,12 @@ function SaveMeal({ label, entries }: { label: string; entries: Entry[] }) {
           aria-expanded={false}
           onClick={() => setMenu(true)}
         >
-          <MoreHorizontal aria-hidden="true" />⋯
+          <MoreHorizontal aria-hidden="true" />
         </button>
       ) : (
         <div className="food-menu">
           <button className="btn btn-ghost" type="button" aria-expanded={true} onClick={() => setMenu(false)}>
-            ⋯
+            <MoreHorizontal aria-label="Chiudi le azioni" />
           </button>
           <button
             className="btn btn-ghost"

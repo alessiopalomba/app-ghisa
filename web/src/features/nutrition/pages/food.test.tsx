@@ -70,7 +70,7 @@ const open = (path = '/cibo') => {
       <App />
     </MemoryRouter>,
   )
-  const button = screen.queryByRole('button', { name: 'Segna un pasto' })
+  const button = screen.queryByRole('button', { name: 'Cerca un alimento' })
   if (button) fireEvent.click(button)
   return result
 }
@@ -109,7 +109,7 @@ describe('Cibo', () => {
         <App />
       </MemoryRouter>,
     )
-    expect(screen.getByRole('button', { name: 'Segna un pasto' })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('button', { name: 'Cerca un alimento' })).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByLabelText('Cerca un alimento')).not.toBeInTheDocument()
   })
 

@@ -1048,3 +1048,24 @@ html:has(.linked-sheet) body {
     padding: 0;
   }
 }
+
+/* The «⋯» that opens the rare actions of a record: a small button, never a whole row. */
+.food-rows ~ .stack > button[aria-label^="Altre azioni"],
+.food-meal button[aria-label^="Altre azioni"],
+.saved-meal > button[aria-label^="Altre azioni"],
+.supplement-rows li > button[aria-label^="Altre azioni"] {
+  width: 44px;
+  min-width: 44px;
+  flex: none;
+  align-self: flex-start;
+  padding: 0;
+}
+.saved-meal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.saved-meal > button:first-child {
+  min-width: 0;
+  flex: 1 1 0;
+}
