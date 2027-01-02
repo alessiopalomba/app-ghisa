@@ -437,38 +437,81 @@
   .main {
     padding: 8px max(16px, env(safe-area-inset-right)) calc(var(--tabbar) + env(safe-area-inset-bottom) + 24px)
       max(16px, env(safe-area-inset-left));
-    gap: 16px;
+    gap: var(--space-3);
+  }
+  .stack {
+    gap: var(--space-3);
+  }
+  .title-icon,
+  .page-title .title-icon {
+    display: none;
+  }
+  .page-title:has(.title-icon) {
+    display: block;
   }
   .page-title h1 {
-    font-size: 34px;
-    letter-spacing: -0.03em;
+    font-size: var(--text-title);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
   }
   .page-title p {
-    font-size: 17px;
-    margin-top: 4px;
+    font-size: var(--text-small);
+    line-height: 1.35;
+    margin-top: 2px;
   }
 
-  .panel {
-    padding: 16px;
-    border-radius: 20px;
+  .panel,
+  .signal,
+  .state,
+  .skeleton {
+    padding: var(--space-3);
+    border-radius: var(--radius-card);
+    box-shadow: none;
   }
   .panel-head {
-    margin-bottom: 12px;
+    margin-bottom: var(--space-2);
     gap: 8px;
   }
-  .panel-head h2 {
-    font-size: 22px;
+  .panel-head h2,
+  .folder-title,
+  .routine-closed > summary h2,
+  .signal h3,
+  .setup-part {
+    font-size: var(--text-h2);
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+  .panel-head h2::before {
+    display: none;
   }
   .kpis {
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1px;
+    background: var(--soft);
+    border-radius: var(--radius-card);
+    overflow: hidden;
   }
   .kpi {
-    padding: 16px;
-    border-radius: 20px;
+    padding: 10px 6px;
+    border-radius: 0;
+    background: var(--card);
+    color: var(--ink);
+    box-shadow: none;
+    gap: 0;
   }
   .kpi-value {
-    font-size: 30px;
+    font-size: 17px;
+    letter-spacing: -0.02em;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .kpi-label {
+    font-size: 12px;
+  }
+  .kpi-hint {
+    display: block;
+    font-size: var(--text-small);
+    overflow-wrap: anywhere;
   }
   .form-row {
     grid-template-columns: 1fr;
@@ -481,25 +524,57 @@
     line-height: 1.25;
     text-align: left;
   }
-  .btn {
-    min-height: 48px;
+  .btn,
+  .panel-actions .btn,
+  .form-actions .btn,
+  .live-actions .btn {
+    min-height: var(--tap);
     height: auto;
-    padding: 10px 22px;
+    padding: 8px 14px;
+    font-size: var(--text-body);
+    font-weight: 600;
+    border-radius: var(--radius-control);
     white-space: normal;
     text-align: center;
   }
+  .btn-ghost {
+    border-color: transparent;
+    background: var(--soft);
+    color: var(--hue-ink);
+  }
+  .btn:not(.btn-ghost, .btn-danger) {
+    background: var(--hue);
+    border-color: var(--hue);
+    color: var(--on-accent);
+    box-shadow: none;
+  }
   .panel-actions .btn,
   .form-actions .btn {
-    flex: 1 1 100%;
+    flex: 1 1 auto;
+  }
+  .panel-actions,
+  .form-actions {
+    gap: var(--space-2);
   }
   .btn.btn-icon {
-    width: 48px;
+    width: var(--tap);
     padding: 0;
     flex: none;
   }
+  .chip {
+    padding: 6px 12px;
+    font-size: var(--text-small);
+  }
   .input,
   .search {
-    min-height: 48px;
+    min-height: var(--tap);
+    padding: 8px 12px;
+    border-radius: var(--radius-control);
+    font-size: 16px;
+  }
+  .field {
+    gap: var(--space-1);
+    font-size: var(--text-small);
   }
 
   /* Tables become cards: one per row, each value with its column name (data-label, set by tableLabels.ts). */
@@ -637,9 +712,13 @@
 .skeleton {
   display: grid;
   gap: 12px;
-  padding: 24px;
   background: var(--card);
-  border-radius: 20px;
+}
+@media (min-width: 721px) {
+  .skeleton {
+    padding: 24px;
+    border-radius: 20px;
+  }
 }
 .skeleton-line {
   height: 16px;
@@ -702,9 +781,15 @@
   box-shadow: 0 8px 20px color-mix(in srgb, var(--hue) 35%, transparent);
 }
 .kpi {
-  background: linear-gradient(140deg, var(--hue), var(--hue-2));
-  color: #fff;
-  box-shadow: 0 10px 24px color-mix(in srgb, var(--hue) 25%, transparent);
+  background: var(--card);
+  color: var(--ink);
+}
+@media (min-width: 721px) {
+  .kpi {
+    background: linear-gradient(140deg, var(--hue), var(--hue-2));
+    color: var(--on-accent);
+    box-shadow: 0 10px 24px color-mix(in srgb, var(--hue) 25%, transparent);
+  }
 }
 .kpi-label,
 .kpi-hint {
@@ -712,32 +797,41 @@
 }
 .panel-head h2 {
   position: relative;
-  padding-left: 15px;
+  padding-left: 0;
   min-width: 0;
 }
+@media (min-width: 721px) {
+  .panel-head h2 {
+    padding-left: 15px;
+  }
+}
 /* Beside the whole title, also when it takes two lines. */
-.panel-head h2::before {
-  content: "";
-  position: absolute;
-  top: 0.15em;
-  bottom: 0.15em;
-  left: 0;
-  width: 5px;
-  border-radius: 3px;
-  background: linear-gradient(var(--hue), var(--hue-2));
+@media (min-width: 721px) {
+  .panel-head h2::before {
+    content: "";
+    position: absolute;
+    top: 0.15em;
+    bottom: 0.15em;
+    left: 0;
+    width: 5px;
+    border-radius: 3px;
+    background: linear-gradient(var(--hue), var(--hue-2));
+  }
 }
 
-.btn:not(.btn-ghost, .btn-danger) {
-  border-color: transparent;
-  background: linear-gradient(120deg, var(--hue), var(--hue-2));
-  color: #fff;
-}
-.btn-ghost {
-  color: var(--hue-ink);
-  border-color: color-mix(in srgb, var(--hue) 45%, transparent);
-}
-.btn-ghost:hover {
-  background: color-mix(in srgb, var(--hue) 10%, transparent);
+@media (min-width: 721px) {
+  .btn:not(.btn-ghost, .btn-danger) {
+    border-color: transparent;
+    background: linear-gradient(120deg, var(--hue), var(--hue-2));
+    color: var(--on-accent);
+  }
+  .btn-ghost {
+    color: var(--hue-ink);
+    border-color: color-mix(in srgb, var(--hue) 45%, transparent);
+  }
+  .btn-ghost:hover {
+    background: color-mix(in srgb, var(--hue) 10%, transparent);
+  }
 }
 .link,
 .folder-title svg {
@@ -748,26 +842,20 @@
   border-color: var(--hue);
 }
 
-@media (max-width: 720px) {
-  .title-icon {
-    width: 44px;
-    height: 44px;
-    margin-bottom: 8px;
-    border-radius: 14px;
-  }
-}
 /* The icon sits beside the title, not above it: less room lost at the top of the page. */
-.page-title:has(.title-icon) {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  column-gap: 14px;
+@media (min-width: 721px) {
+  .page-title:has(.title-icon) {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    column-gap: 14px;
+  }
+  .page-title:has(.title-icon) p {
+    grid-column: 1 / -1;
+  }
 }
 .page-title .title-icon {
   margin: 0;
-}
-.page-title:has(.title-icon) p {
-  grid-column: 1 / -1;
 }
 
 /* Links on their own, not inside a sentence: a finger-sized target. */
