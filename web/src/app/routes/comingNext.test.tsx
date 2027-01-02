@@ -254,6 +254,7 @@ describe('what «Oggi» says about moved sessions', () => {
 
     expect(await screen.findByText(`«Tirata» spostata a ${dayName(later)}.`)).toBeInTheDocument()
     expect(screen.queryByText(/Prossimo allenamento/)).toBeNull()
+    expect(screen.getByRole('link', { name: 'Inizia ora «Tirata»' })).toBeInTheDocument()
   })
 
   it('says nothing of one done today', async () => {

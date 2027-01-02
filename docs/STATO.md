@@ -1,6 +1,6 @@
 # Stato del progetto app-ghisa
 
-Ultimo aggiornamento: 2027-01-02 (cibo cercato e obiettivo chiesto una volta sola uniti e installati; schema V26).
+Ultimo aggiornamento: 2027-01-02 (PR #238, «Ben fatto!» per tutto il giorno; schema V26).
 Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo stato attuale e fatti verificati; le ipotesi sono marcate. La storia è in `stato-storico.md`.
 
 ## Fatto (su `main`)
@@ -29,6 +29,8 @@ Leggono questo file: Alessio e l'assistente di progetto su claude.ai. Solo lo st
 - **Minori aperti:** app-ghisa#151, app-ghisa-ui#77, #181. Sonar: 1 segnalazione (`NoteProposal.java`, S8786), ultima lettura non ripetuta oggi. Allenamento: per un esercizio di tipo sconosciuto non si chiede il peso mancante.
 
 ## In corso
+- 2027-01-02, #206 «Ben fatto!» per tutto il giorno (PR #238): riepilogo salvato sul telefono, per account; nei giorni senza scheda «Inizia ora». Scritta da Codex (119.262 token); corretti qui un difetto che buttava l’allenamento se il telefono non salvava e due trovati dal collaudo. Collaudo a 390 px sull’ambiente di prova prima delle ultime due correzioni (dopo solo test e build). Limiti: vale per gli allenamenti chiusi da quel telefono (su un altro dispositivo «Inizia ora» può riproporre la scheda appena fatta). Non provato su iPhone.
+- 2027-01-02, richiesta di Alessio: rivedere la UI di tutta l’app (troppo grossa e confusa). Fatta solo la bozza prima/dopo sull’ambiente di prova; nessun codice, in attesa del suo sì.
 - 2027-01-01, #206 «chiedere una volta sola» (PR #234, unita e installata): obiettivo calorie preselezionato da quello detto nell’intervista (dimagrire → Definizione, massa → Massa, stare in forma → Mantenimento), piano a fasi e «Nuovo programma» partono da giorni e obiettivo del profilo; si cambiano, e un valore salvato vince. Restano chiesti: i mesi del piano (nessun dato da cui ricavarli) e «Quanto ti muovi» (non è la stessa domanda dei giorni di palestra). Il contesto del coach non cambia. Collaudo e grafica sull’ambiente di prova a 390 e 320 px; non provato su iPhone.
 - 2027-01-01, #206 «cosa viene dopo» (PR #232, unita e installata: copie del database fatte, `deploy/deploy.sh`, health UP, `/`, `/privacy`, `/piano/settimana`, `/profilo`, `/guida` 200, `/api/me` senza accesso 401, nessun errore nel log del backend; note minori della revisione in #181; non provati iPhone, coach vero, utente non amministratore a video): il programma della settimana mostra la scheda che tocca davvero (rotazione, ADR 0033 invariata); giorno senza allenamento con il prossimo; dopo l’allenamento «Ben fatto!» con serie fatte, prossimo allenamento e, per l’amministratore, dove chiedere il commento; domande sull’infortunio solo se ce n’è uno aperto; `muscleGroups: [null]` risponde 400. Il contesto del coach non cambia (nessun dato nuovo). Non provato su iPhone.
 - #206: restano gli altri difetti della prova da neofita. Di «Prepara tutto»: gli infortuni si mostrano ma non filtrano gli esercizi; gli attrezzi scritti solo a parole non contano; note a bassa priorità in #181.
