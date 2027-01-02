@@ -256,17 +256,23 @@ public final class Agenda {
                 continue;
             }
             String routine = pinned(move);
-            if (routine == null) {
-                continue;
-            }
-            for (int turn = next(pointer); turn < next(pointer) + sequence.size(); turn++) {
-                if (!ahead.contains(turn) && sequence.get(position(turn)).equals(routine)) {
-                    ahead.add(turn);
-                    reserved.add(routine);
-                    break;
-                }
+            if (routine != null) {
+                take(routine);
+                reserved.add(routine);
             }
         }
+    }
+
+    /**
+     * Takes the first turn of the routine still free, in a later round if this one's is already done: a moved session
+     * left without a turn would read as done.
+     */
+    private void take(String routine) {
+        int turn = pointer;
+        while (ahead.contains(turn) || !sequence.get(position(turn)).equals(routine)) {
+            turn++;
+        }
+        ahead.add(turn);
     }
 
     /** The routine a move carries with it, or {@code null} if it has none or it left the program. */
@@ -441,10 +447,12 @@ public final class Agenda {
         }
         pointer = resume(now);
         ahead.clear();
-        reserved.clear();
+        reserved.retainAll(now);
         owed.retainAll(now);
         early = false;
         sequence = now;
+        // A moved session not done yet keeps its turn in the new sequence too.
+        reserved.forEach(this::take);
     }
 
     /**

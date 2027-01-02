@@ -334,6 +334,31 @@ class AgendaTests {
         assertThat(line(agenda(day(4), day(6)))).containsExactly("2 A MOVED", "4 C PENDING", "4 B DONE");
     }
 
+    @Test
+    void aMovedSessionTakesItsNextTurnWhenTheOneOfThisRoundWasAlreadyDone() {
+        // C done out of turn on Monday; on Tuesday A is done and the C of the next week is moved there.
+        workouts.put(day(2), List.of("C"));
+        workouts.put(day(3), List.of("A"));
+        choices.add(move(5, day(13), day(3), "C"));
+
+        assertThat(line(agenda(day(3), day(13))))
+                .containsExactly(
+                        "2 C DONE", "3 C PENDING", "4 B PENDING", "6 A PENDING", "9 B PENDING", "11 A PENDING");
+    }
+
+    @Test
+    void aMovedSessionStaysToDoWhenTheProgramChangesBeforeItsDay() {
+        // Wednesday's B to Saturday, then a fourth routine is added on Thursdays.
+        choices.add(move(3, day(4), day(7), "B"));
+        List<SessionVersionDto> changed = new ArrayList<>(week(START, day(5), 1, 3, 5));
+        changed.addAll(week(day(5), null, 1, 3, 5));
+        changed.add(version(session(4, 4, "18:00", SessionKind.ROUTINE, "D"), day(5), null));
+
+        List<AgendaItemDto> days = Agenda.of(changed, done(), day(5), START, day(11), Map.of(), Set.of());
+
+        assertThat(line(days)).contains("7 B PENDING").doesNotContain("7 B DONE", "11 B PENDING");
+    }
+
     private static SessionChoiceDto move(int session, LocalDate from, LocalDate to, String routine) {
         return new SessionChoiceDto(new UUID(0, session), from, false, null, null, to, LocalTime.of(18, 0), routine);
     }
