@@ -106,9 +106,9 @@ export function ExerciseActions({
   return (
     <>
       <div className="live-actions">
-        <button className="btn btn-ghost" type="button" onClick={onAddSet}>
+        <button className="btn btn-ghost" type="button" aria-label="Aggiungi serie" onClick={onAddSet}>
           <Plus size={16} aria-hidden="true" />
-          Aggiungi serie
+          Serie
         </button>
         <button
           ref={(button) => {
@@ -120,15 +120,21 @@ export function ExerciseActions({
           }}
           className="btn btn-ghost"
           type="button"
+          aria-label="Sostituisci esercizio"
           aria-expanded={step === 'replace'}
           onClick={() => setStep(step === 'replace' ? 'idle' : 'replace')}
         >
           <Repeat size={16} aria-hidden="true" />
-          Sostituisci esercizio
+          Sostituisci
         </button>
-        <button className="btn btn-ghost" type="button" onClick={() => (ticked ? setStep('askRemove') : onRemove())}>
+        <button
+          className="btn btn-ghost"
+          type="button"
+          aria-label="Togli esercizio"
+          onClick={() => (ticked ? setStep('askRemove') : onRemove())}
+        >
           <Trash2 size={16} aria-hidden="true" />
-          Togli esercizio
+          Togli
         </button>
       </div>
       {step === 'replace' && (

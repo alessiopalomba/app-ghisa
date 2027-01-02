@@ -11,9 +11,7 @@ const FIELDS = [
 ] as const
 
 const previousText = (previous: Values) =>
-  FIELDS.flatMap(({ key, unit }) => (previous[key] == null ? [] : [`${formatNumber(previous[key])} ${unit}`])).join(
-    ' · ',
-  )
+  FIELDS.flatMap(({ key }) => (previous[key] == null ? [] : [formatNumber(previous[key])])).join(' × ')
 
 const shownNumber = (value: number | null) => String(value ?? '').replace('.', ',')
 
@@ -56,7 +54,7 @@ export function SetLine({
           {!onRemove && (
             <span className="mute">
               {set.target && `obiettivo ${set.target} rip. · `}
-              {set.previous ? `prima ${previousText(set.previous)}` : 'nessun precedente'}
+              {set.previous ? previousText(set.previous) : ''}
             </span>
           )}
         </summary>
@@ -114,7 +112,9 @@ export function SetLine({
                 if (set.typed?.[key] == null) e.target.value = shownNumber(set[key])
               }}
             />
-            <span aria-hidden="true">{unit}</span>
+            <span className={onRemove ? undefined : 'sr-only'} aria-hidden="true">
+              {unit}
+            </span>
           </label>
         ))}
         {onRemove ? (
