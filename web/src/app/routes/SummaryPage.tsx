@@ -34,10 +34,10 @@ export function SummaryPage() {
       <ResumeCard />
       <SetupRow />
       {admin && <PhaseDueBanner />}
-      <DailyCheckCard />
       <TodayPlan />
+      <DailyCheckCard />
       <ReviewLink />
-      <ImportCard />
+      <ImportCard compact />
       <FoodRow />
       <WeekStrip />
       <TopSignal />

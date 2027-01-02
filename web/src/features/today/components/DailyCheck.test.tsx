@@ -109,6 +109,7 @@ describe('the morning check', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('tutte e tre')
     for (const name of ['Sonno: 2 su 5', 'Energia: 3 su 5', 'Dolori muscolari: 1 su 5'])
       await user.click(screen.getByRole('button', { name }))
+    await user.click(screen.getByRole('button', { name: 'Aggiungi nota' }))
     await user.type(screen.getByLabelText('Nota (facoltativa)'), 'notte corta')
     await user.click(screen.getByRole('button', { name: 'Salva' }))
 
@@ -119,6 +120,17 @@ describe('the morning check', () => {
     act(() => {
       saveOutbox([])
     })
+  })
+
+  it('keeps the optional note closed until asked for, and shows an existing note', async () => {
+    backend({ '/api/week/checks': [{ ...check, note: 'Notte corta' }] })
+    const user = userEvent.setup()
+    show()
+
+    expect(await screen.findByText(/Notte corta/)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Nota (facoltativa)')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Modifica il check' }))
+    expect(screen.getByLabelText('Nota (facoltativa)')).toHaveValue('Notte corta')
   })
 
   it('shows last night as the phone measured it, and leaves the vote to the person', async () => {

@@ -128,7 +128,7 @@ export function PlanPage() {
           {(current) => (
             <>
               <SaveStatus saved={advanced ?? (done && 'Piano salvato.')} />
-              <ImportCard />
+              <ImportCard compact />
               <Panel title={current.name}>
                 <p className="mute">
                   {current.daysPerWeek} giorni a settimana · {formatDay(current.startsOn)} – {formatDay(current.endsOn)}

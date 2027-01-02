@@ -13,6 +13,7 @@ export function Form({
 }) {
   const [values, setValues] = useState<Partial<Values>>(initial ?? {})
   const [error, setError] = useState<string | null>(null)
+  const [noteOpen, setNoteOpen] = useState(Boolean(initial?.note))
   return (
     <form
       className="stack check-form"
@@ -25,7 +26,13 @@ export function Form({
     >
       {SCALES.map((scale) => (
         <fieldset className="field check-field" key={scale.key}>
-          <legend>{scale.label}</legend>
+          <legend>
+            <span>{scale.label}</span>
+            <span className="check-extremes mute fineprint">
+              <span>1 {scale.low}</span>
+              <span>5 {scale.high}</span>
+            </span>
+          </legend>
           <div className="check-scale">
             {[1, 2, 3, 4, 5].map((n) => (
               <button
@@ -43,21 +50,23 @@ export function Form({
               </button>
             ))}
           </div>
-          <p className="check-ends mute fineprint">
-            <span>1 {scale.low}</span>
-            <span>5 {scale.high}</span>
-          </p>
         </fieldset>
       ))}
-      <label className="field">
-        Nota (facoltativa)
-        <input
-          className="input"
-          maxLength={500}
-          value={values.note ?? ''}
-          onChange={(e) => setValues({ ...values, note: e.target.value })}
-        />
-      </label>
+      {noteOpen ? (
+        <label className="field">
+          Nota (facoltativa)
+          <input
+            className="input"
+            maxLength={500}
+            value={values.note ?? ''}
+            onChange={(e) => setValues({ ...values, note: e.target.value })}
+          />
+        </label>
+      ) : (
+        <button className="btn btn-ghost check-add-note" type="button" onClick={() => setNoteOpen(true)}>
+          Aggiungi nota
+        </button>
+      )}
       {error && (
         <p className="state state-error" role="alert">
           {error}
