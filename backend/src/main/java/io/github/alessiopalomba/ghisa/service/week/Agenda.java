@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -205,9 +206,24 @@ public final class Agenda {
         List<String> workouts = date.isAfter(today) ? List.of() : turns(date, late);
         List<SessionDto> ofDay = new ArrayList<>(planned(date));
         ofDay.addAll(recoveries);
-        long slots = ofDay.stream().filter(s -> s.kind() == SessionKind.ROUTINE).count();
-        boolean inAdvance = workouts.size() - late.size() > 0 && workouts.size() > slots;
         ofDay.sort(Comparator.comparing(SessionDto::time));
+        // A moved session has its own routine: only a workout of it may fill it, the others fill the other slots.
+        List<String> free = new ArrayList<>(workouts);
+        Map<SessionDto, String> filled = new IdentityHashMap<>();
+        Map<SessionDto, String> pinnedSlots = new IdentityHashMap<>();
+        for (SessionDto s : ofDay) {
+            String kept = s.kind() == SessionKind.ROUTINE && !recoveries.contains(s) ? movedHere(date, s) : null;
+            if (kept != null) {
+                pinnedSlots.put(s, kept);
+                if (free.remove(kept)) {
+                    filled.put(s, kept);
+                }
+            }
+        }
+        long slots = ofDay.stream()
+                .filter(s -> s.kind() == SessionKind.ROUTINE && !pinnedSlots.containsKey(s))
+                .count();
+        boolean inAdvance = free.size() - late.size() > 0 && free.size() > slots;
         int strength = 0;
         int runs = 0;
         for (SessionDto session : ofDay) {
@@ -215,8 +231,11 @@ public final class Agenda {
                 case ROUTINE -> {
                     // Nothing to do with an emptied sequence.
                     if (!sequence.isEmpty()) {
-                        String workout = strength < workouts.size() ? workouts.get(strength++) : null;
-                        strength(date, session, workout, recoveries.contains(session));
+                        String kept = pinnedSlots.get(session);
+                        String workout = kept != null
+                                ? filled.get(session)
+                                : strength < free.size() ? free.get(strength++) : null;
+                        strength(date, session, workout, kept, recoveries.contains(session));
                     }
                 }
                 case RUN -> fixed(date, session, runs++ < done.runs().getOrDefault(date, 0));
@@ -305,8 +324,7 @@ public final class Agenda {
         return choice != null && choice.skipped();
     }
 
-    private void strength(LocalDate date, SessionDto slot, String workout, boolean recovery) {
-        String kept = recovery ? null : movedHere(date, slot);
+    private void strength(LocalDate date, SessionDto slot, String workout, String kept, boolean recovery) {
         boolean covered = !recovery && kept == null && early;
         early &= recovery || kept != null;
         if (workout != null) {
